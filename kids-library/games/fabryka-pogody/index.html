@@ -476,7 +476,8 @@ function start(l,again=false){
   if(again) guard.recordMiss();
   ui();resize();save();
   action("level_start",{sandbox:l===16,mode:l===16?"sandbox":"puzzle",scored:l!==16});
-  say("m"+l+"_intro");
+  const goal="m"+l+"_intro";
+  say(goal,KidsVoice.changedGoal(goal));
 }
 function check(){
   const s=world,l=s.level;
@@ -531,7 +532,7 @@ function advice(){
 }
 $("btnHint").onclick=()=>{
   if(won||world.level===16)return;
-  if(hints>=MAX_HINTS){action("hint_blocked");say("hint_done");return}
+  if(hints>=MAX_HINTS){action("hint_blocked");say("hint_done",KidsVoice.remind(LINES[lang].hint_done));return}
   const key=advice();
   hintsByLevel[world.level]=++hints;save();guideUntil=world.time+8;
   action("hint",{key,hints});

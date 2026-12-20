@@ -816,7 +816,7 @@ new ResizeObserver(() => drag?.cancel()).observe(svg);
 $("plusBtn").onclick = () => setView(cx, cy, zoom * 2);
 $("minusBtn").onclick = () => setView(cx, cy, zoom / 2);
 
-function startSession() {
+function startSession(reset = false) {
   clearTimeout(timer);
   drag?.cancel();
   KB.stopSpeak();
@@ -848,7 +848,8 @@ function startSession() {
     $("bannerTxt").textContent = "Dotknij miejsca na mapie";
     $("note").textContent = pl[scope];
     KidsStart.goal(pl[scope]);
-    speak(scope);
+    if (reset) narration = [{text:pl[scope], lang:"pl-PL"}];
+    else speak(scope);
   }
 }
 
@@ -866,7 +867,7 @@ document.querySelectorAll("[data-scope]").forEach(b => b.onclick = () => {
 $("prevBtn").onclick = () => changeRoute(-1);
 $("nextBtn").onclick = () => changeRoute(1);
 $("againBtn").onclick = () => mode === "trip" ? changeRoute(1) : startSession();
-$("resetBtn").onclick = () => { KB.logAction("reset", { level, scope }); startSession(); };
+$("resetBtn").onclick = () => { KB.logAction("reset", { level, scope }); startSession(true); };
 $("repeatBtn").onclick = () => {
   if (mode === "trip" && !locked) speak("trip" + (route + 1), target);
   else KB.speakSeq(narration);

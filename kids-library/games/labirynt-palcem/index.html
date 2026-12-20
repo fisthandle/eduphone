@@ -524,7 +524,8 @@ function finish() {
   KB.logLevel(m.level,true,bumps,attemptHints,moves,elapsed/1000);
   KB.report(done.size,done.size===24);
   sound("win");save();ui();
-  say(done.size===24 && first ? "all" : m.world===3 && moves===m.optimal ? "perfect" : "win");
+  const result=done.size===24 && first ? "all" : m.world===3 && moves===m.optimal ? "perfect" : "win";
+  say(result,result!=="win" || KidsVoice.praise());
 }
 function sparkle(at,color) {
   for (let i=0;i<16;i++) {
@@ -540,7 +541,7 @@ function enter(to) {
   const portal=m.portals.has(to);
   if (portal) {
     cell=m.portals.get(to);p=center(cell,m.n);drag?.cancel();
-    sparkle(p,"#94faff");sound("portal");say("portal");log("portal");
+    sparkle(p,"#94faff");sound("portal");say("portal",KidsVoice.introduce("portal",m.level));log("portal");
     trail=[];hintPath=[];
   }
   const index=trail.findIndex(v=>v.cell===cell && v.axis===axis);
@@ -555,7 +556,8 @@ function enter(to) {
     walls=barriers(m,mask,axis);
     sparkle(center(cell,m.n),item.kind==="blue"?"#49caff":"#ffbd12");
     sound(item.kind==="star"?"star":"key");
-    say(item.kind==="switch" ? "bridge" : item.kind==="star" ? "star" : "key");
+    const cue=item.kind==="switch" ? "bridge" : item.kind==="star" ? "star" : "key";
+    say(cue,KidsVoice.introduce(cue,m.level));
     log("collect",{kind:item.kind});guard.reset();
     if (item.kind!=="star") {
       const current=m;
@@ -564,12 +566,12 @@ function enter(to) {
   }
   const passed=m.gates.get(edgeId(old,to));
   if (passed) {
-    if (passed.kind!=="switch") say("gate");
+    if (passed.kind!=="switch") say("gate",KidsVoice.introduce("gate",m.level));
     log("gate",{kind:passed.kind});
   }
   if (cell===m.goal) {
     if (mask===m.required) finish();
-    else say("missing");
+    else say("missing",KidsVoice.remind(LINES[lang].missing));
   }
   return portal || won;
 }
@@ -1086,7 +1088,7 @@ $("levels").onclick=()=>{
     };
     $("map").append(b);
   }
-  voice("levels");
+  if (KidsVoice.introduce("levels",m.level)) voice("levels");
 };
 $("back").onclick=()=>{$("picker").hidden=true;KB.stopSpeak()};
 $("lang").onclick=()=>{

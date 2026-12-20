@@ -401,13 +401,15 @@ function begin(level,reset=false) {
   sync();
   if (reset) log("reset");
   log("level_start",{reset,price:order.price,paid:order.paid,budget:order.budget,hintsUsed:used()});
-  speak(promptKey());
+  const cue=promptKey();
+  if (!reset && KidsVoice.introduce(cue,level)) speak(cue);
 }
 function feedback(key,amount=0) {
   message=key;
   difference=amount;
   sync();
-  KB.speak(feedbackText());
+  const text=feedbackText();
+  if (key.startsWith("tip") || KidsVoice.remind(text)) KB.speak(text);
 }
 function miss(key,amount=0) {
   mistakes++;
@@ -493,7 +495,7 @@ function settle() {
   log(success?"order_complete":"shortfall",{earned,moves,mistakes,hints,timeSec,
     ...(order.offers?{cost:cost(),sale:sale(),profit:gain,target:order.target,route}:{total:total()})});
   sync();
-  speak(promptKey());
+  if (!success || level===16 || KidsVoice.praise()) speak(promptKey());
 }
 function confirmOrder() {
   drag?.cancel();
@@ -506,7 +508,7 @@ function confirmOrder() {
     message="";
     sync();
     log("retry");
-    speak(kind);
+    if (KidsVoice.introduce(kind,state.level)) speak(kind);
     return;
   }
   if (!picking()) return;

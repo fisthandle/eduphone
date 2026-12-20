@@ -435,7 +435,7 @@ function loadLevel(i) {
   const rule=level.times ? "bridge" : level.keepers ? level.names[0] : level.warnings?.length ? "pairs" : null;
   const goal=level.weights ? HELP_SPEECH : rule ? HELP_LEGEND.find(item=>item.rule===rule).say : FIRST_GOAL;
   KidsStart.goal(goal);
-  say(goal);
+  if (KidsVoice.introduce(goal,i)) say(goal);
 }
 function finish() {
   won=true;

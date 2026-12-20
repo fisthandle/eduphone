@@ -493,7 +493,7 @@ function load(level) {
   message="m"+level;
   buildUI();
   action("level_start",{scored:level!==17});
-  speak(message);
+  if(KidsVoice.changedGoal(message)) speak(message);
 }
 function complete() {
   s.fault=""; s.won=true;
@@ -503,7 +503,8 @@ function complete() {
   KB.logLevel(s.level,true,misses,helpUsed,moves,played);
   KB.report(store.done.length,store.done.length===16);
   guard.recordWin();
-  tell(manual(s)?"lit":s.level===16?"final":"win");
+  const result=manual(s)?"lit":s.level===16?"final":"win";
+  tell(result,result!=="win" || KidsVoice.praise());
   buildUI();
 }
 function fail(reason) {

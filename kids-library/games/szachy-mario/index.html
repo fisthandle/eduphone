@@ -619,7 +619,7 @@ function loadLevel(idx) {
   render();
   const goal = LINES.pl[cur.mate ? "mateGoal" : cur.target ? "captureGoal" : levelIdx === 0 ? "rookGoal" : "starGoal"];
   KidsStart.goal(goal);
-  KB.speak(goal);
+  if (KidsVoice.introduce(goal,levelIdx)) KB.speak(goal);
 }
 function updateMission() {
   const inCheck = check(pos.board,true,cur.n);
@@ -697,8 +697,8 @@ function wrong(reason,sq) {
   KB.logAction("mistake",{level:levelIdx+1,reason,sq});
   beep([250,180]);
   render(sq);
-  if (LINES.pl[reason]) KB.speak(LINES.pl[reason]);
-  else if (mistakes===2) KB.speak(LINES.pl.support);
+  const message = LINES.pl[reason] || (mistakes===2 && LINES.pl.support);
+  if (message && KidsVoice.remind(message)) KB.speak(message);
 }
 function animate(m,duration) {
   const from = grid.querySelector('[data-sq="'+m.from+'"]');

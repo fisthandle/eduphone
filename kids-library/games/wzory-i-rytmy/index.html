@@ -458,7 +458,7 @@ function startLevel(target, isReview=false) {
   passed = moves = 0;
   started = performance.now();
   startBoard(previous);
-  say(round.mode);
+  if (KidsVoice.introduce(round.mode,level)) say(round.mode);
 }
 
 function feedback() {
@@ -486,7 +486,7 @@ function assess() {
     if (passed === 2) guard.recordWin();
     KidsLab.sfx(passed === 2 ? "win" : "good");
     $("feedback").textContent = passed === 2 ? "★ Brawo!" : "✓ Jeszcze jeden!";
-    if (passed === 1) say("again");
+    if (passed === 1 && KidsVoice.introduce("again",level)) say("again");
   } else {
     passed = 0;
     feedback();
@@ -494,6 +494,7 @@ function assess() {
   if (!ok || passed === 2) {
     const timeSec = Math.max(1,Math.round((performance.now()-started)/1000));
     const hints = KidsHints.finish(state,level,used(),ok);
+    KIDS_STUDIO_CFG.quietWinCheer = level === LAST && !review;
     KB.logLevel(level,ok,ok ? 0 : 1,hints,moves,timeSec);
     const bounce = !ok && guard.recordMiss().bounceBack;
     if (!review) {

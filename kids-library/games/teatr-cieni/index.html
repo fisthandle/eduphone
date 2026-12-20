@@ -1121,7 +1121,7 @@ function giveHint() {
   if (hintsUsed >= MAX_HINTS) {
     playSfx("warn");
     KB.logAction("hint_blocked", { level: m.id, hintsUsed });
-    sayKey("hint_done");
+    sayKey("hint_done", KidsVoice.remind(LINES[lang].hint_done));
     return;
   }
   store.hints[m.id] = ++hintsUsed;

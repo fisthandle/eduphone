@@ -835,8 +835,9 @@ function loadLevel(idx, isReset = false) {
   updateActionDock();
   computeLayout();
   idlePulseUntil = levelIdx < 2 ? performance.now() + 5500 : 0;
-  showCaption(LINES[state.lang][objective()], 4200);
-  if (!isReset) speak(objective());
+  const cue = objective();
+  showCaption(LINES[state.lang][cue], 4200);
+  if (!isReset && KidsVoice.introduce(cue, levelIdx)) speak(cue);
   KB.logAction("level_start", {
     level: levelIdx + 1, mode: "puzzle", scored: true, type: spec.type,
     caps: spec.caps, start: spec.start, goals: spec.goals, opt: optimalMoves, reset: isReset
@@ -862,7 +863,7 @@ function startMove(move) {
     const full = op === "fill" || (op === "pour" && vols[i] > 0);
     const key = full ? "full" : "dry";
     triggerShake(full && op === "pour" ? j : i, LINES[state.lang][key], op + "_" + key, j);
-    speak(key);
+    if (KidsVoice.remind(LINES[state.lang][key])) speak(key);
     return;
   }
   history.push(vols);
@@ -1009,7 +1010,7 @@ function handleTapBottle(idx) {
   if (heldIdx < 0) {
     if (spec.type === "closed" && vols[idx] <= 0) {
       triggerShake(idx, LINES[state.lang].dry, "pick_empty_closed");
-      speak("dry");
+      if (KidsVoice.remind(LINES[state.lang].dry)) speak("dry");
       return;
     }
     heldIdx = idx;

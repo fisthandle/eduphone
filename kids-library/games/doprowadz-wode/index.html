@@ -393,7 +393,7 @@ function loadLevel(i,reset=false) {
   $("lvlLabel").textContent = (i+1)+"/"+LEVELS.length;
   $("nextBtn").hidden = true;
   $("title").textContent = board.title;
-  if (!reset) KB.speak(FIRST_GOAL);
+  if (!reset && KidsVoice.introduce(FIRST_GOAL,i)) KB.speak(FIRST_GOAL);
   $("count").textContent = "🌷 0/"+board.goals;
   updateFlow(now);
   const tiles = $("tiles");

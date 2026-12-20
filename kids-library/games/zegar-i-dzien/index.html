@@ -713,7 +713,7 @@ function ui() {
   lastSky = undefined;
   redraw();
 }
-function start(level, speak = true) {
+function start(level, easier = false) {
   drag?.cancel();
   clearTimeout(feedbackTimer);
   state.level = level;
@@ -728,7 +728,8 @@ function start(level, speak = true) {
   ui();
   KB.save(state);
   log("level_start",{mode:sandbox() ? "sandbox" : "mission"});
-  if (speak) say(taskKey("m"));
+  const goal = easier ? "easier" : taskKey("m");
+  if (KidsVoice.changedGoal(goal)) say(goal);
 }
 // The shortest signed distance on the dial, including reverse travel past twelve.
 function offset() {
@@ -762,8 +763,7 @@ function check() {
     if (guard.recordMiss().bounceBack && state.level>1) {
       returnTo = state.level;
       log("adapt",{from:state.level,to:state.level-1,reason:"confidence"});
-      start(state.level-1,false);
-      say("easier");
+      start(state.level-1,true);
       return;
     }
     if (!dressing) previousAttempt = minutes;
@@ -771,7 +771,7 @@ function check() {
       mission.from !== undefined ? (diff<0 ? "short" : "long") : diff<0 ? "early" : "late";
     status();
     readout();
-    say(message);
+    if (KidsVoice.remind(tr(message))) say(message);
     return;
   }
   won = true;
@@ -796,7 +796,8 @@ function check() {
   status();
   readout();
   redraw();
-  say(level===3 || level===4 ? "mid" : "win");
+  if (level===3 || level===4) say("mid");
+  else if (level===16 || KidsVoice.praise()) say("win");
 }
 $("action").onclick = check;
 $("task").onclick = () => say(taskKey("m"));

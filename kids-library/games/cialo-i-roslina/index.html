@@ -474,9 +474,11 @@ function start(level,plant,retry=false){
   if(retry)order=s.order;
   else if(s?.level!==level)guard.reset();
   const trace=retry?s.trace:[];
+  const previousGoal=s?.goal;
   s=experiment(level,order,0,plant);s.trace=trace;
   state.level=level;state.plant=s.plant;KB.save(state);
-  build();log("level_start",{goal:s.goal});speak(s.goal);
+  build();log("level_start",{goal:s.goal});
+  if(s.goal!==previousGoal)speak(s.goal);
 }
 function report(success){
   const mistakes=success?0:1;
@@ -506,7 +508,7 @@ function finish(problem){
 }
 function hint(auto=false){
   if(s.level===17||s.phase==="won")return;
-  if(used()>=MAX_HINTS){log("hint_blocked",{hintsUsed:used()});speak("blocked");return}
+  if(used()>=MAX_HINTS){log("hint_blocked",{hintsUsed:used()});if(KidsVoice.remind(tr("blocked")))speak("blocked");return}
   const keys=s.level===13?["hpollen","hbee"]:s.level===16?["hgas","htemp"]:
     s.level===14?["hgreen","hloss"]:s.plant?["hroot","hgreen"]:
     s.plan?["htrack","htemp"]:s.level>=5?["htemp","hgut"]:["hblood","hgut"];

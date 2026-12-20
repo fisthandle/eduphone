@@ -53,6 +53,33 @@ export async function openingFlow(browser, {attachKidsEnv, startGame, closeGuide
     assert(quiz.goal !== place && quiz.lines().at(-1)?.text === place, "Graj urywa pytanie w atlasie");
     await quiz.page.close();
 
+    for (const level of [1,3]) {
+      const bear = await open("popraw-misia", {level});
+      await bear.page.tap("#lang");
+      await bear.page.tap("#resetBtn");
+      assert(bear.lines().length === 2 && bear.lines()[1].lang === "en-US",
+        "Popraw Misia L"+level+" powinien przeczytać tłumaczenie tylko przy zmianie języka");
+      await bear.page.close();
+    }
+
+    const crown = await open("warcaby-trener", {curLevel:2});
+    await crown.page.tap('.cell[aria-label^="Gwiazda"]');
+    await crown.page.waitForSelector("#win.show");
+    assert(crown.lines().length === 2 && crown.lines()[1].text === "Damka!",
+      "Przy awansie pionka ma być tylko jedna pochwała");
+    await crown.page.close();
+
+    const retry = await open("zmien-regule", {level:2});
+    for (let i=0; i<3; i++) {
+      await retry.page.clock.fastForward(1100);
+      const wrong = await retry.page.evaluate(() => 1-step().card.shape);
+      await retry.page.tap('[data-choice="'+wrong+'"]');
+    }
+    await retry.page.tap("#play");
+    assert(retry.lines().length === 3 && retry.lines().at(-1).text === retry.goal,
+      "Regułę powtarzamy po powrocie z propozycji ułatwienia, nie po każdym błędzie");
+    await retry.page.close();
+
     for (const help of [false,true]) {
       const farm = await open("policz-zwierzatka", {farm:{level:5,index:1,first:true}}, help);
       assert(await farm.page.isVisible(".inside .animal"), "Pokaz kaczek skończył się pod kartą");

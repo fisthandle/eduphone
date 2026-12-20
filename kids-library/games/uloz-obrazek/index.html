@@ -417,7 +417,10 @@ $("rotateBtn").onclick = () => {
   if (selected.x!=null) {
     rotated.x = Math.min(selected.x,cols-rotated.w);
     rotated.y = Math.min(selected.y,rows-rotated.h);
-    if (!fits(selected,rotated)) return speak("space");
+    if (!fits(selected,rotated)) {
+      if (KidsVoice.remind("space")) speak("space");
+      return;
+    }
   }
   Object.assign(selected,rotated);
   moves++;
@@ -457,7 +460,7 @@ $("checkBtn").onclick = () => {
     void $("work").offsetWidth;
     $("work").classList.add("compare");
     const easier = confidence.recordMiss().bounceBack && lvl>0;
-    speak(easier ? "easier" : "retry");
+    if (easier || KidsVoice.remind("retry")) speak(easier ? "easier" : "retry");
     if (easier) $("lvlLabel").animate([{opacity:1},{opacity:.4},{opacity:1}],{duration:900,iterations:2});
     return;
   }

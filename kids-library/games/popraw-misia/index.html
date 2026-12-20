@@ -456,10 +456,10 @@ const tr=k=>LINES[state.lang][k];
 const used=()=>state.used[level]||0;
 const log=(action,detail={})=>KB.logAction(action,{level,...detail});
 function speak(key) { KB.speak(tr(key),KIDS_STUDIO_CFG.lang); }
-function say(key) {
+function say(key,voice=true) {
   message=key;
   $("say").textContent=tr(key);
-  speak(key);
+  if(voice)speak(key);
 }
 function button(parent,text,action,cls="") {
   const el=document.createElement("button");
@@ -526,7 +526,7 @@ function sync() {
   }
   placeTargets();
 }
-function begin(n) {
+function begin(n,repeat=false) {
   level=state.level=n;
   moves=mistakes=0; started=performance.now();
   KB.save(state);
@@ -537,7 +537,7 @@ function begin(n) {
   guard.reset();
   message="q"+level;
   changed=surprised=0;
-  sync();say(message);log("level_start");
+  sync();say(message,KidsVoice.changedGoal(message)||repeat);log("level_start");
 }
 function advance() {
   if(!won)return;
@@ -564,7 +564,7 @@ function miss(key) {
     log("adapt",{reason:"slow_replay"});
     key="pause";
   }
-  say(key); log("mistake",{reason:key}); sync();
+  say(key,KidsVoice.remind(tr(key))); log("mistake",{reason:key}); sync();
 }
 function select(i) {
   if(won||running||why||drag)return;
@@ -660,7 +660,7 @@ $("say").onclick=()=>speak(message);
 $("lang").onclick=()=>{
   state.lang=state.lang==="pl"?"en":"pl";
   KB.save(state);log("language",{lang:state.lang});
-  if(p.type==="word")return begin(level);
+  if(p.type==="word")return begin(level,true);
   sync();speak(message);
 };
 function openDialog(id) {

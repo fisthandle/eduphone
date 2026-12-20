@@ -419,8 +419,10 @@ function finish() {
   KB.logLevel(level, true, mistakes, used, moves, secs);
   KB.report(store.done.length, store.done.length >= 16);
   playSfx("win");
-  message("win");
-  if (lang === "pl") {
+  messageUntil = 0;
+  const praise = level === 16 || KidsVoice.praise();
+  if (praise) speak("win");
+  if (praise && lang === "pl") {
     const echo = KidsBilingual.maybeEcho(tr("win"));
     if (echo && window.KidsBridge?.speakAdd) KidsBridge.speakAdd(echo, "en-US", true);
   }
@@ -455,7 +457,7 @@ function load(n) {
   state = {tank:newTank, clay:newClay, ship:newShip, sub:newSub}[mode]();
   action("level_start", {mode, scored:!sandbox()});
   save();
-  speak("m"+level);
+  if (KidsVoice.changedGoal(level)) speak("m"+level);
   draw();
 }
 function button(parent, label, fn) {

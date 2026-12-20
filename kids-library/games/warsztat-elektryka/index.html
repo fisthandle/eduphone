@@ -992,7 +992,7 @@ function loadLevel(idx) {
   updateTransform();
   refresh();
   persist();
-  sayKey(goalKey());
+  sayKey(goalKey(), KidsVoice.changedGoal(level.id));
 }
 function finishMission() {
   missionDone=true;
@@ -1003,7 +1003,7 @@ function finishMission() {
   KB.logLevel(level.id,true,mistakes,helpUsed,moves,(Date.now()-missionStartMs)/1000);
   KB.report(store.done.length,store.done.length>=16);
   playSfx("win");
-  sayKey("win");
+  sayKey("win", level.id === 16 || KidsVoice.praise());
   syncUi();
 }
 // WEB AUDIO: PLEASANT SFX + REAL CONTINUOUS BUZZER HUM

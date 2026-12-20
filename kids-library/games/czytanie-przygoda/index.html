@@ -333,7 +333,7 @@ function start(n) {
   KB.save(state);
   KB.logAction("level_start",{level,lang:state.lang});
   const cue=warmup()?"goal":needsDrag()?"drag":"take";
-  if(KidsStart.goal(line(cue),state.lang) || warmup()) say(cue);
+  if((KidsStart.goal(line(cue),state.lang) || warmup()) && KidsVoice.introduce(cue,level)) say(cue);
 }
 function sync() {
   const lang=state.lang;
@@ -443,7 +443,7 @@ function attempt(from,to) {
       Object.assign(to,prop("gem",to.row,to.col),{openChest:to.color});
     }
     sound("step");
-    if(level>3) say("second");
+    if(level>3 && KidsVoice.introduce("second",level)) say("second");
     sync();
     return;
   }

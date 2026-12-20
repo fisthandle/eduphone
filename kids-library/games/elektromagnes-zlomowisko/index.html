@@ -335,6 +335,7 @@ function report(success){
   KB.logLevel(level,success,s.misses,helpUsed,s.moves,s.elapsed);
   return helpUsed;
 }
+function remind(key){ say(key,KidsVoice.remind(LINES[lang][key])); }
 function mistake(key){
   s.misses++;
   if(guard.recordMiss().bounceBack){
@@ -342,7 +343,7 @@ function mistake(key){
     log('adapt',{reason:'guided_retry'});
   }
   log('miss',{reason:key});
-  say(key);
+  remind(key);
 }
 function win(){
   if(s.won||sandbox()) return;
@@ -354,7 +355,7 @@ function win(){
   save();
   KB.report(done.size,done.size===16);
   s.next=flow.record({level,success:true,mistakes:s.misses,hints:helpUsed,timeSec:s.elapsed}).level;
-  say(level===14?'bell':'win');
+  say(level===14?'bell':'win',level===14 || KidsVoice.praise());
   sync();
 }
 function spawn(){
@@ -389,7 +390,8 @@ function start(n){
   paintBackdrop();
   save();sync();
   log('level_start',{scored:!sandbox()});
-  say(intro());
+  const goal=intro();
+  say(goal,KidsVoice.changedGoal(goal));
 }
 function nextLoad(){
   guard.recordWin();
@@ -401,7 +403,7 @@ function nextLoad(){
   say(sort()?s.item:'more');
 }
 function test(){
-  if(s.prediction===null) return say('guess');
+  if(s.prediction===null) return remind('guess');
   s.test=.95;
   log('prediction',{item:s.item,attract:s.prediction});
   tone(460,.12);
@@ -467,7 +469,7 @@ function power(){
     log('release',{item:s.item});
     return;
   }
-  if(s.smoke>0||s.heat>.93) return say('hot');
+  if(s.smoke>0||s.heat>.93) return remind('hot');
   const dx=Math.abs(s.x-s.mx);
   if(dx>.105||s.height>.26||!Number.isFinite(loads[s.item][2])) return mistake('miss');
   s.on=true;
@@ -681,7 +683,7 @@ $('hint').onclick=()=>{
   if(sandbox()||s.won) return;
   if(s.hints>=MAX_HINTS){
     log('hint_blocked',{hintsUsed:s.hints});
-    return say('blocked');
+    return remind('blocked');
   }
   const key=clue();
   hints[level]=++s.hints;
@@ -705,7 +707,7 @@ const switchPoint=()=>[W*.86,H*.155];
 const panelW=()=>Math.min(76,W/6);
 const panelX=i=>W/2+(i-2.5)*panelW();
 function tapPanel(i){
-  if(s.held) return say('carry');
+  if(s.held) return remind('carry');
   if(i<2) s.turns=clamp(s.turns+(i?1:-1),1,4);
   else s.cells[i-2]=!s.cells[i-2];
   paintBackdrop();

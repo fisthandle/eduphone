@@ -461,7 +461,8 @@ function start(level,reset=false) {
   render();
   KB.save(state);
   log("level_start");
-  KB.speak(t(message==="paintIntro" ? "paintGoal" : message));
+  const cue=message==="paintIntro" ? "paintGoal" : message;
+  if (!reset && KidsVoice.introduce(cue,level)) KB.speak(t(cue));
 }
 function hud() {
   document.documentElement.lang=state.lang;
@@ -537,13 +538,13 @@ function win(key) {
   KB.logLevel(state.level,true,mistakes,hints,moves,timeSec);
   KB.report(state.done.length,state.done.length===16);
   hint=null;
-  tell(key);
+  tell(key,state.level===16 || KidsVoice.praise());
   render();
 }
 function miss(key) {
   mistakes++;
   log("mistake",{mistakes});
-  tell(key);
+  tell(key,KidsVoice.remind(t(key)));
   if (guard.recordMiss().bounceBack && ![1,7,12].includes(state.level)) {
     openDialog("tryAgain","stay");
     button("legend","easier",t("m"+(state.level-1)),()=>{ closeDialog(); start(state.level-1); });
@@ -904,12 +905,12 @@ function drawBowl() {
 }
 function addDrop(i) {
   if (won || swirl!==null) return;
-  if (drops.length>=goal.length) { tell("full"); return; }
+  if (drops.length>=goal.length) { tell("full",KidsVoice.remind(t("full"))); return; }
   drops.push(i);
   mixed=null;
   moved("drop",{pigment:tubeNames[i]});
   tell(drops.length<goal.length?"drop":"stir",false);
-  say(tubeNames[i]);
+  if (drops.at(-2)!==i) say(tubeNames[i]);
   drawTubes();
   drawBowl();
 }

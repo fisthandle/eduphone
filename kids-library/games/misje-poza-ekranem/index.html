@@ -719,11 +719,12 @@ function closeSheet(){
 }
 function select(id){
  closeSheet();
+ const changed=id!==state.missionId;
  state.missionId=id;
  resetClock();
  KB.save(state);
  render();
- say("goal"+id);
+ if(changed)say("goal"+id);
 }
 tracks.forEach((key,i)=>$(key).onclick=()=>{
  const ids=missions.filter(id=>track(id)===i);
@@ -823,7 +824,7 @@ function finish(selfEval){
   const order=missions.slice(missionId).concat(missions.slice(0,missionId));
   select(order.find(id=>!state.done[id])||order[0]);
  };
- say("cheer");
+ if(score()===missions.length || KidsVoice.praise())say("cheer");
 }
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){clearInterval(tick);KB.stopSpeak();}

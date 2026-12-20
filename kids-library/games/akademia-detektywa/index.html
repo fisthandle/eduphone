@@ -567,9 +567,10 @@ function button(parent, html, label, action) {
   return b;
 }
 function say(...keys) { KB.speak(...keys.map(t)); }
-function ask() {
+function ask(automatic=false) {
   KB.logAction("question",{level});
-  say(current.items ? "fill" : current.theme);
+  const key=current.items ? "fill" : current.theme;
+  if (!automatic || KidsVoice.introduce(key,level)) say(key);
 }
 function syncHints() {
   $("#hintBtn").textContent = "💡" + (MAX_HINTS-used);
@@ -753,7 +754,7 @@ function start(n) {
   render();
   KB.save(state);
   KB.logAction("level_start",{level});
-  ask();
+  ask(true);
 }
 
 function hint() {
@@ -839,7 +840,7 @@ function win(solution,index) {
   $("#folder .play").textContent = nextLevel ? t("next")+" →" : t("levels");
   $("#folder").showModal();
   fanfare();
-  say("proof");
+  if (KidsVoice.introduce("proof",level)) say("proof");
 }
 function levels() {
   KB.stopSpeak();
@@ -856,7 +857,7 @@ function levels() {
   });
   $("#picker .play").textContent = "▶ "+t("play");
   $("#picker").showModal();
-  say("hLevels");
+  if (KidsVoice.introduce("hLevels",level)) say("hLevels");
 }
 function help() {
   KB.logAction("help",{level});
@@ -887,7 +888,7 @@ $("#langBtn").onclick = () => {
   render();
   ask();
 };
-$("#question").onclick = ask;
+$("#question").onclick = () => ask();
 $("#hintBtn").onclick = hint;
 $("#resetBtn").onclick = () => {
   KB.logAction("reset",{level});

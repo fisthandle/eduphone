@@ -85,6 +85,38 @@
 
   window.KidsStart = { goal, resume, replay, ...LINES };
 
+  // Tylko automatyczne wypowiedzi w bieżącej grze. Pytania, pomoc i ręczne
+  // powtórki trafiają do lektora bezpośrednio, również po zmianie języka.
+  const introductions = new Map();
+  const reminders = new Map();
+  let lastGoal;
+  let wins = 0;
+  window.KidsVoice = {
+    // Stałą zasadę pokazujemy na dwóch różnych planszach. Reset się nie liczy.
+    introduce(cue, board) {
+      if (!introductions.has(cue)) introductions.set(cue, new Set());
+      const boards = introductions.get(cue);
+      if (boards.has(board) || boards.size >= 2) return false;
+      boards.add(board);
+      return true;
+    },
+    // Konkretny cel misji jest potrzebny także przy powrocie z innej misji.
+    changedGoal(goal) {
+      if (goal === lastGoal) return false;
+      lastGoal = goal;
+      return true;
+    },
+    // Szybkie stuknięcia nie powinny przerywać i wznawiać tej samej kwestii.
+    remind(text) {
+      const now = performance.now();
+      if (now < reminders.get(text)) return false;
+      reminders.set(text, now + 4500);
+      return true;
+    },
+    // Pierwszy sukces, potem co trzeci. Gra nadal potwierdza każdy wynik.
+    praise() { return wins++ % 3 === 0; }
+  };
+
   // Wersjonowanie kolejności i treści poziomów. Gdy zmienia się trasa lub dochodzą nowe plansze,
   // wracamy na pierwszy niezaliczony krok, zachowując zaliczenia i limity podpowiedzi.
   function hashList(items) {

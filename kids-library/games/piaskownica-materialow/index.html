@@ -933,7 +933,7 @@ function start(n,easier=false) {
   speech="m"+n+"_intro";
   updateUI(); save(); render(); drawOverlay();
   log("level_start",{assisted,sandbox:n===15,mode:n===15?"sandbox":"puzzle",scored:n!==15});
-  say(speech);
+  if(KidsVoice.changedGoal(speech)) say(speech);
 }
 function check() {
   if(won || failure || level===15) return;
@@ -948,7 +948,8 @@ function check() {
   guard.recordWin();
   KB.report(done.size,done.size===14);
   save(); sound("win"); log("level_complete",{moves,hints:helpUsed});
-  updateUI(); drawOverlay(); say(speech);
+  updateUI(); drawOverlay();
+  if(speech!=="win" || KidsVoice.praise()) say(speech);
 }
 function showFailure() {
   mistakes++;
@@ -1008,7 +1009,7 @@ $("reset").onclick=()=>{
 $("hint").onclick=()=>{
   if(level===15 || won || failure) return;
   drag?.cancel();
-  if(hints>=MAX_HINTS) { log("hint_blocked"); say("hint_done"); return; }
+  if(hints>=MAX_HINTS) { log("hint_blocked"); if(KidsVoice.remind(LINES[lang].hint_done)) say("hint_done"); return; }
   used[level]=++hints; hintUntil=tick+360;
   speech=(hints===1?"a":"b")+level;
   save(); updateGoal(); say(speech); log("hint",{hints});

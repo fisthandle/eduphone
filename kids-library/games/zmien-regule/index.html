@@ -415,7 +415,7 @@ function hud() {
 function showRule() {
   changeUntil = performance.now()+2500;
 }
-function announce(from) {
+function announce(from, skipRepeat=false) {
   const rule = step().rule;
   showRule();
   if (from) log("rule_change",{from,to:rule,index});
@@ -427,15 +427,15 @@ function announce(from) {
     started = arrived = performance.now();
     showRule();
   });
-  say(cue);
+  if (KidsVoice.changedGoal(state.level+":"+cue) || !skipRepeat) say(cue);
 }
-function beginSort() {
+function beginSort(waitForChoice=false) {
   phase = "sort";
   index = hintUntil = 0;
   delivery = null;
   arrived = performance.now();
   layout();
-  announce();
+  if (!waitForChoice) announce(null, round.scored && !round.dual);
 }
 function start(level) {
   drag?.cancel();
@@ -453,7 +453,7 @@ function start(level) {
     phase = round.scored ? "listen" : "free";
     layout();
     KidsStart.goal(t(intro()),state.lang);
-    say(intro());
+    if (KidsVoice.changedGoal(intro())) say(intro());
   }
   log("level_start",{mode:round.dual ? "dual" : phase});
 }
@@ -552,7 +552,7 @@ function miss() {
   const easier = guard.recordMiss().bounceBack && ![1,9].includes(state.level);
   if (sorting()) {
     round.cards = deck(state.level,round.count);
-    beginSort();
+    beginSort(easier);
   } else {
     index = 0;
     phase = "listen";

@@ -425,6 +425,16 @@ async function main() {
           if (res.tinyBtns.length) errs.push(`${id}(${vp.name}): tinyBtn=${res.tinyBtns.join(",")}`);
           if (!res.hasStage) errs.push(`${id}(${vp.name}): missing visible playfield/canvas`);
           if (vp.name === "portrait") {
+            // Reset może zmienić zadanie (np. godzinę) albo odtworzyć słowo do ułożenia.
+            // Nie powinien od nowa czytać identycznej instrukcji z karty startowej.
+            const reset = page.locator("button:is(#resetBtn, #btnReset, #reset, #restart):visible:enabled");
+            if (await reset.count()) {
+              const goal = (events.speaks[0] || events.speakSeqs[0]?.[0]).text;
+              const before = events.speaks.length, seqs = events.speakSeqs.length;
+              await reset.click({timeout:3000});
+              const spoken = events.speaks.slice(before).concat(events.speakSeqs.slice(seqs).flat());
+              if (spoken.some(s => s.text === goal)) errs.push(id + ": reset powtórzył cel " + goal);
+            }
             // W przelewaniu przełącznik znajduje się w legendzie, poza głównym paskiem.
             if (id === "przelewanie-butelek") await page.click("#helpBtn");
             const toggle = page.locator("#btnLang, #langBtn, #lang, #language");
@@ -703,6 +713,7 @@ async function main() {
           const actionsBefore = ev2.actions.length;
           const speechBefore = ev2.speaks.length + ev2.speakSeqs.length;
           if (!hintState.disabled) {
+            await page2.click(t.hint, { timeout: 4000, force: true });
             await page2.click(t.hint, { timeout: 4000, force: true });
             await page2.waitForTimeout(120);
           }
@@ -1338,7 +1349,26 @@ async function main() {
         await page.reload({ waitUntil: "networkidle", timeout: 15000 });
         assert(await page.textContent("#statMastered") === "1", "Uszkodzony wpis skills wyzerował opanowane gry po przeładowaniu");
         await page.click("#modeAllBtn");
+        if (hasPack) {
+          // Uszkodzone nagranie może wywołać zarówno error, jak i odrzucenie play().
+          await page.route("**/games/_shared/voice/*.m4a", route =>
+            route.fulfill({ contentType: "audio/mp4", body: "broken" }), { times: 1 });
+          await page.evaluate(() => {
+            window.ttsCalls = [];
+            const speak = speechSynthesis.speak.bind(speechSynthesis);
+            speechSynthesis.speak = u => {
+              window.ttsCalls.push(u.text);
+              speak(u);
+            };
+          });
+        }
         await page.click('.game-card[data-game-id="port-i-dzwig"]');
+        if (hasPack) {
+          const goal = await page.frameLocator("#gameFrame").locator("#kidsStartGoal").innerText();
+          await page.waitForFunction(() => window.ttsCalls.length > 0, null, {timeout: 3500});
+          const calls = await page.evaluate(() => window.ttsCalls);
+          assert(calls.length === 1 && calls[0] === goal, "Synteza po błędzie nagrania: " + JSON.stringify(calls));
+        }
         await startGame(page.frameLocator("#gameFrame"));
         const afterCorrupt = await page.evaluate(() => {
           const kb = document.getElementById("gameFrame").contentWindow.KidsBridge;

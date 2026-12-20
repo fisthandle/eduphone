@@ -317,7 +317,7 @@ function speak(key, cheer = false) {
 function warn(key) {
   mistakes++;
   KB.logAction("mistake", {level, reason:key});
-  speak(key);
+  if (KidsVoice.remind(words(key))) speak(key);
 }
 function highlight(kind, index = 0, line) {
   pulse = {kind, index, line, left:3};
@@ -354,7 +354,7 @@ function load(n, mode = n >= 9 && n < 16 ? "river" : "lock") {
   lock = phase === "lock" ? makeLock() : null;
   KB.logAction("level_start", {level, mode:level === 16 ? "sandbox" : "puzzle", scored:level !== 16, activity:phase});
   sync();
-  speak("m" + level);
+  if (KidsVoice.changedGoal(level)) speak("m" + level);
 }
 function finish() {
   if (won || level === 16) return;
@@ -366,13 +366,15 @@ function finish() {
   KB.report(store.done.length, store.done.length >= 15);
   sync();
   playSfx("win");
-  speak(phase === "river" ? "riverWin" : lock.ships.length > 1 ? "pairWin" : "win", true);
+  if (level === 15 || KidsVoice.praise()) {
+    speak(phase === "river" ? "riverWin" : lock.ships.length > 1 ? "pairWin" : "win", true);
+  }
 }
 function hint() {
   if (won || level === 16 || lock?.ships.some(s => s.travel)) return;
   if (hints() >= 2) {
     KB.logAction("hint_blocked", {level, hintsUsed:hints()});
-    speak("hint_done");
+    if (KidsVoice.remind(words("hint_done"))) speak("hint_done");
     return;
   }
   store.hints[level] = hints() + 1;

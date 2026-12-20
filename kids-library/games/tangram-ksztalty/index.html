@@ -449,7 +449,9 @@ function checkWin() {
   KB.save(state);
   KB.logLevel(state.level,true,mistakes,attemptHints,moves,(won-startTime)/1000);
   KB.report(state.done.length,state.done.length===19);
-  sound("win"); speak(state.level===19 ? "winSquare" : "win");
+  sound("win");
+  if (state.level===19) speak("winSquare");
+  else if (KidsVoice.praise()) speak("win");
 }
 function place(piece,pose,snap) {
   const poly=vertices(pose), valid=fitsBoard(poly) && clearOf(poly,onBoard(piece));
@@ -484,7 +486,8 @@ function giveHint() {
   if (free() || won || drag || hint) return;
   if (hintsUsed>=MAX_HINTS) {
     action("hint_blocked",{hintsUsed});
-    KB.speak(state.lang==="en" ? "No more hints for this level — now it is your turn!" : "Podpowiedzi na ten poziom już się skończyły — teraz Twoja kolej!", locale());
+    const text=state.lang==="en" ? "No more hints for this level — now it is your turn!" : "Podpowiedzi na ten poziom już się skończyły — teraz Twoja kolej!";
+    if (KidsVoice.remind(text)) KB.speak(text, locale());
     return;
   }
   const occupied=onBoard();

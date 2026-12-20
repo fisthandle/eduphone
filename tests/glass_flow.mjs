@@ -104,7 +104,13 @@ export async function glassFlow(browser,{attachKidsEnv,startGame,assert}) {
     await tap(page,"#easyBtn");
     await tap(page,"#hintBtn");
     await tap(page,"#btnLang");
+    assert(events.speaks.at(-1)?.lang==="en-US","Zmiana języka nie odczytała celu");
     await tap(page,"#helpBtn");
+    const help=events.speaks.at(-1).text, before=events.speaks.length;
+    await tap(page,"#vSpeakBtn");
+    await tap(page,"#vSpeakBtn");
+    assert(events.speaks.length===before+2 && events.speaks.slice(before).every(s=>s.text===help),
+      "Ręczna powtórka pomocy jest wyciszona");
     await tap(page,"#legend button:nth-child(8)");
     await tap(page,"#vPlayBtn");
     assert(events.stopSpeaks && events.speaks.at(-1)?.lang==="en-US","Pomoc po angielsku bądź wyciszenie nie działa");
@@ -165,6 +171,11 @@ export async function glassFlow(browser,{attachKidsEnv,startGame,assert}) {
         assert(await q.textContent("#lvlLabel")==="41","Brak powrotu do pierwszego obrotu");
       }
       const answer=await q.evaluate(findLayers);
+      const goals=run.events.speaks;
+      assert(goals.length===Math.min(n,2)+Math.min(2,Math.max(0,n-40)) && !run.events.speakSeqs.length,
+        "L"+n+": oczekiwano dwóch odczytów na każdą nową zasadę, otrzymano "+goals.length);
+      if (n===42) assert(goals[0].text===goals[1].text && goals[2].text===goals[3].text &&
+        goals[2].text!==goals[0].text && goals[2].text.includes("obracać"),"Nie ogłoszono obrotu szybek");
       const start=run.events.actions.findLast(e=>e.action==="level_start");
       assert(JSON.parse(start.detail).scored===(n>8),"Zła ocena rozgrzewki na L"+n);
       assert(answer?.length>=2 && answer.length<=4,"Solver nie potrafi odtworzyć wzoru "+n);
@@ -197,7 +208,7 @@ export async function glassFlow(browser,{attachKidsEnv,startGame,assert}) {
         "Niedostępny lub odrzucony obrazek L"+n);
       await tap(q,"#checkBtn");
     }
-    assert(run.events.levels.filter(l=>l.success).length===96 && run.events.progress.at(-1)?.done &&
+    assert(run.events.speaks.length===4 && run.events.levels.filter(l=>l.success).length===96 && run.events.progress.at(-1)?.done &&
       run.events.progress.at(-1).score===96 && await q.textContent("#lvlLabel")==="1","Niepełny album lub nie działa powtórka");
     clean(run.events);
     return patterns.size+" różnych obrazków, "+moves+" ruchów, 3 rozmiary, pomoc i powrót";

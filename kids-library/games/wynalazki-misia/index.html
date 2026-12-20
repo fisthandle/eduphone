@@ -828,7 +828,7 @@ function openLevel(n,fresh=true) {
   design=layout(n);selected=design.find(p=>p.free);
   machine=hint=null;ghost=[];state="build";age=0;
   message=intro();sync();persist();log("level_start",{scored:level!==WORKSHOP});
-  talk(message);
+  if(fresh) talk(message);
 }
 function choose(add) {
   drag?.cancel();mute();
@@ -885,7 +885,7 @@ $("lang").onclick=()=>{
 $("reset").onclick=()=>{log("reset");openLevel(level,false);};
 $("hint").onclick=()=>{
   if(state!=="build" || level===WORKSHOP)return;
-  if(used[level]>=MAX_HINTS){log("hint_blocked");say("blocked");return;}
+  if(used[level]>=MAX_HINTS){log("hint_blocked");say("blocked",KidsVoice.remind(LINES[lang].blocked));return;}
   const options=design.filter(p=>p.target);
   const p=options[used[level]%options.length];
   hint=selected=p;used[level]++;persist();sync();say("hint");log("hint",{kind:p.kind});
@@ -1040,7 +1040,7 @@ function finish(success) {
     mistakes++;guard.recordMiss();
   }
   KB.logLevel(level,success,mistakes,hints,moves,(performance.now()-started)/1000);
-  say(success?(spare?"clever":"win"):helped?"easy":"retry");
+  say(success?(spare?"clever":"win"):helped?"easy":"retry",!success || KidsVoice.praise());
   sync();
 }
 function trial() {

@@ -898,7 +898,8 @@ function loadMission(idx) {
   solveKinematics();
   KB.logAction("level_start", { level: m.id, goal: m.goal, mode: m.goal === "sandbox" ? "sandbox" : "puzzle", scored: m.goal !== "sandbox" });
   syncUi();
-  sayKey("m" + m.id + "_intro");
+  const goal = "m" + m.id + "_intro";
+  sayKey(goal, KidsVoice.changedGoal(goal));
 }
 
 function syncUi() {
@@ -992,11 +993,15 @@ function syncUi() {
   }
 }
 
+function warn(key) {
+  sayKey(key, KidsVoice.remind(LINES[lang][key]));
+}
+
 function handlePegTap(idx, tool = selectedTool, dropped = false) {
   const m = MISSIONS[missionIdx];
   if (missionDone) return;
   if (m.pegs[idx].fixed) {
-    sayKey("fixed_axle");
+    warn("fixed_axle");
     return;
   }
   if (tool === "B" && m.looseBelt) {
@@ -1009,7 +1014,7 @@ function handlePegTap(idx, tool = selectedTool, dropped = false) {
     KB.logAction("gear_remove", {level:m.id, peg:idx});
   } else {
     if (!remaining(m,tool)) {
-      sayKey("empty");
+      warn("empty");
       return;
     }
     const col = wouldGearCollide(m, pegGears, idx, tool);
@@ -1020,7 +1025,7 @@ function handlePegTap(idx, tool = selectedTool, dropped = false) {
       if (col.obstacle) collideObstacleUntil = collideUntil;
       playSfx("clank");
       KB.logAction("gear_too_big", {level:m.id, peg:idx, size:tool, obstacle:col.obstacle});
-      sayKey("too_big");
+      warn("too_big");
       return;
     }
     pegGears[idx] = tool;
@@ -1038,9 +1043,9 @@ function handlePegTap(idx, tool = selectedTool, dropped = false) {
   if (error) {
     mistakes++;
     KB.logAction("gear_result", {level:m.id, reason:g.reason});
-    sayKey(g.reason);
+    warn(g.reason);
   } else if (activeGapPair && [activeGapPair.i,activeGapPair.j].includes(idx)) {
-    sayKey("gap_hint");
+    warn("gap_hint");
   } else {
     sayKey("m" + m.id + "_intro", false);
   }
@@ -1060,7 +1065,8 @@ function finishMission() {
   KB.report(store.done.length, store.done.length >= STORY_COUNT);
   playSfx("win");
   const cheers = { speed:"win_speed", torque:"win_torque", dirs:"win_dir", factory:"win_factory" };
-  sayKey(cheers[m.goal] || "win_generic");
+  const result = cheers[m.goal] || "win_generic";
+  sayKey(result, result !== "win_generic" || KidsVoice.praise());
   syncUi();
 }
 
@@ -1085,7 +1091,7 @@ function giveHint() {
   if (hintsUsed >= MAX_HINTS) {
     playSfx("clank");
     KB.logAction("hint_blocked", { level: m.id, hintsUsed });
-    sayKey("hint_done", !window.KidsBridge);
+    sayKey("hint_done", !window.KidsBridge && KidsVoice.remind(LINES[lang].hint_done));
     return;
   }
   const key = conceptHint(m);
@@ -1211,7 +1217,7 @@ function pegAt(ev) {
 function beginDrag(ev, key) {
   if (dragging || missionDone || ev.isPrimary === false) return;
   if (key && GEAR_SPECS[key] && !remaining(MISSIONS[missionIdx],key)) {
-    sayKey("empty");
+    warn("empty");
     return;
   }
   const ghost = document.getElementById("ghost");

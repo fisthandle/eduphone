@@ -1093,10 +1093,10 @@ function resize() {
 function speak(key) {
   KB.speak(LINES[store.lang][key],window.KIDS_STUDIO_CFG.lang);
 }
-function say(key) {
+function say(key,voice=true) {
   spoken=key;
   $("say").textContent=LINES[store.lang][key];
-  speak(key);
+  if(voice) speak(key);
 }
 function opening() { return "m"+m.id+"_intro"; }
 function praise() {
@@ -1160,7 +1160,7 @@ function loadMission(id) {
   KB.logAction("level_start",{level:id,mode:id===LAB?"sandbox":"puzzle",scored:id!==LAB});
   sync();resize();animate();
   spoken=id===5 && store.route?(store.route===1?"below":"above"):opening();
-  say(spoken);
+  say(spoken,KidsVoice.changedGoal(spoken));
 }
 function fire() {
   if(m.live || flight || drag || won) return;
@@ -1187,7 +1187,8 @@ function evaluateShot() {
       KB.save(store);
       KB.logLevel(m.id,true,misses,used,moves,(performance.now()-start)/1000);
       KB.report(store.done.length,store.done.length===LAB-1);
-      say(praise());
+      const resultKey=praise();
+      say(resultKey,resultKey!=="win_mirror" || KidsVoice.praise());
     }
   } else {
     misses++;
@@ -1208,7 +1209,7 @@ function hint() {
   if(m.id===LAB || won || flight) return;
   if(store.hints[m.id]>=MAX_HINTS) {
     KB.logAction("hint_blocked",{level:m.id});
-    say("hint_done");
+    say("hint_done",KidsVoice.remind(LINES[store.lang].hint_done));
     return;
   }
   drag?.cancel();

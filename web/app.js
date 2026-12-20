@@ -306,10 +306,21 @@
           if (this.gen !== expectedGen) return;
           this.next();
         };
-        a.onerror = () => {
-          if (this.gen !== expectedGen) return;
+        // Ten sam błąd może przyjść przez zdarzenie error i odrzucone play().
+        const onError = err => {
+          if (this.gen !== expectedGen || a.onerror !== onError) return;
+          a.onerror = a.onended = null;
+          if (err?.name === "NotAllowedError") {
+            // Przeglądarka czeka na pierwszy gest użytkownika.
+            this.unlocked = false;
+            this.blockedItem = item;
+            this.speaking = false;
+            Music.setDuck(false);
+            return;
+          }
           this.fallbackTts(text, lang, !!item.cheer, expectedGen);
         };
+        a.onerror = onError;
         try {
           a.pause();
           a.src = clipUrl;
@@ -317,20 +328,7 @@
           a.volume = 1.0;
         } catch (_) {}
         const playPromise = a.play();
-        if (playPromise && playPromise.catch) {
-          playPromise.catch((err) => {
-            if (this.gen !== expectedGen) return;
-            if (err && err.name === "NotAllowedError") {
-              // Przeglądarka czeka na kliknięcie użytkownika (np. bezpośredni link #game=...) — odtwórz od razu po pierwszym kliku!
-              this.unlocked = false;
-              this.blockedItem = item;
-              this.speaking = false;
-              Music.setDuck(false);
-              return;
-            }
-            this.fallbackTts(text, lang, !!item.cheer, expectedGen);
-          });
-        }
+        if (playPromise && playPromise.catch) playPromise.catch(onError);
         return;
       }
       this.fallbackTts(text, lang, !!item.cheer, expectedGen);

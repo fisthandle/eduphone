@@ -459,7 +459,7 @@
     } catch (e) {}
   }
 
-  let lastAutoExitAt = 0;
+  let autoExit = false;
 
   if (typeof KB !== "undefined" && KB) {
     const origLogLevel = KB.logLevel;
@@ -467,11 +467,14 @@
       const res = origLogLevel ? origLogLevel.apply(this, arguments) : undefined;
       if (success) {
         burstConfetti(!CFG.quickRound);
-        if (CFG.quietWinCheer || Date.now() - lastAutoExitAt < 1200) return res;
-        if (CFG.lang === "en-US") {
+        if (CFG.quietWinCheer || (CFG.quickRound && CFG.lang !== "en-US" && mistakes)) return res;
+        if (!KidsVoice.praise()) return res;
+        if (autoExit) {
+          cheerSay("Droga wolna! Brumm, wyjeżdżamy!");
+        } else if (CFG.lang === "en-US") {
           cheerSay(pickFrom("en", CHEERS_EN), "en-US", true);
         } else if (CFG.quickRound) {
-          if ((mistakes | 0) === 0) cheerSay(pickFrom("qk", QUICK_PL));
+          cheerSay(pickFrom("qk", QUICK_PL));
         } else {
           cheerSay(pickFrom("pl", CHEERS_PL));
         }
@@ -482,14 +485,12 @@
     const origLogAction = KB.logAction;
     KB.logAction = function(action, detail) {
       const res = origLogAction ? origLogAction.apply(this, arguments) : undefined;
-      const now = Date.now();
       if (action === "level_start" || action === "reset") {
+        autoExit = false;
         stopConfetti();
       } else if (action === "auto_exit") {
-        lastAutoExitAt = now;
-        burstConfetti(true);
-        cheerSay("Droga wolna! Brumm, wyjeżdżamy!", "pl-PL", false);
-      } else if (action === "hint_blocked" && !CFG.ownHintLimitVoice) {
+        autoExit = true;
+      } else if (action === "hint_blocked" && !CFG.ownHintLimitVoice && KidsVoice.remind("hint_blocked:" + CFG.lang)) {
         if (CFG.lang === "en-US") {
           cheerSay("No more hints for this level — now it is your turn!", "en-US", false);
         } else {

@@ -438,11 +438,12 @@ function say(key,voice=true) {
   $("message").textContent=LINES[lang][key];
   if (voice) speak(key);
 }
+function remind(key) { say(key,KidsVoice.remind(LINES[lang][key])); }
 function miss(key) {
   mistakes++;
   guard.recordMiss();
   log("mistake",{reason:key,mistakes});
-  say(key);
+  remind(key);
 }
 function finish() {
   won=true;
@@ -453,7 +454,8 @@ function finish() {
   save();
   KB.logLevel(level,true,mistakes,used,moves,seconds);
   KB.report(done.size,done.size===last-1);
-  say(mission.compare?"big":({8:"triWin",9:"half",10:"build3",11:"build4",15:"whole",16:"final"})[level] || "win");
+  const result=mission.compare?"big":({8:"triWin",9:"half",10:"build3",11:"build4",15:"whole",16:"final"})[level] || "win";
+  say(result,result!=="win" || KidsVoice.praise());
   sound(true);
 }
 function snapshot() {
@@ -494,7 +496,7 @@ function loadLevel(i,reset=false) {
   crumbs=[];
   startTime=performance.now();
   log("level_start",{kind,mode:mission.free?"sandbox":"puzzle",scored:!mission.free});
-  say(introKey());
+  say(introKey(),!reset);
   sync(false);
   resize();
   save();
@@ -581,7 +583,7 @@ function slice(line) {
       });
     }
   }
-  if (next.length===pieces.length && !mission.radial) return say("across");
+  if (next.length===pieces.length && !mission.radial) return remind("across");
   snapshot();
   const now=performance.now();
   for (const p of next) if (!pieces.includes(p)) p.born=now;
@@ -602,7 +604,7 @@ function serve(p,index) {
   if (index>=0) {
     const list=portion(index);
     if (mission.compare) {
-      if (list.some(q=>q.id!==p.id)) return say("single");
+      if (list.some(q=>q.id!==p.id)) return remind("single");
     } else if (sum(list)+p.value>targetArea()*1.035+EPS) {
       miss("other");
       return;
@@ -612,13 +614,13 @@ function serve(p,index) {
   pieces=pieces.map(q=>q===p?{...q,plate:index}:q);
   log("serve",{plate:index,share:p.value,total:index<0?0:sum(portion(index))});
   if (!mission.compare && solved()) finish();
-  else if (index>=0 && ready() && checkCuts()) say(checkCuts());
+  else if (index>=0 && ready() && checkCuts()) remind(checkCuts());
   else say(actionKey(),false);
   sync();
 }
 function hint() {
   if (won || mission.free) return;
-  if (hints>=MAX_HINTS) { log("hint_blocked"); say("hint_done"); return; }
+  if (hints>=MAX_HINTS) { log("hint_blocked"); remind("hint_done"); return; }
   cancelDrag();
   hintsByLevel[level]=++hints;
   save();
@@ -706,7 +708,7 @@ function startDrag(ev) {
         if (target>=0 || pos.x<board.w && pos.y<board.h) serve(p,target);
       } else if (line) {
         const a=toLocal(start,id),b=toLocal(pos,id);
-        if (mission.radial && (Math.min(lengthOf(a),lengthOf(b))>.36 || Math.max(lengthOf(a),lengthOf(b))<.6)) say("radial");
+        if (mission.radial && (Math.min(lengthOf(a),lengthOf(b))>.36 || Math.max(lengthOf(a),lengthOf(b))<.6)) remind("radial");
         else slice(line);
       } else if (mission.free) {
         picked=hitPiece(start);

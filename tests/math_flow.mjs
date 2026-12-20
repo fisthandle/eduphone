@@ -34,6 +34,15 @@ export async function mathFlow(browser, {attachKidsEnv, startGame, assert}) {
     assert(replay.events.levels.some(e=>e.level===8 && e.success && e.hints===0),
       "Samodzielna powtórka ważenia odziedziczyła podpowiedź");
 
+    // Po poprawieniu błędu na L8 kolejna bezbłędna próba nadal zasługuje na pochwałę.
+    const cheers = () => scale.events.speaks.concat(scale.events.speakSeqs.flat()).filter(s=>s.cheer);
+    await scale.page.waitForFunction(()=>level===9);
+    assert(!cheers().length, "Przedwczesna pochwała po błędnej próbie");
+    for (const n of [2,4,5]) await scale.page.getByLabel("Dołóż "+n,{exact:true}).first().tap();
+    await scale.page.tap("#weighBtn");
+    await scale.page.waitForSelector("#status.ok");
+    assert(cheers().length===1, "Brak pojedynczej pochwały za pierwszą bezbłędną próbę");
+
     const farm = await open("policz-zwierzatka", {farm:{level:14},hintsUsed:{14:2},hintsAtWin:{14:2}});
     const {page} = farm;
     assert(await page.textContent("#hintBtn")==="💡0", "Farma odnowiła zużyty limit");

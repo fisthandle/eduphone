@@ -404,7 +404,7 @@ function start(id) {
   save();
   sync();
   log("level_start", {goal:mission.take ?? mission.goal, scored:!mission.free});
-  speak(message);
+  if (KidsVoice.changedGoal(message)) speak(message);
 }
 let audio;
 function unlock() {
@@ -503,7 +503,8 @@ function send() {
   log("ship",{stock, cargo:shipped.map((_,i)=>cargo(i)),answer});
   anim = {action:"ship",start:performance.now(),duration:1250,before:stock};
   won = !mission.free;
-  say(mission.free ? "shipped" : mission.take?.length===1 ? "difference" : "success");
+  const result = mission.free ? "shipped" : mission.take?.length===1 ? "difference" : "success";
+  say(result, result === "difference" || level === last-1 || KidsVoice.praise());
   if (won) {
     guard.recordWin();
     done.add(level);

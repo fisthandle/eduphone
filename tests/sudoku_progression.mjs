@@ -130,6 +130,9 @@ export async function sudokuProgression(browser, {attachKidsEnv, startGame, asse
     await fresh.goto(url);
     await startGame(fresh);
     const results=await fresh.evaluate(playPath);
+    const spoken=log.speaks.concat(log.speakSeqs.map(seq=>seq[0]));
+    assert(spoken.filter(s=>s.text===log.speaks[0].text).length===2,"Sudoku powtarza to samo polecenie");
+    assert(spoken.filter(s=>s.cheer).length===Math.ceil(results.length/3),"Pochwały powinny być okazjonalne");
     const starts=log.actions.filter(a=>a.action==="level_start").map(a=>JSON.parse(a.detail));
     assert(starts[0].scored && starts.length===results.length+1 && results.length===log.levels.length,"Zła liczba startów lub wyników");
     results.forEach(({id,constant,cycle},i)=>{

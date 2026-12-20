@@ -946,7 +946,9 @@ function loadMission(n) {
   tool=n<3 || n===16?'raise':'dig';
   moves=0; mistakes=0; started=Date.now();
   hints=clamp(Number(state.hints[n])||0,0,MAX_HINTS);
-  sync(); save(); say(instruction());
+  sync(); save();
+  const goal=instruction();
+  say(goal,KidsVoice.changedGoal(goal));
   if (n<=2) marker={i:at(12,12),until:performance.now()+8000};
   KB.logAction('level_start',{level:n,mode:n===16?'sandbox':'puzzle',scored:n!==16});
 }
@@ -961,8 +963,10 @@ function commitMove(action,i) {
     KB.report(completed.size,completed.size===15);
     say(instruction());
   } else if (level===13) {
-    mistakes++; say(map.goals[0].pass?'shallow':'deep');
-  } else if (!flowing) say('off');
+    mistakes++;
+    const warning=map.goals[0].pass?'shallow':'deep';
+    say(warning,KidsVoice.remind(LINES[lang][warning]));
+  } else if (!flowing) say('off',KidsVoice.remind(LINES[lang].off));
   else if (spoken!==instruction()) say(instruction(),false);
   sync();
 }
@@ -1006,7 +1010,7 @@ function beginStroke(e) {
         sources=sources.includes(i)?sources.filter(j=>j!==i):[...sources,i];
         updateMap(); sound('rain');
       } else if (mode==='raise' && limited() && !stock) {
-        say('empty'); return;
+        say('empty',KidsVoice.remind(LINES[lang].empty)); return;
       }
       commitMove(mode,i);
     }

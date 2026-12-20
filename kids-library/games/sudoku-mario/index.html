@@ -595,7 +595,7 @@ function loadLevel(idx) {
   renderTray();
   renderBoard();
   KidsStart.goal(FIRST_GOAL);
-  kbSpeak(FIRST_GOAL);
+  if (KidsVoice.introduce(FIRST_GOAL,levelIdx)) kbSpeak(FIRST_GOAL);
 }
 
 function renderTray() {

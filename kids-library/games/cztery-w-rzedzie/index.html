@@ -798,7 +798,7 @@ function start(newMode,index,review) {
   KB.save(state);
   KB.logAction("level_start",{level:levelNumber(),mode,strength:record?.strength});
   resize(); render();
-  speak(message);
+  if (KidsVoice.introduce(message,levelNumber())) speak(message);
 }
 function finish(outcome) {
   result = outcome; ended = true; busy = false;

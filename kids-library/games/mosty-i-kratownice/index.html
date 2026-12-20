@@ -777,7 +777,7 @@ function enter(id,reset=false) {
   persist();
   sync();
   log("level_start",{reset,mode:id===17?"sandbox":"puzzle",scored:id!==17});
-  tell("m"+id+"_intro",!modal);
+  tell("m"+id+"_intro",!modal && !reset);
 }
 
 function button(parent,cls,icon,label,action) {
@@ -942,7 +942,7 @@ $("btnLang").onclick = () => {
 };
 $("btnHint").onclick = () => {
   if (mission.id===17 || phase!=="build") return;
-  if (hints>=MAX_HINTS) { log("hint_blocked"); tell("hint_done"); return; }
+  if (hints>=MAX_HINTS) { log("hint_blocked"); tell("hint_done",KidsVoice.remind(LINES[lang].hint_done)); return; }
   const next = suggestion();
   if (!next) return;
   cancelGesture(); hint=next; hintsByLevel[mission.id]=++hints;
@@ -1108,7 +1108,7 @@ function advance(dt) {
       KB.report(done.size,done.size===16);
     } else window.kidsCelebrate?.(false);
     log("bridge_crossed",{vehicle,peak,cost:cost(mission.nodes,edges),star:economical()});
-    sync(); tell(id===17 ? "freeWin" : economical() ? "star" : "win");
+    sync(); tell(id===17 ? "freeWin" : economical() ? "star" : "win",KidsVoice.praise());
   } else status();
 }
 $("drive").onclick = () => {

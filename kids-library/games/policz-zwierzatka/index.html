@@ -339,6 +339,8 @@ const missions = [
   ["divide", "Po ile dla każdego królika?", "hDivide", [[12,3],[6,3],[9,3],[15,3]]],
   ["story", "Ile po każdym kroku?", "hStory", [[6,5,3],[5,4,2],[8,6,4],[7,6,4]]]
 ];
+// Angielska powtórka dopiero po osłuchaniu się z pytaniem, ze wspólną przerwą między powtórkami.
+for (const [key] of missions) KidsBilingual.pairs[LINES.pl[key]]=LINES.en[key];
 const $ = id => document.getElementById(id);
 const board = $("board"), equation = $("equation"), choices = $("choices"), check = $("check");
 const state = KB.load();
@@ -355,9 +357,9 @@ function save() {
   state.curLevel = run.level;
   KB.save(state);
 }
-function say(key, echo = false) {
+function say(key) {
   const text = LINES.pl[key];
-  const en = echo ? LINES.en[key] : KidsBilingual.maybeEcho(text);
+  const en = KidsBilingual.maybeEcho(text);
   if (en) KB.speakSeq([{text,lang:"pl-PL"},{text:en,lang:"en-US"}]);
   else KB.speak(text);
 }
@@ -633,10 +635,11 @@ function start(reset=false) {
   badge();
   drawBoard();
   drawInput();
+  const changed=KidsVoice.changedGoal(kind);
   if (KidsStart.goal(LINES.pl[kind],"pl",reveal)) KB.speak(LINES.pl[kind]);
   else {
     preview();
-    say(kind,!!run.first);
+    if (changed) say(kind);
   }
 }
 function anotherExample(easier) {
@@ -724,7 +727,12 @@ function submit() {
   save();
   check.textContent=run.done?"🏆 Puchar":!match?"↻ Nowa próba":passed?"Dalej ➜":"Jeszcze jedno ➜";
   KidsLab.sfx(match?"good":"tap");
-  say(match?"right":unequal?"unequal":"retry");
+  if (match) {
+    if (passed && !run.done && KidsVoice.praise()) say("right");
+  } else {
+    const cue=unequal?"unequal":"retry";
+    if (KidsVoice.remind(cue)) say(cue);
+  }
 }
 check.onclick=submit;
 $("resetBtn").onclick=()=>{ log("reset"); start(true); };

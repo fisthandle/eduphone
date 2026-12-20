@@ -400,12 +400,16 @@ const tr = (pl,en) => lang==="pl" ? pl : en;
 const title = mission => mission.name[lang==="pl" ? 0 : 1];
 function persist() { KB.save({hints:hintsByLevel,hintsAtWin:saved.hintsAtWin,lang,done:[...done],level:n}); }
 function log(action,data={}) { KB.logAction(action,{level:n,...data}); }
-function say(k) {
+function say(k,voice=true) {
   key=k;
   $("caption").textContent=LINES[lang][k];
-  KB.speak(LINES[lang][k],window.KIDS_STUDIO_CFG.lang);
+  if (voice) KB.speak(LINES[lang][k],window.KIDS_STUDIO_CFG.lang);
 }
 function intro() { return c.second ? "second" : "m"+n+"_intro"; }
+function announceGoal() {
+  const goal=intro();
+  say(goal,KidsVoice.changedGoal(goal));
+}
 function ui() {
   const live=sim.phase==="moving", lab=n===17;
   document.documentElement.lang=lang;
@@ -450,7 +454,7 @@ function loadLevel(i) {
   resize();
   persist();
   log("level_start",{mode:n===17?"sandbox":"puzzle",scored:n!==17});
-  say(intro());
+  announceGoal();
 }
 function finish() {
   const won=sim.phase==="win";
@@ -461,7 +465,7 @@ function finish() {
       c=setup(n,true); m=c.m;
       ghost=[];
       resetTrial();
-      say(intro());
+      announceGoal();
       return;
     }
     if (n!==17) {
@@ -472,7 +476,8 @@ function finish() {
       KB.report(done.size,done.size===16);
       guard.recordWin();
     } else kidsCelebrate(false);
-    say(n===2 ? "inertia" : n===3 ? "up" : "win");
+    const result=n===2 ? "inertia" : n===3 ? "up" : "win";
+    say(result,result!=="win" || n===16 || KidsVoice.praise());
   } else {
     mistakes++;
     ghost=trace;
@@ -515,7 +520,7 @@ function tick() {
 }
 $("run").onclick=()=>{
   if (sim.phase==="win" && n!==17) loadLevel(n+1);
-  else { resetTrial(); say(intro()); }
+  else { resetTrial(); announceGoal(); }
 };
 $("reset").onclick=()=>{
   drag?.cancel();
@@ -523,7 +528,7 @@ $("reset").onclick=()=>{
   if (n===16 && sim.c.second) ghost=[];
   resetTrial();
   log("reset");
-  say(intro());
+  announceGoal();
 };
 $("auto").onclick=()=>{
   if (!slow || sim.ropes.length!==1) return;
@@ -555,7 +560,7 @@ $("spring").onclick=()=>{
 };
 $("hint").onclick=()=>{
   if (n===17) return;
-  if (hints>=MAX_HINTS) { log("hint_blocked",{hintsUsed:hints}); say("hint_done"); return; }
+  if (hints>=MAX_HINTS) { log("hint_blocked",{hintsUsed:hints}); say("hint_done",KidsVoice.remind(LINES[lang].hint_done)); return; }
   hintsByLevel[n]=++hints;
   persist();
   log("hint",{hints});
@@ -751,7 +756,7 @@ canvas.addEventListener("pointerdown",ev=>{
         if (distance(p,otherHook())<=radius) {
           c.x=otherHook().x;
           edit("hook");
-          say(intro());
+          announceGoal();
         }
       } else {
         if (object.kind && !moved) c.blocks.splice(padIndex,1);

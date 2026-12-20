@@ -680,7 +680,7 @@ $("hint").onclick=()=>{
     log("hint",{used:hints[m.id]});
   }
   ui();
-  speak(feedback);
+  if (feedback!=="hint_done" || KidsVoice.remind(LINES[lang][feedback])) speak(feedback);
 };
 $("lang").onclick=()=>{
   lang=tr("en","pl");

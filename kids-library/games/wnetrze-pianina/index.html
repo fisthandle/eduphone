@@ -1365,7 +1365,7 @@ function load(n,instrument) {
   sync();
   save();
   log("level_start",{activity:mode, mode:free()?"sandbox":"puzzle", scored:!free()});
-  if (!instrument) speak(goalsByLevel[n]);
+  if (!instrument && KidsVoice.changedGoal(goalsByLevel[n])) speak(goalsByLevel[n]);
 }
 function picker() {
   pause();
