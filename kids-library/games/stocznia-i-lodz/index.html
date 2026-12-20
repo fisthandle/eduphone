@@ -1,0 +1,1517 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Stocznia i Łódź Podwodna</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🪵 🌊 🚢"></script>
+<style>
+  * { box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent }
+  html, body { height:100%; margin:0; overflow:hidden; font:700 16px system-ui; color:#123653 }
+  body { display:grid; grid-template-rows:58px minmax(0,1fr) }
+  button { border:0; min-width:46px; min-height:46px; padding:4px; background:white;
+    font:900 20px system-ui; border-radius:15px; color:inherit; touch-action:manipulation;
+    cursor:pointer; box-shadow:inset 0 -3px #15335730,0 2px 6px #15335718 }
+  button:active { filter:brightness(.93) }
+  [hidden] { display:none !important }
+  header { display:flex; gap:6px; align-items:center; padding:0 6px 0 70px }
+  #lvlLabel { flex:1; font-size:17px }
+  #btnLang { font-size:15px; background:#12696e; color:white }
+  #hintBtn { background:#ffcf37; position:relative }
+  #hintBtn small { position:absolute; bottom:3px; right:3px; font-size:12px }
+  #resetBtn { background:#efdbb4; font-size:26px }
+  #helpBtn { background:#359ae7 }
+  main { position:relative; min-width:0; min-height:0; overflow:hidden }
+  #scene { display:block; width:100%; height:100%; touch-action:none }
+  #say { position:absolute; top:5px; left:50%; transform:translateX(-50%); width:max-content;
+    max-width:96%; padding:5px 13px; font-size:14px; text-align:center;
+    border-radius:20px; background:#f7fcffea; pointer-events:none; line-height:18px }
+  #next { position:absolute; bottom:16px; left:50%; transform:translateX(-50%); min-width:140px;
+    background:#20894e; color:white; padding:10px 24px; font-size:24px }
+  .overlay { position:fixed; inset:0; background:#062f53a6; display:grid;
+    place-items:center; padding:60px 10px 10px; z-index:3 }
+  section { width:min(100%,520px); padding:14px; border-radius:24px; background:#fff8e6;
+    text-align:center; box-shadow:0 12px 36px #08345966; max-height:100%; overflow:auto }
+  h2 { margin:0 0 10px; font-size:21px }
+  #pickerGrid,#legend { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-bottom:12px }
+  #legend { grid-template-columns:repeat(4,1fr) }
+  #legend button { font-size:24px }
+  #btnHelpPlay, .selected { color:white; background:#20894e }
+  #btnHelpPlay, #btnPickerClose { padding:6px 22px }
+  #tabs { position:absolute; bottom:6px; width:100%; display:flex; justify-content:center; gap:6px }
+  #tabs button { width:64px; height:56px; font-size:24px }
+  @media (orientation:landscape) {
+    body { grid-template-columns:64px minmax(0,1fr); grid-template-rows:100% }
+    header { flex-direction:column; padding:58px 4px 4px }
+    header button { width:52px }
+    #lvlLabel { flex:0 0 50px }
+    #pickerGrid { grid-template-columns:repeat(6,1fr) }
+    #legend { grid-template-columns:repeat(6,1fr) }
+    .overlay { padding:56px 10px 6px }
+    section { padding:10px }
+  }
+</style>
+</head>
+<body>
+<header>
+  <button id="lvlLabel"></button>
+  <button id="btnLang"></button>
+  <button id="hintBtn">💡<small></small></button>
+  <button id="resetBtn">↺</button>
+  <button id="helpBtn" aria-labelledby="helpTitle">?</button>
+</header>
+<main>
+  <canvas id="scene"></canvas>
+  <div id="say" aria-live="polite"></div>
+  <div id="tabs" hidden><button>🧪</button><button>🚢</button><button>🤿</button></div>
+  <button id="next" hidden></button>
+</main>
+<div class="overlay" id="picker" hidden>
+  <section><h2 id="pickerTitle"></h2><div id="pickerGrid"></div><button id="btnPickerClose">✕</button></section>
+</div>
+<div class="overlay" id="helpOverlay" hidden>
+  <section><h2 id="helpTitle"></h2><div id="legend"></div><button id="btnHelpPlay"></button></section>
+</div>
+<script>
+const KB = {
+  load() {
+    try { if (window.KidsBridge && window.KidsBridge.loadState) return JSON.parse(window.KidsBridge.loadState() || "{}"); } catch (e) {}
+    try { return JSON.parse(localStorage.getItem('shipyard') || '{}'); } catch { return {}; }
+  },
+  save(obj) {
+    try { if (window.KidsBridge && window.KidsBridge.saveState) window.KidsBridge.saveState(JSON.stringify(obj));
+      else localStorage.setItem('shipyard', JSON.stringify(obj)); } catch (e) {}
+  },
+  logLevel(level, success, mistakes, hints, moves, timeSec) {
+    try { if (window.KidsBridge && window.KidsBridge.logLevel) window.KidsBridge.logLevel(level | 0, !!success, mistakes | 0, hints | 0, moves | 0, Math.max(1, Math.round(timeSec))); } catch (e) {}
+  },
+  logAction(action, detail) {
+    try { if (window.KidsBridge && window.KidsBridge.logAction) window.KidsBridge.logAction(String(action), detail ? JSON.stringify(detail) : ""); } catch (e) {}
+  },
+  report(score, done) {
+    try { if (window.KidsBridge && window.KidsBridge.reportProgress) window.KidsBridge.reportProgress(score | 0, !!done); } catch (e) {}
+  },
+  speak(txt, lang = "pl-PL") {
+    KidsStart.goal(txt, lang);
+    try {
+      if (window.KidsBridge) {
+        if (lang !== "pl-PL" && window.KidsBridge.speakLang) { window.KidsBridge.speakLang(String(txt), lang); return; }
+        if (window.KidsBridge.speak) { window.KidsBridge.speak(String(txt)); return; }
+      }
+    } catch (e) {}
+    try {
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(String(txt));
+        u.lang = lang; u.rate = lang.startsWith("en") ? 0.86 : 0.93;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e) {}
+  },
+  stopSpeak() {
+    try { if (window.KidsBridge && window.KidsBridge.stopSpeak) window.KidsBridge.stopSpeak(); } catch (e) {}
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+};
+
+window.KIDS_STUDIO_CFG = { gameId: "stocznia-i-lodz", quickRound: false, lang: "pl-PL", quietPerTap: true, quietWinCheer: true };
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script>
+const LINES = {
+  pl: {
+    intro: "Witaj w stoczni! Dotknij obrazków, żeby poznać sterowanie. Na planszy wszystko poruszasz palcem.",
+    levels: "Tu wybierasz wyprawę. Ostatnia to wolna stocznia.",
+    language: "Tu zmieniasz język.",
+    hint: "Masz dwie podpowiedzi na wyprawę.",
+    reset: "Tu zaczynasz próbę od nowa.",
+    help: KidsStart.pl.help,
+    tank: "Przenieś przedmioty do wody. Możesz je też wyciągnąć.",
+    clay: "Pociągnij za brzegi plasteliny. Ciężarek możesz włożyć i wyjąć.",
+    hull: "Dotknij kadłuba na nabrzeżu, żeby go zwodować.",
+    load: "Przenieś skrzynię na pokład, na inną skrzynię lub z powrotem na pomost.",
+    pump: "Niebieska pompa usuwa wodę z barki.",
+    go: "Zielona strzałka rozpoczyna rejs przez skalną bramę.",
+    ballast: "Dotknij zbiornika, aby wpuścić wodę lub wypchnąć ją powietrzem. Przytrzymaj, żeby zmienić więcej.",
+    drive: "Strzałki przy okręcie obracają śrubę do przodu albo do tyłu. Możesz je przytrzymać.",
+    tabs: "Na dole wybierasz basen, barkę lub okręt podwodny.",
+    m1: "Sprawdź w basenie drewno i kamień.",
+    m2: "Zostaw tylko pływające przedmioty.",
+    m3: "Czy plastelina utrzyma ciężarek na wodzie?",
+    m4: "Przewieź skrzynię przez wąską bramę.",
+    m5: "Przewieź obie skrzynie nad mielizną.",
+    m6: "Dostarcz trzy skrzynie wąskim kanałem.",
+    m7: "Przewieź ciężki ładunek między skałami.",
+    m8: "Dostarcz cztery skrzynie przez płytki port.",
+    m9: "Przewieź cały ładunek przez ostatnią cieśninę.",
+    m10: "Zawiś w kręgu, potem dopłyń do flagi.",
+    m11: "Dostarcz perłę spod lodu do flagi.",
+    m12: "Zawiś w obu kręgach przed metą.",
+    m13: "Dostarcz obie perły do flagi.",
+    m14: "Dostarcz trzy perły do flagi.",
+    m15: "Dostarcz skarb i perłę do flagi.",
+    m16: "Dostarcz skarb i trzy perły do flagi.",
+    m17: "Wypróbuj własne pomysły!",
+    tankHint: "Gdzie zatrzymują się przedmioty? Spójrz na taflę i dno.",
+    clayHint: "Sprawdź, którędy woda dostaje się do środka.",
+    shipHint: "Porównaj krawędzie barki z poziomem wody i skałami.",
+    subHint: "Obserwuj bąbelki i ruch okrętu względem perły.",
+    wet: "Woda w ładowni!", wide: "Burty dotykają skał!", shallow: "Dno barki zahacza o mieliznę!",
+    missing: "Ładunek jeszcze czeka na pomoście.", lost: "Coś zostało w morzu!",
+    treasure: "Skarb na pokładzie! Okręt jest cięższy.",
+    win: "Brawo! Poziom zaliczony!"
+  },
+  en: {
+    intro: "Welcome to the shipyard! Tap the pictures to learn the controls. Move things with your finger.",
+    levels: "Choose an adventure here. The last one is the free shipyard.",
+    language: "Switch languages here.",
+    hint: "You have two hints for each adventure.",
+    reset: "Start this experiment again.",
+    help: KidsStart.en.help,
+    tank: "Drag objects into the water. You can take them out, too.",
+    clay: "Pull the edges of the clay. Put the weight in or take it out.",
+    hull: "Tap a hull on the dock to launch it.",
+    load: "Drag a crate onto the deck, onto another crate or back to the pier.",
+    pump: "The blue pump removes water from the barge.",
+    go: "The green arrow starts the trip through the rocky gate.",
+    ballast: "Tap a tank to let water in or push it out with air. Hold to change more.",
+    drive: "The arrows turn the propeller forwards or backwards. You can hold them down.",
+    tabs: "Choose the pool, barge or submarine at the bottom.",
+    m1: "Test wood and stone in water.",
+    m2: "Keep everything that floats.",
+    m3: "Can clay carry a weight?",
+    m4: "Carry the crate through the narrow gate.",
+    m5: "Carry both crates over the sandbar.",
+    m6: "Deliver three crates through the narrow channel.",
+    m7: "Take the heavy cargo between the rocks.",
+    m8: "Deliver four crates through the shallow harbour.",
+    m9: "Carry everything through the strait.",
+    m10: "Hover in the ring, then finish.",
+    m11: "Bring the pearl to the flag.",
+    m12: "Hover in both rings, then finish.",
+    m13: "Bring both pearls to the flag.",
+    m14: "Bring three pearls to the flag.",
+    m15: "Deliver the treasure and pearl.",
+    m16: "Deliver the treasure and three pearls.",
+    m17: "Test your own ideas!",
+    tankHint: "Where do the objects stop? Look at the surface and the bottom.",
+    clayHint: "Watch where water gets inside.",
+    shipHint: "Compare the sides of the barge with the water and rocks.",
+    subHint: "Watch the bubbles and the movement of the submarine near the pearl.",
+    wet: "Water in the hold!", wide: "The sides hit the rocks!", shallow: "The barge scrapes the sandbar!",
+    missing: "There is cargo waiting on the pier.", lost: "Something is still out at sea!",
+    treasure: "Treasure aboard! The submarine is heavier.",
+    win: "Well done! Level complete!"
+  }
+};
+
+function makeCirclePoly(r, n = 16) {
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i * Math.PI * 2) / n;
+    pts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r });
+  }
+  return pts;
+}
+
+function makeRectPoly(w, h, chamfer = 4) {
+  const hw = w / 2, hh = h / 2, c = Math.min(chamfer, hw * 0.3, hh * 0.3);
+  return [
+    { x: -hw + c, y: -hh }, { x: hw - c, y: -hh },
+    { x: hw, y: -hh + c }, { x: hw, y: hh - c },
+    { x: hw - c, y: hh }, { x: -hw + c, y: hh },
+    { x: -hw, y: hh - c }, { x: -hw, y: -hh + c }
+  ];
+}
+
+function makeHullPoly(topW, botW, topY, botY) {
+  const tw = topW / 2, bw = botW / 2;
+  const midY = botY - (botY - topY) * 0.22;
+  const mw = bw + (tw - bw) * 0.34;
+  return [
+    { x: -tw, y: topY },
+    { x: tw, y: topY },
+    { x: mw, y: midY },
+    { x: bw, y: botY },
+    { x: -bw, y: botY },
+    { x: -mw, y: midY }
+  ];
+}
+
+function areaOf(pts) {
+  let twice = 0;
+  for (let i=0;i<pts.length;i++) {
+    const p = pts[i], q = pts[(i+1)%pts.length];
+    twice += p.x*q.y-q.x*p.y;
+  }
+  return Math.abs(twice)/2;
+}
+
+function clipPolyBelowWater(worldPts, yW) {
+  const n = worldPts.length;
+  if (n < 3) return [];
+  const out = [];
+  const depth = p => p.y-yW;
+  for (let i = 0; i < n; i++) {
+    const a = worldPts[i];
+    const b = worldPts[(i + 1) % n];
+    const da = depth(a);
+    const db = depth(b);
+    if (da >= 0 && db >= 0) {
+      out.push(b);
+    } else if (da >= 0 && db < 0) {
+      const t = da / (da - db);
+      out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+    } else if (da < 0 && db >= 0) {
+      const t = da / (da - db);
+      out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+      out.push(b);
+    }
+  }
+  return out;
+}
+
+function waterYAt(x, t, env) {
+  const amp = env.waveAmp || 2.8;
+  return env.yWater + Math.sin(x * 0.022 - t * 2.1) * amp + Math.sin(x * 0.047 + t * 1.4) * (amp * 0.35);
+}
+
+const MATERIALS = {
+  wood: {
+    rho: 0.60, poly: makeRectPoly(48, 40, 5),
+    fill: "#C68642", dark: "#7D4E1D", light: "#E6B17A"
+  },
+  ice: {
+    rho: 0.90, poly: makeRectPoly(46, 46, 7),
+    fill: "#B6EEFF", dark: "#4A9EC2", light: "#ECFBFF"
+  },
+  stone: {
+    rho: 2.50, poly: [
+      { x: -22, y: -6 }, { x: -14, y: -18 }, { x: 6, y: -19 }, { x: 22, y: -8 },
+      { x: 23, y: 8 }, { x: 10, y: 18 }, { x: -12, y: 17 }, { x: -23, y: 7 }
+    ],
+    fill: "#7D8A96", dark: "#45505B", light: "#A8B5C0"
+  },
+  bolt: {
+    rho: 7.80, poly: [
+      { x: -18, y: -18 }, { x: 18, y: -18 }, { x: 18, y: -6 }, { x: 9, y: -6 },
+      { x: 9, y: 21 }, { x: -9, y: 21 }, { x: -9, y: -6 }, { x: -18, y: -6 }
+    ],
+    fill: "#5B6B7C", dark: "#2A3542", light: "#9BAAB8"
+  },
+  steel_ball: {
+    rho: 7.80, poly: makeCirclePoly(22, 16),
+    fill: "#627487", dark: "#263340", light: "#B2C4D4"
+  },
+  steel_bowl: {
+    rho: 0.45, poly: makeHullPoly(94, 54, -19, 19),
+    fill: "#7D93A8", dark: "#324454", light: "#C8D9E8"
+  }
+};
+
+const CRATE_STYLES = {
+  1: { fill: "#EAB64F", dark: "#9C6E18", w: 30, h: 28 },
+  2: { fill: "#4FA4D9", dark: "#1F5D88", w: 34, h: 32 },
+  3: { fill: "#E06D43", dark: "#8C3315", w: 38, h: 36 },
+  4: { fill: "#8854C4", dark: "#4A237A", w: 42, h: 40 }
+};
+
+let audioCtx = null;
+function playSfx(kind) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const t = audioCtx.currentTime;
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    if (kind === "splash") {
+      o.type = "sine"; o.frequency.setValueAtTime(320, t); o.frequency.exponentialRampToValueAtTime(115, t + 0.16);
+      g.gain.setValueAtTime(0.14, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+    } else if (kind === "pop") {
+      o.type = "triangle"; o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(660, t + 0.09);
+      g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+    } else if (kind === "clunk") {
+      o.type = "sawtooth"; o.frequency.setValueAtTime(135, t); o.frequency.exponentialRampToValueAtTime(64, t + 0.16);
+      g.gain.setValueAtTime(0.11, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+    } else if (kind === "glug") {
+      o.type = "sine"; o.frequency.setValueAtTime(220, t); o.frequency.setValueAtTime(310, t + 0.07); o.frequency.setValueAtTime(190, t + 0.14);
+      g.gain.setValueAtTime(0.13, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+    } else if (kind === "horn") {
+      o.type = "triangle"; o.frequency.setValueAtTime(210, t); o.frequency.setValueAtTime(210, t + 0.35);
+      g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+    } else if (kind === "chime") {
+      o.type = "triangle"; o.frequency.setValueAtTime(587, t); o.frequency.setValueAtTime(880, t + 0.11);
+      g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+    } else {
+      o.type = "triangle";
+      o.frequency.setValueAtTime(523, t); o.frequency.setValueAtTime(659, t + 0.11); o.frequency.setValueAtTime(784, t + 0.22);
+      g.gain.setValueAtTime(0.17, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.44);
+    }
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t + 0.46);
+  } catch (_) {}
+}
+
+
+const $ = id => document.getElementById(id);
+const canvas = $("scene"), ctx = canvas.getContext("2d");
+const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+const saved = KB.load() || {};
+const store = {
+  lang: saved.lang === "en" ? "en" : "pl", hints: {...saved.hints}, hintsAtWin: {...saved.hintsAtWin},
+  missionIdx: clamp(saved.missionIdx | 0, 0, 16),
+  done: Array.isArray(saved.done) ? saved.done.filter(n => n >= 1 && n <= 16) : []
+};
+let lang = store.lang, level, mode, tab = 0, state, done, started, moves, mistakes;
+let W, H, wide, time = 0, hold = 0, hintUntil = 0, messageUntil = 0;
+let gesture = null, drag = null, targets = [];
+const simEnv = {waveAmp: 1.4};
+const fish = Array.from({length:7}, (_, i) => ({
+  x:i*85, y:0, vx:i%2 ? 17 : -22, sz:5+i%4, col:i%2 ? "#ffc470" : "#7adecf"
+}));
+const sandbox = () => level === 17;
+const flow = KidsFlow.create({kind:"mission", max:17});
+const guard = KidsAdaptive.createConfidenceGuard({onBounceBack() {
+  if (!sandbox() && !done) showHint(true);
+}});
+const save = () => KB.save(store);
+const action = (name, data = {}) => KB.logAction(name, {level, ...data});
+const hints = () => clamp(store.hints[level] | 0, 0, 2);
+const tr = key => LINES[lang][key];
+
+function speak(key) {
+  KB.speak(tr(key), KIDS_STUDIO_CFG.lang);
+}
+function message(key, duration = 3) {
+  $("say").textContent = tr(key);
+  messageUntil = time + duration;
+  speak(key);
+}
+function miss(key) {
+  mistakes++;
+  action("retry", {reason:key});
+  message(key);
+  guard.recordMiss();
+}
+function showHint(auto = false) {
+  if (sandbox() || done) return;
+  if (hints() >= 2) {
+    if (!auto) action("hint_blocked", {hintsUsed:2});
+    return;
+  }
+  store.hints[level] = hints()+1;
+  save();
+  hintUntil = time + 5;
+  action("hint", {auto, hintsUsed:hints()});
+  message(mode+"Hint", 5);
+  updateHud();
+}
+function finish() {
+  if (done || sandbox()) return;
+  done = true;
+  guard.recordWin();
+  if (!store.done.includes(level)) store.done.push(level);
+  const used = KidsHints.finish(store, level, hints(), true);
+  save();
+  const secs = (Date.now()-started)/1000;
+  flow.record({level, success:true, mistakes, hints:used, timeSec:secs});
+  KB.logLevel(level, true, mistakes, used, moves, secs);
+  KB.report(store.done.length, store.done.length >= 16);
+  playSfx("win");
+  message("win");
+  if (lang === "pl") {
+    const echo = KidsBilingual.maybeEcho(tr("win"));
+    if (echo && window.KidsBridge?.speakAdd) KidsBridge.speakAdd(echo, "en-US", true);
+  }
+  updateHud();
+}
+function updateHud() {
+  document.documentElement.lang = lang;
+  KIDS_STUDIO_CFG.lang = lang === "pl" ? "pl-PL" : "en-US";
+  $("lvlLabel").textContent = (sandbox() ? "🛠" : "⚓") + " " + level;
+  $("btnLang").textContent = lang.toUpperCase();
+  $("helpTitle").textContent = lang === "pl" ? "Jak grać?" : "How to play";
+  $("hintBtn").hidden = sandbox() || done;
+  $("hintBtn").firstElementChild.textContent = 2-hints();
+  $("next").hidden = !done;
+  $("next").textContent = level === 16 ? "🛠 ➜" : "★  "+(level+1)+" ➜";
+  $("tabs").hidden = !sandbox();
+  [...$("tabs").children].forEach((el,i) => el.classList.toggle("selected", tab === i));
+  if (!messageUntil) $("say").textContent = tr(done ? "win" : "m"+level);
+}
+function load(n) {
+  gesture?.cancel();
+  level = n;
+  mode = sandbox() ? ["tank","ship","sub"][tab] :
+    n <= 2 ? "tank" : n === 3 ? "clay" : n <= 9 ? "ship" : "sub";
+  store.missionIdx = n-1;
+  started = Date.now();
+  hold = moves = mistakes = messageUntil = hintUntil = 0;
+  guard.reset();
+  done = false;
+  updateHud();
+  resize();
+  state = {tank:newTank, clay:newClay, ship:newShip, sub:newSub}[mode]();
+  action("level_start", {mode, scored:!sandbox()});
+  save();
+  speak("m"+level);
+  draw();
+}
+function button(parent, label, fn) {
+  const b = document.createElement("button");
+  b.textContent = label;
+  b.onclick = fn;
+  $(parent).append(b);
+  return b;
+}
+$("lvlLabel").onclick = () => {
+  gesture?.cancel();
+  $("pickerGrid").replaceChildren();
+  $("pickerTitle").textContent = lang === "pl" ? "Wyprawy" : "Adventures";
+  for (let i=1; i<=17; i++) {
+    const b = button("pickerGrid", (store.done.includes(i) ? "★" : "")+i, () => {
+      $("picker").hidden = true;
+      load(i);
+      action("level_pick");
+    });
+    b.classList.toggle("selected", i === level);
+  }
+  $("picker").hidden = false;
+};
+$("btnPickerClose").onclick = () => $("picker").hidden = true;
+function help() {
+  gesture?.cancel();
+  $("btnHelpPlay").textContent = lang === "pl" ? "▶ GRAJ!" : "▶ PLAY!";
+  $("legend").replaceChildren();
+  const icons = {intro:"🔊", ["m"+level]:"🎯", levels:"⚓", language:"PL", reset:"↺", help:"?",
+    ...(sandbox() ? {tabs:"🛠"} : done ? {} : {hint:"💡"}),
+    ...{tank:{tank:"🪵"}, clay:{clay:"↔"}, ship:{hull:"🚢",load:"📦",pump:"⇧",go:"➜"},
+      sub:{ballast:"⇅",drive:"↔"}}[mode]};
+  for (const [key,icon] of Object.entries(icons)) {
+    const tile = button("legend",icon,()=>speak(key));
+    if (key === "intro") tile.id = "kidsReplay";
+    tile.ariaLabel = key === "intro" ? (lang === "pl" ? "Posłuchaj" : "Listen") : tr(key);
+  }
+  $("helpOverlay").hidden = false;
+  speak("intro");
+}
+$("helpBtn").onclick = help;
+$("btnHelpPlay").onclick = () => {
+  KB.stopSpeak();
+  $("helpOverlay").hidden = true;
+  action("help_close");
+};
+$("btnLang").onclick = () => {
+  store.lang = lang = lang === "pl" ? "en" : "pl";
+  messageUntil = 0;
+  updateHud();
+  save();
+  action("lang_toggle",{lang});
+  speak(done ? "win" : "m"+level);
+};
+$("next").onclick = () => load(flow.next().level);
+$("resetBtn").onclick = () => { action("reset"); load(level); };
+$("hintBtn").onclick = () => showHint();
+[...$("tabs").children].forEach((b,i) => b.onclick = () => { tab = i; load(17); });
+
+function resize() {
+  gesture?.cancel();
+  W = canvas.clientWidth;
+  H = canvas.clientHeight - (sandbox() ? 68 : 0);
+  wide = W > H;
+  const ratio = Math.min(2, devicePixelRatio);
+  canvas.width = W*ratio;
+  canvas.height = canvas.clientHeight*ratio;
+  ctx.setTransform(ratio,0,0,ratio,0,0);
+  simEnv.w = W;
+  simEnv.ySeabed = H-16;
+  simEnv.yWater = mode === "sub" ? 62 : mode === "ship" ? H*.62 : H*.46;
+  if (mode === "clay" && state?.width) state.bottom = Math.min(state.bottom,H-60-simEnv.yWater);
+  if (mode === "tank" && state?.items) {
+    for (const b of state.items) { b.y = null; b.v = 0; }
+  }
+}
+function rect(x,y,w,h,r,fill,stroke,lw=2) {
+  ctx.beginPath(); ctx.roundRect(x,y,w,h,r);
+  ctx.fillStyle = fill; ctx.fill();
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+}
+function dot(x,y,r,fill,stroke,lw=2) {
+  ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
+  ctx.fillStyle = fill; ctx.fill();
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+}
+function line(x,y,x2,y2,color,width=2) {
+  ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x2,y2);
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
+}
+function label(text,x,y,size,color="#123653") {
+  ctx.font = "900 "+size+"px system-ui";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillStyle = color; ctx.fillText(text,x,y);
+}
+function gradient(y,h,...colors) {
+  const g = ctx.createLinearGradient(0,y,0,y+h);
+  colors.forEach((c,i) => g.addColorStop(i/(colors.length-1),c));
+  return g;
+}
+function pulse(x,y,r=30) {
+  dot(x,y,r + 3*Math.sin(time*4),"#fff0","#ffed80",3);
+}
+function target(key,x,y,i=0,w=56,h=56) {
+  targets.push({key,x,y,i,w,h});
+}
+function control(key,x,y,icon,color,i=0) {
+  target(key,x,y,i);
+  dot(x,y+3,26,"#123957");
+  dot(x,y,25,color,"#fff",2.5);
+  label(icon,x,y-1,29,"white");
+}
+function pier(x,y,w) {
+  for (const dx of [15,w-24]) rect(x+dx,y,10,35,3,"#815437","#533b35");
+  rect(x,y,w,13,4,"#bc7645","#784632");
+  for (let j=8;j<w;j+=30) dot(x+j,y+6,2,"#694032");
+}
+
+function tracePoly(pts) {
+  if (!pts.length) return;
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.closePath();
+}
+
+function drawBackdrop(timeSec, visL, visR, visT, visB) {
+
+  const yW = simEnv.yWater;
+
+  // Sky gradient across full visible viewport (zero letterbox bars!)
+  const skyGrad = ctx.createLinearGradient(0, visT, 0, yW + 15);
+  skyGrad.addColorStop(0, "#7CCBF2");
+  skyGrad.addColorStop(0.65, "#C7EEFC");
+  skyGrad.addColorStop(1, "#EDF9FF");
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(visL, visT, visR - visL, yW - visT + 20);
+
+  // Warm sun & gentle drifting clouds
+  ctx.save();
+  ctx.fillStyle = "#FFE57F";
+  ctx.beginPath();
+  ctx.arc(simEnv.w - 78, Math.max(visT + 38, 42), 26, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "rgba(255,235,140,0.32)";
+  ctx.beginPath();
+  ctx.arc(simEnv.w - 78, Math.max(visT + 38, 42), 38, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,0.85)";
+  const cloudX1 = ((timeSec * 8 + 90) % (simEnv.w + 180)) - 90;
+  const cloudX2 = ((timeSec * 5 + 370) % (simEnv.w + 180)) - 90;
+  [[cloudX1, Math.min(yW - 44, 48), 1], [cloudX2, Math.min(yW - 32, 34), 0.78]].forEach(([cx, cy, s]) => {
+    ctx.beginPath();
+    ctx.arc(cx, cy, 16 * s, 0, Math.PI * 2);
+    ctx.arc(cx + 16 * s, cy - 5 * s, 20 * s, 0, Math.PI * 2);
+    ctx.arc(cx + 34 * s, cy, 15 * s, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.restore();
+
+  // Water back layer with animated wave contour & depth gradient
+  const wGrad = ctx.createLinearGradient(0, yW, 0, simEnv.ySeabed);
+  if (mode === "sub") {
+    wGrad.addColorStop(0, "#2FB4E0");
+    wGrad.addColorStop(0.35, "#1980B8");
+    wGrad.addColorStop(0.75, "#104E82");
+    wGrad.addColorStop(1, "#0B355C");
+  } else {
+    wGrad.addColorStop(0, "#3BC0E8");
+    wGrad.addColorStop(0.55, "#1C8AC2");
+    wGrad.addColorStop(1, "#125E91");
+  }
+  ctx.fillStyle = wGrad;
+  ctx.beginPath();
+  ctx.moveTo(visL, visB);
+  ctx.lineTo(visL, waterYAt(visL, timeSec, simEnv));
+  for (let x = visL; x <= visR + 18; x += 18) {
+    ctx.lineTo(x, waterYAt(x, timeSec, simEnv));
+  }
+  ctx.lineTo(visR, visB);
+  ctx.closePath();
+  ctx.fill();
+
+  // Animated underwater caustic sunbeams
+  ctx.save();
+  ctx.globalAlpha = mode === "sub" ? 0.11 : 0.14;
+  ctx.fillStyle = "#CCF6FF";
+  for (let i = 0; i < 5; i++) {
+    const bx = 30 + i * simEnv.w/5 + Math.sin(timeSec * 0.7 + i) * 18;
+    ctx.beginPath();
+    ctx.moveTo(bx, yW + 2);
+    ctx.lineTo(bx + 36, yW + 2);
+    ctx.lineTo(bx + 88, simEnv.ySeabed);
+    ctx.lineTo(bx + 26, simEnv.ySeabed);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Depth ruler ticks on left side of tank/ocean
+  ctx.save();
+  ctx.strokeStyle = "rgba(255,255,255,0.42)";
+  ctx.fillStyle = "rgba(255,255,255,0.72)";
+  ctx.font = "800 10.5px system-ui";
+  ctx.textAlign = "left";
+  const stepPx = mode === "sub" ? 56 : 45;
+  for (let d = 1; d <= 4; d++) {
+    const ry = yW + d * stepPx;
+    if (ry > simEnv.ySeabed - 12) break;
+    ctx.beginPath(); ctx.moveTo(12, ry); ctx.lineTo(24, ry); ctx.stroke();
+  }
+  ctx.restore();
+
+  // Ambient tiny fish in submarine ocean
+  if (mode === "sub") {
+    for (const f of fish) {
+      ctx.save();
+      ctx.translate(f.x, f.y + Math.sin(timeSec * 3 + f.x * 0.05) * 3);
+      if (f.vx < 0) ctx.scale(-1, 1);
+      ctx.fillStyle = f.col;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, f.sz, f.sz * 0.55, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-f.sz + 1, 0); ctx.lineTo(-f.sz - 5, -4); ctx.lineTo(-f.sz - 5, 4); ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#13354A";
+      ctx.beginPath(); ctx.arc(f.sz * 0.45, -1, 1.3, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // Sandy seabed + swaying sea kelp
+  ctx.fillStyle = "#D9B372";
+  ctx.fillRect(visL, simEnv.ySeabed, visR - visL, visB - simEnv.ySeabed + 10);
+  ctx.fillStyle = "#C49B56";
+  ctx.beginPath();
+  ctx.moveTo(visL, simEnv.ySeabed + 8);
+  for (let x = visL; x <= visR + 40; x += 40) {
+    ctx.quadraticCurveTo(x + 20, simEnv.ySeabed - 4, x + 40, simEnv.ySeabed + 5);
+  }
+  ctx.lineTo(visR, visB); ctx.lineTo(visL, visB); ctx.closePath();
+  ctx.fill();
+
+  // Swaying kelp fronds
+  ctx.strokeStyle = "#2E8B57";
+  ctx.lineWidth = 4;
+  ctx.lineCap = "round";
+  [45, 70, simEnv.w-72, simEnv.w-47].forEach((kx, idx) => {
+    const h = 34 + (idx % 2) * 14;
+    const sway = Math.sin(timeSec * 2 + idx) * 9;
+    ctx.beginPath();
+    ctx.moveTo(kx, simEnv.ySeabed + 2);
+    ctx.quadraticCurveTo(kx + sway, simEnv.ySeabed - h * 0.5, kx + sway * 1.4, simEnv.ySeabed - h);
+    ctx.stroke();
+  });
+}
+
+function drawWaterFrontOverlay(timeSec, visL, visR, visB) {
+  // Translucent front water veil so submerged hulls genuinely look underwater!
+  ctx.save();
+  ctx.fillStyle = "rgba(32, 160, 214, 0.24)";
+  ctx.beginPath();
+  ctx.moveTo(visL, visB);
+  ctx.lineTo(visL, waterYAt(visL, timeSec, simEnv));
+  for (let x = visL; x <= visR + 16; x += 16) {
+    ctx.lineTo(x, waterYAt(x, timeSec, simEnv));
+  }
+  ctx.lineTo(visR, visB);
+  ctx.closePath();
+  ctx.fill();
+
+  // Crisp shimmering white wave foam crest
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.88)";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  for (let x = visL; x <= visR + 14; x += 14) {
+    const y = waterYAt(x, timeSec, simEnv);
+    if (x === visL) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+
+function drawTankObject(id,x,y) {
+  const sp = MATERIALS[id];
+  if (!sp) return;
+  ctx.save();
+  ctx.translate(x,y);
+
+
+  if (id === "steel_bowl") {
+    // Draw bowl exterior + hollow interior cavity!
+    tracePoly(sp.poly);
+    const g = ctx.createLinearGradient(-40, -18, 40, 18);
+    g.addColorStop(0, sp.light); g.addColorStop(0.5, sp.fill); g.addColorStop(1, sp.dark);
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = sp.dark;
+    ctx.stroke();
+    // Hollow air pocket cutaway
+    ctx.beginPath();
+    ctx.moveTo(-37, -18); ctx.lineTo(37, -18); ctx.lineTo(22, 9); ctx.lineTo(-22, 9); ctx.closePath();
+    ctx.fillStyle = "rgba(232, 248, 255, 0.88)";
+    ctx.fill();
+    ctx.strokeStyle = sp.dark;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  } else {
+    tracePoly(sp.poly);
+    const g = ctx.createLinearGradient(-22, -22, 22, 22);
+    g.addColorStop(0, sp.light); g.addColorStop(0.55, sp.fill); g.addColorStop(1, sp.dark);
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.lineWidth = 2.8;
+    ctx.strokeStyle = sp.dark;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+
+    if (id === "wood") {
+      ctx.strokeStyle = "rgba(105,60,18,0.45)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-18, -9); ctx.quadraticCurveTo(0, -13, 18, -8);
+      ctx.moveTo(-18, 2); ctx.quadraticCurveTo(0, 6, 18, 1);
+      ctx.moveTo(-17, 11); ctx.quadraticCurveTo(0, 9, 17, 12);
+      ctx.stroke();
+    } else if (id === "ice") {
+      ctx.fillStyle = "rgba(255,255,255,0.65)";
+      ctx.beginPath(); ctx.moveTo(-16, -16); ctx.lineTo(-3, -16); ctx.lineTo(-16, -3); ctx.closePath(); ctx.fill();
+    } else if (id === "steel_ball") {
+      ctx.fillStyle = "rgba(255,255,255,0.55)";
+      ctx.beginPath(); ctx.arc(-7, -7, 6, 0, Math.PI * 2); ctx.fill();
+    } else if (id === "bolt") {
+      ctx.strokeStyle = "#B8C7D4";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-8, 1); ctx.lineTo(8, -1);
+      ctx.moveTo(-8, 8); ctx.lineTo(8, 6);
+      ctx.moveTo(-8, 15); ctx.lineTo(8, 13);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+
+}
+
+// In this side view areas represent volumes per unit length of the pool.
+function newTank() {
+  const ids = level === 1 ? ["wood","stone"] : level === 2 ?
+    ["steel_ball","ice","steel_bowl","bolt"] : ["wood","stone","steel_bowl","ice","bolt"];
+  return {items:ids.map(id => ({
+    id, area:areaOf(MATERIALS[id].poly),
+    x:null, y:null, v:0, wet:false
+  }))};
+}
+function rack(i) {
+  const count = state.items.length;
+  const span = Math.min(W-16,count*110);
+  const offset = count===5 ? Math.sign(i-2)*9 : 0;
+  return {x:W/2 + ((i+.5)/count-.5)*span + offset, y:Math.min(H*.25,160)};
+}
+function poolX(b) {
+  return 28 + b.x*(W-56);
+}
+function dropInPool(b,x,y) {
+  b.wet = false;
+  b.v = 0;
+  b.y = null;
+  b.x = y > simEnv.yWater-42 ? clamp((x-28)/(W-56),0,1) : null;
+  // Keep the grab areas disjoint, including after rotating to the narrow screen.
+  if (b.x !== null) {
+    b.y = Math.min(y,simEnv.yWater-25);
+    const sorted = state.items.filter(o=>o.x!==null).sort((a,b)=>a.x-b.x);
+    // Express spacing in fractions of the narrowest supported viewport.
+    const extra = o => o.id==="steel_bowl" ? 20 : 0;
+    let left = 0;
+    for (const o of sorted) {
+      o.x = Math.max(o.x,(left+extra(o))/304);
+      left = o.x*304+56+extra(o);
+    }
+    let right = 304;
+    for (const o of sorted.reverse()) {
+      o.x = Math.min(o.x,(right-extra(o))/304);
+      right = o.x*304-56-extra(o);
+    }
+  }
+  action("pool",{id:b.id, inWater:b.x!==null});
+}
+function stepTank(dt) {
+  let displaced = 0;
+  for (const b of state.items) {
+    if (b.x === null) continue;
+    const m = MATERIALS[b.id];
+    b.y ??= simEnv.yWater-24;
+    const area = areaOf(clipPolyBelowWater(m.poly,simEnv.yWater-b.y));
+    displaced += area;
+    if (area && !b.wet) { b.wet = true; playSfx("splash"); }
+    const a = 950*(1-area/(m.rho*b.area));
+    b.v += (a - b.v*(area ? 6 : .4))*dt;
+    b.y += b.v*dt;
+    if (b.y >= H-38) { b.y = H-38; b.v = 0; }
+  }
+  simEnv.yWater = H*.46-displaced/W;
+  const ok = state.items.every(b => {
+    const wanted = level === 1 || MATERIALS[b.id].rho < 1;
+    return wanted ? b.wet && Math.abs(b.v)<6 : b.x === null;
+  });
+  stable(ok,dt);
+}
+function drawTank() {
+  const y = rack(0).y;
+  const left = Math.max(4,rack(0).x-48);
+  pier(left,y+24,W-2*left);
+  line(0,H*.46,W,H*.46,"#ffffff77",1);
+  state.items.forEach((b,i) => {
+    if (drag?.key === "item" && drag.i === i) return;
+    const p = b.x === null ? rack(i) : {x:poolX(b),y:b.y ?? simEnv.yWater};
+    if (b.x === null && (!moves || hintUntil>time)) pulse(p.x,p.y,b.id==="steel_bowl"?47:29);
+    target("item",p.x,p.y,i,b.id==="steel_bowl"?96:56);
+    drawTankObject(b.id,p.x,p.y);
+  });
+  drawWaterFrontOverlay(time,0,W,H);
+  if (!moves || hintUntil>time) {
+    const x = W/2, bottom = simEnv.yWater+38;
+    for (let i=0;i<3;i++) {
+      const by = bottom-i*13+Math.sin(4*time)*5;
+      line(x-10,by-6,x,by,"#fff9",4);
+      line(x,by,x+10,by-6,"#fff9",4);
+    }
+  }
+  if (drag?.key === "item") drawTankObject(state.items[drag.i].id,drag.px,drag.py);
+}
+
+// A fixed amount of clay forms an open U. Thinner than the material limit,
+// the wall ruptures. Success depends only on the loaded freeboard and leaks.
+function newClay() {
+  return {width:112, height:42, cargo:false, bottom:0, water:0};
+}
+function clayPhysics() {
+  const {width:w,height:h,cargo} = state;
+  const thickness = 2100/(w+2*h);
+  const draft = (3800+(cargo ? 1800 : 0))/w;
+  return {thickness, draft, leak:thickness<5.4 || draft>=h};
+}
+function stepClay(dt) {
+  const c = state, {draft,leak} = clayPhysics();
+  const shaping = drag?.key === "edge";
+  if (shaping) c.water = 0;
+  else if (leak) c.water = Math.min(1,c.water+dt*.87);
+  const depth = draft + c.water*(H-60-simEnv.yWater-draft);
+  c.bottom += (depth-c.bottom)*(1-Math.exp(-dt*6));
+  stable(c.cargo && !leak && !c.water && Math.abs(c.bottom-draft)<1,dt);
+}
+function weight(x,y) {
+  dot(x,y-15,9,"#c7e2e8","#263956",5);
+  rect(x-22,y-12,44,32,8,gradient(y-12,32,"#7294a7","#24384e"),"#142b41");
+  label("⚓",x,y+3,18,"white");
+}
+function clayWeight() {
+  return state.cargo ? {x:W/2,y:simEnv.yWater+state.bottom-28} : {x:W*.18,y:Math.max(87,H*.17)};
+}
+function drawClay() {
+  const c = state, x = W/2, bottom = simEnv.yWater+c.bottom, y = bottom-c.height;
+  const {thickness:t} = clayPhysics(), w = c.width;
+  pier(W*.18-40,Math.max(87,H*.17)+22,80);
+  rect(x-w/2,y,w,c.height,10,gradient(y,c.height,"#ffa589","#e95853","#a53347"),"#7d253f",3);
+  const inner = c.height-t;
+  rect(x-w/2+t,y-2,w-2*t,inner+2,5,"#f8eadd");
+  if (c.water) rect(x-w/2+t,bottom-t-inner*c.water,w-2*t,inner*c.water,4,"#219ddc");
+  if (t<5.4) line(x+w/2-t,y+6,x+w/2,bottom-5,"#38bcea",4);
+  drawWaterFrontOverlay(time,0,W,H);
+  for (const side of [-1,1]) {
+    const ex = x+side*w/2;
+    control("edge",ex,y,side<0?"↖":"↗","#bf4353",side);
+    if (!moves || hintUntil>time) pulse(ex,y);
+  }
+  if (drag?.key === "weight") weight(drag.px,drag.py);
+  else {
+    const p = clayWeight();
+    weight(p.x,p.y);
+    target("weight",p.x,p.y);
+  }
+}
+
+function drawCrateRect(x, y, tons, alpha = 1) {
+  const st = CRATE_STYLES[tons] || CRATE_STYLES[2];
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = st.fill;
+  ctx.strokeStyle = st.dark;
+  ctx.lineWidth = 2.8;
+  ctx.beginPath();
+  ctx.roundRect(x - st.w / 2, y - st.h / 2, st.w, st.h, 5);
+  ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = "rgba(0,0,0,0.18)";
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(x - st.w / 2 + 4, y - st.h / 2 + 4); ctx.lineTo(x + st.w / 2 - 4, y + st.h / 2 - 4);
+  ctx.moveTo(x + st.w / 2 - 4, y - st.h / 2 + 4); ctx.lineTo(x - st.w / 2 + 4, y + st.h / 2 - 4);
+  ctx.stroke();
+  ctx.fillStyle = "#FFFDF8";
+  ctx.beginPath();
+  ctx.roundRect(x - 12, y - 9, 24, 18, 4);
+  ctx.fill();
+  ctx.fillStyle = st.dark;
+  ctx.font = "900 12px system-ui";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(tons + "t", x, y + 0.5);
+  ctx.restore();
+}
+
+
+// Beam, unloaded draft and extra draft per tonne for three hull sections.
+const hulls = [
+  {beam:198, empty:10, perTon:8, paint:"#079982"},
+  {beam:244, empty:12, perTon:3.6, paint:"#2572b8"},
+  {beam:308, empty:21, perTon:3.1, paint:"#cc5440"}
+];
+const voyages = [
+  {cargo:[2], width:218, depth:60},
+  {cargo:[2,2], width:326, depth:31},
+  {cargo:[1,2,1], width:218, depth:46},
+  {cargo:[3,1,3], width:268, depth:42},
+  {cargo:[3,2,1,2], width:326, depth:43},
+  {cargo:[4,2,2,1], width:262, depth:47}
+];
+function newShip() {
+  const route = voyages[level-4] || {cargo:[1,2,3,4],width:330,depth:68};
+  const crates = route.cargo.map(tons=>({tons, slot:null, row:0}));
+  return {route, crates, hull:0, water:0, floodTime:0, trip:0, impact:"", pumped:0};
+}
+function shipLayout() {
+  return wide ? {cx:W*.73, dock:W*.23, span:Math.min(340,W*.44), rack:H*.48, slips:96}
+              : {cx:W/2, dock:W/2, span:Math.min(390,W-8), rack:H*.31, slips:H*.15};
+}
+function ramp(i) {
+  const {dock,span,slips} = shipLayout();
+  return {x:dock+(i-1)*span/3, y:slips};
+}
+function cargoHome(i) {
+  const {dock,span,rack} = shipLayout(), n = state.crates.length;
+  return {x:dock+((i+.5)/n-.5)*span,y:rack};
+}
+const deckHeight = 54;
+function trim() {
+  const hull = hulls[state.hull];
+  let tons = 0, moment = 0;
+  for (const c of state.crates) {
+    if (c.slot === null) continue;
+    tons += c.tons;
+    moment += c.tons*c.slot*60;
+  }
+  // Integrate the triangular change in displaced area about the centreline.
+  const slope = clamp(12*hull.perTon*moment/hull.beam**2,-.34,.34);
+  const draft = hull.empty + hull.perTon*tons + state.water;
+  const edge = Math.abs(slope)*hull.beam/2;
+  return {hull,slope,draft,deepest:draft+edge,deck:simEnv.yWater+Math.min(draft,82)-deckHeight};
+}
+function onShip(dx,dy) {
+  const {deck,slope} = trim();
+  return {x:shipLayout().cx+dx,y:deck+dy+slope*dx};
+}
+function cratePos(i) {
+  const c = state.crates[i];
+  return c.slot === null ? cargoHome(i) : onShip(c.slot*60,-28-56*c.row);
+}
+function topCrate(c) {
+  return !state.crates.some(o=>o.slot === c.slot && o.row>c.row);
+}
+function previewCrate(i,x,y) {
+  const c = state.crates[i], dx = x-shipLayout().cx;
+  c.slot = null;
+  c.row = 0;
+  const slot = clamp(Math.round(dx/60),-1,1);
+  const row = state.crates.filter(o=>o.slot===slot).length;
+  const deck = onShip(slot*60,0);
+  if (row < (level>=8 ? 2 : 1) && Math.abs(dx)<=105 &&
+      y>deck.y-96-row*56 && y<deck.y+65) {
+    c.slot = slot;
+    c.row = row;
+  }
+}
+function stepShip(dt) {
+  const s = state, {deepest,hull} = trim();
+  if (deepest >= deckHeight) {
+    s.floodTime += dt;
+    if (s.floodTime>.65) {
+      if (!s.water) { playSfx("glug"); action("ship_flooded"); }
+      s.water = Math.min(42,s.water+dt*9);
+    }
+  } else s.floodTime = 0;
+  if (!s.trip) return;
+  s.trip += dt;
+  if (s.trip>.7 && !s.impact) {
+    s.impact = hull.beam>s.route.width ? "wide" : deepest>s.route.depth ? "shallow" : "";
+    if (s.impact) {
+      playSfx("clunk");
+      miss(s.impact);
+      action("ship_blocked",{reason:s.impact, beam:hull.beam, deepest});
+    }
+  }
+  if (s.trip>1.45) {
+    if (!s.impact) { action("delivered"); finish(); }
+    s.trip = 0;
+  }
+}
+function sail() {
+  if (!sandbox() && state.crates.some(c=>c.slot===null)) return miss("missing");
+  if (trim().deepest>=deckHeight || state.water) return miss("wet");
+  action("ship_sail",{hull:state.hull});
+  playSfx("horn");
+  state.trip = .001;
+  state.impact = "";
+}
+function drawShip() {
+  const s = state, {cx,dock,span,rack} = shipLayout();
+  const {hull,deck,slope,deepest} = trim(), w = hull.beam;
+  const gap = s.route.width;
+  // Front section of the gate approaches the keel while sailing.
+  const approach = done ? 1 : s.trip ? Math.min(1,s.trip/.7) : 0;
+  const shelf = simEnv.yWater+s.route.depth + (1-approach)*(H*.15);
+  const top = shelf-s.route.depth-40;
+  const blocked = s.trip && s.impact;
+  const left = cx-gap/2, right = cx+gap/2;
+  for (const [x,dir] of [[left,-1],[right,1]]) {
+    const rock = gradient(top,130,"#91a6b0","#365777","#28496a");
+    rect(x-(dir<0?120:0),top,120,H-top,10,rock,blocked==="wide"?"#ff6745":"#294869",3);
+    for (let j=0;j<5;j++) line(x+dir*6,top+18+j*22,x+dir*32,top+9+j*22,"#adc1c977",4);
+    line(x+dir*9,top,x+dir*9,top-29,"#284662",4);
+    dot(x+dir*9,top-29,7,dir===1?"#46c183":"#ef634f","#fff");
+  }
+  rect(left,shelf,gap,H-shelf+10,8,gradient(shelf,90,"#efcc82","#a5734a"),blocked==="shallow"?"#ff633a":"#986943",3);
+  for (let j=0;j<12;j++) dot(left+gap*(j+.5)/12,shelf+8+5*(j%3),2+j%3,"#aa8149");
+  if (!approach) {
+    ctx.setLineDash([6,5]);
+    line(left,simEnv.yWater+s.route.depth,right,simEnv.yWater+s.route.depth,"#fff8c8",2);
+    ctx.setLineDash([]);
+  }
+  pier(dock-span/2+6,rack+24,span-12);
+  for (let i=0;i<hulls.length;i++) {
+    const {x,y} = ramp(i), width = hulls[i].beam*.30;
+    rect(x-span/6+4,y-29,span/3-8,58,16,i===s.hull?"#e1fff6":"#f5fbffbe",i===s.hull?"#0b866e":"#fff",3);
+    ctx.save(); ctx.translate(x,y);
+    tracePoly(makeHullPoly(width,width-20,-11,11+i*3));
+    ctx.fillStyle = hulls[i].paint; ctx.fill();
+    ctx.strokeStyle = "#19384e"; ctx.lineWidth = 2; ctx.stroke();
+    line(-width/2+5,-4,width/2-5,-4,"#fff",3);
+    ctx.restore();
+    target("hull",x,y,i,span/3-6,58);
+    if (hintUntil>time) pulse(x,y);
+  }
+  ctx.save();
+  ctx.transform(1,slope,0,1,cx,deck);
+  rect(-w/2,0,w,deckHeight,11,gradient(0,deckHeight,hull.paint,"#103959"),"#113856",3);
+  rect(-w/2+5,5,w-10,deckHeight-10,8,"#052945");
+  for (let i=-1;i<=1;i++) {
+    const px = i*(w/2-13);
+    rect(px-4,6,8,deckHeight-12,3,"#376883");
+    for (const dy of [11,deckHeight-11]) dot(px,dy,2,"#a4bfcd");
+  }
+  if (s.water) rect(-w/2+5,deckHeight-5-s.water,w-10,s.water,4,"#38bfff");
+  rect(-w/2-2,-4,w+4,9,4,"#f7cd77","#5b3325");
+  for (const j of [-1,0,1]) {
+    const row = s.crates.filter(c=>c.slot===j && (drag?.key!=="crate" || c!==s.crates[drag.i])).length;
+    if (row < (level>=8 ? 2 : 1) && (!row || drag?.key==="crate")) {
+      ctx.setLineDash([6,4]);
+      rect(j*60-26,-54-row*56,52,50,8,"#ffffff3b","#fff",2.5);
+      ctx.setLineDash([]);
+    }
+  }
+  ctx.restore();
+  drawWaterFrontOverlay(time,0,W,H);
+  if (s.trip) {
+    for (let i=0;i<16;i++) {
+      const t = (time*1.6+i*.39)%1;
+      const x = cx+(i%2===0 ? -1 : 1)*(w/2-15+t*49);
+      dot(x,simEnv.yWater+t*25,1+(1-t)*4,"#e3ffffb0");
+    }
+  }
+  if (deepest>=deckHeight || time<s.pumped) {
+    const dir = slope<0?-1:1;
+    const p = onShip(dir*w/2,0);
+    for (let j=0;j<9;j++) {
+      const t = (time*1.6+j/9)%1;
+      const pump = time<s.pumped;
+      dot(p.x-dir*t*(pump?-30:40),p.y-36*Math.sin(t*Math.PI)+t*35,4,"#46c6ff","#aaedff",1);
+    }
+  }
+  for (const dir of [-1,1]) {
+    const p = onShip(66*dir,30);
+    if (dir<0) {
+      control("pump",p.x,p.y,"⇧","#1686ce");
+      if (s.water) pulse(p.x,p.y);
+    } else control("sail",p.x,p.y,"➜","#188952");
+  }
+  s.crates.forEach((c,i) => {
+    const p = cratePos(i), held = drag?.key==="crate" && drag.i===i;
+    if (!held || c.slot!==null) {
+      drawCrateRect(p.x,p.y,c.tons,held ? .58 : 1);
+      if (c.slot===null || topCrate(c)) target("crate",p.x,p.y,i);
+    }
+  });
+  if (drag?.key==="crate") drawCrateRect(drag.px,drag.py,s.crates[drag.i].tons);
+}
+
+// Depth is normalised between the legal centre positions at surface and bed.
+// Each turn has 416 - 100 = 316 px of clear water for a 144 px submarine.
+const SUB_W = 144, SUB_H = 64, GATE_W = 100, STEP = 52;
+const courses = [
+  [.50], [.78], [.22,.50], [.78,.22], [.25,.76,.35],
+  [1,.23], [.78,1,.22,.76]
+];
+function newSub() {
+  const depths = courses[level-10] || [];
+  const gates = depths.map((depth,i)=>({
+    x:(6+8*i)*STEP, depth, chest:depth===1, got:false, hover:0
+  }));
+  return {x:0,depth:.14,velocity:0,ballast:5,fill:.5,treasure:false,gates,
+    end:gates.length ? gates.at(-1).x+STEP*6 : STEP*30,
+    drive:0, impulse:0, repeat:0, spray:0, bubbleDir:0, prop:0, contact:false, warned:false};
+}
+function seaDepth() { return simEnv.ySeabed-simEnv.yWater-SUB_H; }
+function atDepth(d) { return simEnv.yWater+SUB_H/2 + d*seaDepth(); }
+function subX() { return Math.max(137,W*.38); }
+function gateBounds(g) {
+  const y = atDepth(g.depth);
+  const half = Math.max(.85*SUB_H, SUB_H/2 + .135*seaDepth());
+  return {
+    top:level===10 || g.chest || g.depth<.4 ? simEnv.yWater : y-half,
+    bottom:level===10 || g.chest || g.depth>.6 ? simEnv.ySeabed : y+half
+  };
+}
+function current(x) {
+  if (level<14 || sandbox()) return 0;
+  for (const [i,g] of state.gates.entries()) {
+    const d = (x-g.x+208)/78;
+    if (Math.abs(d)<1) return (i%2 ? -.18 : .18)*Math.cos(d*Math.PI/2);
+  }
+  return 0;
+}
+function valve(dir) {
+  const s = state;
+  s.ballast = clamp(s.ballast+dir,0,10);
+  s.bubbleDir = dir;
+  s.spray = time+.55;
+  playSfx("glug");
+}
+function stepSub(dt) {
+  const s = state;
+  if (drag?.key==="valve") {
+    s.repeat -= dt;
+    if (s.repeat<=0) { valve(drag.i); s.repeat = .23; }
+  }
+  s.fill += (s.ballast/10-s.fill)*(1-Math.exp(-dt*12));
+  const excess = s.ballast+(s.treasure ? 2 : 0)-5;
+  // Net weight minus displacement accelerates the hull; drag limits speed.
+  const targetSpeed = clamp(excess*.16,-.48,.48) + current(s.x);
+  s.velocity += (targetSpeed-s.velocity)*(1-Math.exp(-dt*9));
+  const move = s.drive ? s.drive*145*dt : clamp(s.impulse,-145*dt,145*dt);
+  s.impulse = s.drive ? 0 : s.impulse-move;
+  let x = clamp(s.x+move,0,s.end);
+  let min = 0, max = 1, blocked = false;
+  for (const g of s.gates) {
+    if (Math.abs(x-g.x)>=(SUB_W+GATE_W)/2) continue;
+    const {top,bottom} = gateBounds(g);
+    const lo = (top-simEnv.yWater)/seaDepth(), hi = 1-(simEnv.ySeabed-bottom)/seaDepth();
+    if (s.depth < lo-1e-6 || s.depth > hi+1e-6) {
+      // Reject lateral penetration only. Ballast and reverse remain available.
+      x = s.x;
+      blocked = true;
+      break;
+    }
+    min = Math.max(min,lo);
+    max = Math.min(max,hi);
+  }
+  if (blocked && !s.contact) {
+    playSfx("clunk");
+    mistakes++;
+    action("reef_contact");
+    guard.recordMiss();
+  }
+  s.contact = blocked;
+  s.x = x;
+  s.prop += move*.11;
+  s.depth = clamp(s.depth+s.velocity*dt,min,max);
+  if (s.depth===min || s.depth===max) s.velocity = 0;
+  for (const g of s.gates) {
+    if (g.got) continue;
+    const near = Math.abs(x-g.x)<39 && Math.abs(g.depth-s.depth)*seaDepth()<=
+      (g.chest ? 20 : Math.max(21,.096*seaDepth()));
+    const steady = excess===0 && Math.abs(s.velocity)<.05;
+    g.hover = near && (steady || g.chest) ? g.hover+dt : 0;
+    if (g.hover>=.26) {
+      g.got = true;
+      if (g.chest) { s.treasure = true; message("treasure"); }
+      playSfx("chime");
+      action(g.chest?"treasure":"pearl",{x:g.x});
+    }
+  }
+  if (x>=s.end && !sandbox()) {
+    if (s.gates.every(g=>g.got)) finish();
+    else if (!s.warned) { s.warned = true; miss("lost"); }
+  } else s.warned = false;
+}
+function formation(x,y,h,ice) {
+  if (h<=0) return;
+  const w = GATE_W;
+  ctx.save();
+  ctx.translate(x,y);
+  if (ice) ctx.scale(1,-1);
+  ctx.beginPath();
+  ctx.moveTo(-w/2,h); ctx.lineTo(-w/2,15);
+  ctx.quadraticCurveTo(-w/2,0,-w/2+14,0);
+  ctx.lineTo(w/2-14,0); ctx.quadraticCurveTo(w/2,0,w/2,15);
+  ctx.lineTo(w/2,h); ctx.closePath();
+  ctx.fillStyle = gradient(0,h,...(ice ? ["#f5feff","#9ae3f6","#589fc8"] : ["#a9b5b2","#627e8e","#25465a"]));
+  ctx.fill(); ctx.strokeStyle = ice ? "#dfffff" : "#27465e"; ctx.lineWidth = 3; ctx.stroke();
+  ctx.clip();
+  for (let j=-2;j<3;j++) {
+    ctx.beginPath();
+    ctx.moveTo(j*20-10,0); ctx.lineTo(j*20+5,h*(.35+.1*j));
+    ctx.lineTo(j*20-7,h); ctx.lineTo(j*20+20,h);
+    ctx.fillStyle = j%2 ? "#ffffff36" : "#15436c21"; ctx.fill();
+  }
+  ctx.restore();
+}
+function chest(x,y,k=1) {
+  ctx.save(); ctx.translate(x,y); ctx.scale(k,k);
+  rect(-23,-17,46,34,6,"#a04c23","#632b22");
+  rect(-24,-17,48,14,5,"#ed9236","#623622");
+  for (const j of [-15,15]) rect(j-3,-17,6,34,2,"#ffcf47");
+  rect(-5,-6,10,12,2,"#ffdf5b","#713e14");
+  dot(0,-1,2,"#623622");
+  ctx.restore();
+}
+function drawSub() {
+  const s = state, x = subX(), y = atDepth(s.depth), sea = simEnv.yWater;
+  const finishX = x+s.end-s.x;
+  if (finishX<W+50 && !sandbox()) {
+    line(finishX,sea,finishX,simEnv.ySeabed,"#ffeab1",4);
+    for (let i=0;i<4;i++) for (let j=0;j<3;j++) {
+      rect(finishX+i*12,sea+j*12,12,12,0,(i+j)%2?"#fff":"#153752");
+    }
+  }
+  for (const g of s.gates) {
+    const gx = x+g.x-s.x, gy = atDepth(g.depth);
+    if (level>=14 && gx-208>-90 && gx-208<W+90) {
+      for (let j=0;j<6;j++) {
+        const cy = sea+15+((j*61+time*54+seaDepth())%seaDepth());
+        const px = gx-208+Math.sin(j*4)*48;
+        label(current(g.x-208)>0?"↓":"↑",px,current(g.x-208)>0?cy:H-cy+48,25,"#b6f9ff99");
+      }
+    }
+    if (gx < -70 || gx > W+70) continue;
+    const {top,bottom} = gateBounds(g);
+    formation(gx,top,top-sea,true);
+    formation(gx,bottom,simEnv.ySeabed-bottom,false);
+    if (g.got) continue;
+    if (g.chest) chest(gx,gy+6);
+    else {
+      dot(gx,gy,30,"#fcdf5738","#ffcd38",5);
+      dot(gx,gy,12,gradient(gy-12,24,"#fff","#a8d5f7","#947bd8"),"#fff");
+      dot(gx-4,gy-4,4,"#fff");
+    }
+    if (hintUntil>time) pulse(gx,gy,38);
+  }
+  // Heading strip tracks missed pearls as well as those still ahead.
+  if (!sandbox()) {
+    const rx = pos => 19+(W-38)*pos/s.end;
+    rect(8,H-32,W-16,28,14,"#062a47db");
+    line(20,H-18,W-20,H-18,"#8cb9d0");
+    for (const g of s.gates) {
+      if (g.chest && !g.got) chest(rx(g.x),H-18,.5);
+      else dot(rx(g.x),H-18,8,g.got?"#3fc98c":"#f5e1ff",g.got?"#ccffe9":"#ffbd24");
+    }
+    label("⚑",W-18,H-19,19,"white");
+    label("▲",rx(s.x),H-21,17,"#ff9057");
+  }
+  ctx.save();
+  ctx.translate(x,y);
+  rect(-72,-32,144,64,32,gradient(-32,64,"#fff4aa","#ffc23a","#de731d"),s.contact?"#ff674b":"#123451",3);
+  const blade = 17*Math.sin(s.prop);
+  line(-70,-blade,-70,blade,"#add8e7",6);
+  dot(-70,0,5,"#628094","#133148");
+  if (s.drive || s.impulse) {
+    for (let i=0;i<7;i++) {
+      const f = (time*1.5+i*.15)%1;
+      dot(-70-f*68,-f*38+6*Math.cos(i*8),1+i%4,"#c1f3ff8f");
+    }
+  }
+  for (const dir of [-1,1]) {
+    const mid = dir*29, fill = s.fill;
+    rect(mid-25,-25,50,50,13,"#eeffff","#294a65",3);
+    ctx.save(); ctx.clip();
+    ctx.fillStyle = gradient(-25,50,"#5bd9ff","#0085d6","#164687");
+    ctx.fillRect(mid-25,25-fill*50,50,fill*50);
+    ctx.restore();
+    for (let i=1;i<5;i++) line(mid-23,i*10-25,mid-18,i*10-25,"#214c7b9f",1.5);
+    const arrow = dir>0 ? "↓" : "↑";
+    label(arrow,mid,1,29,fill>.5 ? "white" : "#113754");
+    target("valve",x+mid,y,dir);
+    if (hintUntil>time) pulse(mid,0,26);
+  }
+  // Relative density is shown by the moving float between the tanks.
+  const imbalance = s.ballast+(s.treasure?2:0)-5;
+  dot(0,imbalance*3,5,imbalance?"#f05634":"#36d98a","#14324d");
+  if (s.treasure) chest(0,21,.58);
+  if (time<s.spray) for (let i=0;i<10;i++) {
+    const f = ((s.spray-time)*2+i*.13)%1;
+    dot(s.bubbleDir*29+Math.sin(7*i+f*3)*17,-62+f*81,2+i%4,"#9fe7ff73","white",1);
+  }
+  ctx.restore();
+  for (const dir of [-1,1]) {
+    control("drive",x+dir*105,y,dir>0?"➜":"⬅",dir>0?"#158647":"#2266a7",dir);
+  }
+  for (const g of s.gates) {
+    if (!g.got && Math.abs(g.x-s.x)<100) {
+      const px = x+g.x-s.x, py = atDepth(g.depth);
+      dot(px,py,33,"#fff0","#ffdc54",3);
+      if (g.hover) {
+        ctx.beginPath(); ctx.arc(px,py,33,-Math.PI/2,-Math.PI/2+Math.PI*2*g.hover/.26);
+        ctx.strokeStyle = "#5affab"; ctx.lineWidth = 6; ctx.stroke();
+      }
+    }
+  }
+}
+
+function stable(ok,dt) {
+  hold = ok && !drag ? hold+dt : 0;
+  if (hold>.85) finish();
+}
+function point(e) {
+  const box = canvas.getBoundingClientRect();
+  return {x:e.clientX-box.left,y:e.clientY-box.top};
+}
+function moveDrag(e) {
+  const d = drag, p = point(e);
+  d.px = p.x;
+  d.py = p.y;
+  if (d.key==="crate") previewCrate(d.i,p.x,p.y);
+  if (d.key==="edge") {
+    state.width = clamp(d.original.width+2*d.i*(p.x-d.start.x),112,Math.min(280,W-62));
+    state.height = clamp(d.original.height+d.start.y-p.y,23,110);
+  }
+}
+function release(e) {
+  const d = drag;
+  moveDrag(e);
+  drag = gesture = null;
+  moves++;
+  switch (d.key) {
+    case "item":
+      dropInPool(state.items[d.i],d.px,d.py);
+      break;
+    case "edge":
+      state.water = 0;
+      action("shape",{width:state.width,height:state.height});
+      break;
+    case "weight":
+      state.cargo = Math.abs(d.px-W/2)<state.width/2+20 &&
+        Math.abs(d.py-(simEnv.yWater+state.bottom-state.height/2))<100;
+      action("weight",{loaded:state.cargo});
+      break;
+    case "hull":
+      state.hull = d.i;
+      state.impact = "";
+      playSfx("splash");
+      action("hull",{size:d.i});
+      break;
+    case "crate":
+      playSfx("pop");
+      action("cargo",{tons:state.crates[d.i].tons,slot:state.crates[d.i].slot});
+      break;
+    case "pump":
+      state.water = state.floodTime = 0;
+      state.pumped = time+.6;
+      playSfx("splash");
+      action("pump");
+      break;
+    case "sail": sail(); break;
+    case "valve": action("ballast",{fill:state.ballast}); break;
+    case "drive": {
+      const travelled = Math.abs(state.x-d.original.x);
+      state.drive = 0;
+      state.impulse = d.i*Math.max(0,STEP-travelled);
+      action("drive",{direction:d.i});
+      break;
+    }
+  }
+  draw();
+}
+canvas.addEventListener("pointerdown",e=>{
+  if (done || gesture || state.trip || !e.isPrimary || e.button!==0) return;
+  const p = point(e);
+  const t = targets.filter(o=>Math.abs(p.x-o.x)<=o.w/2 && Math.abs(p.y-o.y)<=o.h/2)
+    .sort((a,b)=>Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(p.x-b.x,p.y-b.y))[0];
+  if (!t) return;
+  drag = {...t,start:p,px:p.x,py:p.y,original:structuredClone(state)};
+  gesture = KidsSafeDrag.begin(e,{
+    onMove:moveDrag,
+    onEnd:release,
+    onCancel() {
+      if (mode!=="sub") state = drag.original;
+      else state.drive = state.impulse = 0;
+      drag = gesture = null;
+      draw();
+    }
+  });
+  if (t.key==="valve") { valve(t.i); state.repeat = .38; }
+  if (t.key==="drive") { state.drive = t.i; state.impulse = 0; }
+  if (t.key==="item") state.items[t.i].x = null;
+  if (t.key==="crate") state.crates[t.i].slot = null;
+});
+
+function draw() {
+  targets = [];
+  ctx.save();
+  ctx.lineJoin = ctx.lineCap = "round";
+  fish.forEach((f,i)=>{
+    f.y = atDepth((i+.5)/fish.length);
+    f.x = ((i*137+time*f.vx-(state.x || 0)*.35)%(W+60)+W+60)%(W+60)-30;
+  });
+  drawBackdrop(time,0,W,0,H);
+  if (mode==="tank") drawTank();
+  if (mode==="clay") drawClay();
+  if (mode==="ship") drawShip();
+  if (mode==="sub") drawSub();
+  if (sandbox()) rect(0,H,W,68,0,"#153f56");
+  ctx.restore();
+}
+let last = 0;
+function frame(now) {
+  let dt = Math.min(.08,(now-last)/1000);
+  last = now;
+  if ($("helpOverlay").hidden && $("picker").hidden && !done) {
+    const step = {tank:stepTank,clay:stepClay,ship:stepShip,sub:stepSub}[mode];
+    while (dt>1e-8 && !done) {
+      const slice = Math.min(dt,1/120);
+      time += slice;
+      step(slice);
+      dt -= slice;
+    }
+    if (!done && messageUntil && time>messageUntil) {
+      messageUntil = 0;
+      $("say").textContent = tr("m"+level);
+    }
+    draw();
+  }
+  requestAnimationFrame(frame);
+}
+load(store.missionIdx+1);
+new ResizeObserver(()=>{ resize(); draw(); }).observe(canvas);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

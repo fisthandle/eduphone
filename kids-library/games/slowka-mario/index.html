@@ -1,0 +1,1144 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Słówka EN</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="📖 💬"></script>
+<style>
+* { box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent }
+[hidden] { display:none !important }
+body { margin:0; color:#203e56; font:700 16px system-ui,sans-serif; overflow:hidden }
+button { min-width:44px; min-height:44px; border:0; border-radius:15px; padding:3px; cursor:pointer;
+  background:#fff; color:inherit; font:800 19px system-ui,sans-serif; touch-action:manipulation;
+  box-shadow:0 3px 0 #28384430 }
+button:active { filter:brightness(.93) }
+button.active, .green { background:#188356; color:white }
+.app { height:100dvh; display:grid; grid-template-rows:auto minmax(0,1fr); gap:9px; padding:7px 8px 11px }
+.hud, #decks, .prompt, .actions { display:flex; align-items:center; gap:5px }
+.hud { margin-left:62px }
+.hud button, #decks button { flex:1 }
+#hintBtn { background:#ffda46; font-size:17px }
+#hintBtn.empty { opacity:.55 }
+#resetBtn, #lvlPickerClose { background:#efd9b6; font-size:24px }
+#helpBtn, #vSpeakBtn { background:#2478ba; color:white }
+.play { min-width:0; min-height:0; display:flex; flex-direction:column; gap:9px }
+#decks { justify-content:center; gap:4px }
+#decks button { font-size:18px }
+.prompt { background:#fffdfa; padding:6px; border-radius:19px; box-shadow:0 2px 0 #ceaa705c }
+#sayEnBtn { display:flex; align-items:center; gap:9px; text-align:left; font-size:17px; line-height:1.16;
+  flex:1; color:#134f79; background:transparent; box-shadow:none; padding:3px 6px }
+#sayEnBtn::before { content:"▷"; color:white; background:#2378b5; border-radius:50%;
+  font-size:18px; text-align:center; flex:0 0 32px; line-height:32px }
+#nextPageBtn { background:#ffbf56; padding-inline:9px }
+#checkBtn { padding-inline:13px }
+#checkBtn:disabled { background:#dce7e1; color:#587668 }
+#meter { height:9px; display:flex; gap:6px; padding-inline:4px }
+#meter span { flex:1; background:#e2d3b9; border-radius:20px }
+#meter span.full { background:#1b9c68 }
+#cards { flex:1; min-height:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; grid-auto-rows:minmax(0,1fr) }
+.card { min-height:0; min-width:0; display:flex; align-items:center; justify-content:center; flex-direction:column;
+  border-radius:23px; border:3px solid #fff; background:linear-gradient(#fff,#fffdfa); padding:4px; container-type:size }
+.card.selected { border-color:#287cbe; background:#e4f5ff }
+.card.wrong, #scene.wrong { outline:3px solid #df823f; outline-offset:-3px }
+.card.correct, #scene.correct { outline:4px solid #209864; outline-offset:-4px }
+.card .art { width:95%; flex:1; min-height:0; display:grid; place-items:center; container-type:size }
+.art span { font-size:min(75cqh,55cqw); line-height:1.1 }
+.art svg { width:92%; height:92%; max-width:142px; max-height:142px }
+.card b { font-size:18px; color:#134f79 }
+.card small { font-size:14px; color:#84613c }
+@keyframes invite { 50% { box-shadow:inset 0 0 0 3px #83bfd1 } }
+#cards.invite .art { border-radius:17px; animation:invite 2s ease-in-out 3 }
+#scene { flex:1; min-height:0; display:grid; grid-template-rows:minmax(0,1fr) auto; gap:6px;
+  background:linear-gradient(#b8e3f1 0%,#e0f6fa 49%,#fdf1d1 49%,#ebca94 100%); border-radius:24px;
+  padding:6px; touch-action:none }
+#room { display:grid; grid-template-columns:1fr 1fr; gap:6px; align-items:center; min-height:0 }
+.prop { position:relative; height:100%; min-width:0; max-height:340px; container-type:size }
+.prop:has(.dragging) { z-index:6 }
+.prop.truck, .prop.bin { max-height:min(100%,52vw,280px) }
+.prop > svg { width:100%; height:100%; pointer-events:none; position:absolute }
+.zone { position:absolute; width:100%; height:49%; display:flex; justify-content:center; align-items:end }
+.zone.under { bottom:0; height:47%; padding-bottom:3% }
+.zone.in { width:100%; height:88%; padding-bottom:0; align-items:center }
+.truck .zone { padding-right:30%; padding-top:4% }
+.bin .zone.in { padding-top:6% }
+#tray { display:flex; justify-content:space-evenly; gap:4px; padding:8px 3px; background:#fff6e8df; border-radius:18px }
+.slot { width:clamp(52px,16vw,86px); aspect-ratio:1; display:grid; place-items:center; background:#d3b7914f; border-radius:16px }
+.toy { display:grid; place-items:center; background:none; box-shadow:none; width:100%; height:100%; min-height:52px; min-width:52px;
+  padding:0; cursor:grab; touch-action:none; font-size:42px; line-height:1 }
+.toy svg { width:100%; height:100%; position:static }
+.zone .toy { width:clamp(52px,min(36cqw,42cqh),96px); height:auto; aspect-ratio:1 }
+.truck .toy { width:clamp(52px,min(33cqw,34cqh),84px) }
+.toy.dragging { position:relative; z-index:5; pointer-events:none; will-change:transform }
+.overlay { position:fixed; inset:0; z-index:20; background:#fff7eaf7; display:none; align-items:center; justify-content:center;
+  flex-direction:column; padding:56px 10px 10px; gap:14px }
+.overlay.show { display:flex }
+h2 { margin:0; font-size:22px }
+.v-legend, .picker-grid { width:min(100%,520px); display:grid; grid-template-columns:repeat(3,1fr); gap:8px }
+.v-item { font-size:23px; padding:7px 2px }
+.v-item small { display:block; font-size:13px }
+.picker-grid { grid-template-columns:repeat(4,1fr) }
+.p-btn { height:54px }
+.p-btn.done { background:#caf0d8 }
+.p-btn.cur { outline:3px solid #2485b4 }
+.actions { gap:10px }
+.actions button, #againBtn, #lvlPickerClose { padding:9px 16px }
+@media (orientation:landscape) {
+  .app { grid-template-columns:100px minmax(0,1fr); grid-template-rows:minmax(0,1fr) }
+  .hud { display:grid; grid-template-columns:1fr 1fr; margin:50px 0 0; align-content:center; gap:9px 6px }
+  #lvlLabel, #helpBtn { grid-column:1/-1 }
+  #decks button { max-width:80px }
+  #cards { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  #cards.eight { grid-template-columns:repeat(4,minmax(0,1fr)) }
+  .card { padding:1px }
+  .card b { font-size:15px }
+  .card small { font-size:12px }
+  #scene { grid-template-columns:minmax(0,1fr) 78px; grid-template-rows:minmax(0,1fr) }
+  #tray { flex-direction:column; align-items:center; padding:1px; gap:2px }
+  .slot { width:clamp(52px,13.4vh,68px) }
+  .overlay { gap:10px }
+  .v-legend { grid-template-columns:repeat(6,1fr); width:min(100%,710px) }
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <nav class="hud">
+    <button data-mode="learn" aria-label="Fiszki">📖</button>
+    <button data-mode="quiz" aria-label="Misje">★</button>
+    <button id="lvlLabel" hidden></button>
+    <button id="hintBtn" hidden>💡2</button>
+    <button id="resetBtn" aria-label="Od nowa">↺</button>
+    <button id="helpBtn" aria-label="Jak grać?">?</button>
+  </nav>
+  <section class="play">
+    <div id="decks"></div>
+    <div class="prompt">
+      <button id="sayEnBtn"><span id="promptTxt"></span></button>
+      <button id="nextPageBtn"></button>
+      <button id="checkBtn" class="green" hidden>✓ OK</button>
+    </div>
+    <div id="meter" hidden></div>
+    <div class="cards" id="cards"></div>
+    <div id="scene" hidden><div id="room"></div><div id="tray"></div></div>
+  </section>
+</main>
+<div class="overlay picker" id="lvlPicker">
+  <h2>Misje</h2><div class="picker-grid" id="lvlPickerGrid"></div>
+  <button id="lvlPickerClose">✕</button>
+</div>
+<div class="overlay v-intro" id="voiceIntro">
+  <h2>Jak grać?</h2><div class="v-legend"></div>
+  <div class="actions"><button id="vSpeakBtn">🔊 Posłuchaj</button><button id="vPlayBtn" class="green v-play">▶ GRAJ!</button></div>
+</div>
+<div class="overlay win" id="win">
+  <div style="font-size:76px">🏆</div><h2 id="result"></h2>
+  <button class="next-btn" id="againBtn">▶</button>
+</div>
+<script>
+const KB = {
+  load() {
+    try { if (window.KidsBridge && window.KidsBridge.loadState) return JSON.parse(window.KidsBridge.loadState() || "{}"); } catch (e) {}
+    return {};
+  },
+  save(obj) {
+    try { if (window.KidsBridge && window.KidsBridge.saveState) window.KidsBridge.saveState(JSON.stringify(obj)); } catch (e) {}
+  },
+  logLevel(level, success, mistakes, hints, moves, timeSec) {
+    try { if (window.KidsBridge && window.KidsBridge.logLevel) window.KidsBridge.logLevel(level, !!success, mistakes|0, hints|0, moves|0, Math.max(1, Math.round(timeSec))); } catch (e) {}
+  },
+  logAction(action, detail) {
+    try { if (window.KidsBridge && window.KidsBridge.logAction) window.KidsBridge.logAction(String(action), detail ? JSON.stringify(detail) : ""); } catch (e) {}
+  },
+  report(score, done) {
+    try { if (window.KidsBridge && window.KidsBridge.reportProgress) window.KidsBridge.reportProgress(score|0, !!done); } catch (e) {}
+  },
+  speak(txt, lang = "pl-PL") {
+    try {
+      if (window.KidsBridge) {
+        if (lang !== "pl-PL" && window.KidsBridge.speakLang) { window.KidsBridge.speakLang(String(txt), lang); return; }
+        if (window.KidsBridge.speak) { window.KidsBridge.speak(String(txt)); return; }
+      }
+    } catch (e) {}
+    try {
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(String(txt));
+        u.lang = lang; u.rate = lang.startsWith("en") ? 0.86 : 0.92;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e) {}
+  },
+  sequence(parts) {
+    if (window.KidsBridge?.speakSeq) {
+      window.KidsBridge.speakSeq(JSON.stringify(parts.map(([text,lang]) => ({text,lang}))));
+    } else if (window.KidsBridge?.speakAdd) {
+      this.stopSpeak();
+      for (const [text,lang] of parts) window.KidsBridge.speakAdd(text,lang,false);
+    } else if (window.speechSynthesis) {
+      this.stopSpeak();
+      for (const [text,lang] of parts) {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = lang;
+        u.rate = .86;
+        window.speechSynthesis.speak(u);
+      }
+    }
+  },
+  stopSpeak() {
+    try { if (window.KidsBridge && window.KidsBridge.stopSpeak) window.KidsBridge.stopSpeak(); } catch (e) {}
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+};
+
+
+window.KIDS_STUDIO_CFG = { gameId:"slowka-mario", lang:"en-US", quietPerTap:true };
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script>
+// Lektor offline odczytuje tę tabelę bez uruchamiania gry.
+const LINES = {
+  pl: {
+    rocket: "rakieta",
+    train: "pociąg",
+    airplane: "samolot",
+    helicopter: "helikopter",
+    tractor: "traktor",
+    fire_truck: "straż pożarna",
+    ship: "statek",
+    robot: "robot",
+    bicycle: "rower",
+    car: "samochód",
+    bus: "autobus",
+    sailboat: "żaglówka",
+    ambulance: "karetka",
+    police_car: "radiowóz",
+    crane: "dźwig",
+    spaceship: "statek kosmiczny",
+    scooter: "skuter",
+    truck: "ciężarówka",
+    lion: "lew",
+    elephant: "słoń",
+    giraffe: "żyrafa",
+    penguin: "pingwin",
+    octopus: "ośmiornica",
+    shark: "rekin",
+    frog: "żaba",
+    turtle: "żółw",
+    owl: "sowa",
+    butterfly: "motyl",
+    whale: "wieloryb",
+    fox: "lis",
+    dog: "pies",
+    cat: "kot",
+    horse: "koń",
+    bear: "niedźwiedź",
+    monkey: "małpa",
+    bee: "pszczoła",
+    volcano: "wulkan",
+    mountain: "góra",
+    ocean: "ocean",
+    island: "wyspa",
+    desert: "pustynia",
+    forest: "las",
+    sun: "słońce",
+    moon: "księżyc",
+    rainbow: "tęcza",
+    planet: "planeta",
+    lightning: "błyskawica",
+    cloud: "chmura",
+    rain: "deszcz",
+    snow: "śnieg",
+    Earth: "Ziemia",
+    star: "gwiazda",
+    fire: "ogień",
+    flower: "kwiat",
+    apple: "jabłko",
+    banana: "banan",
+    strawberry: "truskawka",
+    grapes: "winogrona",
+    watermelon: "arbuz",
+    carrot: "marchewka",
+    bread: "chleb",
+    cheese: "ser",
+    egg: "jajko",
+    milk: "mleko",
+    pizza: "pizza",
+    ice_cream: "lody",
+    cookie: "ciastko",
+    pear: "gruszka",
+    cherry: "wiśnia",
+    corn: "kukurydza",
+    tomato: "pomidor",
+    honey: "miód",
+    house: "dom",
+    bed: "łóżko",
+    chair: "krzesło",
+    book: "książka",
+    clock: "zegar",
+    key: "klucz",
+    lamp: "lampa",
+    door: "drzwi",
+    window: "okno",
+    bathtub: "wanna",
+    teddy_bear: "miś",
+    backpack: "plecak",
+    shoe: "but",
+    cap: "czapka",
+    glasses: "okulary",
+    umbrella: "parasol",
+    pencil: "ołówek",
+    ball: "piłka",
+    box: "pudełko",
+    cup: "kubek",
+    table: "stół",
+    red: "czerwony",
+    blue: "niebieski",
+    yellow: "żółty",
+    green: "zielony",
+    purple: "fioletowy",
+    orange: "pomarańczowy",
+    triangle: "trójkąt",
+    square: "kwadrat",
+    black: "czarny",
+    white: "biały",
+    heart: "serce",
+    one: "jeden",
+    two: "dwa",
+    three: "trzy",
+    four: "cztery",
+    five: "pięć",
+    six: "sześć",
+    seven: "siedem",
+    eight: "osiem",
+    nine: "dziewięć",
+    ten: "dziesięć",
+    eleven: "jedenaście",
+    twelve: "dwanaście",
+    thirteen: "trzynaście",
+    fourteen: "czternaście",
+    fifteen: "piętnaście",
+    sixteen: "szesnaście",
+    seventeen: "siedemnaście",
+    eighteen: "osiemnaście",
+    nineteen: "dziewiętnaście",
+    twenty: "dwadzieścia",
+    red_car: "Wskaż czerwony samochód!",
+    red_apple: "Wskaż czerwone jabłko!",
+    red_cup: "Wskaż czerwony kubek!",
+    blue_car: "Wskaż niebieski samochód!",
+    blue_apple: "Wskaż niebieskie jabłko!",
+    blue_cup: "Wskaż niebieski kubek!",
+    yellow_star: "Wskaż żółtą gwiazdę!",
+    yellow_ball: "Wskaż żółtą piłkę!",
+    green_star: "Wskaż zieloną gwiazdę!",
+    green_ball: "Wskaż zieloną piłkę!",
+    blue_star: "Wskaż niebieską gwiazdę!",
+    blue_ball: "Wskaż niebieską piłkę!",
+    red_ball: "Wskaż czerwoną piłkę!",
+    red_star: "Wskaż czerwoną gwiazdę!",
+    green_car: "Wskaż zielony samochód!",
+    green_cup: "Wskaż zielony kubek!",
+    yellow_car: "Wskaż żółty samochód!",
+    yellow_cup: "Wskaż żółty kubek!",
+    m7a: "Włóż dwa jabłka do ciężarówki!",
+    m7b: "Włóż dwie piłki do pudełka!",
+    m7c: "Włóż jeden samochód do ciężarówki!",
+    m7d: "Włóż jedno jabłko do pudełka!",
+    m7e: "Włóż dwie piłki do ciężarówki!",
+    m8a: "Połóż żółtą gwiazdę na pudełku!",
+    m8b: "Połóż czerwoną gwiazdę na stole!",
+    m8c: "Połóż niebieski kubek na pudełku!",
+    m8d: "Połóż żółty kubek na stole!",
+    m8e: "Połóż czerwony samochód na pudełku!",
+    m9a: "Połóż kota pod stołem!",
+    m9b: "Połóż niebieską piłkę na krześle!",
+    m9c: "Połóż psa pod krzesłem!",
+    m9d: "Połóż czerwoną piłkę na stole!",
+    m9e: "Połóż niebieski samochód pod stołem!",
+    m10a: "Połóż kota w ciężarówce i psa na pudełku!",
+    m10b: "Połóż niebieski samochód na pudełku i gwiazdę w ciężarówce!",
+    m10c: "Połóż czerwony samochód w ciężarówce i kota na pudełku!",
+    m10d: "Połóż psa w ciężarówce i niebieski samochód na pudełku!",
+    m10e: "Połóż gwiazdę na pudełku i kota w ciężarówce!",
+    m11a: "Połóż czerwoną piłkę pod stołem i kota na krześle!",
+    m11b: "Połóż psa pod krzesłem i niebieską piłkę na stole!",
+    m11c: "Połóż kota na stole i gwiazdę pod krzesłem!",
+    m11d: "Połóż gwiazdę na krześle i psa pod stołem!",
+    m11e: "Połóż niebieską piłkę pod krzesłem i czerwoną piłkę na stole!",
+    m12a: "Połóż dwa czerwone jabłka na stole i zielone jabłko pod krzesłem!",
+    m12b: "Połóż jedną niebieską piłkę pod stołem i dwa czerwone jabłka na krześle!",
+    m12c: "Połóż zielone jabłko na krześle i dwie niebieskie piłki pod stołem!",
+    m12d: "Połóż jedno czerwone jabłko pod stołem i dwie niebieskie piłki na krześle!",
+    m12e: "Połóż dwie niebieskie piłki na stole i jedno czerwone jabłko pod krzesłem!",
+    intro: "W fiszkach posłuchasz słówek. Gwiazdka otwiera misje. Posłuchaj, wybierz obrazek albo przeciągnij zabawki. Sprawdź zielonym przyciskiem. Cztery samodzielne odpowiedzi z rzędu dają puchar!",
+    flash: "Dotknij obrazka i posłuchaj angielskiej nazwy.",
+    mission: "Misje. Posłuchaj polecenia i wybierz obrazek. Później będziesz ustawiać zabawki.",
+    topics: "Wybierz temat. Są pojazdy, zwierzęta, świat, jedzenie, dom, kolory i liczby.",
+    page: "Następna strona fiszek.",
+    listen: "Trójkąt powtarza słówko lub polecenie.",
+    check: "Sprawdź swój wybór albo cały układ zabawek. Możesz go wcześniej poprawić.",
+    levels: "Wybierz numer misji. Krzyżyk zamyka wybór.",
+    hint: "Posłuchaj wskazówki. Masz dwie na każdą misję. To zadanie wróci jeszcze raz.",
+    reset: "Zacznij od nowa. Pamiętamy trudne słówka i zużyte podpowiedzi.",
+    help: KidsStart.pl.help,
+    drag: "Przeciągaj zabawki na miejsce. Możesz je też odłożyć do tacki.",
+    next: "Po zdobyciu pucharu strzałka prowadzi dalej.",
+    again: "Spróbuj jeszcze raz. Posłuchaj uważnie.",
+    machines: "To maszyna albo pojazd.",
+    animals: "Szukasz zwierzęcia.",
+    world: "To coś ze świata przyrody.",
+    food: "To coś do jedzenia lub picia.",
+    home: "Pomyśl o domu i przedmiotach codziennego użytku.",
+    colors: "Pomyśl o kolorach i kształtach.",
+    nums: "Posłuchaj, jaka to liczba.",
+    features: "Najpierw usłyszysz kolor, potem nazwę rzeczy.",
+    howMany: "Zwróć uwagę, ile rzeczy trzeba przenieść i dokąd.",
+    place: "Zwróć uwagę na miejsce. Co ma być na górze, a co pod spodem?",
+    pair: "Są dwie części. Zapamiętaj pierwszą, a potem posłuchaj drugiej.",
+    ready: "Posłuchaj, wybierz obrazek i sprawdź.",
+    double: "Posłuchaj obu części i sprawdź dopiero cały układ."
+  },
+  en: {
+    rocket: "rocket",
+    train: "train",
+    airplane: "airplane",
+    helicopter: "helicopter",
+    tractor: "tractor",
+    fire_truck: "fire truck",
+    ship: "ship",
+    robot: "robot",
+    bicycle: "bicycle",
+    car: "car",
+    bus: "bus",
+    sailboat: "sailboat",
+    ambulance: "ambulance",
+    police_car: "police car",
+    crane: "crane",
+    spaceship: "spaceship",
+    scooter: "scooter",
+    truck: "truck",
+    lion: "lion",
+    elephant: "elephant",
+    giraffe: "giraffe",
+    penguin: "penguin",
+    octopus: "octopus",
+    shark: "shark",
+    frog: "frog",
+    turtle: "turtle",
+    owl: "owl",
+    butterfly: "butterfly",
+    whale: "whale",
+    fox: "fox",
+    dog: "dog",
+    cat: "cat",
+    horse: "horse",
+    bear: "bear",
+    monkey: "monkey",
+    bee: "bee",
+    volcano: "volcano",
+    mountain: "mountain",
+    ocean: "ocean",
+    island: "island",
+    desert: "desert",
+    forest: "forest",
+    sun: "sun",
+    moon: "moon",
+    rainbow: "rainbow",
+    planet: "planet",
+    lightning: "lightning",
+    cloud: "cloud",
+    rain: "rain",
+    snow: "snow",
+    Earth: "Earth",
+    star: "star",
+    fire: "fire",
+    flower: "flower",
+    apple: "apple",
+    banana: "banana",
+    strawberry: "strawberry",
+    grapes: "grapes",
+    watermelon: "watermelon",
+    carrot: "carrot",
+    bread: "bread",
+    cheese: "cheese",
+    egg: "egg",
+    milk: "milk",
+    pizza: "pizza",
+    ice_cream: "ice cream",
+    cookie: "cookie",
+    pear: "pear",
+    cherry: "cherry",
+    corn: "corn",
+    tomato: "tomato",
+    honey: "honey",
+    house: "house",
+    bed: "bed",
+    chair: "chair",
+    book: "book",
+    clock: "clock",
+    key: "key",
+    lamp: "lamp",
+    door: "door",
+    window: "window",
+    bathtub: "bathtub",
+    teddy_bear: "teddy bear",
+    backpack: "backpack",
+    shoe: "shoe",
+    cap: "cap",
+    glasses: "glasses",
+    umbrella: "umbrella",
+    pencil: "pencil",
+    ball: "ball",
+    box: "box",
+    cup: "cup",
+    table: "table",
+    red: "red",
+    blue: "blue",
+    yellow: "yellow",
+    green: "green",
+    purple: "purple",
+    orange: "orange",
+    triangle: "triangle",
+    square: "square",
+    black: "black",
+    white: "white",
+    heart: "heart",
+    one: "one",
+    two: "two",
+    three: "three",
+    four: "four",
+    five: "five",
+    six: "six",
+    seven: "seven",
+    eight: "eight",
+    nine: "nine",
+    ten: "ten",
+    eleven: "eleven",
+    twelve: "twelve",
+    thirteen: "thirteen",
+    fourteen: "fourteen",
+    fifteen: "fifteen",
+    sixteen: "sixteen",
+    seventeen: "seventeen",
+    eighteen: "eighteen",
+    nineteen: "nineteen",
+    twenty: "twenty",
+    red_car: "Touch the red car!",
+    red_apple: "Touch the red apple!",
+    red_cup: "Touch the red cup!",
+    blue_car: "Touch the blue car!",
+    blue_apple: "Touch the blue apple!",
+    blue_cup: "Touch the blue cup!",
+    yellow_star: "Touch the yellow star!",
+    yellow_ball: "Touch the yellow ball!",
+    green_star: "Touch the green star!",
+    green_ball: "Touch the green ball!",
+    blue_star: "Touch the blue star!",
+    blue_ball: "Touch the blue ball!",
+    red_ball: "Touch the red ball!",
+    red_star: "Touch the red star!",
+    green_car: "Touch the green car!",
+    green_cup: "Touch the green cup!",
+    yellow_car: "Touch the yellow car!",
+    yellow_cup: "Touch the yellow cup!",
+    m7a: "Put two apples in the truck!",
+    m7b: "Put two balls in the box!",
+    m7c: "Put one car in the truck!",
+    m7d: "Put one apple in the box!",
+    m7e: "Put two balls in the truck!",
+    m8a: "Put the yellow star on the box!",
+    m8b: "Put the red star on the table!",
+    m8c: "Put the blue cup on the box!",
+    m8d: "Put the yellow cup on the table!",
+    m8e: "Put the red car on the box!",
+    m9a: "Put the cat under the table!",
+    m9b: "Put the blue ball on the chair!",
+    m9c: "Put the dog under the chair!",
+    m9d: "Put the red ball on the table!",
+    m9e: "Put the blue car under the table!",
+    m10a: "Put the cat in the truck and the dog on the box!",
+    m10b: "Put the blue car on the box and the star in the truck!",
+    m10c: "Put the red car in the truck and the cat on the box!",
+    m10d: "Put the dog in the truck and the blue car on the box!",
+    m10e: "Put the star on the box and the cat in the truck!",
+    m11a: "Put the red ball under the table and the cat on the chair!",
+    m11b: "Put the dog under the chair and the blue ball on the table!",
+    m11c: "Put the cat on the table and the star under the chair!",
+    m11d: "Put the star on the chair and the dog under the table!",
+    m11e: "Put the blue ball under the chair and the red ball on the table!",
+    m12a: "Put two red apples on the table and the green apple under the chair!",
+    m12b: "Put one blue ball under the table and two red apples on the chair!",
+    m12c: "Put the green apple on the chair and two blue balls under the table!",
+    m12d: "Put one red apple under the table and two blue balls on the chair!",
+    m12e: "Put two blue balls on the table and one red apple under the chair!",
+    intro: "Explore the cards or choose a star for missions. Listen, choose a picture or move the toys. Check your answer. Four in a row earn a cup!",
+    flash: "Touch a picture!",
+    mission: "Listen and solve the mission.",
+    topics: "Pick a topic.",
+    page: "Go to the next page.",
+    listen: "Listen again.",
+    check: "Check your answer.",
+    levels: "Choose a mission.",
+    hint: "Listen for a clue.",
+    reset: "Start again.",
+    help: KidsStart.en.help,
+    drag: "Move the toys. Drag a toy back to the tray to put it away.",
+    next: "Next mission.",
+    again: "Try again. Listen closely.",
+    machines: "Think about machines and vehicles.",
+    animals: "Think about animals.",
+    world: "Think about nature.",
+    food: "Think about food.",
+    home: "Think about things at home.",
+    colors: "Think about colours and shapes.",
+    nums: "Listen for a number.",
+    features: "Listen for the colour and the object.",
+    howMany: "Listen for how many and where.",
+    place: "On means on top. Under means below.",
+    pair: "Listen for two parts joined by and.",
+    ready: "Listen. Choose a picture and check.",
+    double: "Listen to both parts before you check."
+  }
+};
+
+const TOPICS = {
+  machines: { icon:"🚜", words: "rocket train airplane helicopter tractor fire_truck ship robot bicycle car bus sailboat ambulance police_car crane spaceship scooter truck".split(" ") },
+  animals: { icon:"🦁", words: "lion elephant giraffe penguin octopus shark frog turtle owl butterfly whale fox dog cat horse bear monkey bee".split(" ") },
+  world: { icon:"🌋", words: "volcano mountain ocean island desert forest sun moon rainbow planet lightning cloud rain snow Earth star fire flower".split(" ") },
+  food: { icon:"🍎", words: "apple banana strawberry grapes watermelon carrot bread cheese egg milk pizza ice_cream cookie pear cherry corn tomato honey".split(" ") },
+  home: { icon:"🏠", words: "house bed chair book clock key lamp door window bathtub teddy_bear backpack shoe cap glasses umbrella pencil ball box cup table".split(" ") },
+  colors: { icon:"🎨", words: "red blue yellow green purple orange triangle square black white heart".split(" ") },
+  nums: { icon:"123", words: "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split(" ") }
+};
+const ICONS = {
+  rocket:"🚀", train:"🚂", airplane:"✈️", helicopter:"🚁", tractor:"🚜", fire_truck:"🚒", ship:"🚢", robot:"🤖", bicycle:"🚲", car:"🚗", bus:"🚌", sailboat:"⛵", ambulance:"🚑", police_car:"🚓", crane:"🏗️", spaceship:"🛸", scooter:"🛵", truck:"🚚",
+  lion:"🦁", elephant:"🐘", giraffe:"🦒", penguin:"🐧", octopus:"🐙", shark:"🦈", frog:"🐸", turtle:"🐢", owl:"🦉", butterfly:"🦋", whale:"🐳", fox:"🦊", dog:"🐶", cat:"🐱", horse:"🐴", bear:"🐻", monkey:"🐒", bee:"🐝",
+  volcano:"🌋", mountain:"🏔️", ocean:"🌊", island:"🏝️", desert:"🏜️", forest:"🌲", sun:"☀️", moon:"🌙", rainbow:"🌈", planet:"🪐", lightning:"⚡", cloud:"☁️", rain:"🌧️", snow:"❄️", Earth:"🌍", star:"⭐", fire:"🔥", flower:"🌸",
+  apple:"🍎", banana:"🍌", strawberry:"🍓", grapes:"🍇", watermelon:"🍉", carrot:"🥕", bread:"🍞", cheese:"🧀", egg:"🥚", milk:"🥛", pizza:"🍕", ice_cream:"🍦", cookie:"🍪", pear:"🍐", cherry:"🍒", corn:"🌽", tomato:"🍅", honey:"🍯",
+  house:"🏠", bed:"🛏️", chair:"🪑", book:"📚", clock:"🕰️", key:"🔑", lamp:"💡", door:"🚪", window:"🪟", bathtub:"🛁", teddy_bear:"🧸", backpack:"🎒", shoe:"👟", cap:"🧢", glasses:"👓", umbrella:"☂️", pencil:"✏️", ball:"⚽", box:"📦", cup:"☕", table:"",
+  red:"🔴", blue:"🔵", yellow:"🟡", green:"🟢", purple:"🟣", orange:"🟠", triangle:"🔺", square:"🟦", black:"⚫", white:"⚪", heart:"❤️",
+  one:"1", two:"2", three:"3", four:"4", five:"5", six:"6", seven:"7", eight:"8", nine:"9", ten:"10", eleven:"11", twelve:"12", thirteen:"13", fourteen:"14", fifteen:"15", sixteen:"16", seventeen:"17", eighteen:"18", nineteen:"19", twenty:"20"
+};
+const DECKS = Object.fromEntries(Object.entries(TOPICS).map(([name,topic]) =>
+  [name, topic.words.map(id => [ICONS[id],LINES.en[id],LINES.pl[id]])]));
+const ROOMS = {
+  7: {
+    props: ["in truck","in box"], toys: ["apple","apple","ball","ball","car"],
+    orders: {
+      m7a: {"in truck":["apple","apple"]},
+      m7b: {"in box":["ball","ball"]},
+      m7c: {"in truck":["car"]},
+      m7d: {"in box":["apple"]},
+      m7e: {"in truck":["ball","ball"]}
+    }
+  },
+  8: {
+    props: ["on box","on table"], toys: ["yellow star","red star","yellow cup","blue cup","red car"],
+    orders: {
+      m8a: {"on box":["yellow star"]},
+      m8b: {"on table":["red star"]},
+      m8c: {"on box":["blue cup"]},
+      m8d: {"on table":["yellow cup"]},
+      m8e: {"on box":["red car"]}
+    }
+  },
+  9: {
+    props: ["table","chair"], toys: ["cat","dog","red ball","blue ball","blue car"],
+    orders: {
+      m9a: {"under table":["cat"]},
+      m9b: {"on chair":["blue ball"]},
+      m9c: {"under chair":["dog"]},
+      m9d: {"on table":["red ball"]},
+      m9e: {"under table":["blue car"]}
+    }
+  },
+  10: {
+    props: ["in truck","on box"], toys: ["cat","dog","red car","blue car","yellow star"],
+    orders: {
+      m10a: {"in truck":["cat"],"on box":["dog"]},
+      m10b: {"in truck":["yellow star"],"on box":["blue car"]},
+      m10c: {"in truck":["red car"],"on box":["cat"]},
+      m10d: {"in truck":["dog"],"on box":["blue car"]},
+      m10e: {"in truck":["cat"],"on box":["yellow star"]}
+    }
+  },
+  11: {
+    props: ["table","chair"], toys: ["cat","dog","red ball","blue ball","yellow star"],
+    orders: {
+      m11a: {"under table":["red ball"],"on chair":["cat"]},
+      m11b: {"on table":["blue ball"],"under chair":["dog"]},
+      m11c: {"on table":["cat"],"under chair":["yellow star"]},
+      m11d: {"under table":["dog"],"on chair":["yellow star"]},
+      m11e: {"on table":["red ball"],"under chair":["blue ball"]}
+    }
+  },
+  12: {
+    props: ["table","chair"], toys: ["red apple","red apple","green apple","blue ball","blue ball"],
+    orders: {
+      m12a: {"on table":["red apple","red apple"],"under chair":["green apple"]},
+      m12b: {"under table":["blue ball"],"on chair":["red apple","red apple"]},
+      m12c: {"under table":["blue ball","blue ball"],"on chair":["green apple"]},
+      m12d: {"under table":["red apple"],"on chair":["blue ball","blue ball"]},
+      m12e: {"on table":["blue ball","blue ball"],"under chair":["red apple"]}
+    }
+  }
+};
+
+const $ = id => document.getElementById(id);
+const COLORS = {red:"#ec4243", blue:"#2680ef", green:"#35b961", yellow:"#ffcf26"};
+const DRAWINGS = {
+  car: '<path d="M12 52 24 31Q27 25 36 25H62Q69 25 74 34L82 49Q95 50 95 59V73H5V59Q5 53 12 52Z"/><path fill="#d2f3ff" d="M24 49 34 32H48V49ZM55 32H64L75 49H55Z"/><rect x="83" y="55" width="10" height="7" rx="3" fill="#fff5a8"/><g fill="#283a50" stroke="#283a50"><circle cx="25" cy="73" r="11"/><circle cx="75" cy="73" r="11"/></g><g fill="white"><circle cx="25" cy="73" r="5"/><circle cx="75" cy="73" r="5"/></g>',
+  apple: '<path d="M49 32Q53 16 42 9" stroke="#72452b" fill="none" stroke-width="6"/><path d="M50 24Q51 4 77 9Q73 25 50 24" fill="#5aaf42"/><path d="M49 30C9 8 3 62 29 86Q36 93 50 88Q64 94 72 85C94 61 91 8 49 30Z"/><path d="M25 51Q25 40 34 39" stroke="white" opacity=".8" fill="none" stroke-width="6"/>',
+  cup: '<path d="M67 31H80C100 31 94 67 68 67" stroke="currentColor" stroke-width="11" fill="none"/><path d="M12 23H74L69 70Q67 84 54 84H32Q20 84 18 70Z"/><ellipse cx="43" cy="23" rx="31" ry="7" fill="#fff9ef"/><path d="M25 39 28 64" stroke="#fff" opacity=".6" stroke-width="6"/>',
+  star: '<path d="M50 5 64 34 96 39 73 62 78 94 50 79 21 94 27 62 4 39 36 34Z"/><path d="M25 45 42 42 50 25" stroke="white" stroke-width="5" opacity=".68" fill="none"/>',
+  ball: '<circle cx="50" cy="50" r="43"/><g fill="none" stroke="#233d5b" opacity=".43"><path d="M9 39Q48 68 88 30M29 13Q69 37 62 91M65 11Q46 41 92 59M8 60Q36 55 38 90"/></g><ellipse fill="#fff" stroke="none" opacity=".6" cx="30" cy="29" rx="9" ry="6" transform="rotate(-38 30 29)"/>',
+  table: '<path d="M16 43H24V86H16ZM76 43H84V86H76Z" fill="#96613a"/><rect x="6" y="32" width="88" height="15" rx="4" fill="#e69f58"/>'
+};
+function picture(name) {
+  const [color,kind] = name.includes(" ") ? name.split(" ") : [name === "ball" ? "blue" : "red",name];
+  if (!DRAWINGS[kind]) return '<span>' + ICONS[name] + '</span>';
+  const paint = COLORS[color];
+  return `<svg viewBox="0 0 100 100" aria-hidden="true" color="${paint}" fill="${paint}" stroke="#283f54" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${DRAWINGS[kind]}</svg>`;
+}
+
+// Blat i siedzisko rozdzielają dwie strefy upuszczania.
+const FURNITURE = {
+  table: '<path fill="#a6643e" d="M12 99H26V191H12ZM174 99H188V191H174Z"/><rect x="4" y="98" width="192" height="15" rx="6" fill="#e49a50"/><path d="M13 103H183" stroke="#ffd889"/>',
+  chair: '<rect x="15" y="19" width="170" height="72" rx="16" fill="#64acae"/><path d="M26 40H173M26 58H173" stroke="#97d3c9" stroke-width="8"/><path fill="#397f88" d="M13 79H26V191H13ZM174 79H187V191H174Z"/><rect x="6" y="98" width="188" height="15" rx="6" fill="#7bc4ba"/>',
+  box: '<rect x="7" y="100" width="186" height="89" rx="5" fill="#cc8845"/><rect x="4" y="98" width="192" height="16" rx="4" fill="#ffc676"/><path fill="#f3b864" d="M83 100H117V139L100 130 83 139Z"/><path d="M24 163H65M24 174H48" stroke="#8e572b"/>',
+  bin: '<rect x="7" y="50" width="186" height="124" rx="8" fill="#945c38"/><rect x="12" y="55" width="176" height="93" rx="5" fill="#ffe0a6"/><path d="M7 54 1 32H199L193 54ZM7 132H193V177H7Z" fill="#edab58"/><path d="M84 153H116" stroke="#9e5529" stroke-width="9"/>',
+  truck: '<path fill="#eb6450" d="M133 79H168L194 114V158H128Z"/><path fill="#d8f6ff" d="M145 90H164L181 115H145Z"/><rect x="4" y="53" width="132" height="105" rx="6" fill="#639aca"/><rect x="9" y="58" width="122" height="74" rx="3" fill="#d4ecfa"/><path fill="#33485c" d="M5 151H194V164H5Z"/><g fill="#354354"><circle cx="40" cy="165" r="18"/><circle cx="162" cy="165" r="18"/></g><g fill="#e9f1fb"><circle cx="40" cy="165" r="8"/><circle cx="162" cy="165" r="8"/></g>'
+};
+
+let drag = null;
+function beginDrag(ev) {
+  if (drag || locked || !ev.isPrimary) return;
+  // Ukryty przycisk poprzedniego widoku może wysłać opóźnione blur.
+  document.activeElement?.blur();
+  const toy = ev.currentTarget;
+  const restore = () => {
+    toy.classList.remove("dragging");
+    toy.style.transform = "";
+    drag = null;
+  };
+  drag = window.KidsSafeDrag.begin(ev, {
+    onMove(e,{dx,dy}) {
+      toy.classList.add("dragging");
+      toy.style.transform = `translate3d(${dx}px,${dy}px,0)`;
+    },
+    onCancel:restore,
+    onEnd(e,{moved}) {
+      const hit = document.elementFromPoint(e.clientX,e.clientY);
+      restore();
+      if (!moved) return;
+      const zone = hit?.closest(".zone");
+      const prop = hit?.closest(".prop");
+      let dest = zone;
+      if (hit?.closest("#tray")) dest = $(toy.dataset.slot);
+      else if (prop && !dest) {
+        const r = prop.getBoundingClientRect();
+        dest = (e.clientY >= r.top + r.height/2 && prop.querySelector(".under")) || prop.querySelector(".zone");
+      }
+      if (!dest || dest === toy.parentElement || dest.childElementCount >= 2) return;
+      dest.append(toy);
+      $("scene").classList.remove("wrong");
+      KB.logAction("move",{level, toy:toy.dataset.name, to:dest.dataset.zone || "tray"});
+      updateCheck();
+    }
+  });
+}
+
+function renderScene() {
+  const room = ROOMS[level];
+  $("room").replaceChildren();
+  for (const prop of shuffle([...room.props])) {
+    const kind = prop === "in box" ? "bin" : prop.split(" ").pop();
+    const el = document.createElement("div");
+    el.className = "prop " + kind;
+    el.innerHTML = `<svg viewBox="0 0 200 200" preserveAspectRatio="none" stroke="#574339" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${FURNITURE[kind]}</svg>`;
+    for (const place of prop.includes(" ") ? [prop] : ["on "+prop,"under "+prop]) {
+      const area = document.createElement("div");
+      area.className = "zone " + place.split(" ")[0];
+      area.dataset.zone = place;
+      el.append(area);
+    }
+    $("room").append(el);
+  }
+  $("tray").replaceChildren();
+  shuffle([...room.toys]).forEach((name,i) => {
+    const slot = document.createElement("div");
+    slot.id = "slot"+i;
+    slot.className = "slot";
+    const toy = document.createElement("button");
+    toy.className = "toy";
+    toy.dataset.name = name;
+    toy.dataset.slot = slot.id;
+    toy.ariaLabel = name;
+    toy.innerHTML = picture(name);
+    toy.onpointerdown = beginDrag;
+    slot.append(toy);
+    $("tray").append(slot);
+  });
+}
+
+function matchesOrder() {
+  const order = ROOMS[level].orders[task];
+  return [...document.querySelectorAll(".zone")].every(area => {
+    const actual = [...area.children].map(toy => toy.dataset.name).sort();
+    const expected = [...(order[area.dataset.zone] || [])].sort();
+    return actual.length === expected.length && actual.every((name,i) => name === expected[i]);
+  });
+}
+
+function shuffle(a) {
+  for (let i=a.length-1; i>0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+const topics = Object.keys(TOPICS);
+const topicOf = id => topics.find(key => TOPICS[key].words.includes(id));
+const beginner = ["dog","cat","elephant","lion","apple","banana","car","train","rocket","sun","moon","house"];
+const everyday = ["machines","animals","food","home","world"].flatMap(key => TOPICS[key].words);
+const combinations = (colors,things) => colors.split(" ").flatMap(c => things.split(" ").map(t => c+"_"+t));
+const pairs = {
+  4:combinations("red blue","car apple cup"),
+  5:combinations("yellow green blue","star ball"),
+  6:combinations("red blue green yellow","car cup ball star")
+};
+const state = KB.load();
+state.missions ||= {};
+state.completed ||= [];
+state.hintsByLevel ||= {};
+const flow = KidsFlow.create({kind:"mission", max:12, state:state.flow});
+const confidence = KidsAdaptive.createConfidenceGuard({threshold:3});
+let mode = state.mode === "quiz" ? "quiz" : "learn";
+let level = state.mission || 1;
+let deck = topics.includes(state.deck) ? state.deck : "machines";
+let page = 0, flash = null, task, run, practice = false;
+let locked = false, timer, started;
+const inScene = () => mode === "quiz" && level >= 7 && !practice;
+const hints = () => state.hintsByLevel[level] || 0;
+const save = () => {
+  Object.assign(state,{mode,deck,mission:level});
+  KB.save(state);
+};
+
+function chooseTask() {
+  const due = Object.keys(run.due).find(id => run.due[id] === 0);
+  if (due) return due;
+  let pool;
+  if (level >= 7) pool = Object.keys(ROOMS[level].orders);
+  else if (level >= 4) pool = pairs[level];
+  else if (level === 1) pool = beginner;
+  else if (level === 2) pool = Math.random()<.2 ? beginner : everyday;
+  else pool = Math.random()<.2 ? everyday : [...TOPICS.nums.words,...TOPICS.colors.words];
+  return shuffle(pool.filter(id => !run.recent.includes(id) && !(id in run.due)))[0];
+}
+
+// Ten sam obrazek może pasować do bardziej ogólnego hasła. W drugą stronę
+// można ćwiczyć rozróżnienie, np. na polecenie „Earth” nie pasuje Saturn.
+const alsoFits = {
+  planet: ["Earth"], star: ["sun"], mountain: ["volcano"],
+  cloud: ["rain"], sun: ["desert"], snow: ["mountain"], ocean: ["island"],
+  car: ["police_car","ambulance"], truck: ["fire_truck","ambulance"],
+  ship: ["sailboat"], spaceship: ["rocket"],
+  door: ["house"], window: ["house"]
+};
+function choices() {
+  if (!practice && level === 3 && topicOf(task) === "nums") {
+    return KidsAdaptive.spreadNumberChoices(Number(ICONS[task]),{min:1,max:20,count:8})
+      .map(n => TOPICS.nums.words[n-1]);
+  }
+  // Kolorowy kształt nie może być drugą poprawną odpowiedzią na nazwę koloru.
+  if (!practice && level === 3 && topicOf(task) === "colors") {
+    const shapes = ["triangle","square","heart"];
+    if (!shapes.includes(task)) return shuffle(TOPICS.colors.words.filter(id => !shapes.includes(id)));
+    return shuffle([...shapes,...shuffle([...beginner]).slice(0,5)]);
+  }
+  if (practice || level <= 3) {
+    const group = practice || level === 1 ? beginner : TOPICS[topicOf(task)].words;
+    const distractors = group.filter(id => id !== task && !alsoFits[task]?.includes(id));
+    return shuffle([task,...shuffle(distractors).slice(0,!practice && level === 3 ? 7 : 5)]);
+  }
+  if (level < 6) return shuffle([...pairs[level]]);
+  // Dwa przedmioty we wszystkich kolorach – sama cecha nie wystarcza.
+  const thing = task.split("_")[1];
+  const other = shuffle(["car","cup","ball","star"].filter(t => t !== thing))[0];
+  return shuffle(pairs[level].filter(id => [thing,other].includes(id.split("_")[1])));
+}
+
+function repeat(guide) {
+  if (mode === "learn") {
+    if (flash) KB.sequence([[flash[1],"en-US"],[flash[2],"pl-PL"]]);
+    else KB.speak(LINES.pl.flash);
+  } else if (guide) {
+    KB.sequence([[LINES.pl[guide],"pl-PL"],[LINES.en[task],"en-US"]]);
+  } else KB.speak(LINES.en[task],"en-US");
+}
+
+function updateCheck() {
+  $("checkBtn").disabled = locked || !(inScene() ? document.querySelector(".zone .toy") : $("cards").querySelector(".selected"));
+}
+
+function renderCards() {
+  const learn = mode === "learn";
+  const list = learn ? TOPICS[deck].words.slice(page*6,page*6+6) : choices();
+  const cards = $("cards");
+  cards.replaceChildren();
+  cards.className = "cards" + (list.length>6 ? " eight" : "") + (!learn && (practice || level<=2) ? " invite" : "");
+  for (const [i,id] of list.entries()) {
+    const btn = document.createElement("button");
+    btn.className = "card";
+    btn.dataset.word = id;
+    const name = !learn && !practice && level>=4 ? id.replace("_"," ") : id;
+    btn.innerHTML = '<div class="art">'+picture(name)+'</div>';
+    if (learn) btn.innerHTML += `<b>${LINES.en[id]}</b><small>${LINES.pl[id]}</small>`;
+    btn.onclick = () => {
+      if (locked) return;
+      cards.querySelector(".selected")?.classList.remove("selected");
+      btn.classList.add("selected");
+      if (learn) {
+        flash = DECKS[deck][page*6+i];
+        $("promptTxt").textContent = flash[1]+" · "+flash[2];
+        repeat();
+        KB.logAction("learn_word",{deck,en:flash[1]});
+      } else updateCheck();
+    };
+    cards.append(btn);
+  }
+}
+
+function updateMeter() {
+  $("hintBtn").hidden = mode === "learn" || practice;
+  $("hintBtn").textContent = "💡"+(2-hints());
+  $("hintBtn").classList.toggle("empty",hints()>=2);
+  $("meter").innerHTML = Array.from({length:4},(_,i) =>
+    '<span class="'+(i<run.streak ? "full" : "")+'"></span>').join("");
+}
+
+function display(guide) {
+  locked = false;
+  const learn = mode === "learn";
+  $("cards").hidden = inScene();
+  $("scene").hidden = !inScene();
+  $("scene").className = "";
+  $("lvlLabel").textContent = "L"+level;
+  for (const id of ["decks","nextPageBtn"]) $(id).hidden = !learn;
+  for (const id of ["lvlLabel","meter","checkBtn"]) $(id).hidden = learn;
+  document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("active",b.dataset.mode === mode));
+  document.querySelectorAll("[data-deck]").forEach(b => b.classList.toggle("active",b.dataset.deck === deck));
+  if (learn) {
+    flash = null;
+    $("hintBtn").hidden = true;
+    $("promptTxt").textContent = "Fiszki · "+LINES.en.flash;
+    $("nextPageBtn").textContent = "▶ "+(page+1)+"/"+Math.ceil(DECKS[deck].length/6);
+  } else {
+    if (practice) task = shuffle(beginner.filter(id => id !== run.task))[0];
+    else task = run.task ||= chooseTask();
+    $("promptTxt").textContent = (practice ? "↻ " : "") + LINES.en[task];
+    updateMeter();
+    save();
+    KB.logAction("question",{level,task,practice,review:!practice && run.due[task]===0});
+  }
+  if (inScene()) renderScene();
+  else renderCards();
+  updateCheck();
+  if (!learn) {
+    const goal = inScene() ? LINES.pl.drag : LINES.pl.ready;
+    if (KidsStart.goal(goal, "pl", () => repeat())) KB.speak(goal);
+    else repeat(guide);
+  }
+}
+
+function start() {
+  drag?.cancel();
+  clearTimeout(timer);
+  practice = false;
+  confidence.reset();
+  started = Date.now();
+  page = 0;
+  $("win").classList.remove("show");
+  run = state.missions[level] ||= {due:{},recent:[],streak:0,mistakes:0,hints:0,attempts:0};
+  save();
+  KB.logAction("level_start",{level:mode==="quiz" ? level : 0,mode,deck});
+  display(level<=3 ? "ready" : null);
+}
+
+// Wpis znika dopiero po samodzielnej odpowiedzi. Dwa inne zadania oddzielają próby.
+function markForReview() {
+  run.due[task] = 2;
+  run.assisted = true;
+  run.streak = 0;
+  updateMeter();
+  save();
+}
+
+function finish() {
+  const seconds = (Date.now()-started)/1000;
+  const next = flow.record({level,success:true,mistakes:run.mistakes,hints:run.hints,timeSec:seconds});
+  state.flow = next.state;
+  if (!state.completed.includes(level)) state.completed.push(level);
+  delete state.missions[level];
+  state.mission = next.level;
+  KB.save(state);
+  KB.logLevel(level,true,run.mistakes,run.hints,run.attempts,seconds);
+  KB.report(state.completed.length,state.completed.length===12);
+  $("result").textContent = "Misja "+level+" · 4/4";
+  $("againBtn").textContent = level===12 ? "↺ 1" : "▶ "+next.level;
+  $("win").classList.add("show");
+}
+
+$("checkBtn").onclick = () => {
+  if (locked || drag || mode !== "quiz") return;
+  const selected = $("cards").querySelector(".selected");
+  const ok = inScene() ? matchesOrder() : selected?.dataset.word === task;
+  const mark = inScene() ? $("scene") : selected;
+  if (!practice) run.attempts++;
+  KB.logAction(ok ? "answer" : "mistake",{level,task,practice,ok,picked:inScene() ? "scene" : selected.dataset.word});
+  if (!ok) {
+    if (!practice) {
+      run.mistakes++;
+      markForReview();
+    }
+    mark.parentElement.querySelector(".wrong")?.classList.remove("wrong");
+    mark.classList.add("wrong");
+    if (!practice && confidence.recordMiss().bounceBack) {
+      practice = true;
+      display("ready");
+    } else repeat("again");
+    return;
+  }
+  confidence.recordWin();
+  locked = true;
+  mark.classList.add("correct");
+  updateCheck();
+  if (practice) {
+    timer = setTimeout(() => { practice = false; display(); },380);
+    return;
+  }
+  for (const id of Object.keys(run.due)) {
+    if (id !== task) run.due[id] = Math.max(0,run.due[id]-1);
+  }
+  if (!run.assisted) {
+    delete run.due[task];
+    run.streak++;
+  }
+  run.recent = [...run.recent,task].slice(-3);
+  run.assisted = false;
+  run.task = null;
+  updateMeter();
+  if (run.streak>=4 && !Object.keys(run.due).length) return finish();
+  save();
+  timer = setTimeout(() => display(),380);
+};
+
+$("hintBtn").onclick = () => {
+  if (locked || drag || mode !== "quiz" || practice) return;
+  if (hints() >= 2) return KB.logAction("hint_blocked",{level,hintsUsed:hints()});
+  state.hintsByLevel[level] = hints()+1;
+  run.hints++;
+  markForReview();
+  KB.logAction("hint",{level,task,hintsUsed:hints()});
+  const clue = level<=3 ? topicOf(task) : level<=6 || level===8 ? "features" : level===7 ? "howMany" : level===9 ? "place" : "pair";
+  repeat(clue);
+};
+
+for (const name of topics) {
+  const b = document.createElement("button");
+  b.dataset.deck = name;
+  b.textContent = TOPICS[name].icon;
+  b.onclick = () => {
+    deck = name;
+    page = 0;
+    save();
+    display();
+    KB.speak(LINES.pl[name]);
+  };
+  $("decks").append(b);
+}
+document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => {
+  if (mode === b.dataset.mode) return;
+  KB.stopSpeak();
+  mode = b.dataset.mode;
+  start();
+});
+$("nextPageBtn").onclick = () => {
+  page = (page+1)%Math.ceil(DECKS[deck].length/6);
+  KB.logAction("learn_page",{deck,page:page+1});
+  display();
+};
+$("sayEnBtn").onclick = () => repeat();
+$("resetBtn").onclick = () => {
+  KB.logAction("reset",{level,mode});
+  if (mode === "quiz") run.streak = 0;
+  start();
+};
+$("againBtn").onclick = () => {
+  level = level===12 ? 1 : state.mission;
+  start();
+};
+$("lvlLabel").onclick = () => {
+  if (locked) return;
+  drag?.cancel();
+  KB.stopSpeak();
+  const grid = $("lvlPickerGrid");
+  grid.replaceChildren();
+  for (let n=1;n<=12;n++) {
+    const b = document.createElement("button");
+    const done = state.completed.includes(n);
+    b.className = "p-btn"+(done?" done":"")+(level===n?" cur":"");
+    b.textContent = (done?"✓ ":"")+n;
+    b.onclick = () => {
+      $("lvlPicker").classList.remove("show");
+      level = n;
+      KB.logAction("level_pick",{level});
+      start();
+    };
+    grid.append(b);
+  }
+  $("lvlPicker").classList.add("show");
+};
+$("lvlPickerClose").onclick = () => $("lvlPicker").classList.remove("show");
+
+const legend = [
+  ["📖","Fiszki","flash"],["★","Misje","mission"],["L1","Poziom","levels"],
+  ["🚜 🍎","Tematy","topics"],["▶ 1/3","Strony","page"],["▷","Powtórz","listen"],
+  ["✋","Przesuń","drag"],["✓ OK","Sprawdź","check"],["💡","Wskazówka","hint"],
+  ["↺","Od nowa","reset"],["?","Pomoc","help"],["▶","Dalej","next"]
+];
+for (const [icon,label,key] of legend) {
+  const button = document.createElement("button");
+  button.className = "v-item";
+  button.innerHTML = icon+"<small>"+label+"</small>";
+  button.onclick = () => { KB.logAction("help_item",{item:key}); KB.speak(LINES.pl[key]); };
+  document.querySelector(".v-legend").append(button);
+}
+function help() {
+  if (locked) return;
+  drag?.cancel();
+  $("voiceIntro").classList.add("show");
+  KB.logAction("help_open",{});
+  KB.speak(LINES.pl.intro);
+}
+$("helpBtn").onclick = help;
+$("vSpeakBtn").onclick = () => KB.speak(LINES.pl.intro);
+$("vPlayBtn").onclick = () => {
+  KB.stopSpeak();
+  $("voiceIntro").classList.remove("show");
+  KB.logAction("intro_close",{});
+  KidsStart.resume();
+};
+new ResizeObserver(() => drag?.cancel()).observe(document.documentElement);
+start();
+if (mode === "learn") {
+  KidsStart.goal(LINES.pl.flash);
+  repeat();
+}
+</script>
+</body>
+</html>

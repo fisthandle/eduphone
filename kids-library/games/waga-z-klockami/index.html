@@ -1,0 +1,1247 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Waga z klockami</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🟧 ⚖️ 🟦"></script>
+<style>
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none }
+html, body { margin:0; height:100%; overflow:hidden; color:#482e1b; font:700 16px system-ui,sans-serif }
+button { font:inherit; color:inherit; cursor:pointer; touch-action:manipulation; border:0; padding:0;
+  background:#fffdf6; border-radius:15px; min-height:44px; box-shadow:0 3px #be9863, inset 0 0 0 1px #90643940 }
+button:active:enabled { transform:translateY(2px) }
+button:disabled { cursor:default; opacity:.5 }
+button:focus-visible { outline:3px solid #21b7ff; outline-offset:2px }
+[hidden] { display:none !important }
+main { height:100%; display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:10px; padding:7px 10px 14px }
+header { display:flex; align-items:center; gap:8px; padding-left:72px }
+header button { font-size:22px; min-width:46px; font-weight:900 }
+#levelBtn { font-size:17px; padding:0 10px; margin-right:auto; white-space:nowrap; color:#165e4c }
+#easierBtn { background:#d2f3d9 }
+@media (max-width:420px) {
+  header { gap:4px; padding-left:58px }
+  header button { min-width:44px }
+  header #levelBtn { font-size:15px; padding:0 4px }
+}
+#hintBtn { background:#ffdf71; padding:0 7px }
+#hintBtn small { font-size:13px }
+#resetBtn { background:#ead5ad; font-size:27px }
+#helpBtn { background:#2d88d8; box-shadow:0 3px #1b5a94 }
+#stage { min-width:0; min-height:0; display:grid; grid-template-rows:auto minmax(0,1fr);
+  border-radius:24px; border:3px solid #85502c; overflow:hidden; color:#fff6d8;
+  background:radial-gradient(ellipse at 50% 42%,#307669,#11473f 65%,#0b342f);
+  box-shadow:inset 0 0 0 2px #e2ba6e, inset 0 0 22px #05251e,0 4px 0 #532813 }
+#boardTitle { text-align:center; padding:13px 4px 0 }
+#chapter { font-size:13px; letter-spacing:1.6px; text-transform:uppercase; color:#f4d08b }
+#formula { font-size:clamp(23px,6.5vw,36px); font-weight:850; white-space:nowrap; line-height:1.5;
+  text-shadow:0 2px 2px #041e1b; font-variant-numeric:tabular-nums }
+#formula.long { font-size:clamp(19px,5.4vw,27px) }
+#board { width:100%; height:100%; min-height:0; display:block; touch-action:none }
+#work { min-width:0; display:flex; flex-direction:column; gap:10px; align-items:stretch }
+#status { font-size:clamp(16px,4.4vw,19px); line-height:1.15; min-height:2.3em;
+  text-align:center; display:grid; align-items:center; color:#543314; text-wrap:balance }
+#status.ok { color:#176140 }
+#tray { display:flex; gap:6px; justify-content:center; align-items:stretch; height:clamp(94px,14vh,130px) }
+.tile { flex:1; min-width:0; max-width:110px; position:relative; touch-action:none;
+  background:linear-gradient(#ecd09c,#f4dfb9); box-shadow:inset 0 3px 4px #925b253d,0 2px #fff9ec }
+.tile canvas { display:block; height:100%; width:100%; position:absolute; inset:0; pointer-events:none }
+.tile.used { opacity:.32; box-shadow:inset 0 3px 8px #723b15 }
+.tile.used canvas { visibility:hidden }
+.tile[aria-pressed=true] { background:#c9f4d5; outline:3px solid #298454 }
+#actions { display:flex; justify-content:center; gap:9px }
+#actions button { padding:0 12px; font-size:18px }
+#weighBtn, .green, .chosen { background:linear-gradient(#248655,#126649); box-shadow:0 3px #084833; color:white }
+#weighBtn { flex:1; max-width:272px; min-height:50px }
+#hintBtn[aria-disabled=true] { opacity:.55 }
+#tray.numbers { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px;
+  grid-template-rows:repeat(2,minmax(0,1fr)); height:clamp(115px,16vh,156px) }
+.numbers .tile { max-width:none; font-size:26px; touch-action:manipulation }
+.numbers .tile:disabled { opacity:.45 }
+.numbers .tile[aria-pressed=true] { opacity:1 }
+#undoBtn { min-width:50px; font-size:25px !important }
+dialog { background:#fff6dd; color:#492d17; border:3px solid #c6934c; border-radius:24px;
+  max-width:min(94vw,540px); width:100%; padding:14px; text-align:center; max-height:96%; box-shadow:0 8px 26px #251b1399 }
+dialog::backdrop { background:#062d29ba }
+h2 { margin:0 0 12px; font-size:22px }
+.grid { display:grid; gap:8px; margin-bottom:12px }
+#levels { grid-template-columns:repeat(5,1fr) }
+#legend { grid-template-columns:repeat(3,1fr) }
+#legend button { font-size:13px; padding:4px 0; line-height:1.1 }
+#legend b { display:block; font-size:21px; margin-bottom:4px }
+#legend .speaking { background:#c7e9ff }
+.row { display:flex; gap:10px; justify-content:center }
+.row button { padding:0 11px; flex:1 }
+#againBtn { padding:0 22px }
+@media (orientation:landscape) {
+  main { grid-template-columns:minmax(0,1fr) 33%; grid-template-rows:auto minmax(0,1fr); padding:4px 10px 9px; gap:7px 12px }
+  header { grid-column:1/-1 }
+  #boardTitle { padding-top:6px }
+  #chapter { font-size:11px }
+  #formula, #formula.long { font-size:25px; line-height:1.2 }
+  #work { justify-content:center; gap:9px }
+  #status { font-size:16px }
+  #tray { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:minmax(0,1fr);
+    height:min(46vh,210px); gap:6px }
+  #tray:has(:nth-child(4):last-child) { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .tile { max-width:none }
+  #actions button { font-size:16px; padding:0 7px }
+  #weighBtn { min-height:44px }
+  #legend { grid-template-columns:repeat(4,1fr) }
+  dialog { padding:10px 14px; max-width:min(80vw,590px) }
+  h2 { font-size:18px; margin-bottom:7px }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <button id="levelBtn" aria-label="Wybierz poziom"></button>
+    <button id="easierBtn" aria-label="Łatwiej">🐢</button>
+    <button id="hintBtn" aria-label="Podpowiedź">💡<small id="hints"></small></button>
+    <button id="resetBtn" aria-label="Od nowa">↺</button>
+    <button id="helpBtn" aria-label="Jak grać?">?</button>
+  </header>
+  <section id="stage">
+    <div id="boardTitle"><div id="chapter"></div><div id="formula"></div></div>
+    <canvas id="board" aria-label="Waga z dwiema szalami"></canvas>
+  </section>
+  <section id="work">
+    <div id="status" role="status"></div>
+    <div id="tray"></div>
+    <div id="actions">
+      <button id="undoBtn" aria-label="Cofnij ostatni ruch">↩</button>
+      <button id="weighBtn">⚖️ Sprawdź!</button>
+    </div>
+  </section>
+</main>
+<dialog id="picker">
+  <h2>Wybierz poziom</h2>
+  <div id="levels" class="grid"></div>
+  <div class="row"><button id="autoBtn">✨ Auto</button><button id="closeBtn">Wróć</button></div>
+</dialog>
+<dialog id="helpOverlay">
+  <h2>⚖️ Waga z klockami</h2>
+  <div id="legend" class="grid"></div>
+  <div class="row"><button id="repeatBtn">🔊 Posłuchaj</button><button id="playBtn" class="green">▶ GRAJ!</button></div>
+</dialog>
+<dialog id="win">
+  <h2>🏆 Sześć równowag!</h2>
+  <button class="green" id="againBtn">▶ Graj dalej</button>
+</dialog>
+<script>
+const KB = {
+  load() {
+    try {
+      if (window.KidsBridge && window.KidsBridge.loadState) {
+        return JSON.parse(window.KidsBridge.loadState() || "{}");
+      }
+    } catch (e) {}
+    return {};
+  },
+  save(obj) {
+    try {
+      if (window.KidsBridge && window.KidsBridge.saveState) {
+        window.KidsBridge.saveState(JSON.stringify(obj));
+      }
+    } catch (e) {}
+  },
+  logLevel(level, success, mistakes, hints, moves, timeSec) {
+    try {
+      if (window.KidsBridge && window.KidsBridge.logLevel) {
+        window.KidsBridge.logLevel(level, !!success, mistakes|0, hints|0, moves|0, Math.max(1, Math.round(timeSec)));
+      }
+    } catch (e) {}
+  },
+  logAction(action, detail) {
+    try {
+      if (window.KidsBridge && window.KidsBridge.logAction) {
+        window.KidsBridge.logAction(String(action), detail ? JSON.stringify(detail) : "");
+      }
+    } catch (e) {}
+  },
+  report(score, done) {
+    try {
+      if (window.KidsBridge && window.KidsBridge.reportProgress) {
+        window.KidsBridge.reportProgress(score|0, !!done);
+      }
+    } catch (e) {}
+  }
+};
+
+function beep(freqs, dur = 0.11) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    let t = audioCtx.currentTime;
+    freqs.forEach((f) => {
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = "triangle";
+      o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.16, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t + dur);
+      t += dur * 0.85;
+    });
+  } catch (e) {}
+}
+
+window.KIDS_STUDIO_CFG = { gameId: "waga-z-klockami", quickRound: true, lang: "pl-PL", quietPerTap: false };
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script>
+const MAX_HINTS = 2;
+const ROUNDS = 6;
+const chapters = ["Dodawanie", "Dwie szale", "Tajemnicza skrzynka", "Równe części"];
+const sum = values => values.reduce((a,b) => a+b, 0);
+
+// Każdego klocka z tacy można użyć raz. Liczy się suma, niezależnie od rozkładu.
+const balance = (left, base, tray) => ({left, base, tray, boxes:0});
+const equation = (boxes, extras, total) => ({boxes, extras, total, answer:(total-sum(extras))/boxes});
+const levels = [
+  [
+    balance([3],0,[1,1,2]), balance([2],0,[1,3,1]), balance([3],0,[2,1,2]),
+    balance([3],0,[1,2,1,1]), balance([2],0,[3,1,1]), balance([3],0,[2,2,1])
+  ],
+  [
+    balance([4],0,[1,3,2]), balance([4],0,[2,1,2]), balance([4],0,[1,2,1,3]),
+    balance([3],0,[2,1,1,1]), balance([4],0,[3,2,2,1]), balance([4],0,[1,1,3,2])
+  ],
+  [
+    balance([5],0,[2,1,3,1]), balance([2,2],0,[3,1,2,2]), balance([3,2],0,[4,2,1,2]),
+    balance([4],0,[1,2,3,2]), balance([5],0,[1,4,2,2]), balance([4,1],0,[2,3,1,1])
+  ],
+  [
+    balance([5],0,[1,2,3,4]), balance([4,1],0,[2,2,3,1]), balance([3,3],0,[1,2,3,4]),
+    balance([4,2],0,[1,3,3,5]), balance([5,2],0,[2,3,4,5]), balance([4,3],0,[1,2,4,6])
+  ],
+  [
+    balance([4,3],0,[1,3,4,5]), balance([5,3],0,[1,4,4,6]), balance([6,2],0,[2,3,3,5,6]),
+    balance([5,4],0,[2,2,3,6,6]), balance([6,3],0,[1,2,5,5,7]), balance([6,4],0,[1,3,3,5,7])
+  ],
+  [
+    balance([5,4],3,[1,2,4,5]), balance([6,4],3,[1,2,2,5,5]), balance([7,3],4,[1,4,4,5,5]),
+    balance([6,5],4,[1,1,3,4]), balance([7,4],3,[1,2,3,6,6]), balance([7,5],4,[2,3,4,6,6])
+  ],
+  [
+    balance([7,6],5,[1,1,4,4,5]), balance([8,5],4,[2,2,4,6,7]), balance([8,6],5,[2,3,5,7,7]),
+    balance([7,5],3,[1,2,2,8,8]), balance([8,5],3,[1,6,7,7,9]), balance([9,5],4,[3,3,6,7,7])
+  ],
+  [
+    balance([8,7],4,[1,2,3,3,6]), balance([9,6],5,[1,3,4,4,5]), balance([8,6],4,[1,2,7,7,7]),
+    balance([9,7],5,[1,2,3,4,5]), balance([8,8],4,[1,1,4,7,7]), balance([9,5],3,[1,2,6,7,8])
+  ],
+  [
+    balance([9,8],6,[2,3,4,5,5]), balance([9,9],6,[1,1,2,4,7]), balance([9,7],4,[2,3,3,3,6]),
+    balance([9,8],4,[3,3,4,7,7]), balance([9,9],5,[1,1,2,4,8]), balance([9,8],5,[2,3,4,4,6])
+  ],
+  [
+    balance([8,7,5],6,[2,3,4,9,9]), balance([9,6,5],7,[1,2,4,4,7]), balance([9,7,4],5,[1,2,3,6,8]),
+    balance([8,6,5],7,[2,3,3,4,7]), balance([8,7,4],6,[1,2,3,5,6]), balance([9,6,4],5,[1,1,1,5,8])
+  ],
+  [
+    equation(1,[1],4), equation(1,[1],6), equation(1,[1],3),
+    equation(1,[1],5), equation(1,[1],7), equation(1,[1],8)
+  ],
+  [
+    equation(1,[3],7), equation(1,[2],5), equation(1,[2],6),
+    equation(1,[3],8), equation(1,[2],8), equation(1,[3],10)
+  ],
+  [
+    equation(1,[4],10), equation(1,[3],8), equation(1,[4],9),
+    equation(1,[5],12), equation(1,[4],12), equation(1,[5],9)
+  ],
+  [
+    equation(1,[2,1],8), equation(1,[1,3],10), equation(1,[2,2],9),
+    equation(1,[3,2],12), equation(1,[1,4],9), equation(1,[2,4],14)
+  ],
+  [
+    equation(1,[3,4],14), equation(1,[4,2],11), equation(1,[4,3],15),
+    equation(1,[3,2],11), equation(1,[4,4],17), equation(1,[5,2],12)
+  ],
+  [
+    equation(2,[],8), equation(2,[],6), equation(2,[],4),
+    equation(2,[],10), equation(2,[],12), equation(2,[],14)
+  ],
+  [
+    equation(2,[],12), equation(2,[],10), equation(2,[],8),
+    equation(2,[],14), equation(2,[],16), equation(2,[],18)
+  ],
+  [
+    equation(2,[2],10), equation(2,[3],13), equation(2,[1],7),
+    equation(2,[4],16), equation(2,[3],17), equation(2,[2],18)
+  ],
+  [
+    equation(2,[3,1],16), equation(2,[1,2],17), equation(2,[2,2],12),
+    equation(2,[3,2],15), equation(2,[4,2],20), equation(2,[1,3],20)
+  ],
+  [
+    equation(3,[],12), equation(3,[],15), equation(3,[],6),
+    equation(3,[],9), equation(3,[],18), equation(3,[2],20)
+  ]
+];
+
+const $ = id => document.getElementById(id);
+const state = KB.load() || {};
+state.hintsByLevel ??= {};
+state.variants ??= {};
+const LINES = {
+  pl: {
+    easier: "Żółw prowadzi do prostszej zabawy.",
+    pick: "Wybierz zadanie. Gwiazdka oznacza, że gra sama dobiera poziom.",
+    add: "Dotknij klocka lub przeciągnij go na prawą szalę. Kropki pomagają w liczeniu.",
+    undo: "Strzałka cofa ostatni ruch. Klocek ze złotą podstawą zostaje na wadze.",
+    check: "Ułóż klocki albo wybierz wagę jednej skrzynki. Potem naciśnij Sprawdź.",
+    split: "Dotknij skrzynki, żeby włożyć jeden odważnik. Rozdaj wszystkie po równo. Wybierz wagę jednej skrzynki i sprawdź.",
+    take: "Dotknij klocka obok skrzynki, żeby go zdjąć. Po prawej każdy dotyk zdejmuje jeden mały klocek.",
+    hint: "Żarówka daje dwie wskazówki do zadania.",
+    reset: "Ułóż to samo zadanie od początku.",
+    listen: "Głośnik przypomina zasady gry.",
+    play: "Zielony przycisk kończy opowieść. Po sześciu sukcesach otwiera następną serię.",
+    auto: "Gra sama wybiera trudniejsze lub łatwiejsze zadanie.",
+    back: "Wróć zamyka wybór poziomu. Strzałka w rogu ekranu wraca do gier.",
+    balance: "Niech obie strony ważą tyle samo.",
+    lesson4: "Wyrównaj obie strony. Waga ruszy po sprawdzeniu.",
+    lesson6: "Ile brakuje po prawej stronie?",
+    lesson11: "Ile waży jedna skrzynka?",
+    lesson16: "Skrzynki ważą tyle samo. Ile waży każda?",
+    lesson18: "Ile waży jedna skrzynka bez dodatkowych klocków?",
+    uneven: "Zdejmij tyle samo z drugiej szali!",
+    tooMany: "Za dużo zdjęte. Cofnij ruch strzałką.",
+    balanced: "Znów równo! Ile waży skrzynka?",
+    share: "Rozdziel odważniki po równo między skrzynki.",
+    shareHint: "Dotykaj skrzynek. Każdy dotyk przenosi jeden odważnik.",
+    equalHint: "Rozdaj po jednym do każdej skrzynki. Powtarzaj, aż taca będzie pusta.",
+    unitHint: "Zostaw same skrzynki po lewej. Każdy mały klocek po prawej waży jeden.",
+    heavyHint: "Zdejmuj z cięższej szali. Jeśli zdejmiesz za dużo, cofnij ruch strzałką.",
+    countHint: "Policz małe klocki po prawej. Każdy waży jeden.",
+    baseHint: "Policz lewą stronę. Odejmij to, co już stoi po prawej.",
+    dotsHint: "Policz kropki po lewej. Dobierz kilka klocków.",
+    intro: "Policz, ile ważą klocki z lewej. Dołóż klocki z dołu na prawą szalę, żeby obie strony ważyły tyle samo. Dotknij klocka na wadze, żeby go zdjąć. Naciśnij zielony przycisk, żeby grać!",
+    introCheck: "Policz, ile ważą klocki z lewej. Dołóż klocki na prawą szalę, żeby obie strony ważyły tyle samo. Gdy skończysz, naciśnij Sprawdź. Naciśnij zielony przycisk, żeby grać!",
+    introBoxes: "Ile waży jedna skrzynka? Dotykaj klocków na obu szalach. Zdejmij tyle samo z każdej strony, aż po lewej zostaną tylko skrzynki. Naciśnij zielony przycisk, żeby grać!",
+    introShare: "Dotykaj skrzynek, żeby rozdzielić odważniki po równo. Ile waży jedna skrzynka? Wybierz liczbę i sprawdź. Naciśnij zielony przycisk, żeby grać!"
+  }
+};
+const lessons = new Map([
+  [4, LINES.pl.lesson4],
+  [6, LINES.pl.lesson6],
+  [11, LINES.pl.lesson11],
+  [16, LINES.pl.lesson16],
+  [18, LINES.pl.lesson18]
+]);
+let skill = Math.max(1, Math.min(levels.length, Math.trunc(state.skill || state.curLevel)
+  || (Number(state.maxUnlocked) || 0) + 1));
+const guard = KidsAdaptive.createConfidenceGuard();
+const introduced = new Set();
+let audioCtx, task, level, review, started, pausedAt, repeatPractice;
+let auto = !Number.isInteger(state.manualLevel) || !levels[state.manualLevel-1], round = 0, streak = 0;
+// Dawne Auto potrafiło ominąć całe ćwiczenie. Zaproponuj nowy początek
+// przy pierwszym powrocie do tego działu. Przycisk Auto zachowuje zapisany poziom.
+if (!state.practiceWins && auto && skill>1 && skill<=7) {
+  state.manualLevel=1;
+  auto=false;
+}
+state.practiceWins ??= {};
+let placed, extras, choices, guess, mistakes, moves, hints, checked, solved, busy;
+let drag, dragPoint, openedAt, transition;
+let removed, taken, sharing, portions, transfer;
+const remaining = () => task.total-taken;
+const pool = () => remaining()-portions.length;
+const countIn = box => portions.filter(i=>i===box).length;
+const added = () => placed.map(i => choices[i]);
+const difference = () => task.boxes
+  ? sum(task.extras)-sum(extras)-taken
+  : task.base + sum(added()) - sum(task.left);
+const isolated = () => !extras.length && difference() === 0;
+function ready() {
+  if (task.boxes===1) return isolated();
+  if (!sharing || pool()) return false;
+  const first=countIn(0);
+  for (let i=1;i<task.boxes;i++) if (countIn(i)!==first) return false;
+  return true;
+}
+const needsCheck = () => level >= 4;
+const log = (action, data={}) => KB.logAction(action, {level, skill, round:round+1, ...data});
+const elapsed = () => (Date.now() - started)/1000;
+
+function save() {
+  state.skill = state.curLevel = skill;
+  state.manualLevel = auto ? 0 : level;
+  state.maxUnlocked = Math.max(state.maxUnlocked || 0, skill-1, level-1);
+  KB.save(state);
+}
+
+function speak(text) {
+  KidsStart.goal(text);
+  try {
+    if (window.KidsBridge?.speak) return KidsBridge.speak(text);
+    speechSynthesis.cancel();
+    const voice = new SpeechSynthesisUtterance(text);
+    voice.lang = "pl-PL";
+    voice.rate = .92;
+    speechSynthesis.speak(voice);
+  } catch (_) {}
+}
+
+function stopSpeech() {
+  try { window.KidsBridge?.stopSpeak?.(); window.speechSynthesis?.cancel(); } catch (_) {}
+}
+
+function start(n, isReview=false) {
+  clearTimeout(transition);
+  drag?.cancel();
+  level = n;
+  review = isReview;
+  const variants = levels[n-1];
+  const variant = (state.variants[n] || 0) % variants.length;
+  task = variants[variant];
+  state.variants[n] = (variant+1) % variants.length;
+  if (!introduced.has(n) && (lessons.has(n) || !introduced.size)) {
+    speak(lessons.get(n) || (task.boxes ? LINES.pl.lesson11 : LINES.pl.balance));
+  }
+  introduced.add(n);
+  choices = task.boxes ? KidsAdaptive.spreadNumberChoices(task.answer, {count:6, min:1, max:14}) : [...task.tray];
+  if (!task.boxes && n >= 4) {
+    for (let i=choices.length-1;i>0;i--) {
+      const j=Math.floor(Math.random()*(i+1));
+      [choices[i],choices[j]]=[choices[j],choices[i]];
+    }
+  }
+  started = Date.now();
+  hints = Math.min(MAX_HINTS,Math.max(0,state.hintsByLevel[n]|0));
+  moves = mistakes = 0;
+  guard.reset();
+  tileObserver.disconnect();
+  $("tray").classList.toggle("numbers",!!task.boxes);
+  $("tray").replaceChildren(...choices.map(makeTile));
+  resetBoard();
+  save();
+  // Najpierw można swobodnie dokładać klocki i patrzeć na ruch wagi.
+  // Dopiero samodzielna decyzja „Sprawdź” jest próbą do oceny.
+  log("level_start", {mode:task.boxes ? "algebra" : "balance", review, auto, variant, scored:needsCheck()});
+}
+
+function resetBoard() {
+  drag?.cancel();
+  placed = [];
+  extras = (task.extras || []).slice();
+  checked = solved = busy = false;
+  guess = openedAt = 0;
+  removed = [];
+  taken = 0;
+  portions = [];
+  transfer = null;
+  sharing = task.boxes > 1 && !extras.length;
+  angle = velocity = 0;
+  for (const p of swing) p.a = p.v = 0;
+  render();
+}
+
+function advance() {
+  if (!auto) return start(repeatPractice ? level : Math.min(levels.length, level+1));
+  if (skill >= 3 && !review && Math.random() < .22) {
+    return start(skill - 1 - Math.floor(Math.random()*Math.min(3,skill-1)), true);
+  }
+  start(skill);
+}
+
+function finish() {
+  solved = busy = true;
+  openedAt = performance.now();
+  guard.recordWin();
+  const sec = elapsed();
+  const used = KidsHints.finish(state, level, hints, true);
+  KB.logLevel(level, true, mistakes, used, moves, sec);
+  // Trzy różne przykłady przed kolejnym utrudnieniem. Powtórki nie przyspieszają awansu.
+  repeatPractice = level <= 7 && !review;
+  if (repeatPractice && mistakes < 2) {
+    state.practiceWins[level] = ((state.practiceWins[level] || 0) + 1) % 3;
+    repeatPractice = state.practiceWins[level] !== 0;
+  }
+  if (auto && !review) {
+    const from = skill;
+    streak = !mistakes && !used ? streak+1 : 0;
+    // Nie omijamy pierwszego zadania wprowadzającego nową czynność.
+    const fast = level >= 11 && streak >= 2 && sec <= 6.5 + .45*level && !lessons.has(level+1) && level < levels.length-1;
+    const step = repeatPractice || mistakes > 1 ? 0 : fast ? 2 : 1;
+    skill = Math.min(levels.length, skill + step);
+    if (fast) streak = 0;
+    log("adapt", {from, to:skill, fastTrack:fast, reason:fast ? "fast_track" : step ? "quick_step" : "stay"});
+  }
+  round++;
+  save();
+  KB.report(round, round === ROUNDS);
+  beep([523,659,784],.12);
+  render();
+  transition = setTimeout(() => {
+    if (round === ROUNDS) $("win").showModal();
+    else advance();
+  }, task.boxes ? 2100 : 1550);
+}
+
+function miss() {
+  mistakes++;
+  streak = 0;
+  log("mistake", {reason:task.boxes ? "answer" : difference()>0 ? "heavy" : "light", picked:guess || added()});
+  beep([285,215]);
+  if (guard.recordMiss().bounceBack && auto && level > 1) {
+    busy = true;
+    KB.logLevel(level, false, mistakes, KidsHints.finish(state, level, hints, false), moves, elapsed());
+    const from = skill;
+    skill = level-1;
+    log("adapt", {from,to:skill,reason:"step_down"});
+    save();
+    render("Poćwiczmy na prostszym przykładzie.");
+    transition = setTimeout(() => start(skill), 1400);
+  } else render();
+}
+
+function choose(i) {
+  if (busy) return;
+  const value = choices[i];
+  if (task.boxes) {
+    if (!ready() || guess === value) return;
+    guess = value;
+  } else {
+    if (placed.includes(i)) return;
+    placed.push(i);
+    swing[1].v += .20;
+  }
+  moves++;
+  checked = false;
+  log("move", {picked:value, right:task.boxes ? undefined : task.base+sum(added())});
+  if (!needsCheck()) {
+    if (difference() === 0) return finish();
+    if (difference() > 0) return miss();
+  }
+  beep([360+35*value], .07);
+  render();
+}
+
+function remove(i) {
+  if (busy || i < 0 || i >= placed.length) return;
+  const value = choices[placed.splice(i,1)[0]];
+  moves++;
+  checked = false;
+  swing[1].v -= .20;
+  log("remove", {removed:value});
+  beep([320],.07);
+  if (!needsCheck() && !difference()) return finish();
+  render();
+}
+
+function take(side,i) {
+  if (busy || sharing || (side===1 ? !remaining() : !extras[i])) return;
+  const value = side===1 ? 1 : extras.splice(i,1)[0];
+  if (side===1) taken++;
+  removed.push({side,i,value});
+  swing[side===1?1:0].v -= .16;
+  moves++;
+  guess = 0;
+  checked = false;
+  log("remove",{side,removed:value});
+  beep(difference() ? [350] : [440,554],.08);
+  render();
+  if (difference() && (side===-1 || difference()===-1 || taken===sum(task.extras)+1)) speak($("status").textContent);
+  else if (!difference() && level===11) speak(LINES.pl.balanced);
+}
+
+function give(i) {
+  if (busy || !sharing || !pool()) return;
+  portions.push(i);
+  transfer = {box:i,at:performance.now()};
+  moves++;
+  log("share",{box:i+1});
+  beep([440+i*90],.06);
+  render();
+}
+
+function undo() {
+  if (busy) return;
+  if (!task.boxes) return remove(placed.length-1);
+  transfer = null;
+  if (portions.length) portions.pop();
+  else if (sharing && removed.length) sharing = false;
+  else if (removed.length) {
+    const {side,i,value} = removed.pop();
+    if (side===1) taken--;
+    else extras.splice(i,0,value);
+  } else return;
+  moves++;
+  guess = 0;
+  checked = false;
+  log("undo");
+  beep([320],.07);
+  render();
+}
+
+function checkBalance() {
+  if (busy || checked || !needsCheck()) return;
+  if (task.boxes>1 && !sharing && isolated()) {
+    sharing = true;
+    log("share_start");
+    render();
+    speak(LINES.pl.share);
+    return;
+  }
+  if (task.boxes ? !ready() || !guess : !placed.length) return;
+  checked = true;
+  const ok = task.boxes ? guess === task.answer : difference() === 0;
+  log(task.boxes ? "answer" : "weigh", {picked:guess || added(), ok});
+  if (ok) finish();
+  else miss();
+}
+
+function hint() {
+  if (busy) return;
+  if (hints >= MAX_HINTS) {
+    log("hint_blocked",{hints});
+    return;
+  }
+  state.hintsByLevel[level] = ++hints;
+  save();
+  log("hint",{hints});
+  let text;
+  if (task.boxes) {
+    if (sharing) text = hints===1 ? LINES.pl.shareHint :
+      LINES.pl.equalHint;
+    else if (!isolated()) text = hints===1 ? LINES.pl.unitHint :
+      LINES.pl.heavyHint;
+    else text = LINES.pl.countHint;
+  } else if (hints === 1) {
+    text = task.base ? LINES.pl.baseHint : LINES.pl.dotsHint;
+  } else {
+    text = "Z klocków na tacy ułóż razem " + (sum(task.left)-task.base) + ".";
+  }
+  render(text);
+  speak(text);
+}
+
+function render(message) {
+  const box = task.boxes > 0;
+  const held = !box && needsCheck() && !checked && !solved;
+  const diff = held ? 0 : difference();
+  targetAngle = Math.sign(diff);
+  if (held) angle = velocity = 0;
+  hits.length=0;
+  $("levelBtn").textContent = (auto ? "✦ " : "") + level + "/20 ▾";
+  $("chapter").textContent = chapters[Math.floor((level-1)/5)] + "  ·  " + Math.min(round+(solved ? 0 : 1),ROUNDS) + "/6";
+  const formula = $("formula");
+  const symbol = diff>0 ? "<" : diff<0 ? ">" : "=";
+  const divide = task.boxes>1 && !sharing && isolated();
+  const canAnswer = box && ready();
+  let prompt;
+  if (box) {
+    const unknown = solved ? task.answer : "?";
+    const term = task.boxes>1 ? task.boxes+" × "+unknown : unknown;
+    const left = [term,...extras].join(" + ");
+    const right = taken && !solved ? task.total+" − "+taken : remaining();
+    formula.textContent = left+" "+symbol+" "+right;
+    if (solved) prompt = "Jedna skrzynka waży " + task.answer + "!";
+    else if (checked) prompt = "Sprawdź jeszcze raz, ile waży jedna skrzynka.";
+    else if (divide) prompt = "Równowaga! Teraz podziel odważniki.";
+    else if (sharing && pool()) prompt = "Dotykaj skrzynek. Rozdziel odważniki po równo.";
+    else if (sharing && !canAnswer) prompt = "Nierówno? Cofnij ruch strzałką i popraw podział.";
+    else if (diff) prompt = taken>sum(task.extras) ? LINES.pl.tooMany :
+      LINES.pl.uneven;
+    else if (extras.length) prompt = level===11 ? "Zdejmij po jednym klocku z każdej szali." :
+      "Po lewej zostaw tylko "+(task.boxes===1 ? "skrzynkę." : "skrzynki.")+" Zachowaj równowagę.";
+    else prompt = guess ? "Jedna skrzynka waży " + guess + "?" : "Ile waży jedna skrzynka?";
+  } else {
+    const right = [...(task.base ? [task.base] : []),...added()];
+    formula.textContent = task.left.join(" + ")+" "+(held || !right.length ? "⚖︎" : symbol)+" "+(right.join(" + ") || "…");
+    if (solved) prompt = "Równowaga! Razem " + sum(task.left) + " na każdej szali.";
+    else if (checked || (!held && diff>0)) prompt = "Prawa szala" + (diff>0 ? " jest za ciężka." : " jest za lekka.");
+    else if (placed.length === choices.length) prompt = held ? "Sprawdź lub zdejmij klocek." : "Zdejmij klocek i spróbuj inaczej.";
+    else if (held && placed.length) prompt = "🔒 Ułóż klocki i sprawdź wagę.";
+    else prompt = task.base ? "Ile dołożysz po prawej?" : "Połóż klocki na prawej szali.";
+  }
+  formula.classList.toggle("long", formula.textContent.length > 18);
+  if (formula.textContent.length > 24) formula.textContent = formula.textContent.replaceAll(" + ", "+");
+  board.setAttribute("aria-label",sharing ? "Odważniki i otwarte skrzynki" : "Waga z dwiema szalami");
+  $("status").textContent = message || prompt;
+  $("status").classList.toggle("ok", solved);
+  $("hints").textContent = MAX_HINTS-hints;
+  for (const id of ["easierBtn","hintBtn","resetBtn","helpBtn","levelBtn"]) $(id).disabled = busy;
+  $("hintBtn").setAttribute("aria-disabled",String(hints===MAX_HINTS));
+  $("undoBtn").disabled = busy || !(box ? removed.length || portions.length : placed.length);
+  $("weighBtn").hidden = !needsCheck();
+  $("weighBtn").textContent = divide ? "📦 Podziel" : "⚖️ Sprawdź!";
+  $("weighBtn").disabled = busy || checked || !(box ? divide || guess : placed.length);
+  [...$("tray").children].forEach((el,i) => {
+    el.classList.toggle("used",placed.includes(i));
+    el.disabled = busy || (box ? !canAnswer : placed.includes(i));
+    if (box) el.setAttribute("aria-pressed", String(guess === choices[i]));
+  });
+  invalidate();
+}
+
+// Rysunek w pikselach CSS. Taca i obie szale używają tych samych odważników.
+const board = $("board");
+const ctx = board.getContext("2d");
+const gold = ["#76411a","#d28b30","#ffe693","#fff4bc","#dfa044","#924611","#ffdd7a"];
+const oak = ["#f1bb6c","#ab5a29","#743318","#53220f"];
+const inks = ["#25594e","#ae3927","#225c8b","#216d5a","#7b426d","#bd5822"];
+const tau = Math.PI*2;
+function gradient(c,x,y,dx,dy,colors) {
+  const g = c.createLinearGradient(x,y,x+dx,y+dy);
+  colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));
+  return g;
+}
+
+function rect(c,x,y,w,h,r,fill,stroke,width=1) {
+  c.beginPath();
+  c.roundRect(x,y,w,h,r);
+  c.fillStyle = fill;
+  c.fill();
+  if (stroke) { c.lineWidth=width; c.strokeStyle=stroke; c.stroke(); }
+}
+
+function oval(c,x,y,rx,ry,fill,stroke,width=1) {
+  c.beginPath();
+  c.ellipse(x,y,rx,ry,0,0,tau);
+  if (fill) { c.fillStyle=fill; c.fill(); }
+  if (stroke) { c.lineWidth=width; c.strokeStyle=stroke; c.stroke(); }
+}
+
+function line(c,x,y,a,b,color,width=1) {
+  c.beginPath(); c.moveTo(x,y); c.lineTo(a,b);
+  c.strokeStyle=color; c.lineWidth=width; c.stroke();
+}
+
+function label(c,text,x,y,size,color) {
+  c.font = "900 "+size+"px system-ui,sans-serif";
+  c.textAlign="center"; c.textBaseline="middle";
+  c.fillStyle=color; c.fillText(text,x,y);
+}
+
+function grain(c,x,y,w,h) {
+  c.save();
+  c.beginPath(); c.rect(x,y,w,h); c.clip();
+  for (let i=1;i<10;i++) {
+    const yy = y + h*i/10;
+    c.beginPath();
+    c.moveTo(x,yy);
+    c.bezierCurveTo(x+w*.39, yy+Math.sin(i*3)*6, x+w*.76, yy-4, x+w,yy+1);
+    c.strokeStyle=i%2 ? "#72351230":"#fff7cd40"; c.lineWidth=.85; c.stroke();
+  }
+  c.restore();
+}
+
+function blockSize(v) {
+  return v ? [44+v*1.7, 54+v*3.2] : [54,57];
+}
+
+function weight(c,v,x,y,s,fixed=false) {
+  const [w,h] = blockSize(v);
+  c.save(); c.translate(x,y); c.scale(s,s);
+  const a=-w/2, ink=inks[v%inks.length];
+  rect(c,a,-h+3,w,h-3,7,"#82411e","#51270e",1.6);
+  rect(c,a,-h,w,h-5,7,gradient(c,a,0,w,0,["#dd9344","#ffe0a2","#ffd38a","#e09a47"]),"#763b17",1.4);
+  const cols = Math.min(5,v);
+  const rows = Math.ceil(v/cols);
+  const step = Math.min(9.5,(w-9)/cols);
+  const topDot = -13-(rows-1)*step;
+  const space = h+topDot-9;
+  c.font = "900 "+Math.min(43,space*1.24)+"px system-ui,sans-serif";
+  c.textAlign="center"; c.textBaseline="alphabetic";
+  const digit = c.measureText(v);
+  c.fillStyle="#402009";
+  c.fillText(v,0,-h+4+(space+digit.actualBoundingBoxAscent-digit.actualBoundingBoxDescent)/2);
+  for (let i=0;i<v;i++) {
+    const row = Math.floor(i/cols);
+    const n = Math.min(cols,v-row*cols);
+    const px = (i%cols-(n-1)/2)*step;
+    oval(c,px,topDot+row*step,step*.37,step*.37,ink);
+  }
+  if (fixed) {
+    rect(c,a-1,-5,w+2,6,2,gradient(c,0,-5,0,6,gold),"#643617");
+    for (const sign of [-1,1]) oval(c,sign*w*.36,-2,1.4,1.4,"#6e3913");
+  }
+  c.restore();
+}
+
+function chest(c,x,y,s,open) {
+  c.save(); c.translate(x,y); c.scale(s,s);
+  const brass=gradient(c,-26,0,52,0,gold);
+  rect(c,-26,-43,52,43,6,gradient(c,0,-43,0,43,["#317f86","#135268","#0a313e"]),"#34200b",2);
+  for (const x of [-21,16]) rect(c,x,-43,5,41,2,brass);
+  rect(c,-26,-7,52,6,2,brass);
+  if (open) {
+    oval(c,0,-42,24,6,"#ffcf3d","#fff49e",2);
+    const glow=c.createRadialGradient(0,-42,2,0,-42,47);
+    glow.addColorStop(0,"#fffbe6"); glow.addColorStop(1,"#ffda5100");
+    oval(c,0,-42,47,47,glow);
+  }
+  c.save(); c.translate(-25,-40); c.rotate(-open*1.04);
+  rect(c,-2,-17,54,20,[10,10,3,3],gradient(c,0,-17,0,20,["#77cbc5","#19566f","#133448"]),"#362211",2);
+  rect(c,-2,-3,54,6,2,gradient(c,0,-3,0,6,gold));
+  for (const x of [4,41]) rect(c,x,-16,5,14,2,"#f8bc54");
+  c.restore();
+  const text = open>.35 ? task.answer : "?";
+  label(c,text,0,-19,31,"#351e09"); label(c,text,0,-21,31,"#ffdf67");
+  c.restore();
+}
+
+function sizeCanvas(canvas) {
+  const dpr = Math.min(devicePixelRatio || 1,2);
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  canvas.width=Math.round(w*dpr); canvas.height=Math.round(h*dpr);
+  const c=canvas.getContext("2d");
+  c.setTransform(dpr,0,0,dpr,0,0);
+  return {c,w,h};
+}
+
+const tileObserver = new ResizeObserver(entries => {
+  const [widest,tallest] = blockSize(Math.max(...choices));
+  for (const {target} of entries) {
+    const {c,w,h} = sizeCanvas(target);
+    const v = Number(target.dataset.value);
+    const scale = Math.min((w-8)/widest,(h-12)/tallest,2);
+    if (scale<=0) continue;
+    oval(c,w/2,h-7,w*.39,5,"#5a240d38");
+    weight(c,v,w/2,h-7,scale);
+  }
+});
+
+let W, H, arm, pivotY, panY, panWidth, dropZone;
+let angle=0, velocity=0, targetAngle=0;
+const swing = [{a:0,v:0},{a:0,v:0}];
+let frame=0, previous=0;
+const hits=[];
+function resize() {
+  drag?.cancel();
+  const {w,h} = sizeCanvas(board);
+  W=w; H=h;
+  arm=Math.min(W*.267,H*.62);
+  pivotY=H*.263; panY=H*.708;
+  panWidth=Math.min(W*.413,arm*1.58);
+  invalidate();
+}
+
+function metal(x,y,w,h) {
+  rect(ctx,x,y,w,h,Math.min(w,h)*.42,gradient(ctx,x,y,w>h?0:w,w>h?h:0,gold),"#60340f",1.2);
+}
+
+function stud(x,y,r) {
+  oval(ctx,x,y,r,r,gradient(ctx,x-r,y-r,2*r,2*r,gold),"#532908",1.3);
+  oval(ctx,x,y,r*.54,r*.54,"#8d4a19","#f9ce67");
+  line(ctx,x-r*.3,y+r*.25,x+r*.3,y-r*.25,"#522205",1.4);
+}
+
+function stand() {
+  const s=Math.min(H/340,W/360);
+  const base=H*.925;
+  const r=Math.min(H*.20,W*.18);
+  // Wytoczona kolumna i cokół.
+  oval(ctx,0,base+6*s,90*s,12*s,"#031a18a6");
+  metal(-10*s,pivotY,20*s,base-pivotY);
+  for (const y of [pivotY+26*s,base-35*s]) {
+    metal(-16*s,y,32*s,10*s);
+    metal(-13*s,y+10*s,26*s,5*s);
+  }
+  metal(-26*s,base-23*s,52*s,14*s);
+  rect(ctx,-67*s,base-13*s,134*s,18*s,7*s,gradient(ctx,0,base-13*s,0,18*s,oak),"#35190b",1.5);
+  grain(ctx,-62*s,base-12*s,124*s,15*s);
+  metal(-71*s,base-3*s,142*s,7*s);
+  for (const side of [-1,1]) stud(side*53*s,base-7*s,3*s);
+  // Emaliowana tarcza z mosiężną ramką.
+  oval(ctx,0,pivotY,r,r,"#fff3cb",gradient(ctx,-r,0,2*r,0,gold),7*s);
+  oval(ctx,0,pivotY,r*.91,r*.91,"#fff7dc","#b68a44",1.5*s);
+  for (let i=-9;i<=9;i++) {
+    const a=i*.131, k=i%3 ? .77 : .66;
+    line(ctx,Math.sin(a)*r*k,-Math.cos(a)*r*k+pivotY,Math.sin(a)*r*.86,-Math.cos(a)*r*.86+pivotY,
+      i===0 ? "#0e7753" : "#643511",i===0?4*s:i%3?s:2*s);
+  }
+  if (targetAngle===0 && Math.abs(angle)<.03 && (task.boxes || checked || solved)) {
+    label(ctx,"=",0,pivotY+r*.52,r*.48,"#187050");
+  }
+  ctx.save();
+  ctx.translate(0,pivotY);
+  ctx.rotate(angle*.71);
+  line(ctx,0,0,0,-r*.78,"#a32e19",4*s);
+  oval(ctx,0,-r*.78,3*s,3*s,"#cc4528");
+  ctx.restore();
+}
+
+function chain(x,y,tx,ty) {
+  const len=Math.hypot(tx-x,ty-y);
+  ctx.save(); ctx.translate(x,y); ctx.rotate(Math.atan2(y-ty,x-tx)+Math.PI/2);
+  const n=Math.ceil(len/8), step=len/n;
+  line(ctx,0,0,0,len,"#70390b",2);
+  for (let i=0;i<n;i++) {
+    const cy=(i+.5)*step, r=i%2?1:2.4;
+    oval(ctx,0,cy,r,step*.59,null,"#d28d33",1.65);
+    oval(ctx,-.55,cy-.35,r,step*.59,null,"#ffe8a0",.85);
+  }
+  ctx.restore();
+}
+
+// Każda mała kostka waży jeden. Po zdjęciu klocków dziecko samo liczy resztę.
+function unit(x,y,size) {
+  const d=size*.43;
+  rect(ctx,x-d,y-d,2*d,2*d,d*.24,gradient(ctx,x,y-d,0,d*2,["#fff1c4","#ecb465","#b96d30"]),"#613717",1.3);
+  rect(ctx,x-d*.82,y-d*.82,d*1.64,d*1.51,d*.2,"#ffdc98","#fff1c0",.9);
+  oval(ctx,x,y-d*.05,d*.31,d*.31,inks[1]);
+}
+
+function unitGrid(n,x,y,w,h,cols,max,skipLast=false) {
+  const step=Math.min(w/cols,h/Math.ceil(max/cols),45);
+  let last;
+  for (let i=0;i<n;i++) {
+    last={x:x+(i%cols-(Math.min(n,cols)-1)/2)*step,y:y-(Math.floor(i/cols)+.5)*step,step};
+    if (!skipLast || i<n-1) unit(last.x,last.y,step);
+  }
+  return last;
+}
+
+function workshop(now) {
+  const n=task.boxes;
+  const gap=Math.min(16,W*.03);
+  const w=(W-gap*(n+1))/n;
+  const top=H*.49, bottom=H*.91;
+  const trayW=Math.min(W*.87,440);
+  const flying=!!transfer && now-transfer.at<240;
+  const cols=Math.min(9,Math.ceil(remaining()/2));
+  rect(ctx,-trayW/2,H*.045,trayW,H*.31,14,gradient(ctx,0,0,0,H*.36,oak),"#35190b",2);
+  rect(ctx,-trayW/2+6,H*.045+6,trayW-12,H*.31-12,9,"#65371e","#f4bf74",2);
+  const source=unitGrid(pool()+Number(flying),0,H*.355-8,trayW-18,H*.31-16,cols,remaining(),flying);
+  let dest;
+  for (let i=0;i<n;i++) {
+    const x=-W/2+gap+i*(w+gap);
+    const center=x+w/2;
+    const h=bottom-top;
+    const brass=gradient(ctx,x,0,w,0,gold);
+    oval(ctx,center,bottom+3,w*.5,7,"#05281e88");
+    rect(ctx,x+3,top-H*.065,w-6,H*.14,11,gradient(ctx,0,top-H*.07,0,H*.12,["#85d5ce","#216675","#113741"]),"#301909",2);
+    rect(ctx,x,top,w,h,10,gradient(ctx,0,top,0,h,["#449896","#185563","#092d38"]),"#301909",2);
+    rect(ctx,x+8,top+7,w-16,h-19,6,"#092e37",brass,3);
+    rect(ctx,x+3,bottom-10,w-6,7,3,brass);
+    for (const pos of [x+6,x+w-6]) stud(pos,bottom-6,3);
+    const count=countIn(i);
+    const moving=flying && transfer.box===i;
+    const slots=Math.max(3,Math.ceil(Math.sqrt(Math.max(6,count)*(w-22)/(h-25))));
+    const last=unitGrid(count,center,bottom-15,w-22,h-25,slots,Math.max(6,count),moving);
+    if (moving) dest=last;
+    if (!count) label(ctx,"+",center,top+h*.47,Math.min(w*.37,h*.4),"#a6e2d4");
+    hits.push({x:W/2+center,y:(top+bottom)/2,w,h,pos:i});
+  }
+  if (flying) {
+    const t=Math.max(0,(now-transfer.at)/240);
+    unit(source.x+(dest.x-source.x)*t,source.y+(dest.y-source.y)*t-H*.1*Math.sin(t*Math.PI),
+      source.step+(dest.step-source.step)*t);
+    invalidate();
+  }
+}
+
+function pan(side,x,y,now) {
+  const right=side===1, half=panWidth/2;
+  const len=panY-pivotY;
+  const a=swing[right?1:0].a;
+  const px=x+Math.sin(a)*len, py=y+Math.cos(a)*len;
+  const thickness=Math.min(19,H*.054);
+  const s=Math.min(1.12,panWidth/155,H/320);
+  for (const d of [-1,1]) chain(x,y+5,px+d*(half-4),py+2);
+  stud(x,y,Math.max(6,s*9));
+  ctx.save(); ctx.translate(px,py);
+  oval(ctx,0,4,half,thickness*.57,"#6e3215","#482209",2);
+  rect(ctx,-half,0,panWidth,thickness,thickness*.47,gradient(ctx,0,0,0,thickness,oak),"#44220a",1.5);
+  grain(ctx,-half+4,2,panWidth-8,thickness-4);
+  metal(-half-1,-2,panWidth+2,5);
+  metal(-half*.86,thickness-3,panWidth*.86,5);
+  for (const d of [-1,1]) stud(d*(half-8),thickness*.5,3.8);
+  if (right && task.boxes) {
+    const count=remaining();
+    const h=Math.min(len-10,panWidth*.8);
+    const cols=Math.min(5,task.total);
+    unitGrid(count,0,-3,panWidth-8,h,cols,task.total);
+    if (count) {
+      const height=Math.ceil(count/cols)*Math.min((panWidth-8)/cols,h/Math.ceil(task.total/cols),45);
+      hits.push({x:W/2+px,y:py-height/2,w:panWidth,h:Math.max(height+12,64),side});
+    }
+    ctx.restore();
+    return;
+  }
+  const values = task.boxes ? [...Array(task.boxes).fill(0),...extras]
+    : (right ? [...(task.base?[task.base]:[]),...added()] : task.left);
+  const bottom = values.length>=4 || (task.boxes===1 && values.length===3) ? Math.ceil(values.length/2) : values.length;
+  // Dwa piętra mają wspólne osie kolumn. Każdy klocek spoczywa na swoim podparciu.
+  const columns = values.slice(0,bottom).map((v,i)=>{
+    const top = values[i+bottom];
+    const [w,h] = blockSize(v);
+    const [tw,th] = top ? blockSize(top) : [0,0];
+    return {width:Math.max(w,tw)+2, height:h+th, support:h};
+  });
+  const width = sum(columns.map(col=>col.width));
+  const scale = Math.min(s*1.55,(panWidth-8)/Math.max(1,width),
+    (len-10)/Math.max(1,...columns.map(col=>col.height)));
+  if (right) {
+    dropZone = {x:px+W/2,y:py,w:panWidth};
+    if (!values.length || dragPoint) {
+      ctx.setLineDash([5,4]);
+      rect(ctx,-half*.67,-55*s,half*1.34,50*s,10,"#efffd20d",dragPoint?"#fff297":"#ffe6a888",2);
+      ctx.setLineDash([]);
+      label(ctx,"+",0,-31*s,36*s,"#fff2bf");
+    }
+  }
+  let cursor=-width*scale/2;
+  for (const [col,{width,support}] of columns.entries()) {
+    const center=cursor+width*scale/2;
+    for (let index=col;index<values.length;index+=bottom) {
+      const v=values[index];
+      const [w,h]=blockSize(v);
+      const floor=index<bottom ? -2 : -2-support*scale;
+      if (v) weight(ctx,v,center,floor,scale,right && task.base && index===0);
+      else chest(ctx,center,floor,scale,solved ? Math.min(1,Math.max(0,now-openedAt)/410) : 0);
+      const pos = right ? index-(task.base?1:0) : index-task.boxes;
+      if (pos>=0 && (task.boxes || right)) {
+        hits.push({x:W/2+px+center,y:py+floor-h*scale/2,w:w*scale,h:h*scale,pos,side});
+      }
+    }
+    cursor+=width*scale;
+  }
+  ctx.restore();
+}
+
+function fireworks(t) {
+  for (let i=0;i<3;i++) {
+    const age=t-i*.22;
+    if (age<0 || age>1) continue;
+    ctx.save(); ctx.translate((i-1)*W*.31,H*(i===1?.22:.35));
+    ctx.globalAlpha=1-age*age;
+    for (let j=0;j<20;j++) {
+      const a=j*tau/20 + i;
+      const r=H*(.15+.05*(j%2))*(1-(1-age)**3);
+      const x=Math.cos(a)*r,y=Math.sin(a)*r;
+      line(ctx,x*.87,y*.87+age*age*42,x,y+age*age*42,["#ffe387","#ff946a","#90f7ee"][j%3],2.8);
+    }
+    ctx.restore();
+  }
+}
+
+function invalidate() {
+  if (!frame) frame=requestAnimationFrame(draw);
+}
+
+function draw(now) {
+  frame=0;
+  if (!W || !H) return;
+  const dt=Math.max(0,Math.min(.04,(now-previous)/1000));
+  previous=now;
+  // Tłumiony obrót belki, dwa wahadła pobudzane przyspieszeniem zaczepów.
+  const acc=102*(targetAngle-angle)-11*velocity;
+  velocity+=acc*dt;
+  angle+=velocity*dt;
+  const maxTilt=Math.min(.205,H*.09/arm);
+  const tilt=angle*maxTilt;
+  const ax=-arm*maxTilt*(acc*Math.sin(tilt)+maxTilt*velocity*velocity*Math.cos(tilt));
+  for (const [i,p] of swing.entries()) {
+    p.v+=dt*(-42*Math.sin(p.a)-5*p.v-(i?1:-1)*ax/(panY-pivotY));
+    p.a+=p.v*dt;
+    // Ogranicz amplitudę przy kilku szybkich dotknięciach tuż przy krawędzi.
+    const limit=Math.asin(Math.min(1,(W/2-arm-panWidth/2-2)/(panY-pivotY)));
+    p.a=Math.min(limit,Math.max(-limit,p.a));
+  }
+  ctx.clearRect(0,0,W,H);
+  ctx.save(); ctx.translate(W/2,0);
+  hits.length=0;
+  if (sharing) {
+    workshop(now);
+    if (solved) {
+      fireworks((now-openedAt)/1000);
+      if (now-openedAt<1500) invalidate();
+    }
+    ctx.restore();
+    return;
+  }
+  stand();
+  ctx.save(); ctx.translate(0,pivotY); ctx.rotate(tilt);
+  const beam=Math.min(16,H*.046);
+  metal(-arm-5,-beam/2,2*arm+10,beam);
+  for (const sign of [-1,1]) {
+    metal(sign*arm-4,-beam*.95,8,beam*1.9);
+    line(ctx,sign*arm*.26,0,sign*arm*.89,0,"#8d4a19",1.6);
+  }
+  ctx.restore();
+  stud(0,pivotY,beam*1.06);
+  for (const sign of [-1,1]) pan(sign,sign*arm*Math.cos(tilt),pivotY+sign*arm*Math.sin(tilt),now);
+  // Na pierwszym zadaniu pokaż oba końce pary. Dziecko wykonuje oba ruchy.
+  if (level===11 && !solved && !isolated() && taken<=1) {
+    const pulse=.5+.5*Math.sin(now/260);
+    for (const hit of hits) {
+      if (targetAngle && hit.side!==targetAngle) continue;
+      const w=hit.w, h=hit.h;
+      rect(ctx,hit.x-W/2-w/2,hit.y-h/2,w,h,10,"#fff8a015","#ffe77e",2+pulse*2);
+    }
+    invalidate();
+  }
+  if (solved && task.boxes) fireworks((now-openedAt)/1000);
+  ctx.restore();
+  if (dragPoint) weight(ctx,dragPoint.value,dragPoint.x,dragPoint.y+12,1);
+  if (Math.abs(targetAngle-angle)+Math.abs(velocity)>.001 ||
+      swing.some(p=>Math.abs(p.a)+Math.abs(p.v)>.0005) ||
+      (solved && task.boxes && now-openedAt<1500)) invalidate();
+}
+
+function boardPoint(e) {
+  const b=board.getBoundingClientRect();
+  return {x:e.clientX-b.left, y:e.clientY-b.top};
+}
+
+function makeTile(value,i) {
+  const b=document.createElement("button");
+  b.className="tile";
+  b.setAttribute("aria-label",(task.boxes ? "Skrzynka waży " : "Dołóż ")+value);
+  if (task.boxes) {
+    b.textContent=value;
+    b.onclick=()=>choose(i);
+    return b;
+  }
+  const tile=document.createElement("canvas");
+  tile.dataset.value = value;
+  tileObserver.observe(tile);
+  b.append(tile);
+  b.onclick=e=>{ if (!e.detail) choose(i); };
+  b.onpointerdown=e=>{
+    if (busy || drag?.isActive() || e.button!==0) return;
+    const clear=()=>{ dragPoint=null; invalidate(); };
+    drag=KidsSafeDrag.begin(e,{
+      onMove(event,{moved}) {
+        if (moved) { dragPoint={...boardPoint(event),value}; invalidate(); }
+      },
+      onEnd(event,{moved}) {
+        clear();
+        const p=boardPoint(event);
+        if (!moved || (Math.abs(p.x-dropZone.x)<=dropZone.w*.64 &&
+            p.y>dropZone.y-H*.43 && p.y<dropZone.y+48)) choose(i);
+      },
+      onCancel:clear
+    });
+  };
+  return b;
+}
+
+board.onclick=e=>{
+  if (busy || drag?.isActive()) return;
+  const p=boardPoint(e);
+  const distance=h=>Math.hypot(p.x-h.x,p.y-h.y);
+  const hit=hits.filter(h=>Math.abs(p.x-h.x)<=Math.max(26,h.w/2) &&
+    Math.abs(p.y-h.y)<=Math.max(26,h.h/2)).sort((a,b)=>distance(a)-distance(b))[0];
+  if (!hit) return;
+  if (sharing) give(hit.pos);
+  else if (task.boxes) take(hit.side,hit.pos);
+  else remove(hit.pos);
+};
+
+$("undoBtn").onclick=undo;
+$("hintBtn").onclick=hint;
+$("weighBtn").onclick=checkBalance;
+$("resetBtn").onclick=()=>{
+  stopSpeech();
+  log("reset");
+  resetBoard();
+};
+$("againBtn").onclick=()=>{
+  $("win").close();
+  round=0;
+  advance();
+};
+$("win").oncancel=e=>e.preventDefault();
+
+function openDialog(id) {
+  drag?.cancel();
+  pausedAt=Date.now();
+  $(id).showModal();
+}
+function resume() {
+  started+=Date.now()-pausedAt;
+}
+$("levelBtn").onclick=()=>{
+  $("autoBtn").classList.toggle("chosen",auto);
+  [...$("levels").children].forEach((el,i)=>el.classList.toggle("chosen",level===i+1));
+  openDialog("picker");
+  log("picker_open");
+};
+$("picker").onclose=resume;
+$("closeBtn").onclick=()=>$("picker").close();
+function selectLevel(n,adaptive) {
+  $("picker").close();
+  if (level===n && auto===adaptive) return;
+  pausedAt=Date.now();
+  stopSpeech();
+  auto=adaptive;
+  streak=0;
+  log("level_select",{to:n,auto});
+  start(n);
+}
+$("easierBtn").onclick=()=>{
+  stopSpeech();
+  log("easier",{to:1});
+  auto=false;
+  streak=0;
+  start(1);
+};
+$("autoBtn").onclick=()=>selectLevel(skill,true);
+levels.forEach((_,i)=>{
+  const button=document.createElement("button");
+  button.textContent=i+1;
+  button.onclick=()=>selectLevel(i+1,false);
+  $("levels").append(button);
+});
+
+const legend = [
+  ["1/20","Poziomy",LINES.pl.pick],
+  ["🐢","Łatwiej",LINES.pl.easier],
+  ["1 2 3","Dołóż",LINES.pl.add],
+  ["↩","Cofnij",LINES.pl.undo],
+  ["⚖️","Sprawdź",LINES.pl.check],
+  ["📦","Podziel",LINES.pl.split],
+  ["− 1","Zdejmij",LINES.pl.take],
+  ["💡","Podpowiedź",LINES.pl.hint],
+  ["↺","Od nowa",LINES.pl.reset],
+  ["?","Pomoc",KidsStart.pl.help],
+  ["🔊","Posłuchaj",LINES.pl.listen],
+  ["▶","Graj",LINES.pl.play],
+  ["✨","Auto",LINES.pl.auto],
+  ["⬅","Wróć",LINES.pl.back]
+];
+for (const [icon,title,speech] of legend) {
+  const b=document.createElement("button");
+  b.innerHTML="<b>"+icon+"</b>"+title;
+  b.onclick=()=>{
+    $("legend").querySelector(".speaking")?.classList.remove("speaking");
+    b.classList.add("speaking");
+    log("help_item",{item:title});
+    speak(speech);
+  };
+  $("legend").append(b);
+}
+function introduction() {
+  speak(sharing ? LINES.pl.introShare : task.boxes ? LINES.pl.introBoxes :
+    needsCheck() ? LINES.pl.introCheck : LINES.pl.intro);
+}
+function help() {
+  openDialog("helpOverlay");
+  log("help_open");
+  introduction();
+}
+$("helpBtn").onclick=help;
+$("repeatBtn").onclick=()=>{ log("help_replay"); introduction(); };
+$("playBtn").onclick=()=>$("helpOverlay").close();
+$("helpOverlay").onclose=()=>{
+  resume();
+  stopSpeech();
+  $("legend").querySelector(".speaking")?.classList.remove("speaking");
+  log("intro_close");
+};
+
+new ResizeObserver(resize).observe(board);
+const warmup=auto && skill>=3;
+start(auto ? skill-Number(warmup) : state.manualLevel,warmup);
+</script>
+</body>
+</html>

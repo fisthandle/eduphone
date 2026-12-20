@@ -1,0 +1,1011 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Cztery w rzędzie</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🔴 🟡 🔴"></script>
+<style>
+* { box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent }
+html, body { width:100%; height:100%; margin:0; overflow:hidden; font:16px system-ui,sans-serif; color:#493421 }
+button { min-width:0; min-height:44px; cursor:pointer; padding:0 6px; border:0; border-radius:15px;
+  background:#fffdf6; color:inherit; font:inherit; font-weight:850; touch-action:manipulation }
+button:disabled { opacity:.5; cursor:default }
+button:active:enabled { transform:translateY(2px) }
+[hidden] { display:none !important }
+main { height:100%; display:grid; grid-template-areas:"tools" "coach" "board" "players";
+  grid-template-rows:auto auto minmax(0,1fr) auto; align-items:stretch; gap:9px; padding:8px 0 14px }
+.tools { grid-area:tools; display:grid; gap:14px; align-content:center; min-width:0 }
+.hud { display:grid; grid-template-columns:1.3fr 1fr 1fr 1.18fr 1fr 1fr; gap:5px; padding:0 8px 0 72px }
+.hud button { padding:0; font-size:22px; white-space:nowrap; border-radius:13px }
+#level { font-size:15px }
+#lang { font-size:14px; color:white; background:#12776f }
+#undo { background:#ffc475 }
+#hint { background:#ffda33; font-size:17px }
+#hint.empty { opacity:.55 }
+#undo.retry { outline:3px solid #a84212 }
+#reset { background:#eddbb9; font-size:26px }
+#help, #listen { background:#267dcd; color:white; box-shadow:inset 0 2px 2px #ffffff57,0 3px #105293 }
+.modes { display:grid; grid-template-columns:1.25fr 1fr 1fr; padding:4px; background:#e9d4ad; gap:5px;
+  border-radius:21px; width:min(94%,440px); margin:auto; box-shadow:inset 0 2px 3px #79451825 }
+.modes button { white-space:nowrap; font-size:16px; background:#fff9e9; border-radius:17px }
+.modes [aria-pressed=true], .green { background:linear-gradient(#49b970,#218049); color:white; box-shadow:inset 0 2px #ffffff55,0 3px #165c34 }
+.coach { grid-area:coach; text-align:center; min-width:0; align-self:center; display:grid; justify-items:center; gap:10px }
+#task { width:min(94%,480px); display:flex; text-align:left; align-items:center; gap:10px; padding:9px 13px 10px 7px;
+  border-radius:24px; background:linear-gradient(145deg,#fffefa,#fff8e4); border:2px solid #e8c994; min-height:103px }
+#bear { flex:none; width:clamp(62px,18vw,82px); height:auto }
+#heading { display:block; font-size:clamp(19px,5.4vw,25px); letter-spacing:-.6px; color:#154e78; line-height:1.12 }
+#say { display:block; margin-top:5px; font-size:15px; font-weight:700; line-height:1.26 }
+#next { font-size:18px; padding:0 25px }
+#wrap { grid-area:board; min-height:0; min-width:0; position:relative }
+#board { position:absolute; inset:0; display:block; width:100%; height:100%; touch-action:none }
+.players { grid-area:players; display:flex; align-items:center; gap:10px; justify-content:center; font-weight:900; min-width:0 }
+.player { display:flex; align-items:center; justify-content:center; min-width:92px; gap:7px; padding:6px 12px;
+  border-radius:30px; border:2px solid transparent; background:#fffae8a3; color:#78522e }
+.player.active { border-color:#cc9050; color:#4e2d17; background:#fffdf6; box-shadow:0 3px 6px #69371422 }
+.token { width:29px; height:29px; border-radius:50%; line-height:27px; font-style:normal; text-align:center;
+  background:radial-gradient(circle at 35% 20%,#ffa38b,#f04137 40%,#ae0b24); box-shadow:inset 0 1px 2px #fff9,0 2px #71121e; color:#fff1b7; font-size:20px }
+#them .token { background:radial-gradient(circle at 35% 20%,#fff7a4,#ffd338 40%,#ef8c00); color:#8d4608; box-shadow:inset 0 1px 2px #fff9,0 2px #995514 }
+#score { font-size:16px; color:#81501e }
+.overlay { position:fixed; z-index:5; inset:0; display:grid; padding:56px 10px 14px; place-items:center; background:#fff3d9f5 }
+.sheet { display:grid; gap:13px; width:min(100%,460px); max-height:100%; padding:16px; text-align:center;
+  background:#fffdf8; border:3px solid #dec18e; border-radius:24px; box-shadow:0 6px #cba870; overflow:auto }
+.sheet strong { font-size:22px }
+#legend, #levels, .actions { display:grid; gap:7px; grid-template-columns:repeat(3,minmax(0,1fr)) }
+#levels { grid-template-columns:repeat(4,minmax(0,1fr)) }
+.sheet button { background-color:#fff1d2; box-shadow:0 3px 0 #d9b985; font-size:18px }
+#legend button { font-size:12px; padding:6px 0; min-height:65px }
+#legend span { display:block; font-size:22px }
+#legend button:focus, #levels .current { outline:3px solid #267dcd; background:#e4f6ff }
+#levels .solved { background:#dcf7dc; color:#176740 }
+.actions { grid-template-columns:repeat(2,minmax(0,1fr)) }
+@media (max-width:385px) {
+  .hud { gap:3px; padding-right:5px; grid-template-columns:1.15fr repeat(5,minmax(44px,1fr)) }
+  .modes button { font-size:14px }
+  #say { font-size:14px }
+  #task { min-height:94px }
+  .sheet { padding:11px }
+}
+@media (orientation:landscape) {
+  main { grid-template-areas:"tools board coach" "tools board players"; grid-template-columns:minmax(0,1fr) min(48vw,100vh) minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr) auto; padding:3px 6px; gap:4px }
+  .tools { padding:48px 0 0 clamp(0px,100% - 142px,66px); gap:14px }
+  .hud { width:min(100%,192px); margin:auto; padding:0; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px }
+  #level { font-size:14px }
+  .modes { width:min(100%,192px); margin:0 auto; grid-template-columns:repeat(2,minmax(0,1fr)); padding:4px }
+  .modes button { padding:0; font-size:14px }
+  #puzzles { grid-column:1/-1 }
+  #task { flex-direction:column; text-align:center; padding:10px 7px; gap:5px }
+  #heading { font-size:20px }
+  #say { font-size:14px }
+  #bear { width:min(18vh,70px) }
+  .players { flex-wrap:wrap; gap:5px; padding-bottom:7px }
+  #score { order:-1; width:100%; text-align:center }
+  .player { padding:5px 7px; font-size:14px; min-width:0 }
+  .overlay { padding:7px 12px 12px 72px }
+  .sheet { max-width:650px; width:100%; padding:10px; gap:9px }
+  #legend { grid-template-columns:repeat(6,minmax(0,1fr)) }
+  #levels { grid-template-columns:repeat(8,minmax(0,1fr)) }
+}
+@media (max-height:660px) and (orientation:portrait) {
+  main, .tools { gap:5px }
+  #bear { width:50px }
+  #task { min-height:0; padding:6px }
+  .sheet { gap:8px }
+  #legend button { min-height:48px; padding:2px }
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="tools">
+    <div class="hud">
+      <button class="pill" id="level"></button>
+      <button class="pill" id="lang"></button>
+      <button class="pill" id="undo">↩</button>
+      <button class="pill" id="hint"></button>
+      <button class="pill" id="reset">↺</button>
+      <button class="pill" id="help" aria-label="Jak grać?">?</button>
+    </div>
+    <div class="modes">
+      <button id="puzzles"></button>
+      <button id="small">🎮 3×3</button>
+      <button id="large">🏆 6×7</button>
+    </div>
+  </div>
+  <div class="coach">
+    <button class="p-tag" id="task">
+      <svg id="bear" viewBox="0 0 100 100" aria-hidden="true">
+        <defs>
+          <radialGradient id="fur" cx=".4" cy=".28" r=".75">
+            <stop stop-color="#f8ba69"/><stop offset=".7" stop-color="#cd7938"/><stop offset="1" stop-color="#94421c"/>
+          </radialGradient>
+        </defs>
+        <g fill="url(#fur)" stroke="#773d20" stroke-width="2.6">
+          <circle cx="20" cy="24" r="16"/><circle cx="80" cy="24" r="16"/>
+          <path d="M22 96Q20 64 50 64T78 96" />
+        </g>
+        <g fill="#803e29"><circle cx="20" cy="24" r="9"/><circle cx="80" cy="24" r="9"/></g>
+        <path d="M28 71Q44 82 71 71L79 95L65 98L60 86Q37 90 23 81Z" stroke="#15466c" stroke-width="3" fill="#249ace"/>
+        <path d="M11 52C11 24 30 12 50 12S89 24 89 52C90 88 10 88 11 52Z" fill="url(#fur)" stroke="#773d20" stroke-width="2.6"/>
+        <g fill="#45251c"><ellipse cx="34" cy="44" rx="4.3" ry="5.6"/><ellipse cx="66" cy="44" rx="4.3" ry="5.6"/></g>
+        <g fill="white"><circle cx="33" cy="42" r="1.7"/><circle cx="65" cy="42" r="1.7"/></g>
+        <g fill="#ff9775"><ellipse cx="24" cy="55" rx="6" ry="3.5"/><ellipse cx="76" cy="55" rx="6" ry="3.5"/></g>
+        <ellipse cx="50" cy="59" rx="20" ry="14.5" fill="#ffe2ad"/>
+        <path d="M42 53C42 47 58 47 58 53Q50 65 42 53" fill="#3c271c"/>
+        <path d="M50 57V61M41 61Q45 67 50 61Q55 67 59 61" fill="none" stroke="#562c19" stroke-width="2.3" stroke-linecap="round"/>
+      </svg>
+      <span><strong id="heading"></strong><span id="say" aria-live="polite"></span></span>
+    </button>
+    <button class="green" id="next" hidden></button>
+  </div>
+  <div id="wrap"><canvas id="board"></canvas></div>
+  <div class="players">
+    <div class="player" id="me"><i class="token"></i><span></span></div>
+    <strong id="score"></strong>
+    <div class="player" id="them"><i class="token"></i><span></span></div>
+  </div>
+</main>
+<div class="overlay" id="helpOverlay" hidden>
+  <section class="sheet">
+    <strong id="how"></strong>
+    <div id="legend"></div>
+    <div class="actions"><button id="listen"></button><button id="play" class="green"></button></div>
+  </section>
+</div>
+<div class="overlay" id="pickerOverlay" hidden>
+  <section class="sheet">
+    <strong id="pickTitle"></strong>
+    <div id="levels"></div>
+    <button id="close"></button>
+  </section>
+</div>
+<script>
+"use strict";
+// STEM · planowanie i dedukcja · obrona, linie i niezależne groźby · 5–8 lat
+
+const KB = {
+  load() {
+    try { if (window.KidsBridge && window.KidsBridge.loadState) return JSON.parse(window.KidsBridge.loadState() || "{}"); } catch (e) {}
+    return {};
+  },
+  save(obj) {
+    try { if (window.KidsBridge && window.KidsBridge.saveState) window.KidsBridge.saveState(JSON.stringify(obj)); } catch (e) {}
+  },
+  logLevel(level, success, mistakes, hints, moves, timeSec) {
+    try { if (window.KidsBridge && window.KidsBridge.logLevel) window.KidsBridge.logLevel(level | 0, !!success, mistakes | 0, hints | 0, moves | 0, Math.max(1, Math.round(timeSec))); } catch (e) {}
+  },
+  logAction(action, detail) {
+    try { if (window.KidsBridge && window.KidsBridge.logAction) window.KidsBridge.logAction(String(action), detail ? JSON.stringify(detail) : ""); } catch (e) {}
+  },
+  report(score, done) {
+    try { if (window.KidsBridge && window.KidsBridge.reportProgress) window.KidsBridge.reportProgress(score | 0, !!done); } catch (e) {}
+  },
+  speak(txt, lang = "pl-PL") {
+    KidsStart.goal(txt, lang);
+    try {
+      if (window.KidsBridge) {
+        if (lang !== "pl-PL" && window.KidsBridge.speakLang) { window.KidsBridge.speakLang(String(txt), lang); return; }
+        if (window.KidsBridge.speak) { window.KidsBridge.speak(String(txt)); return; }
+      }
+    } catch (e) {}
+    try {
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(String(txt));
+        u.lang = lang; u.rate = lang.startsWith("en") ? 0.86 : 0.93;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e) {}
+  },
+  stopSpeak() {
+    try { if (window.KidsBridge && window.KidsBridge.stopSpeak) window.KidsBridge.stopSpeak(); } catch (e) {}
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+};
+
+const LINES = {
+  pl: {
+    threeGoal: "Ułóż trzy czerwone krzyżyki w linii.",
+    fourGoal: "Połącz cztery czerwone żetony.",
+    blockGoal: "Nie pozwól Misiowi dokończyć linii.",
+    trapGoal: "Przygotuj dwie drogi do wygranej.",
+    twoGoal: "Połącz cztery czerwone w dwóch ruchach.",
+    title: "Cztery w rzędzie",
+    intro: "Grasz czerwonymi. Na małej planszy dotknij pola i ułóż trzy krzyżyki w linii. Na dużej wybierz kolumnę i połącz cztery żetony. Liczą się też skosy! Dotknij obrazków, żeby poznać przyciski.",
+    m1_intro: "Dotknij pustego pola. Ułóż trzy czerwone krzyżyki obok siebie.",
+    m2_intro: "Połącz trzy krzyżyki po skosie, od rogu do rogu.",
+    m3_intro: "Miś ma dwa kółka. Zajmij pole, na którym postawiłby trzecie!",
+    m4_intro: "Zrób widełki! Postaw krzyżyk tak, żeby można było wygrać w dwóch miejscach.",
+    m5_intro: "Żetony spadają na dół. Połącz cztery czerwone w dwóch ruchach. Miś spróbuje cię zatrzymać!",
+    m6_intro: "Wieża czy schodki? Przygotuj dwie drogi do wygranej.",
+    m7_intro: "Miś za chwilę wygra! Zatrzymaj go i wygraj w drugim ruchu.",
+    m8_intro: "Zatrzymaj żółtą wieżę. Czy żeton Misia może pomóc ci wygrać w drugim ruchu?",
+    m9_intro: "Miś szykuje dwie drogi do wygranej. Pokrzyżuj mu plany i wygraj w dwóch ruchach!",
+    m10_intro: "Wygraj w dwóch ruchach. Uważaj, żeby Miś nie wygrał na twoim żetonie!",
+    m11_intro: "Miś szykuje widełki. Zatrzymaj go i przygotuj własne dwie drogi do wygranej!",
+    m12_intro: "Poszukaj wyżej. Przygotuj dwie wygrane w jednym rzędzie.",
+    m13_intro: "Połącz wieżę i rząd. Miś zablokuje tylko jedną drogę!",
+    m14_intro: "Przygotuj dwie wygrane. Sprawdź poziom i skos.",
+    m15_intro: "Zbuduj pułapkę z wieży i schodków. Wygraj w dwóch ruchach!",
+    m16_intro: "Finał! Przygotuj dwa skosy naraz i wygraj w drugim ruchu.",
+    match3: "Ty stawiasz krzyżyki, a Miś kółka. Ułóż trzy w linii.",
+    match4: "Wybierz kolumnę. Połącz cztery czerwone żetony, zanim Miś połączy żółte!",
+    thinking: "Teraz ruch Misia.",
+    finishFork: "Miś zasłonił jedną drogę. Dokończ drugą!",
+    wellDone: "Brawo! Linia gotowa.",
+    blocked: "Świetna obrona! Miś nie dokończy swojej linii.",
+    finishStack: "Miś zablokował skos. Teraz dokończ czwórkę!",
+    stackWin: "Udało się! Żeton Misia podparł twój.",
+    forkWin: "Pułapka zadziałała! Dwie drogi i jedno zwycięstwo.",
+    win: "Wygrywasz! Zobacz, jak ładnie łączą się czerwone pola.",
+    loss: "Miś ułożył linię. Dobra walka! Popatrz na połączone żółte pola.",
+    draw: "Remis! Oboje świetnie się broniliście.",
+    tryWin: "Spróbuj jeszcze raz. Gdzie brakuje tylko jednego czerwonego pola?",
+    tryBlock: "Spójrz na żółte pola. Gdzie Miś może wygrać?",
+    counterWin: "Miś ułożył linię. Cofnij ruch i spróbuj jeszcze raz.",
+    counterBlock: "Miś zamknął drogę. Cofnij ruch i spróbuj inaczej.",
+    counterFork: "Teraz Miś może wygrać w dwóch miejscach. Cofnij ruch i spróbuj inaczej.",
+    danger: "Twój żeton podparł wygrywający żeton Misia. Cofnij ruch i spróbuj inaczej.",
+    hint: "Spójrz na strzałkę. Teraz twój ruch!",
+    full: "Ta kolumna jest pełna. Wybierz inną.",
+    occupied: "To pole jest zajęte. Dotknij pustego.",
+    puzzles: "Wybierz numer zagadki. Gwiazdka oznacza rozwiązaną zagadkę. Krzyżyk zamyka wybór.",
+    small: "Zagraj z Misiem w kółko i krzyżyk. Dotknij wolnego pola.",
+    large: "Zagraj z Misiem w cztery w rzędzie. Przesuń palec na wybraną kolumnę i puść żeton.",
+    language: "Tutaj zmienisz język z polskiego na angielski i z powrotem.",
+    undo: "Cofnij swój ostatni ruch razem z odpowiedzią Misia.",
+    bulb: "Żarówka pokazuje dobry ruch. Masz dwie podpowiedzi. Ruch wykonujesz sam!",
+    reset: "Ustaw planszę od początku.",
+    help: KidsStart.pl.help,
+    coach: "Dotknij Misia, żeby jeszcze raz usłyszeć zadanie.",
+    next: "Po zagadce przejdź dalej. Po meczu możesz zagrać jeszcze raz.",
+    back: "Strzałka w lewym górnym rogu wraca do innych gier.",
+    rank: "Miś uczy się razem z tobą. Po dwóch zwycięstwach zagra trudniej, a po dwóch porażkach łatwiej."
+  },
+  en: {
+    threeGoal: "Line up three red crosses.",
+    fourGoal: "Connect four red discs.",
+    blockGoal: "Stop Bear from completing a line.",
+    trapGoal: "Find two ways to win.",
+    twoGoal: "Connect four reds in two moves.",
+    title: "Four in a Row",
+    intro: "You play red. On the small board, tap a space to line up three crosses. On the big board, pick a column to connect four discs. Diagonals count too! Tap the pictures to hear what the buttons do.",
+    m1_intro: "Tap an empty space. Put three red crosses side by side.",
+    m2_intro: "Connect three crosses diagonally, from corner to corner.",
+    m3_intro: "Bear has two circles. Take the space where he could put a third one!",
+    m4_intro: "Make a fork! Put down a cross so you can win in two different places.",
+    m5_intro: "Discs fall to the bottom. Connect four red discs in two moves. Bear will try to stop you!",
+    m6_intro: "A tower or stairs? Set up two ways to win.",
+    m7_intro: "Bear is about to win! Stop him and win on your second move.",
+    m8_intro: "Stop the yellow tower. Can Bear’s disc help you win on your second move?",
+    m9_intro: "Bear is planning two ways to win. Stop his plan and win in two moves!",
+    m10_intro: "Win in two moves. Watch out! Bear might win on top of your disc.",
+    m11_intro: "Bear is setting up a fork. Stop him and make two winning paths of your own!",
+    m12_intro: "Look higher. Set up two ways to win in one row.",
+    m13_intro: "Connect a tower and a row. Bear can only block one path!",
+    m14_intro: "Set up two wins. Look across and diagonally.",
+    m15_intro: "Make a trap with a tower and stairs. Win in two moves!",
+    m16_intro: "Final puzzle! Set up two diagonals at once and win on your second move.",
+    match3: "You play crosses and Bear plays circles. Get three in a line.",
+    match4: "Pick a column. Connect four red discs before Bear connects four yellow ones!",
+    thinking: "It is Bear’s turn.",
+    finishFork: "Bear blocked one path. Finish the other one!",
+    wellDone: "Great work! You finished the line.",
+    blocked: "Great defense! Bear cannot finish that line.",
+    finishStack: "Bear blocked the diagonal. Now finish your four!",
+    stackWin: "You did it! Bear’s disc held yours up.",
+    forkWin: "Your trap worked! Two paths and one win.",
+    win: "You win! See how the red spaces connect.",
+    loss: "Bear made a line. Well played! Look at the connected yellow spaces.",
+    draw: "A draw! You both defended so well.",
+    tryWin: "Try again. Which line needs just one more red piece?",
+    tryBlock: "Look at the yellow spaces. Where could Bear win?",
+    counterWin: "Bear made a line. Undo your move and try again.",
+    counterBlock: "Bear blocked the way. Undo your move and try a different plan.",
+    counterFork: "Now Bear can win in two places. Undo your move and try a different plan.",
+    danger: "Your disc held up Bear’s winning disc. Undo your move and try a different plan.",
+    hint: "Look at the arrow. Your turn!",
+    full: "That column is full. Pick another one.",
+    occupied: "That space is taken. Tap an empty one.",
+    puzzles: "Pick a puzzle number. A star means you solved it. Tap the cross to go back.",
+    small: "Play tic-tac-toe with Bear. Tap any empty space.",
+    large: "Play four in a row with Bear. Slide your finger to a column and let go to drop your disc.",
+    language: "Switch between Polish and English here.",
+    undo: "Take back your last move and Bear’s reply.",
+    bulb: "The light bulb shows a good move. You have two hints. You make the move yourself!",
+    reset: "Start this board over.",
+    help: KidsStart.en.help,
+    coach: "Tap Bear to hear the task again.",
+    next: "Go to the next puzzle or play another match.",
+    back: "The arrow at the top left takes you back to the other games.",
+    rank: "Bear learns with you. After two wins the game gets harder. After two losses it gets easier."
+  }
+};
+
+// Pola od lewej u góry. W dużej grze ruch oznacza pole lądowania, także w drzewie AI.
+function rules(rows, cols, size, order) {
+  const lines = [], through = Array.from({length:rows*cols}, () => []);
+  for (let r=0; r<rows; r++) for (let c=0; c<cols; c++) {
+    for (const [dy,dx] of [[0,1],[1,0],[1,1],[1,-1]]) {
+      const end = c + dx*(size-1);
+      if (r + dy*(size-1) >= rows || end < 0 || end >= cols) continue;
+      const line = Array.from({length:size}, (_,i) => (r+i*dy)*cols+c+i*dx);
+      lines.push(line);
+      for (const cell of line) through[cell].push(line);
+    }
+  }
+  return {rows,cols,size,order,lines,through};
+}
+const SMALL = rules(3,3,3,[4,0,2,6,8,1,3,5,7]);
+const LARGE = rules(6,7,4,[3,2,4,1,5,0,6]);
+const game = b => b.length === 9 ? SMALL : LARGE;
+
+function landing(b,col) {
+  if (b.length === 9) return b[col] === 0 ? col : -1;
+  for (let i=35+col; i>=0; i-=7) if (!b[i]) return i;
+  return -1;
+}
+function legalMoves(b) {
+  const list = [];
+  for (const col of game(b).order) {
+    const i = landing(b,col);
+    if (i >= 0) list.push(i);
+  }
+  return list;
+}
+function winningLine(b,i) {
+  if (!b[i]) return null;
+  for (const line of game(b).through[i]) {
+    if (line.every(j => b[j] === b[i])) return line;
+  }
+  return null;
+}
+function threats(b,side) {
+  return legalMoves(b).filter(i => {
+    b[i] = side;
+    const win = winningLine(b,i);
+    b[i] = 0;
+    return win;
+  });
+}
+function evaluate(b,side,advanced) {
+  const rule = game(b);
+  let score = 0, red = -1, gold = -1;
+  if (rule === SMALL) score = b[4]*5;
+  else for (let i=3; i<42; i+=7) score += b[i]*4;
+  for (const line of rule.lines) {
+    let plus = 0, minus = 0, hole = -1;
+    for (const i of line) {
+      if (b[i] > 0) plus++;
+      else if (b[i] < 0) minus++;
+      else hole = i;
+    }
+    if (plus && minus || !plus && !minus) continue;
+    const color = plus ? 1 : -1;
+    const count = plus + minus;
+    score += color * (count === 1 ? 2 : count === 2 ? 12 : 44);
+    // Dwa różne dostępne pola, nie dwie linie z tą samą luką.
+    if (advanced && count === rule.size-1 && (rule === SMALL || hole>=35 || b[hole+7])) {
+      const other = plus ? red : gold;
+      if (other !== hole) score += color*(other < 0 ? 90 : 1400);
+      if (plus) red = hole;
+      else gold = hole;
+    }
+  }
+  return score*side;
+}
+
+// Minimax w postaci negamax. Ruchy od środka, jeden bufor planszy na całe wyszukiwanie.
+function chooseMove(b,side,strength) {
+  const moves = legalMoves(b);
+  if (!moves.length) return -1;
+  const wins = threats(b,side);
+  if (wins.length) return wins[0];
+  const blocks = threats(b,-side);
+  if (blocks.length && (strength > 1 || Math.random() < .5)) return blocks[0];
+  const candidates = moves.filter(i => !blocks.includes(i));
+  if (!candidates.length) return moves[0];
+  const depth = [0,1,2,3,5,6][strength];
+  const rule = game(b);
+  function search(turn,left,alpha,beta) {
+    if (!left) return b.includes(0) ? evaluate(b,turn,strength >= 4) : 0;
+    let best = -Infinity;
+    for (const col of rule.order) {
+      const i = landing(b,col);
+      if (i < 0) continue;
+      b[i] = turn;
+      const score = winningLine(b,i) ? 100000+left : -search(-turn,left-1,-beta,-alpha);
+      b[i] = 0;
+      if (score > best) best = score;
+      if (best >= beta) break;
+      if (best > alpha) alpha = best;
+    }
+    return best === -Infinity ? 0 : best;
+  }
+  let best = -Infinity, choice = candidates[0];
+  for (const i of candidates) {
+    b[i] = side;
+    const noise = strength === 1 ? Math.random()*35 : strength === 2 ? Math.random()*8 : 0;
+    const value = -search(-side,depth-1,-Infinity,strength <= 2 ? Infinity : -best) + noise;
+    b[i] = 0;
+    if (value > best) { best = value; choice = i; }
+  }
+  return choice;
+}
+function adapt(record,result) {
+  record.streak = result && Math.sign(record.streak) === result ? record.streak+result : result;
+  if (Math.abs(record.streak) === 2) {
+    record.strength = Math.min(5,Math.max(1,record.strength+result));
+    record.streak = 0;
+  }
+}
+function setup(level) {
+  const b = Array(level.small ? 9 : 42).fill(0);
+  [...level.seed].forEach((digit,n) => { b[landing(b,Number(digit))] = n%2 ? -1 : 1; });
+  return b;
+}
+function solves(b,i,goal) {
+  b[i] = 1;
+  const won = !!winningLine(b,i);
+  let ok = won;
+  if (!won && goal !== "win" && !threats(b,-1).length) {
+    if (goal === "block") ok = true;
+    else {
+      // Wymuś blok. Nawet przy jednej groźbie żeton Misia może podeprzeć drugą.
+      const block = threats(b,1)[0];
+      if (block !== undefined) {
+        b[block] = -1;
+        ok = threats(b,1).length > 0;
+        b[block] = 0;
+      }
+    }
+  }
+  b[i] = 0;
+  return ok;
+}
+
+
+// Każdy zapis to legalna partia od pustej planszy, naprzemiennie dziecko i Miś.
+// Cyfry od zera oznaczają pola w 3×3 albo kolumny w 6×7.
+const LEVELS = [
+  {seed:"1627", small:true, goal:"win"},
+  {seed:"0245", small:true, goal:"win"},
+  {seed:"3215", small:true, goal:"block"},
+  {seed:"3760", small:true, goal:"fork"},
+  {seed:"335531", goal:"fork"},
+  {seed:"1030150226", goal:"fork"},
+  {seed:"1406456556", goal:"fork"},
+  {seed:"55241620465614", goal:"stack"},
+  {seed:"431231361002", goal:"fork"},
+  {seed:"31320300451214", goal:"fork"},
+  {seed:"45664233203501430446", goal:"fork"},
+  {seed:"533325204213", goal:"fork"},
+  {seed:"113302361302", goal:"fork"},
+  {seed:"323301344265", goal:"fork"},
+  {seed:"563165556243", goal:"fork"},
+  {seed:"341341522462", goal:"fork"}
+];
+
+
+// Geometria w jednostkach jednego pola, niezależna od orientacji ekranu.
+const $ = id => document.getElementById(id);
+const canvas = $("board"), ctx = canvas.getContext("2d");
+const face = document.createElement("canvas"), plate = face.getContext("2d");
+let unit, ox, oy, pixel, preview = -1, hint = -1, last = -1, line = [];
+let motion = null, frame = 0, drag;
+const tau = Math.PI*2;
+function gradient(c,y,h,...colors) {
+  const g = c.createLinearGradient(0,y,0,y+h);
+  colors.forEach((v,i) => g.addColorStop(i/(colors.length-1),v));
+  return g;
+}
+function box(c,x,y,w,h,r,fill) {
+  c.beginPath(); c.roundRect(x,y,w,h,r); c.fillStyle = fill; c.fill();
+}
+function circle(c,x,y,r,fill) {
+  c.beginPath(); c.arc(x,y,r,0,tau); c.fillStyle = fill; c.fill();
+}
+function stroke(c,color,width) {
+  c.strokeStyle = color; c.lineWidth = width; c.stroke();
+}
+function wood(c,x,y,w,h,r) {
+  box(c,x,y+.055,w,h,r,"#642f18");
+  box(c,x,y,w,h,r,gradient(c,y,h,"#ffdd8f","#d8893f","#a64c24","#efab55","#913d1d"));
+  c.save(); c.clip();
+  for (let k=0; k<h*30; k++) {
+    const v = y+k/30;
+    c.beginPath(); c.moveTo(x,v);
+    c.bezierCurveTo(x+w*.32,v+.06*Math.sin(k),x+w*.74,v-.08*Math.cos(k*.6),x+w,v);
+    stroke(c,k%3 ? "#62230f38" : "#fff3b447",.009);
+  }
+  c.restore();
+}
+function resize() {
+  const {width,height} = canvas.getBoundingClientRect();
+  if (!width || !height) return;
+  const {rows,cols} = rule, top = rule === SMALL ? .27 : 1.35;
+  unit = Math.min(width/(cols+.85),height/(rows+top+.57));
+  ox = (width-cols*unit)/2;
+  oy = (height-(rows+top+.57)*unit)/2+top*unit;
+  pixel = Math.min(2.5,devicePixelRatio || 1);
+  canvas.width = face.width = Math.round(width*pixel);
+  canvas.height = face.height = Math.round(height*pixel);
+  const c = plate;
+  c.setTransform(pixel*unit,0,0,pixel*unit,pixel*ox,pixel*oy);
+  const w = cols, h = rows, large = rule === LARGE;
+  for (const x of [.33,w-.33]) {
+    wood(c,x-.55,h+.1,1.1,.29,.12);
+    box(c,x-.4,h+.135,.8,.046,.023,"#75341b");
+  }
+  wood(c,-.29,-.18,w+.58,h+.43,.18);
+  box(c,-.13,-.17,w+.26,h+.32,.16,"#082b60");
+  box(c,-.13,-.2,w+.26,h+.30,.16,gradient(c,-.2,h+.3,"#90e9ff","#43a7ea","#1864b4","#0c427c"));
+  box(c,-.09,-.145,w+.18,h+.2,.13,gradient(c,-.15,h+.2,"#2f96e0","#1775c9","#1059ae","#174888"));
+  for (let j=0; j<w && large; j++) {
+    box(c,j+.12,-.17,.76,.105,.052,"#0a3b77");
+    box(c,j+.15,-.15,.7,.044,.022,"#062855");
+  }
+  for (const x of [-.212,w+.212]) for (const y of [.05,h-.02]) {
+    circle(c,x,y,.059,"#713217");
+    circle(c,x,y-.008,.048,gradient(c,y-.06,.1,"#fff9c9","#d89844","#9c591c"));
+    box(c,x-.028,y-.014,.056,.012,.006,"#79421e");
+  }
+  for (let r=0; r<h; r++) for (let j=0; j<w; j++) {
+    const x = j+.5, y = r+.5;
+    circle(c,x,y,.472,gradient(c,r,1,"#0c427b","#185495","#69cfff"));
+    circle(c,x,y,.438,gradient(c,r,1,"#041e46","#083164","#124f8b"));
+    c.globalCompositeOperation = "destination-out";
+    circle(c,x,y,.409,"black");
+    c.globalCompositeOperation = "source-over";
+  }
+  draw();
+}
+function disc(x,y,color,scale=1) {
+  const red = color === 1;
+  ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
+  const edge = red ? "#861328" : "#a95809";
+  const light = red ? "#ffae85" : "#fff3a0";
+  const shade = red ? "#be1c29" : "#df8205";
+  circle(ctx,0,.026,.402,edge);
+  const g = ctx.createRadialGradient(-.12,-.25,.02,0,0,.44);
+  g.addColorStop(0,red ? "#ff9c79" : "#fff995");
+  g.addColorStop(.52,red ? "#ff473a" : "#ffda26");
+  g.addColorStop(1,red ? "#bd0c24" : "#f08c02");
+  circle(ctx,0,-.013,.395,g); stroke(ctx,light,.012);
+  circle(ctx,0,-.003,.319,"#ffffff12"); stroke(ctx,light,.014);
+  circle(ctx,0,-.016,.303,"#00000006"); stroke(ctx,shade,.018);
+  ctx.lineCap = ctx.lineJoin = "round";
+  ctx.beginPath(); ctx.arc(0,0,.36,3.8,4.87); stroke(ctx,"#ffffedbc",.022);
+  ctx.beginPath();
+  if (rule === SMALL) {
+    if (red) {
+      ctx.moveTo(-.15,-.16); ctx.lineTo(.15,.14);
+      ctx.moveTo(.15,-.16); ctx.lineTo(-.15,.14);
+    } else ctx.arc(0,-.012,.177,0,tau);
+    stroke(ctx,edge,.115); stroke(ctx,red ? "#fff3d4" : "#fff8c6",.077);
+  } else {
+    for (let k=0; k<10; k++) {
+      const radius = k%2 ? .114 : .224, angle = k*Math.PI/5;
+      ctx.lineTo(Math.sin(angle)*radius,-Math.cos(angle)*radius-.01);
+    }
+    ctx.closePath(); stroke(ctx,light,.04);
+    ctx.fillStyle = gradient(ctx,-.22,.44,edge,shade,light); ctx.fill(); stroke(ctx,shade,.018);
+  }
+  ctx.restore();
+}
+function draw() {
+  if (!unit) return;
+  const {rows,cols} = rule;
+  const x = i => i%cols+.5, y = i => Math.floor(i/cols)+.5;
+  ctx.resetTransform(); ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.setTransform(unit*pixel,0,0,unit*pixel,ox*pixel,oy*pixel);
+  ctx.beginPath(); ctx.ellipse(cols/2,rows+.41,cols*.53,.115,0,0,tau);
+  ctx.fillStyle = "#6e391c2e"; ctx.fill();
+  box(ctx,0,0,cols,rows,.05,gradient(ctx,0,rows,"#092a52","#123967"));
+  const inset = gradient(ctx,0,1,"#031e43","#0a315a","#215282");
+  for (let i=0; i<b.length; i++) {
+    if (b[i]) disc(x(i),y(i),b[i]);
+    else {
+      ctx.save(); ctx.translate(i%cols,Math.floor(i/cols));
+      circle(ctx,.5,.5,.415,inset); ctx.restore();
+    }
+  }
+  if (motion) disc(x(motion.i),motion.y,motion.side,motion.scale);
+  if (preview >= 0 && !busy && !ended) {
+    ctx.globalAlpha = .42;
+    disc(x(preview),y(preview),1);
+    ctx.globalAlpha = 1;
+    if (rule === LARGE) disc(x(preview),-.78,1);
+  }
+  ctx.resetTransform(); ctx.drawImage(face,0,0);
+  ctx.setTransform(unit*pixel,0,0,unit*pixel,ox*pixel,oy*pixel);
+  function ring(i,color,width) {
+    ctx.beginPath(); ctx.arc(x(i),y(i),.435,0,tau); stroke(ctx,color,width);
+  }
+  if (last >= 0 && !line.length) ring(last,"#bcf7ff",.035);
+  if (line.length) {
+    ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(x(line[0]),y(line[0])); ctx.lineTo(x(line.at(-1)),y(line.at(-1)));
+    stroke(ctx,"#60371c70",.116); stroke(ctx,"#fff9c9",.068);
+    for (const i of line) ring(i,"#fff8a0",.061);
+  }
+  if (retry) {
+    ring(historyStack.at(-1).move,"#ffaf94",.055);
+    if (!line.length) ring(last,"#ffea64",.065);
+    if (message === "counterFork") for (const i of threats(b,-1)) ring(i,"#ffea64",.045);
+  }
+  if (hint >= 0) {
+    ring(hint,"#fff588",.065);
+    ctx.save(); ctx.translate(x(hint),rule === LARGE ? -.76 : y(hint));
+    ctx.beginPath();
+    for (const [px,py] of [[-.12,-.32],[.12,-.32],[.12,0],[.29,0],[0,.32],[-.29,0],[-.12,0]]) ctx.lineTo(px,py);
+    ctx.closePath(); ctx.lineJoin = "round"; stroke(ctx,"#7c4807",.09);
+    ctx.fillStyle = "#ffe74e"; ctx.fill(); stroke(ctx,"#fffcae",.024); ctx.restore();
+  }
+}
+
+let audio;
+function unlockAudio() {
+  try {
+    audio ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === "suspended") audio.resume();
+  } catch (_) {}
+}
+function tone(hz,volume,duration,delay=0,ratio=1) {
+  if (!audio) return;
+  const t = audio.currentTime+delay, osc = audio.createOscillator(), gain = audio.createGain();
+  osc.frequency.setValueAtTime(hz,t);
+  osc.frequency.exponentialRampToValueAtTime(hz*ratio,t+duration);
+  gain.gain.setValueAtTime(volume,t);
+  gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+  osc.connect(gain); gain.connect(audio.destination); osc.start(t); osc.stop(t+duration);
+}
+function knock(strength) {
+  tone(342,.16*strength,.085,0,.52);
+  tone(790,.056*strength,.045,0,.76);
+  tone(1560,.025*strength,.022);
+}
+
+// Swobodny spadek w polach/s². Małe kroki zachowują oba odbicia przy wolniejszej klatce.
+function animate(i,side,done) {
+  const target = Math.floor(i/rule.cols)+.5, drop = rule === LARGE;
+  const g = 82, bounce = .33;
+  const start = performance.now();
+  let prev = start, v = 0, hits = 0;
+  motion = {i,side,y:drop ? -.78 : target,scale:drop ? 1 : .15};
+  function tick(now) {
+    const t = Math.max(0,now-start)/1000;
+    let dt = Math.min(.05,(now-prev)/1000);
+    prev = now;
+    if (drop) {
+      while (dt>0 && hits<3) {
+        const step = Math.min(dt,1/240);
+        motion.y += v*step + g*step*step/2;
+        v += g*step;
+        if (motion.y >= target) {
+          motion.y = target; v *= -bounce; knock(.45**hits); hits++;
+        }
+        dt -= step;
+      }
+    } else motion.scale = 1-.85*Math.exp(-t*24)*Math.cos(22*t);
+    if (drop ? hits===3 : t>=.19) {
+      if (!drop) knock(.7);
+      motion = null; b[i] = side; last = i; done();
+    } else {
+      draw();
+      frame = requestAnimationFrame(tick);
+    }
+  }
+  frame = requestAnimationFrame(tick);
+}
+
+
+window.KIDS_STUDIO_CFG = { gameId: "cztery-w-rzedzie", quickRound:false, lang:"pl-PL", quietPerTap:true, quietWinCheer:true };
+const MAX_HINTS = 2;
+const state = KB.load() || {};
+state.lang = state.lang === "en" ? "en" : "pl";
+state.solved ||= [];
+state.hints ||= {};
+state.matches ||= {};
+let b, rule, mode, idx, puzzle, record, retry, historyStack, hints, hintsAtStart, mistakes, started, busy, ended;
+let message, replyTimer, result, cue, reviewReturn;
+const tr = (pl,en) => state.lang === "pl" ? pl : en;
+const levelNumber = () => puzzle ? idx+1 : mode === "small" ? 17 : 18;
+const goal = () => historyStack.length ? "win" : puzzle?.goal;
+function openingGoal() {
+  if (rule === LARGE) return puzzle ? "twoGoal" : "fourGoal";
+  if (puzzle?.goal === "block") return "blockGoal";
+  return puzzle?.goal === "fork" ? "trapGoal" : "threeGoal";
+}
+function intro() {
+  if (!puzzle) return rule === SMALL ? "match3" : "match4";
+  if (!historyStack.length) return "m"+(idx+1)+"_intro";
+  return puzzle.goal === "stack" ? "finishStack" : "finishFork";
+}
+function speak(key) {
+  KB.speak(LINES[state.lang][key],window.KIDS_STUDIO_CFG.lang);
+}
+function showMessage(key) {
+  message = key;
+  render();
+}
+function render() {
+  const words = LINES[state.lang];
+  document.documentElement.lang = state.lang;
+  document.title = words.title;
+  window.KIDS_STUDIO_CFG.lang = tr("pl-PL","en-US");
+  $("level").textContent = puzzle ? (idx+1)+"/16" : "★ "+record.strength;
+  $("lang").textContent = state.lang.toUpperCase();
+  $("puzzles").textContent = "🧩 "+tr("Zagadki","Puzzles");
+  for (const id of ["puzzles","small","large"]) $(id).setAttribute("aria-pressed",id === mode);
+  for (const [id,key] of Object.entries({level:puzzle?"puzzles":"rank",lang:"language",undo:"undo",hint:"bulb",reset:"reset",help:"help",small:"small",large:"large"})) {
+    $(id).setAttribute("aria-label",words[key]);
+  }
+  $("hint").textContent = "💡"+(MAX_HINTS-hints);
+  $("hint").disabled = busy || ended || retry || (hint>=0 && hints<MAX_HINTS);
+  $("hint").classList.toggle("empty",hints >= MAX_HINTS);
+  $("undo").classList.toggle("retry",retry);
+  $("undo").disabled = busy || ended || !historyStack.length;
+  $("help").disabled = $("level").disabled = $("lang").disabled = busy;
+  $("puzzles").disabled = busy;
+  $("task").disabled = busy;
+  let title = rule === SMALL ? tr("Kółko i krzyżyk","Tic-tac-toe") : words.title;
+  if (puzzle && goal()==="block") title = tr("Zablokuj Misia","Block Bear");
+  if (puzzle && goal()==="fork") title = tr("Podwójna pułapka","Double trap");
+  if (puzzle && goal()==="stack") title = tr("Żeton na żetonie","Stack the discs");
+  if (puzzle && historyStack.length && !busy) title = tr("Dokończ linię","Finish the line");
+  if (retry) title = tr("↩ Cofnij ruch","↩ Undo your move");
+  if (ended) title = result===1 ? tr("Brawo!","Well done!") : result===0 ? tr("Remis!","A draw!") : tr("Miś wygrywa","Bear wins");
+  $("heading").textContent = title;
+  $("say").textContent = words[message];
+  $("board").setAttribute("aria-label",words[message]);
+  $("me").lastElementChild.textContent = tr("Ty","You");
+  $("them").lastElementChild.textContent = tr("Miś","Bear");
+  $("me").firstElementChild.textContent = rule===SMALL ? "×" : "★";
+  $("them").firstElementChild.textContent = rule===SMALL ? "○" : "★";
+  $("me").classList.toggle("active",ended ? result===1 : message!=="thinking");
+  $("them").classList.toggle("active",ended ? result===-1 : message==="thinking");
+  $("score").textContent = puzzle ? "⭐ "+state.solved.length+" / 16" : record.wins+" : "+record.losses;
+  $("next").hidden = !ended;
+  $("next").textContent = "▶ "+(!puzzle ? tr("Rewanż","Rematch") : idx===15 ? tr("Mecz 6×7","Play 6×7") :
+    cue < idx ? tr("Powtórka","Practice") : tr("Dalej","Next"));
+  draw();
+}
+function start(newMode,index,review) {
+  clearTimeout(replyTimer);
+  cancelAnimationFrame(frame);
+  drag?.cancel();
+  KB.stopSpeak();
+  $("pickerOverlay").hidden = true;
+  mode = state.mode = newMode;
+  idx = state.index = index;
+  reviewReturn = review;
+  puzzle = mode === "puzzles" ? LEVELS[idx] : null;
+  record = puzzle ? null : state.matches[mode] ||= {strength:1,streak:0,wins:0,losses:0,draws:0};
+  b = puzzle ? setup(puzzle) : Array(mode === "small" ? 9 : 42).fill(0);
+  rule = game(b);
+  historyStack = []; line = [];
+  busy = ended = retry = false; motion = null;
+  last = preview = hint = -1;
+  mistakes = 0;
+  hints = state.hints[levelNumber()-1] || 0;
+  hintsAtStart = hints;
+  started = Date.now();
+  message = openingGoal();
+  KB.save(state);
+  KB.logAction("level_start",{level:levelNumber(),mode,strength:record?.strength});
+  resize(); render();
+  speak(message);
+}
+function finish(outcome) {
+  result = outcome; ended = true; busy = false;
+  let key;
+  if (puzzle) {
+    if (!state.solved.includes(idx)) state.solved.push(idx);
+    cue = reviewReturn ?? (idx+1)%16;
+    if (reviewReturn == null && idx>=4 && idx<15 && mistakes && state.solved.includes(idx-2) && Math.random()<.2) cue = idx-2;
+    state.index = cue;
+    KB.report(state.solved.length,state.solved.length===16);
+    key = {block:"blocked",win:"wellDone",fork:"forkWin",stack:"stackWin"}[puzzle.goal];
+  } else {
+    record[outcome===1 ? "wins" : outcome===-1 ? "losses" : "draws"]++;
+    const before = record.strength;
+    adapt(record,outcome);
+    KB.logAction("match_end",{mode,outcome,before,strength:record.strength});
+    key = outcome===1 ? "win" : outcome===0 ? "draw" : "loss";
+  }
+  const used = KidsHints.finish(state,levelNumber()-1,hints,outcome===1);
+  KB.save(state);
+  KB.logLevel(levelNumber(),outcome===1,mistakes,used,historyStack.length,(Date.now()-started)/1000);
+  if (outcome===1) [523,659,784,1047].forEach((hz,k) => tone(hz,.08,.32,k*.095));
+  showMessage(key);
+}
+function checkEnd() {
+  line = winningLine(b,last) || [];
+  if (line.length) { finish(b[last]); return true; }
+  if (!legalMoves(b).length) { finish(0); return true; }
+  return false;
+}
+function puzzleReply() {
+  // Miś wygrywa, blokuje linię albo zajmuje pole, gdzie dziecko mogło zrobić widełki.
+  const opening = historyStack[0].board;
+  return threats(b,-1)[0] ?? threats(b,1)[0] ??
+    legalMoves(opening).find(i => solves(opening,i,puzzle.goal));
+}
+function respond() {
+  message = "thinking"; render();
+  replyTimer = setTimeout(() => {
+    const i = puzzle ? puzzleReply() : chooseMove(b,-1,record.strength);
+    KB.logAction("computer_move",{level:levelNumber(),i});
+    animate(i,-1,() => {
+      if (!puzzle && checkEnd()) return;
+      busy = false;
+      if (puzzle) {
+        line = winningLine(b,i) || [];
+        if (line.length || historyStack.length === 2 || !threats(b,1).length) {
+          const move = historyStack.at(-1).move;
+          retry = true;
+          mistakes++;
+          KB.logAction("mistake",{level:levelNumber(),i:move,reply:i});
+          const onTop = rule === LARGE && move-7 === i;
+          showMessage(line.length ? (onTop ? "danger" : "counterWin") :
+            threats(b,-1).length >= 2 ? "counterFork" : "counterBlock");
+          return;
+        }
+      }
+      message = intro(); render();
+    });
+  },360);
+}
+function play(i) {
+  if (busy || ended || retry || i<0 || b[i]) return;
+  preview = hint = -1;
+  if (puzzle && idx<3 && !solves(b,i,goal())) {
+    mistakes++;
+    KB.logAction("mistake",{level:levelNumber(),i});
+    tone(360,.045,.15,0,.78);
+    showMessage(goal()==="block" ? "tryBlock" : "tryWin");
+    return;
+  }
+  KB.stopSpeak();
+  busy = true;
+  historyStack.push({board:b.slice(),last,move:i});
+  KB.logAction("move",{level:levelNumber(),i});
+  message = historyStack.length===1 ? openingGoal() : intro();
+  render();
+  animate(i,1,() => {
+    if (checkEnd()) return;
+    if (puzzle && puzzle.goal === "block") { finish(1); return; }
+    respond();
+  });
+}
+function giveHint() {
+  if (busy || ended || retry) return;
+  if (hints>=MAX_HINTS) {
+    KB.logAction("hint_blocked",{level:levelNumber(),hintsUsed:hints});
+    return;
+  }
+  if (hint>=0) return;
+  hint = puzzle ? legalMoves(b).find(i => solves(b,i,goal())) : chooseMove(b,1,5);
+  preview = -1;
+  hints++;
+  state.hints[levelNumber()-1] = hints; KB.save(state);
+  KB.logAction("hint",{level:levelNumber(),hints});
+  tone(659,.06,.22); tone(880,.05,.22,.11);
+  showMessage("hint");
+  speak("hint");
+}
+function target(event) {
+  const rect = canvas.getBoundingClientRect();
+  const col = Math.floor((event.clientX-rect.left-ox)/unit);
+  const y = (event.clientY-rect.top-oy)/unit, row = Math.floor(y);
+  if (col<0 || col>=rule.cols || row>=rule.rows || y<(rule===SMALL ? 0 : -1.2)) return null;
+  return landing(b,rule===SMALL ? row*3+col : col);
+}
+function hover(event) {
+  const i = event && !busy && !ended && !retry ? target(event) ?? -1 : -1;
+  if (preview !== i) { preview = i; draw(); }
+}
+canvas.onpointermove = event => { if (!event.buttons && event.pointerType==="mouse") hover(event); };
+canvas.onpointerleave = () => hover(null);
+canvas.onpointerdown = event => {
+  if (busy || ended || retry || !event.isPrimary || event.button!==0 || target(event)===null) return;
+  hover(event);
+  drag = window.KidsSafeDrag.begin(event,{
+    onMove:hover, onCancel:() => hover(null),
+    onEnd:ev => {
+      hover(null);
+      const i = target(ev);
+      if (i===null) return;
+      if (i<0) showMessage(rule===SMALL ? "occupied" : "full");
+      else play(i);
+    }
+  });
+};
+function openPicker() {
+  drag?.cancel(); KB.stopSpeak();
+  $("pickTitle").textContent = tr("Wybierz zagadkę","Choose a puzzle");
+  $("close").textContent = tr("✕ Wróć","✕ Back");
+  $("levels").replaceChildren();
+  LEVELS.forEach((level,i) => {
+    const btn = document.createElement("button"), done = state.solved.includes(i);
+    btn.textContent = (i+1)+(done ? " ★" : "");
+    btn.classList.toggle("solved",done);
+    btn.classList.toggle("current",!!puzzle && idx===i);
+    btn.onclick = () => { KB.logAction("level_pick",{level:i+1}); start("puzzles",i); };
+    $("levels").append(btn);
+  });
+  $("pickerOverlay").hidden = false;
+  KB.logAction("picker_open",{level:levelNumber()});
+}
+function openHelp() {
+  drag?.cancel();
+  $("how").textContent = tr("Jak grać?","How to play");
+  $("play").textContent = tr("▶ GRAJ!","▶ PLAY!");
+  $("listen").textContent = tr("🔊 Słuchaj","🔊 Listen");
+  $("legend").replaceChildren();
+  for (const [icon,key,pl,en] of [
+    ["🧩 1/16","puzzles","Zagadki","Puzzles"],["🎮","small","3×3","3×3"],["🏆","large","6×7","6×7"],
+    ["PL / EN","language","Język","Language"],["↩","undo","Cofnij","Undo"],["💡","bulb","Podpowiedź","Hint"],
+    ["↺","reset","Od nowa","Restart"],["?","help","Pomoc","Help"],["🐻","coach","Zadanie","Goal"],
+    ["★","rank","Poziom Misia","Bear’s level"],["▶","next","Dalej","Next"],["⬅","back","Wróć","Back"]
+  ]) {
+    const btn = document.createElement("button"), symbol = document.createElement("span");
+    symbol.textContent = icon; btn.append(symbol,tr(pl,en));
+    btn.onclick = () => { KB.logAction("help_item",{key}); speak(key); };
+    $("legend").append(btn);
+  }
+  $("helpOverlay").hidden = false;
+  KB.logAction("help_open",{});
+  speak("intro");
+}
+$("help").onclick = openHelp;
+$("listen").onclick = () => speak("intro");
+$("play").onclick = () => {
+  KB.stopSpeak(); $("helpOverlay").hidden = true;
+  KB.logAction("intro_close",{});
+};
+$("level").onclick = () => puzzle ? openPicker() : speak("rank");
+$("task").onclick = () => speak(ended || retry ? message : intro());
+$("close").onclick = () => { $("pickerOverlay").hidden = true; };
+$("puzzles").onclick = openPicker;
+for (const id of ["small","large"]) $(id).onclick = () => { if (mode!==id) start(id,state.index); };
+$("lang").onclick = () => {
+  state.lang = tr("en","pl"); KB.save(state);
+  KB.logAction("lang_toggle",{lang:state.lang}); render(); speak(message);
+};
+$("reset").onclick = () => {
+  const used = KidsHints.finish(state,levelNumber()-1,hints,false);
+  if (!ended && (historyStack.length || mistakes || hints > hintsAtStart)) {
+    KB.logLevel(levelNumber(),false,mistakes,used,historyStack.length,(Date.now()-started)/1000);
+  }
+  KB.logAction("reset",{level:levelNumber()});
+  start(mode,idx,reviewReturn);
+};
+$("undo").onclick = () => {
+  if (busy || ended || !historyStack.length) return;
+  ({board:b,last} = historyStack.pop());
+  retry = false; line = [];
+  hint = preview = -1;
+  KB.logAction("undo",{level:levelNumber()}); showMessage(historyStack.length ? intro() : openingGoal());
+};
+$("hint").onclick = giveHint;
+$("next").onclick = () => {
+  if (!ended) return;
+  if (!puzzle) start(mode,idx);
+  else if (idx===15) start("large",0);
+  else start("puzzles",cue,cue<idx ? idx+1 : undefined);
+};
+document.addEventListener("pointerdown",unlockAudio,{capture:true});
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script>
+start(["small","large"].includes(state.mode) ? state.mode : "puzzles",LEVELS[state.index] ? state.index : 0);
+window.addEventListener("resize",resize);
+new ResizeObserver(resize).observe($("wrap"));
+</script>
+</body>
+</html>

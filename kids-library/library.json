@@ -1,0 +1,1718 @@
+{
+  "version": 1,
+  "maxVisibleGames": 7,
+  "adventure": {
+    "id": "kolorowe-szybki",
+    "title": "Kolorowe szybki",
+    "subtitle": "Jak schować słońce za górą?",
+    "icon": "games/kolorowe-szybki/icon.png",
+    "color": "#087F89"
+  },
+  "videos": [
+    {
+      "id": "maszyny-i-swiat",
+      "title": "Jak działają maszyny",
+      "lang": "pl",
+      "color": "#E85D5D",
+      "unlockMode": "sequential",
+      "unlockPerDay": 2,
+      "episodes": [
+        {
+          "id": "maszyny-i-swiat-001-maszyny-budowlane-jak-dziaaja",
+          "title": "Maszyny budowlane — jak działają?",
+          "file": "videos/maszyny-i-swiat/001-maszyny-budowlane-jak-dziaaja.mp4",
+          "durationSec": 262,
+          "thumb": "videos/maszyny-i-swiat/001-maszyny-budowlane-jak-dziaaja.jpg"
+        },
+        {
+          "id": "maszyny-i-swiat-002-jak-dziaa-silnik-samochodu",
+          "title": "Jak działa silnik samochodu?",
+          "file": "videos/maszyny-i-swiat/002-jak-dziaa-silnik-samochodu.mp4",
+          "durationSec": 659,
+          "thumb": "videos/maszyny-i-swiat/002-jak-dziaa-silnik-samochodu.jpg"
+        },
+        {
+          "id": "maszyny-i-swiat-003-dlaczego-samoloty-lataja",
+          "title": "Dlaczego samoloty latają?",
+          "file": "videos/maszyny-i-swiat/003-dlaczego-samoloty-lataja.mp4",
+          "durationSec": 658,
+          "thumb": "videos/maszyny-i-swiat/003-dlaczego-samoloty-lataja.jpg"
+        },
+        {
+          "id": "maszyny-i-swiat-004-prad-skad-sie-bierze-elektrycznosc",
+          "title": "Prąd — skąd się bierze elektryczność?",
+          "file": "videos/maszyny-i-swiat/004-prad-skad-sie-bierze-elektrycznosc.mp4",
+          "durationSec": 516,
+          "thumb": "videos/maszyny-i-swiat/004-prad-skad-sie-bierze-elektrycznosc.jpg"
+        },
+        {
+          "id": "maszyny-i-swiat-005-maszyny-rolnicze-tajemnice-pola",
+          "title": "Maszyny rolnicze — tajemnice pola",
+          "file": "videos/maszyny-i-swiat/005-maszyny-rolnicze-tajemnice-pola.mp4",
+          "durationSec": 518,
+          "thumb": "videos/maszyny-i-swiat/005-maszyny-rolnicze-tajemnice-pola.jpg"
+        }
+      ],
+      "cover": "videos/maszyny-i-swiat/001-maszyny-budowlane-jak-dziaaja.jpg"
+    },
+    {
+      "id": "numberblocks",
+      "title": "Numberblocks",
+      "lang": "en",
+      "color": "#F29F32",
+      "unlockMode": "sequential",
+      "unlockPerDay": 2,
+      "episodes": [
+        {
+          "id": "numberblocks-001-one-s1-e1",
+          "title": "One (S1 E1)",
+          "file": "videos/numberblocks/001-one-s1-e1.mp4",
+          "durationSec": 305,
+          "thumb": "videos/numberblocks/001-one-s1-e1.jpg"
+        },
+        {
+          "id": "numberblocks-002-two-s1-e3",
+          "title": "Two (S1 E3)",
+          "file": "videos/numberblocks/002-two-s1-e3.mp4",
+          "durationSec": 305,
+          "thumb": "videos/numberblocks/002-two-s1-e3.jpg"
+        },
+        {
+          "id": "numberblocks-003-three-s1-e4",
+          "title": "Three (S1 E4)",
+          "file": "videos/numberblocks/003-three-s1-e4.mp4",
+          "durationSec": 305,
+          "thumb": "videos/numberblocks/003-three-s1-e4.jpg"
+        },
+        {
+          "id": "numberblocks-004-one-two-three-s1-e5",
+          "title": "One, Two, Three (S1 E5)",
+          "file": "videos/numberblocks/004-one-two-three-s1-e5.mp4",
+          "durationSec": 305,
+          "thumb": "videos/numberblocks/004-one-two-three-s1-e5.jpg"
+        },
+        {
+          "id": "numberblocks-005-four-s1-e6",
+          "title": "Four (S1 E6)",
+          "file": "videos/numberblocks/005-four-s1-e6.mp4",
+          "durationSec": 305,
+          "thumb": "videos/numberblocks/005-four-s1-e6.jpg"
+        },
+        {
+          "id": "numberblocks-006-stampolines-ksztaty-liczb-s1-e11",
+          "title": "Stampolines — kształty liczb (S1 E11)",
+          "file": "videos/numberblocks/006-stampolines-ksztaty-liczb-s1-e11.mp4",
+          "durationSec": 305,
+          "thumb": "videos/numberblocks/006-stampolines-ksztaty-liczb-s1-e11.jpg"
+        }
+      ],
+      "cover": "videos/numberblocks/001-one-s1-e1.jpg"
+    },
+    {
+      "id": "wonderblocks",
+      "title": "Wonderblocks — Kodowanie",
+      "lang": "en",
+      "color": "#7E57C2",
+      "unlockMode": "sequential",
+      "unlockPerDay": 2,
+      "episodes": [
+        {
+          "id": "wonderblocks-001-stop-s1-e2",
+          "title": "Stop! (S1 E2)",
+          "file": "videos/wonderblocks/001-stop-s1-e2.mp4",
+          "durationSec": 273,
+          "thumb": "videos/wonderblocks/001-stop-s1-e2.jpg"
+        },
+        {
+          "id": "wonderblocks-002-what-can-we-do-s1-e16",
+          "title": "What Can We Do? (S1 E16)",
+          "file": "videos/wonderblocks/002-what-can-we-do-s1-e16.mp4",
+          "durationSec": 273,
+          "thumb": "videos/wonderblocks/002-what-can-we-do-s1-e16.jpg"
+        },
+        {
+          "id": "wonderblocks-003-magic-beans-plan-krok-po-kroku-s1-e18",
+          "title": "Magic Beans — plan krok po kroku (S1 E18)",
+          "file": "videos/wonderblocks/003-magic-beans-plan-krok-po-kroku-s1-e18.mp4",
+          "durationSec": 273,
+          "thumb": "videos/wonderblocks/003-magic-beans-plan-krok-po-kroku-s1-e18.jpg"
+        },
+        {
+          "id": "wonderblocks-004-again-petle-s1-e25",
+          "title": "Again! — pętle (S1 E25)",
+          "file": "videos/wonderblocks/004-again-petle-s1-e25.mp4",
+          "durationSec": 273,
+          "thumb": "videos/wonderblocks/004-again-petle-s1-e25.jpg"
+        },
+        {
+          "id": "wonderblocks-005-here-we-go-again-s1-e26",
+          "title": "Here We Go Again! (S1 E26)",
+          "file": "videos/wonderblocks/005-here-we-go-again-s1-e26.mp4",
+          "durationSec": 273,
+          "thumb": "videos/wonderblocks/005-here-we-go-again-s1-e26.jpg"
+        }
+      ],
+      "cover": "videos/wonderblocks/001-stop-s1-e2.jpg"
+    },
+    {
+      "id": "scishow-kids",
+      "title": "SciShow Kids — Świat i Nauka",
+      "lang": "en",
+      "color": "#2D88D8",
+      "unlockMode": "sequential",
+      "unlockPerDay": 2,
+      "episodes": [
+        {
+          "id": "scishow-kids-001-know-your-globe-kontynenty-i-globus",
+          "title": "Know Your Globe — Kontynenty i globus",
+          "file": "videos/scishow-kids/001-know-your-globe-kontynenty-i-globus.mp4",
+          "durationSec": 248,
+          "thumb": "videos/scishow-kids/001-know-your-globe-kontynenty-i-globus.jpg"
+        },
+        {
+          "id": "scishow-kids-002-how-airplanes-fly-jak-lataja-samoloty",
+          "title": "How Airplanes Fly — Jak latają samoloty",
+          "file": "videos/scishow-kids/002-how-airplanes-fly-jak-lataja-samoloty.mp4",
+          "durationSec": 270,
+          "thumb": "videos/scishow-kids/002-how-airplanes-fly-jak-lataja-samoloty.jpg"
+        },
+        {
+          "id": "scishow-kids-003-how-do-rockets-fly-jak-lataja-rakiety",
+          "title": "How Do Rockets Fly — Jak latają rakiety",
+          "file": "videos/scishow-kids/003-how-do-rockets-fly-jak-lataja-rakiety.mp4",
+          "durationSec": 299,
+          "thumb": "videos/scishow-kids/003-how-do-rockets-fly-jak-lataja-rakiety.jpg"
+        },
+        {
+          "id": "scishow-kids-004-real-life-robots-prawdziwe-roboty",
+          "title": "Real-Life Robots — Prawdziwe roboty",
+          "file": "videos/scishow-kids/004-real-life-robots-prawdziwe-roboty.mp4",
+          "durationSec": 248,
+          "thumb": "videos/scishow-kids/004-real-life-robots-prawdziwe-roboty.jpg"
+        },
+        {
+          "id": "scishow-kids-005-all-about-volcanoes-jak-dziaaja-wulkany",
+          "title": "All About Volcanoes — Jak działają wulkany",
+          "file": "videos/scishow-kids/005-all-about-volcanoes-jak-dziaaja-wulkany.mp4",
+          "durationSec": 184,
+          "thumb": "videos/scishow-kids/005-all-about-volcanoes-jak-dziaaja-wulkany.jpg"
+        },
+        {
+          "id": "scishow-kids-006-where-do-mountains-come-from-gory",
+          "title": "Where Do Mountains Come From — Góry",
+          "file": "videos/scishow-kids/006-where-do-mountains-come-from-gory.mp4",
+          "durationSec": 231,
+          "thumb": "videos/scishow-kids/006-where-do-mountains-come-from-gory.jpg"
+        }
+      ],
+      "cover": "videos/scishow-kids/001-know-your-globe-kontynenty-i-globus.jpg"
+    }
+  ],
+  "audio": [
+    {
+      "id": "bajkowisko-pl",
+      "title": "Bajkowisko — Słuchowiska",
+      "lang": "pl",
+      "color": "#4A8FE7",
+      "tracks": [
+        {
+          "id": "bajkowisko-pl-001-o-czterech-muzykantach",
+          "title": "O czterech muzykantach",
+          "file": "audio/bajkowisko-pl/001-o-czterech-muzykantach.m4a",
+          "durationSec": 342
+        },
+        {
+          "id": "bajkowisko-pl-002-chata-w-lesie",
+          "title": "Chata w lesie",
+          "file": "audio/bajkowisko-pl/002-chata-w-lesie.m4a",
+          "durationSec": 606
+        },
+        {
+          "id": "bajkowisko-pl-003-wyrwidab-i-waligora",
+          "title": "Wyrwidąb i Waligóra",
+          "file": "audio/bajkowisko-pl/003-wyrwidab-i-waligora.m4a",
+          "durationSec": 784
+        },
+        {
+          "id": "bajkowisko-pl-004-kot-w-butach",
+          "title": "Kot w butach",
+          "file": "audio/bajkowisko-pl/004-kot-w-butach.m4a",
+          "durationSec": 419
+        }
+      ],
+      "cover": "audio/bajkowisko-pl/cover.jpg"
+    },
+    {
+      "id": "ciekawy-swiat-pl",
+      "title": "Jak działa świat",
+      "lang": "pl",
+      "color": "#49A867",
+      "tracks": [
+        {
+          "id": "ciekawy-swiat-pl-001-detektyw-odyga-dlaczego-ziemia-sie-trzesie",
+          "title": "Detektyw Łodyga — dlaczego ziemia się trzęsie?",
+          "file": "audio/ciekawy-swiat-pl/001-detektyw-odyga-dlaczego-ziemia-sie-trzesie.m4a",
+          "durationSec": 454
+        },
+        {
+          "id": "ciekawy-swiat-pl-002-karolek-i-podroz-pociagiem-dworzec",
+          "title": "Karolek i podróż pociągiem — dworzec",
+          "file": "audio/ciekawy-swiat-pl/002-karolek-i-podroz-pociagiem-dworzec.m4a",
+          "durationSec": 481
+        },
+        {
+          "id": "ciekawy-swiat-pl-003-ukad-pokarmowy-jak-dziaa-brzuszek",
+          "title": "Układ pokarmowy — jak działa brzuszek?",
+          "file": "audio/ciekawy-swiat-pl/003-ukad-pokarmowy-jak-dziaa-brzuszek.m4a",
+          "durationSec": 325
+        },
+        {
+          "id": "ciekawy-swiat-pl-004-karolek-i-dzien-ziemi",
+          "title": "Karolek i Dzień Ziemi",
+          "file": "audio/ciekawy-swiat-pl/004-karolek-i-dzien-ziemi.m4a",
+          "durationSec": 566
+        }
+      ],
+      "cover": "audio/ciekawy-swiat-pl/cover.jpg"
+    },
+    {
+      "id": "english-stories",
+      "title": "English Stories",
+      "lang": "en",
+      "color": "#8260D6",
+      "tracks": [
+        {
+          "id": "english-stories-001-the-brave-little-fox",
+          "title": "The Brave Little Fox",
+          "file": "audio/english-stories/001-the-brave-little-fox.m4a",
+          "durationSec": 210
+        },
+        {
+          "id": "english-stories-002-ten-minutes-to-bed-little-dinosaur",
+          "title": "Ten Minutes to Bed: Little Dinosaur",
+          "file": "audio/english-stories/002-ten-minutes-to-bed-little-dinosaur.m4a",
+          "durationSec": 329
+        },
+        {
+          "id": "english-stories-003-sleepytime",
+          "title": "Sleepytime",
+          "file": "audio/english-stories/003-sleepytime.m4a",
+          "durationSec": 374
+        },
+        {
+          "id": "english-stories-004-the-tale-of-peter-rabbit",
+          "title": "The Tale of Peter Rabbit",
+          "file": "audio/english-stories/004-the-tale-of-peter-rabbit.m4a",
+          "durationSec": 702
+        }
+      ],
+      "cover": "audio/english-stories/cover.jpg"
+    }
+  ],
+  "games": [
+    {
+      "id": "port-i-dzwig",
+      "title": "Port i Dźwig",
+      "group": "swiat",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#167369",
+      "icon": "games/port-i-dzwig/icon.png",
+      "entry": "games/port-i-dzwig/index.html",
+      "unlockDate": "2026-12-19",
+      "learning": {
+        "domain": "maszyny",
+        "stage": 1,
+        "requiresAny": [],
+        "goal": "Ta sama skrzynia mocniej przechyla dźwig, gdy wisi dalej od wieży. Ciężar po drugiej stronie to przeciwwaga. Przesuwając ją, można przywrócić równowagę.",
+        "home": "Na stole oprzyj środek linijki na wąskim klocku. Połóż dwa jednakowe klocki w równych odległościach po obu stronach. Który koniec opadnie, gdy odsuniesz jeden klocek od środka? Sprawdźcie.",
+        "challenge": "Teraz jeden klocek zastąp dwoma. Czy cięższa strona zawsze musi opaść? Sprawdźcie, co zmienia odległość od podpory.",
+        "observe": "Dziecko przewiduje, który koniec opadnie. Potem przywraca równowagę, przesuwając klocek po drugiej stronie."
+      }
+    },
+    {
+      "id": "rzeka-i-sluza",
+      "title": "Rzeka i Śluza",
+      "group": "swiat",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#1E8A78",
+      "icon": "games/rzeka-i-sluza/icon.png",
+      "entry": "games/rzeka-i-sluza/index.html",
+      "unlockDate": "2026-12-19",
+      "learning": {
+        "domain": "woda",
+        "stage": 2,
+        "requiresAny": [
+          "doprowadz-wode",
+          "port-i-dzwig"
+        ],
+        "goal": "Pływająca łódź podnosi się i opada wraz z wodą w komorze śluzy.",
+        "home": "Do przezroczystej miski z wodą włóż pływającą łódeczkę. Zaznacz taśmą na misce przystań nad wodą. Jak doprowadzić tam łódkę, nie dotykając jej?",
+        "challenge": "Zaznacz drugi, niższy przystanek. Jak teraz trafić na jego wysokość, korzystając z kubka?",
+        "observe": "Dziecko dolewa lub odbiera wodę i porównuje położenie łodzi ze znakiem."
+      }
+    },
+    {
+      "id": "kola-zebate",
+      "title": "Koła Zębate",
+      "group": "swiat",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#C26B0E",
+      "icon": "games/kola-zebate/icon.png",
+      "entry": "games/kola-zebate/index.html",
+      "unlockDate": "2026-12-19",
+      "learning": {
+        "domain": "maszyny",
+        "stage": 2,
+        "requiresAny": [
+          "port-i-dzwig"
+        ],
+        "goal": "Sąsiednie zazębione koła obracają się w przeciwnych kierunkach.",
+        "home": "Połóżcie obok siebie dwie płaskie pokrywki z papierowymi strzałkami. Udawajcie koła zębate. Jak kręcić drugą, żeby brzegi w miejscu spotkania poruszały się razem?",
+        "challenge": "Dostawcie trzecie koło. Czy ostatnie obróci się tak samo jak pierwsze? Pokażcie po kolei ruch każdego koła.",
+        "observe": "Dziecko umie odwrócić kierunek przy każdym styku, także po zmianie ruchu pierwszego koła."
+      }
+    },
+    {
+      "id": "szachy-mario",
+      "title": "Szachy Odkrywcy",
+      "group": "logika",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#3A4F7A",
+      "icon": "games/szachy-mario/icon.png",
+      "entry": "games/szachy-mario/index.html",
+      "unlockDate": "2026-12-19",
+      "learning": {
+        "domain": "strategia",
+        "stage": 3,
+        "requiresAny": [
+          "skarb-mario"
+        ],
+        "goal": "Każda figura ma własny sposób poruszania się. Trzeba też zauważyć przeszkody.",
+        "home": "Narysuj planszę 4 na 4. Postaw kubek jako wieżę na pierwszym polu rzędu i zaznacz cel na ostatnim. Wieża porusza się wzdłuż rzędów i kolumn. Czy dotrze do celu jednym ruchem?",
+        "challenge": "Wstaw na drogę własny klocek, którego nie można przeskoczyć. Jak objechać go kilkoma prostymi ruchami?",
+        "observe": "Dziecko wskazuje wolną drogę, omija zajęte pole i skręca dopiero w następnym ruchu."
+      }
+    },
+    {
+      "id": "sudoku-mario",
+      "title": "Obrazkowe Sudoku",
+      "group": "logika",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#D63031",
+      "icon": "games/sudoku-mario/icon.png",
+      "entry": "games/sudoku-mario/index.html",
+      "unlockDate": "2026-12-19",
+      "learning": {
+        "domain": "logika",
+        "stage": 2,
+        "requiresAny": [
+          "wzory-i-rytmy"
+        ],
+        "goal": "W sudoku obrazek nie może się powtarzać w tym samym rzędzie, kolumnie ani w wydzielonym bloku.",
+        "home": "Na siatce 2 na 2 połóż w górnym rzędzie czerwony i niebieski klocek. W każdym rzędzie i kolumnie mają być oba kolory. Co położyć pod czerwonym? Sprawdźcie całość.",
+        "challenge": "Narysuj siatkę 4 na 4 i zaznacz kwadraty 2 na 2. Ułóżcie pierwszy rząd z czterech kolorów. Które dwa kolory można położyć pod nimi w lewym górnym kwadracie? Sprawdźcie, czy da się je zamienić.",
+        "observe": "Dziecko sprawdza oba kierunki albo palcem wskazuje, dlaczego kolor się powtarza."
+      }
+    },
+    {
+      "id": "wyjedz-autkiem",
+      "title": "Wyjedź autkiem",
+      "group": "logika",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#D7923E",
+      "icon": "games/wyjedz-autkiem/icon.png",
+      "entry": "games/wyjedz-autkiem/index.html",
+      "unlockDate": "2026-12-19",
+      "learning": {
+        "domain": "logika",
+        "stage": 1,
+        "requiresAny": [],
+        "goal": "Żeby odblokować wyjazd, czasami trzeba najpierw odsunąć inną przeszkodę.",
+        "home": "Na kartce narysuj garaż z wyjazdem. Ustaw czerwone autko przodem do wyjazdu i zablokuj je drugim ustawionym w poprzek. Auta mogą jechać tylko przodem lub tyłem. Które ruszysz pierwsze?",
+        "challenge": "Dołóż autko blokujące ruch poprzedniej przeszkody. Pokaż dwa pierwsze ruchy, zanim przesuniesz auta.",
+        "observe": "Dziecko zaczyna od przeszkody i potrafi zmienić plan po dołożeniu auta."
+      }
+    },
+    {
+      "id": "pomoz-robotowi",
+      "title": "Pomóż robotowi",
+      "group": "logika",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#3894A0",
+      "icon": "games/pomoz-robotowi/icon.png",
+      "entry": "games/pomoz-robotowi/index.html",
+      "unlockDate": "2026-12-19",
+      "learning": {
+        "domain": "kodowanie",
+        "stage": 1,
+        "requiresAny": [],
+        "goal": "Kolejność instrukcji zmienia drogę robota.",
+        "home": "Z kartek ułóż drogę z zakrętem. Ty jesteś robotem. Niech dziecko ułoży strzałki i wskaże, gdzie dotrzesz. Wykonaj program dokładnie krok po kroku.",
+        "challenge": "Zamień jedną strzałkę. W którym miejscu robot pierwszy raz zboczy z drogi? Poprawcie tylko ten krok i spróbujcie ponownie.",
+        "observe": "Dziecko odnajduje pierwszy różniący się ruch, zamiast budować całą trasę od nowa."
+      }
+    },
+    {
+      "id": "waga-z-klockami",
+      "title": "Waga z klockami",
+      "group": "matematyka",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#E67E4E",
+      "icon": "games/waga-z-klockami/icon.png",
+      "entry": "games/waga-z-klockami/index.html",
+      "unlockDate": "2026-12-19",
+      "learning": {
+        "domain": "matematyka",
+        "stage": 2,
+        "requiresAny": [
+          "policz-zwierzatka"
+        ],
+        "goal": "Tę samą ilość można złożyć na kilka sposobów.",
+        "home": "Ustaw trzy jednakowe klocki. Obok połóż jeden. Ile trzeba dołożyć, żeby w obu rzędach było po tyle samo? Sprawdźcie, łącząc klocki w pary.",
+        "challenge": "Zbudujcie rząd pięciu klocków z dwóch kolorów na trzy różne sposoby. Czy razem wciąż jest pięć?",
+        "observe": "Dziecko uzupełnia brak i sprawdza sumę mimo innego układu lub koloru."
+      }
+    },
+    {
+      "id": "policz-zwierzatka",
+      "title": "Policz zwierzątka",
+      "group": "matematyka",
+      "tier": "starter",
+      "lang": "pl",
+      "color": "#49A867",
+      "icon": "games/policz-zwierzatka/icon.png",
+      "entry": "games/policz-zwierzatka/index.html",
+      "unlockDate": "2026-12-20",
+      "learning": {
+        "domain": "matematyka",
+        "stage": 1,
+        "requiresAny": [],
+        "goal": "Sprawiedliwy podział wymaga sprawdzenia, ile dostał każdy.",
+        "home": "Posadź dwa pluszaki. Mają sześć klocków na wspólną budowlę. Ile dostanie każdy, jeśli ma być po równo? Rozdajcie i sprawdźcie.",
+        "challenge": "Zaproście trzeciego pluszaka. Podzielcie te same sześć klocków po równo między całą trójkę. Czy każdy dostanie tyle samo co wcześniej?",
+        "observe": "Dziecko podaje wielkość jednej porcji i potrafi porównać porcje wszystkich gości."
+      }
+    },
+    {
+      "id": "geografia-mario",
+      "title": "Podróże po Świecie",
+      "group": "swiat",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#2B86C5",
+      "icon": "games/geografia-mario/icon.png",
+      "entry": "games/geografia-mario/index.html",
+      "unlockDate": "2026-12-19",
+      "learning": {
+        "domain": "ziemia",
+        "stage": 2,
+        "requiresAny": [],
+        "goal": "Mapa pokazuje położenie lądu i wody oraz drogę między miejscami.",
+        "home": "Rozłóżcie mapę lub atlas. Znajdźcie Polskę i morze przy jej brzegu. W którą stronę pojedziecie z domu nad morze? Przesuńcie palec po trasie.",
+        "challenge": "Znajdźcie tę samą trasę na mapie w innej skali. Co pomoże rozpoznać miejsca, gdy wyglądają na mniejsze?",
+        "observe": "Dziecko korzysta z brzegu morza, sąsiedztwa lub innego punktu odniesienia, nie tylko z koloru."
+      }
+    },
+    {
+      "id": "slowka-mario",
+      "title": "Słówka EN",
+      "group": "swiat",
+      "tier": "core",
+      "lang": "en",
+      "color": "#1F6FB2",
+      "icon": "games/slowka-mario/icon.png",
+      "entry": "games/slowka-mario/index.html",
+      "unlockDate": "2026-12-19",
+      "learning": {
+        "domain": "jezyk",
+        "listening": true,
+        "stage": 1,
+        "requiresAny": [],
+        "goal": "Angielskie słowo „ball” pasuje do małej piłki na obrazku i do dużej na dywanie.",
+        "home": "Połóż piłkę i książkę. Powiedz „Show me the ball”. Poczekaj na gest. Zamień przedmioty miejscami i poproś znowu o piłkę. Potem powiedz „Show me the book”.",
+        "challenge": "Przynieś inną piłkę lub książkę. Niech dziecko wydaje polecenia, a ty raz celowo wskaż złą rzecz.",
+        "observe": "Dziecko reaguje na to samo słowo po zamianie miejsc lub przedmiotów. Odpowiedź gestem wystarczy."
+      }
+    },
+    {
+      "id": "skarb-mario",
+      "title": "Ukryty Skarb",
+      "group": "logika",
+      "tier": "core",
+      "unlockDate": "2026-12-19",
+      "lang": "pl",
+      "color": "#D98218",
+      "icon": "games/skarb-mario/icon.png",
+      "entry": "games/skarb-mario/index.html",
+      "learning": {
+        "domain": "logika",
+        "stage": 1,
+        "requiresAny": [],
+        "goal": "Do przesunięcia skrzyni w wybraną stronę potrzebne jest wolne miejsce za nią.",
+        "home": "Na kartce zaznacz cel, połóż pudełeczko i figurkę. Figurka może tylko pchać. Gdzie stanie, żeby pudełko ruszyło w stronę celu?",
+        "challenge": "Ustaw dwie książki jako narożnik. Czy da się wypchnąć z niego pudełko bez ciągnięcia? Cofnijcie ruch i poszukajcie innej drogi.",
+        "observe": "Dziecko przed pchnięciem sprawdza również miejsce, w którym później stanie figurka."
+      }
+    },
+    {
+      "id": "klocki-mario",
+      "title": "Drewniane Klocki",
+      "group": "logika",
+      "tier": "core",
+      "unlockDate": "2026-12-19",
+      "lang": "pl",
+      "color": "#6C5CE7",
+      "icon": "games/klocki-mario/icon.png",
+      "entry": "games/klocki-mario/index.html",
+      "learning": {
+        "domain": "logika",
+        "stage": 2,
+        "requiresAny": [
+          "uloz-obrazek"
+        ],
+        "goal": "Kształt zajmuje tyle samo pól po obrocie, choć może pasować w inne miejsce.",
+        "home": "Podziel papierowy kwadrat na dwa jednakowe prostokąty. Złóż je obok siebie i obrysuj kwadrat. Obróć jeden kawałek w poprzek. Co zrobisz z drugim, żeby oba znów zmieściły się w obrysie bez nakładania?",
+        "challenge": "Ułóż prostokąt 2 na 3 z trzech papierowych pasków o wymiarach 1 na 2 pola. Ile różnych układów znajdziecie?",
+        "observe": "Dziecko obraca element, porównuje jego brzegi z luką i zauważa puste pola."
+      }
+    },
+    {
+      "id": "wieza-rur",
+      "title": "Sortowanie Rur",
+      "group": "logika",
+      "tier": "core",
+      "unlockDate": "2026-12-19",
+      "lang": "pl",
+      "color": "#2E86C1",
+      "icon": "games/wieza-rur/icon.png",
+      "entry": "games/wieza-rur/index.html",
+      "learning": {
+        "domain": "logika",
+        "stage": 2,
+        "requiresAny": [
+          "wyjedz-autkiem"
+        ],
+        "goal": "Puste miejsce pozwala czasowo odłożyć przedmiot i uporządkować stosy.",
+        "home": "Ułóż dwie wieże po dwa klocki. Na niebieskim postaw czerwony, na czerwonym niebieski. Zostaw trzecie miejsce. Przekładajcie górny klocek na taki sam kolor albo na puste miejsce. Jak rozdzielić kolory?",
+        "challenge": "Zacznijcie od nowa. Zbudujcie wieże od dołu w kolejności niebieski, niebieski, czerwony oraz czerwony, czerwony, niebieski. Limit to trzy klocki na wieżę. Kiedy przyda się puste miejsce?",
+        "observe": "Dziecko używa wolnego miejsca jako schowka, a potem opróżnia je, by dokończyć sortowanie."
+      }
+    },
+    {
+      "id": "doprowadz-wode",
+      "title": "Woda do kwiatka",
+      "group": "logika",
+      "tier": "core",
+      "unlockDate": "2026-12-19",
+      "lang": "pl",
+      "color": "#2D88D8",
+      "icon": "games/doprowadz-wode/icon.png",
+      "entry": "games/doprowadz-wode/index.html",
+      "learning": {
+        "domain": "logika",
+        "stage": 1,
+        "requiresAny": [],
+        "goal": "Woda potrzebuje ciągłej drogi, a każdy otwarty koniec musi mieć dokąd prowadzić.",
+        "home": "Narysuj na kartkach proste rury i zakręty. Ułóż drogę od kubka do narysowanego kwiatka, obracając jeden zakręt źle. Dokąd dotrze woda? Prześledźcie palcem.",
+        "challenge": "Dodaj rozgałęzienie i drugi kwiatek. Czy obie drogi działają i czy został wolny wylot?",
+        "observe": "Dziecko znajduje przerwę, obraca właściwą kartkę i ponownie sprawdza drogę od źródła."
+      }
+    },
+    {
+      "id": "wzory-i-rytmy",
+      "title": "Co dalej? Wzory",
+      "group": "matematyka",
+      "tier": "core",
+      "unlockDate": "2026-12-19",
+      "lang": "pl",
+      "color": "#8260D6",
+      "icon": "games/wzory-i-rytmy/icon.png",
+      "entry": "games/wzory-i-rytmy/index.html",
+      "learning": {
+        "domain": "matematyka",
+        "stage": 1,
+        "requiresAny": [],
+        "goal": "We wzorze powtarza się cały fragment, czasem dłuższy niż dwa elementy.",
+        "home": "Zaklaszcz i stuknij w stół, potem powtórz. Co będzie dalej? Niech dziecko dopowie ruch i ułoży ten sam rytm z dwóch kolorów.",
+        "challenge": "Zmień rytm na dwa klaśnięcia i stuknięcie. Pomiń jeden dźwięk w środku i daj dziecku go uzupełnić.",
+        "observe": "Dziecko odtwarza cały powtarzający się fragment i przenosi go z ruchu na przedmioty."
+      }
+    },
+    {
+      "id": "lustro-kolorow",
+      "title": "Lustro kolorów",
+      "group": "logika",
+      "tier": "starter",
+      "unlockDate": "2026-12-21",
+      "lang": "pl",
+      "color": "#D65C92",
+      "icon": "games/lustro-kolorow/icon.png",
+      "entry": "games/lustro-kolorow/index.html",
+      "learning": {
+        "domain": "logika",
+        "stage": 1,
+        "requiresAny": [],
+        "goal": "W odbiciu obie części leżą tak samo daleko od linii lustra.",
+        "home": "Złóż kartkę na pół i rozłóż. Po jednej stronie połóż dwa klocki w różnych odległościach od zgięcia. Gdzie powinny leżeć ich odbicia?",
+        "challenge": "Przesuń jeden klocek bliżej zgięcia. Dziecko zmienia tylko jego odbicie. Sprawdźcie odległość paskiem papieru.",
+        "observe": "Dziecko dobiera odległość od osi i zachowuje wysokość elementu."
+      }
+    },
+    {
+      "id": "uloz-obrazek",
+      "title": "Ułóż z klocków",
+      "group": "logika",
+      "tier": "starter",
+      "unlockDate": "2026-12-19",
+      "lang": "pl",
+      "color": "#4CA274",
+      "icon": "games/uloz-obrazek/icon.png",
+      "entry": "games/uloz-obrazek/index.html",
+      "learning": {
+        "domain": "logika",
+        "stage": 1,
+        "requiresAny": [],
+        "goal": "Złożony obraz można odtworzyć, porównując położenie części.",
+        "home": "Z trzech klocków zbuduj prosty domek. Daj dziecku podobne klocki. Co musi być pod dachem? Zbudujcie obok drugi domek i porównajcie.",
+        "challenge": "Niech dziecko opisze nowy wzór, a ty zbuduj go za kartką, tylko ze słuchu. Co trzeba doprecyzować?",
+        "observe": "Dziecko pokazuje lub nazywa relacje takie jak nad, obok i między oraz poprawia różnicę."
+      }
+    },
+    {
+      "id": "kolorowe-szybki",
+      "title": "Kolorowe szybki",
+      "group": "logika",
+      "tier": "core",
+      "unlockDate": "2026-12-20",
+      "lang": "pl",
+      "color": "#087F89",
+      "icon": "games/kolorowe-szybki/icon.png",
+      "entry": "games/kolorowe-szybki/index.html",
+      "learning": {
+        "domain": "logika",
+        "stage": 1,
+        "requiresAny": [],
+        "goal": "Gdy kształty zachodzą na siebie, kolejność układania decyduje o tym, co widać.",
+        "home": "Na dwóch przezroczystych koszulkach na dokumenty przyklejcie papierowe słońce i górę. Ułóżcie je tak, żeby słońce zaszło za górę. Co się stanie po zamianie koszulek miejscami?",
+        "challenge": "Dodajcie chmurkę na trzeciej koszulce. Czy da się zasłonić część góry, ale zostawić widoczny cały obłok? Najpierw zgadnijcie, potem sprawdźcie.",
+        "observe": "Dziecko przewiduje, który fragment zniknie pod następną warstwą, i potrafi odwrócić kolejność."
+      }
+    },
+    {
+      "id": "znajdz-pary",
+      "title": "Znajdź pary",
+      "group": "matematyka",
+      "tier": "starter",
+      "unlockDate": "2026-12-22",
+      "lang": "pl",
+      "color": "#4A7ED6",
+      "icon": "games/znajdz-pary/icon.png",
+      "entry": "games/znajdz-pary/index.html",
+      "learning": {
+        "domain": "matematyka",
+        "stage": 1,
+        "requiresAny": [],
+        "goal": "Liczba i różne układy kropek mogą oznaczać tę samą ilość.",
+        "home": "Przygotuj po dwie karty z jedną, dwiema i trzema kropkami w różnych układach. Które mają tyle samo? Potem zakryjcie karty i szukajcie par na zmianę.",
+        "challenge": "W każdej parze zamień jedną kartę na cyfrę. Jak sprawdzicie niepewną parę za pomocą klocków?",
+        "observe": "Dziecko łączy równe liczebności mimo różnych układów i pamięta położenie odkrytej karty."
+      }
+    },
+    {
+      "id": "teatr-cieni",
+      "title": "Teatr Cieni i Słońce",
+      "group": "swiat",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#453A7A",
+      "icon": "games/teatr-cieni/icon.png",
+      "entry": "games/teatr-cieni/index.html",
+      "unlockDate": "2026-12-19",
+      "learning": {
+        "domain": "swiatlo",
+        "stage": 1,
+        "requiresAny": [],
+        "goal": "Wielkość cienia zależy od położenia przedmiotu między światłem a ścianą.",
+        "home": "Skieruj latarkę na ścianę. Postaw zabawkę między latarką a ścianą. Kiedy cień urośnie? Zostaw latarkę na miejscu, przesuwajcie tylko zabawkę.",
+        "challenge": "Zaznaczcie rozmiar cienia na kartce. Czy inna zabawka może rzucać cień tej samej wysokości?",
+        "observe": "Dziecko przewiduje zmianę przed ruchem i potrafi wrócić do poprzedniego rozmiaru cienia."
+      }
+    },
+    {
+      "id": "labirynt-palcem",
+      "title": "Labirynt Palcem",
+      "group": "logika",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#2E8B57",
+      "icon": "games/labirynt-palcem/icon.png",
+      "entry": "games/labirynt-palcem/index.html",
+      "unlockDate": "2026-12-19",
+      "learning": {
+        "domain": "logika",
+        "stage": 1,
+        "requiresAny": [
+          "wyjedz-autkiem",
+          "skarb-mario"
+        ],
+        "goal": "Przed ruchem można rozpoznać ślepy zaułek i poszukać innej drogi.",
+        "home": "Ułóż na stole labirynt z klocków, z jednym ślepym zaułkiem. Którędy przejedzie autko? Najpierw wskażcie drogę bez poruszania ścian.",
+        "challenge": "Zamknij jeden przejazd i otwórz inny. Jak daleko trzeba się cofnąć, żeby znów dotrzeć do celu?",
+        "observe": "Dziecko zatrzymuje się przy skrzyżowaniu i umie wrócić do ostatniego wyboru."
+      }
+    },
+    {
+      "id": "pociag-glosek",
+      "title": "Pociąg Głosek i Sylab",
+      "group": "swiat",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#C93B2B",
+      "icon": "games/pociag-glosek/icon.png",
+      "entry": "games/pociag-glosek/index.html",
+      "unlockDate": "2026-12-20",
+      "learning": {
+        "domain": "jezyk",
+        "listening": true,
+        "stage": 1,
+        "requiresAny": [],
+        "goal": "Z sylab w odpowiedniej kolejności można złożyć słowo.",
+        "home": "Powiedz powoli „so-wa” i klaśnij przy każdej sylabie. Dziecko mówi całe słowo. Zamieńcie się rolami przy „ry-ba” i „ma-pa”.",
+        "challenge": "Ułóżcie po jednym klocku na każdą sylabę w „ma-li-na”, potem w „ba-le-ri-na”. Przesuwajcie palec po klockach, wypowiadając kolejne sylaby.",
+        "observe": "Dziecko łączy usłyszane sylaby w słowo i potrafi je ponownie podzielić, zachowując kolejność."
+      }
+    },
+    {
+      "id": "przelewanie-butelek",
+      "title": "Przelewanie Butelek",
+      "group": "logika",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#168BD1",
+      "icon": "games/przelewanie-butelek/icon.png",
+      "entry": "games/przelewanie-butelek/index.html",
+      "unlockDate": "2026-12-21",
+      "learning": {
+        "domain": "logika",
+        "stage": 2,
+        "requiresAny": [
+          "wieza-rur",
+          "doprowadz-wode"
+        ],
+        "goal": "Ta sama ilość wody może sięgać wyżej w wąskim kubku niż w szerokim.",
+        "home": "Wlejcie jedną miarkę wody do szerokiego kubka. Co zmieni się po przelaniu do wąskiego? Przelejcie z powrotem do miarki, żeby sprawdzić ilość.",
+        "challenge": "Na dwóch kubkach zaznaczcie kreski po jednej miarce. Jak rozdzielić dwie miarki między oba kubki, trafiając w obie kreski?",
+        "observe": "Dziecko sprawdza ilość tą samą miarką i odróżnia ją od wysokości wody."
+      }
+    },
+    {
+      "id": "stocznia-i-lodz",
+      "title": "Stocznia i Łódź Podwodna",
+      "group": "swiat",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#1A759F",
+      "icon": "games/stocznia-i-lodz/icon.png",
+      "entry": "games/stocznia-i-lodz/index.html",
+      "unlockDate": "2026-12-22",
+      "learning": {
+        "domain": "maszyny",
+        "stage": 2,
+        "requiresAny": [
+          "rzeka-i-sluza",
+          "port-i-dzwig"
+        ],
+        "goal": "Rozmieszczenie ładunku zmienia przechył pływającej łodzi.",
+        "home": "W misce połóż pływające plastikowe pudełko. Gdzie położyć dwa jednakowe klocki, żeby burty były równo? Porównajcie z ułożeniem przy jednym brzegu.",
+        "challenge": "Zaznaczcie linię wody. Dołóżcie po jednym klocku z obu stron. Co zmieni się mimo zachowania równowagi?",
+        "observe": "Dziecko poprawia przechył, przesuwając ładunek, i zauważa głębsze zanurzenie po dołożeniu klocków."
+      }
+    },
+    {
+      "id": "cztery-w-rzedzie",
+      "title": "Cztery w Rzędzie",
+      "group": "logika",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#1E66B8",
+      "icon": "games/cztery-w-rzedzie/icon.png",
+      "entry": "games/cztery-w-rzedzie/index.html",
+      "unlockDate": "2026-12-23",
+      "learning": {
+        "domain": "strategia",
+        "stage": 2,
+        "requiresAny": [
+          "wyjedz-autkiem",
+          "sudoku-mario"
+        ],
+        "goal": "Warto szukać własnej linii i jednocześnie sprawdzać następny ruch drugiej osoby.",
+        "home": "Narysuj siatkę 5 na 4. W dolnym rzędzie od lewej połóż trzy czerwone klocki. Gdzie dołożyć niebieski, żeby zatrzymać czwórkę? Każdy klocek zsuwa się w kolumnie na najniższe wolne pole.",
+        "challenge": "Zbudujcie po skosie schodki z trzech czerwonych klocków. Podłóżcie pod nie klocki drugiego koloru. Co trzeba ułożyć w czwartej kolumnie, zanim da się dokończyć czerwoną linię?",
+        "observe": "Dziecko dostrzega zagrożenie także po skosie i potrafi wyjaśnić swój ruch, wskazując linię."
+      }
+    },
+    {
+      "id": "warsztat-elektryka",
+      "title": "Warsztat Elektryka",
+      "group": "swiat",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#D48806",
+      "icon": "games/warsztat-elektryka/icon.png",
+      "entry": "games/warsztat-elektryka/index.html",
+      "unlockDate": "2026-12-24",
+      "learning": {
+        "domain": "energia",
+        "stage": 2,
+        "requiresAny": [
+          "doprowadz-wode",
+          "kola-zebate"
+        ],
+        "goal": "Przełącznik może zamknąć lub przerwać drogę prądu.",
+        "home": "Użyjcie zamkniętej latarki na baterie. Co stanie się po naciśnięciu włącznika? Potem ułóżcie z kartek pętlę od jednego końca narysowanej baterii przez lampkę do drugiego.",
+        "challenge": "Wyjmij kartkę z innego miejsca pętli. Czy lampka na rysunku mogłaby świecić? Niech dziecko naprawi drogę palcem. Pozostańcie przy modelu z papieru.",
+        "observe": "Dziecko sprawdza całą drogę do obu końców baterii i zauważa przerwę również za lampką."
+      }
+    },
+    {
+      "id": "sad-i-skrzynki",
+      "title": "Sad i Skrzynki",
+      "group": "matematyka",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#C94A2A",
+      "icon": "games/sad-i-skrzynki/icon.png",
+      "entry": "games/sad-i-skrzynki/index.html",
+      "unlockDate": "2026-12-26",
+      "learning": {
+        "domain": "matematyka",
+        "stage": 2,
+        "requiresAny": [
+          "waga-z-klockami"
+        ],
+        "goal": "Pełna skrzynka to dziesięć sztuk. Można liczyć całe grupy i resztę osobno.",
+        "home": "Ułóżcie na kartce dwa rzędy po pięć pól. Zapełnijcie klockami najpierw osiem. Ile jeszcze potrzeba do pełnej skrzynki? Sprawdźcie, dokładając klocki.",
+        "challenge": "Do pełnej skrzynki dołóż trzy klocki obok. Ile jest razem? Zamień skrzynkę na dziesięć luźnych klocków i sprawdźcie.",
+        "observe": "Dziecko korzysta z pełnego rzędu lub całej dziesiątki, a po rozsypaniu grupy zachowuje tę samą liczbę."
+      }
+    },
+    {
+      "id": "tangram-ksztalty",
+      "title": "Tangram — Kształty",
+      "group": "logika",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#B86B27",
+      "icon": "games/tangram-ksztalty/icon.png",
+      "entry": "games/tangram-ksztalty/index.html",
+      "unlockDate": "2026-12-27",
+      "learning": {
+        "domain": "logika",
+        "stage": 2,
+        "requiresAny": [
+          "uloz-obrazek",
+          "klocki-mario"
+        ],
+        "goal": "Kilka mniejszych figur można obrócić i złożyć w większą.",
+        "home": "Daj dziecku dwa identyczne trójkąty z kwadratu papieru podzielonego po przekątnej. Jak złożyć z nich z powrotem kwadrat bez nakładania?",
+        "challenge": "Jak z tych samych dwóch części zrobić jeden duży trójkąt? Obrysujcie obie figury i znów je zamieńcie.",
+        "observe": "Dziecko dopasowuje boki po obrocie i rozpoznaje te same części w nowym obrysie."
+      }
+    },
+    {
+      "id": "wnetrze-pianina",
+      "title": "Wnętrze Pianina",
+      "group": "swiat",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#7D4E2D",
+      "icon": "games/wnetrze-pianina/icon.png",
+      "entry": "games/wnetrze-pianina/index.html",
+      "unlockDate": "2026-12-29",
+      "learning": {
+        "domain": "dzwiek",
+        "listening": true,
+        "stage": 2,
+        "requiresAny": [
+          "wzory-i-rytmy"
+        ],
+        "goal": "Melodię tworzy kolejność wyższych i niższych dźwięków.",
+        "home": "Zanuć dwa dźwięki, raz niższy, raz wyższy. Czy drugi idzie w górę czy w dół? Dziecko pokazuje kierunek dłonią. Powtórz w odwrotnej kolejności.",
+        "challenge": "Zanuć wysoko, nisko, wysoko. Zmień tylko ostatni dźwięk. Które miejsce się zmieniło? Potem zamieńcie role.",
+        "observe": "Dziecko czeka na koniec krótkiego wzoru i powtarza kierunek zmian. Nie musi śpiewać idealnie czysto."
+      }
+    },
+    {
+      "id": "przeprawa-rzeka",
+      "title": "Przeprawa przez Rzekę",
+      "group": "logika",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#2A8F82",
+      "icon": "games/przeprawa-rzeka/icon.png",
+      "entry": "games/przeprawa-rzeka/index.html",
+      "unlockDate": "2026-12-30",
+      "learning": {
+        "domain": "logika",
+        "stage": 2,
+        "requiresAny": [
+          "pomoz-robotowi",
+          "wyjedz-autkiem"
+        ],
+        "goal": "Przy ograniczonej liczbie miejsc trzeba zaplanować też powrót łódki.",
+        "home": "Postaw trzy figurki nad rzeką z papieru. W łódce mieszczą się najwyżej dwie figurki. Łódka nie może płynąć pusta. Kto wróci po ostatnią? Przeprawcie wszystkich.",
+        "challenge": "Dajcie figurkom umowne ciężary 1, 2 i 3. Łódź uniesie 4. Które pary mogą popłynąć? Przejdźcie całą trasę jeszcze raz.",
+        "observe": "Dziecko przed wypłynięciem zostawia możliwość powrotu i uwzględnia oba ograniczenia."
+      }
+    },
+    {
+      "id": "wahadlo-przesylka",
+      "title": "Wahadło i Przesyłka",
+      "group": "swiat",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#D45B2C",
+      "icon": "games/wahadlo-przesylka/icon.png",
+      "entry": "games/wahadlo-przesylka/index.html",
+      "unlockDate": "2027-01-01",
+      "learning": {
+        "domain": "maszyny",
+        "stage": 2,
+        "requiresAny": [
+          "port-i-dzwig",
+          "wyjedz-autkiem"
+        ],
+        "goal": "Kierunek ruchu w chwili puszczenia wpływa na dalszą drogę przesyłki.",
+        "home": "Przesuwaj na stole miękką piłkę po łuku dłonią. W którą stronę potoczy się po puszczeniu na środku łuku? Pokażcie kierunek i sprawdźcie.",
+        "challenge": "Zaznaczcie dwie bramki z klocków. W którym miejscu trzeba przestać prowadzić piłkę, żeby trafiła do drugiej? To model kierunku, bez spadania w dół.",
+        "observe": "Dziecko pokazuje kierunek ruchu tuż przed puszczeniem i zmienia moment puszczenia po próbie."
+      }
+    },
+    {
+      "id": "lustra-i-peryskop",
+      "title": "Lustra i Peryskop",
+      "group": "swiat",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#283E75",
+      "icon": "games/lustra-i-peryskop/icon.png",
+      "entry": "games/lustra-i-peryskop/index.html",
+      "unlockDate": "2027-01-03",
+      "learning": {
+        "domain": "swiatlo",
+        "stage": 2,
+        "requiresAny": [
+          "teatr-cieni"
+        ],
+        "goal": "Po obrocie lustra zmienia się miejsce, do którego dociera odbite światło.",
+        "home": "W pokoju skierujcie latarkę na lusterko tak, by plamka trafiła na ścianę z dala od oczu. Co się stanie po lekkim obrocie lustra? Latarka zostaje na miejscu.",
+        "challenge": "Zaznacz dwa cele na ścianie. Czy dziecko potrafi skierować plamkę z jednego na drugi i z powrotem? Używajcie tylko latarki.",
+        "observe": "Dziecko przewiduje stronę ruchu plamki i potrafi odwrócić zmianę."
+      }
+    },
+    {
+      "id": "krojownia-ulamki",
+      "title": "Krojownia Ułamków",
+      "group": "matematyka",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#C85A82",
+      "icon": "games/krojownia-ulamki/icon.png",
+      "entry": "games/krojownia-ulamki/index.html",
+      "unlockDate": "2027-01-05",
+      "learning": {
+        "domain": "matematyka",
+        "stage": 3,
+        "requiresAny": [
+          "waga-z-klockami",
+          "sad-i-skrzynki"
+        ],
+        "goal": "Połowy tej samej całości muszą być równe.",
+        "home": "Złóż kartkę dla dwóch pluszaków. Gdzie zrobić zgięcie, żeby każdy dostał tyle samo papieru? Porównajcie części, przykładając jedną do drugiej.",
+        "challenge": "Złóż identyczną kartkę na cztery równe części. Ile takich części pokryje połowę pierwszej kartki?",
+        "observe": "Dziecko sprawdza wielkość obu części i pokazuje, jak dwie ćwiartki tej samej całości składają się na połowę."
+      }
+    },
+    {
+      "id": "fabryka-pogody",
+      "title": "Fabryka Pogody",
+      "group": "swiat",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#2A84C4",
+      "icon": "games/fabryka-pogody/icon.png",
+      "entry": "games/fabryka-pogody/index.html",
+      "unlockDate": "2027-01-07",
+      "learning": {
+        "domain": "ziemia",
+        "stage": 2,
+        "requiresAny": [
+          "rzeka-i-sluza"
+        ],
+        "goal": "Woda z topniejącego śniegu lub lodu może spływać z góry w dół.",
+        "home": "Na tacy postaw pochyły plastikowy talerzyk. Połóż na nim kostkę lodu. Gdzie pojawi się woda, kiedy lód zacznie topnieć? Zaznaczcie miejsce, potem sprawdźcie.",
+        "challenge": "Odwróć nachylenie i przewidź nową drogę kropli. Co zmieniło kierunek spływu, a co pozostało takie samo?",
+        "observe": "Dziecko łączy wodę z topnieniem lodu i śledzi spływ w kierunku niższej krawędzi."
+      }
+    },
+    {
+      "id": "warcaby-trener",
+      "title": "Warcaby Trener",
+      "group": "logika",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#8E3B2E",
+      "icon": "games/warcaby-trener/icon.png",
+      "entry": "games/warcaby-trener/index.html",
+      "unlockDate": "2027-01-09",
+      "learning": {
+        "domain": "strategia",
+        "stage": 3,
+        "requiresAny": [
+          "cztery-w-rzedzie",
+          "szachy-mario"
+        ],
+        "goal": "Do bicia po skosie potrzebne jest wolne pole za pionkiem drugiej strony.",
+        "home": "Na planszy 4 na 4 postaw pionek w rogu i pionek drugiej osoby o jedno pole po skosie w stronę środka. Gdzie wyląduje pierwszy, jeśli przeskoczy drugi? Pokaż i sprawdź.",
+        "challenge": "Zajmij pole lądowania. Czy ten sam skok jest wciąż możliwy? Przestaw pionki tak, żeby znów można było bić.",
+        "observe": "Dziecko sprawdza kierunek i miejsce za przeszkodą, zanim podniesie swój pionek."
+      }
+    },
+    {
+      "id": "koparka-hydrauliczna",
+      "title": "Koparka Hydrauliczna",
+      "group": "swiat",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#D49B1A",
+      "icon": "games/koparka-hydrauliczna/icon.png",
+      "entry": "games/koparka-hydrauliczna/index.html",
+      "unlockDate": "2027-01-11",
+      "learning": {
+        "domain": "maszyny",
+        "stage": 3,
+        "requiresAny": [
+          "rzeka-i-sluza",
+          "kola-zebate"
+        ],
+        "goal": "Nacisk w jednym miejscu zamkniętego układu z cieczą może poruszyć inną część.",
+        "home": "Dorosły napełnia woreczek strunowy do połowy wodą, wypuszcza powietrze i szczelnie go zamyka. Połóżcie woreczek na tacy, a na jednym końcu lekki klocek. Co zrobi klocek, gdy delikatnie naciśniecie dłonią drugi koniec?",
+        "challenge": "Zamieńcie strony. Pokażcie palcem, gdzie naciskałby tłok pompy, a gdzie unosiłoby się ramię. W woreczku nie ma zaworu. Co dzieje się po puszczeniu?",
+        "observe": "Dziecko porusza klockiem bez dotykania go i wskazuje, co w modelu przenosi nacisk."
+      }
+    },
+    {
+      "id": "piaskownica-materialow",
+      "title": "Piaskownica Materiałów",
+      "group": "swiat",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#3A6E7A",
+      "icon": "games/piaskownica-materialow/icon.png",
+      "entry": "games/piaskownica-materialow/index.html",
+      "unlockDate": "2027-01-13",
+      "learning": {
+        "domain": "materia",
+        "stage": 2,
+        "requiresAny": [
+          "stocznia-i-lodz",
+          "fabryka-pogody"
+        ],
+        "goal": "Różne materiały mogą tworzyć warstwy zamiast jednorodnej mieszaniny.",
+        "home": "Do przezroczystego plastikowego kubka z wodą dorosły dodaje łyżeczkę oleju spożywczego. Gdzie zbierze się olej? Obejrzyjcie kubek z boku.",
+        "challenge": "Wymieszajcie łyżeczką i odstawcie. Co widać od razu, a co po chwili? Narysujcie oba widoki.",
+        "observe": "Dziecko rozróżnia kropelki po mieszaniu i warstwy po odczekaniu."
+      }
+    },
+    {
+      "id": "elektromagnes-zlomowisko",
+      "title": "Elektromagnes",
+      "group": "swiat",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#C2462D",
+      "icon": "games/elektromagnes-zlomowisko/icon.png",
+      "entry": "games/elektromagnes-zlomowisko/index.html",
+      "unlockDate": "2027-01-15",
+      "learning": {
+        "domain": "energia",
+        "stage": 3,
+        "requiresAny": [
+          "warsztat-elektryka"
+        ],
+        "goal": "Magnes przyciąga tylko niektóre przedmioty. Sam połysk nie wystarcza do przewidywania.",
+        "home": "Dorosły trzyma duży magnes w trwałej obudowie. Co przyciągnie magnes — drewnianą łyżkę, stalową blachę do pieczenia czy aluminiową tackę? Dziecko wskazuje, dorosły sprawdza.",
+        "challenge": "Wybierzcie przedmiot, który magnes przyciąga. Czy nadal działa przez kartkę? Porównajcie z grubszą tekturą, używając tego samego magnesu.",
+        "observe": "Dziecko zmienia przewidywanie po próbie i rozróżnia przedmioty, które podobnie błyszczą."
+      }
+    },
+    {
+      "id": "mosty-i-kratownice",
+      "title": "Mosty i Kratownice",
+      "group": "swiat",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#B83A2D",
+      "icon": "games/mosty-i-kratownice/icon.png",
+      "entry": "games/mosty-i-kratownice/index.html",
+      "unlockDate": "2027-01-17",
+      "learning": {
+        "domain": "maszyny",
+        "stage": 3,
+        "requiresAny": [
+          "port-i-dzwig",
+          "koparka-hydrauliczna"
+        ],
+        "goal": "Zmiana kształtu konstrukcji może ograniczyć ugięcie bez dokładania materiału.",
+        "home": "Oprzyj kartkę na dwóch książkach i połóż pośrodku lekki klocek. Co się stanie? Zdejmij go, złóż kartkę w harmonijkę wzdłuż mostu i spróbuj ponownie.",
+        "challenge": "Zachowaj ten sam rozstaw podpór i klocek. Porównajcie różne wysokości zagięć. Który most ugina się mniej?",
+        "observe": "Dziecko porównuje ugięcie pod tym samym ciężarem i zauważa rolę kształtu papieru."
+      }
+    },
+    {
+      "id": "wyspy-i-gory",
+      "title": "Wyspy i Góry",
+      "group": "swiat",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#1E7F74",
+      "icon": "games/wyspy-i-gory/icon.png",
+      "entry": "games/wyspy-i-gory/index.html",
+      "unlockDate": "2027-01-19",
+      "learning": {
+        "domain": "ziemia",
+        "stage": 3,
+        "requiresAny": [
+          "geografia-mario",
+          "fabryka-pogody"
+        ],
+        "goal": "Wysokość terenu decyduje, którędy przepłynie woda i co pozostanie wyspą.",
+        "home": "Na tacy zbudujcie z plasteliny dwa wzniesienia połączone niskim przesmykiem. Kiedy zrobią się dwie wyspy? Dolewajcie po łyżce wody.",
+        "challenge": "Bez dolewania wody podnieście albo obniżcie przesmyk. Jak znów połączyć wyspy suchą drogą?",
+        "observe": "Dziecko pokazuje najniższe miejsce i potrafi zmienić połączenie wysp na dwa sposoby."
+      }
+    },
+    {
+      "id": "kosmodrom-orbity",
+      "title": "Kosmodrom i Orbity",
+      "group": "swiat",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#26386B",
+      "icon": "games/kosmodrom-orbity/icon.png",
+      "entry": "games/kosmodrom-orbity/index.html",
+      "unlockDate": "2027-01-21",
+      "learning": {
+        "domain": "kosmos",
+        "stage": 3,
+        "requiresAny": [
+          "wahadlo-przesylka",
+          "geografia-mario"
+        ],
+        "goal": "Początkowy kierunek i szybkość zmieniają tor. Na orbicie ziemska grawitacja stale zakrzywia lot.",
+        "home": "Na kartce narysujcie Ziemię i obok niej rakietę. W którą stronę ciągnie ją Ziemia? Pokażcie ten kierunek i drugi, w którym rakieta leci w bok.",
+        "challenge": "Narysuj kolejny krótki odcinek lotu. Dodaj strzałkę przyciągania w nowym miejscu. Zobaczcie, jak w grze zmienia się tor przy szybszym starcie w bok.",
+        "observe": "Dziecko rozróżnia ruch w bok od przyciągania ku Ziemi i pokazuje, jak zmienia się kierunek na zakręcie."
+      }
+    },
+    {
+      "id": "wynalazki-misia",
+      "title": "Wynalazki Misia",
+      "group": "swiat",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#A36026",
+      "icon": "games/wynalazki-misia/icon.png",
+      "entry": "games/wynalazki-misia/index.html",
+      "unlockDate": "2027-01-23",
+      "learning": {
+        "domain": "maszyny",
+        "stage": 4,
+        "requiresAny": [
+          "kola-zebate",
+          "wahadlo-przesylka"
+        ],
+        "goal": "Maszyna działa, gdy skutek jednego ruchu uruchamia kolejny element.",
+        "home": "Ustawcie kilka wysokich klocków jak domino. Sprawdźcie, czy jeden przewraca następny. Zróbcie w środku przerwę nieco większą od wysokości klocka. Gdzie zatrzyma się reakcja?",
+        "challenge": "Naprawcie układ, dokładając jeden klocek w wybranym miejscu. Potem ułóżcie zakręt i powtórzcie próbę.",
+        "observe": "Dziecko znajduje pierwsze miejsce, gdzie przerywa się reakcja, i sprawdza skutek jednej poprawki."
+      }
+    },
+    {
+      "id": "wiatrak-i-pradnica",
+      "title": "Wiatrak i Prądnica",
+      "group": "swiat",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#287C5E",
+      "icon": "games/wiatrak-i-pradnica/icon.png",
+      "entry": "games/wiatrak-i-pradnica/index.html",
+      "unlockDate": "2027-01-25",
+      "learning": {
+        "domain": "energia",
+        "stage": 4,
+        "requiresAny": [
+          "warsztat-elektryka",
+          "elektromagnes-zlomowisko",
+          "kola-zebate"
+        ],
+        "goal": "Część energii z wiatru można zmagazynować w akumulatorze i wykorzystać później, gdy wiatr ucichnie.",
+        "home": "Umówcie się, że każdy z czterech klocków to porcja energii z wiatraka. Dwa domki potrzebują po jednej teraz i wieczorem. Ile odłożyć do pudełka na bezwietrzny wieczór?",
+        "challenge": "Następnego dnia wiatr dał trzy porcje. Czy wystarczy na te same potrzeby? Pokażcie, czego brakuje i co można przesunąć na jutro.",
+        "observe": "Dziecko odkłada zapas przed wydaniem reszty i nie wykorzystuje tej samej porcji dwa razy."
+      }
+    },
+    {
+      "id": "zegar-i-dzien",
+      "title": "Zegar i Plan Dnia",
+      "group": "matematyka",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#C97D2E",
+      "icon": "games/zegar-i-dzien/icon.png",
+      "entry": "games/zegar-i-dzien/index.html",
+      "unlockDate": "2026-12-23",
+      "learning": {
+        "domain": "czas",
+        "stage": 1,
+        "requiresAny": [],
+        "goal": "Położenie wskazówek można połączyć z wydarzeniami w ciągu dnia.",
+        "home": "Na papierowej tarczy ułóż dwa paski różnej długości. Ustawcie pełną godzinę spaceru. Gdzie będzie krótka wskazówka po godzinie? Przesuwajcie ją po trochu, gdy długa robi całe okrążenie.",
+        "challenge": "Zróbcie tylko pół obrotu długiej wskazówki. Gdzie w tym czasie znajdzie się krótka? Porównajcie z zegarem wskazówkowym.",
+        "observe": "Dziecko pokazuje, że przy pełnym obrocie długiej wskazówki krótka przesuwa się do następnej liczby."
+      }
+    },
+    {
+      "id": "zmien-regule",
+      "title": "Zmień Regułę i Rytm",
+      "group": "logika",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#3878B8",
+      "icon": "games/zmien-regule/icon.png",
+      "entry": "games/zmien-regule/index.html",
+      "unlockDate": "2026-12-24",
+      "learning": {
+        "domain": "uwaga",
+        "listening": true,
+        "stage": 1,
+        "requiresAny": [],
+        "goal": "Ten sam przedmiot można raz dopasować według koloru, a potem według kształtu.",
+        "home": "Przygotuj czerwone i niebieskie koła oraz kwadraty. Najpierw ułóżcie je według kolorów. Co zmieni się, gdy teraz liczy się tylko kształt?",
+        "challenge": "Niech dziecko zapowiada zasadę przed każdą kartą. Ty raz celowo użyj poprzedniej reguły. Jak to poprawić?",
+        "observe": "Dziecko po zmianie zasady przekłada właściwe karty i umie wskazać cechę, która teraz decyduje."
+      }
+    },
+    {
+      "id": "warsztat-tworczy",
+      "title": "Warsztat Twórczy",
+      "group": "swiat",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#C85A8E",
+      "icon": "games/warsztat-tworczy/icon.png",
+      "entry": "games/warsztat-tworczy/index.html",
+      "unlockDate": "2026-12-25",
+      "learning": {
+        "domain": "tworczosc",
+        "listening": true,
+        "stage": 1,
+        "requiresAny": [],
+        "goal": "Proporcje tych samych farb zmieniają uzyskany odcień.",
+        "home": "Przygotuj dwie równe porcje niebieskiej farby. Do jednej dodaj kroplę białej, do drugiej trzy. Która próbka będzie jaśniejsza? Wymieszajcie i porównajcie.",
+        "challenge": "Stwórzcie odcień pomiędzy nimi. Niech dziecko wymyśli nazwę koloru i pokaże, jak uzyskać go jeszcze raz.",
+        "observe": "Dziecko stopniowo dobiera proporcje, porównuje próbki i samodzielnie wybiera efekt."
+      }
+    },
+    {
+      "id": "misje-poza-ekranem",
+      "title": "Misje Inżyniera LEGO",
+      "group": "swiat",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#D47A20",
+      "icon": "games/misje-poza-ekranem/icon.png",
+      "entry": "games/misje-poza-ekranem/index.html",
+      "unlockDate": "2026-12-26",
+      "learning": {
+        "domain": "misje",
+        "stage": 1,
+        "requiresAny": [],
+        "goal": "Pomysł na konstrukcję można sprawdzić w działaniu i poprawić.",
+        "home": "Wybierzcie autko i zbudujcie z klocków most, pod którym ma przejechać. Czy dach auta się zmieści? Przewidujcie, a potem przejedźcie pod mostem.",
+        "challenge": "Weźcie wyższy pojazd. Co można zmienić, zachowując szerokość przejazdu? Sprawdźcie oba pojazdy.",
+        "observe": "Dziecko wskazuje przeszkodę, przebudowuje most i sprawdza ponownie. Odznaka w grze jest samooceną."
+      }
+    },
+    {
+      "id": "czytanie-przygoda",
+      "title": "Czytam i Otwieram Świat",
+      "group": "swiat",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#8E5528",
+      "icon": "games/czytanie-przygoda/icon.png",
+      "entry": "games/czytanie-przygoda/index.html",
+      "unlockDate": "2027-01-20",
+      "learning": {
+        "domain": "czytanie",
+        "listening": true,
+        "stage": 2,
+        "requiresAny": [
+          "pociag-glosek"
+        ],
+        "goal": "Zmiana jednego wyrazu może zmienić sens całego polecenia.",
+        "home": "Na dwóch kartkach napisz DOM i KOT. Na dwóch innych narysuj dom i kota. Który podpis pasuje do którego obrazka? Jeśli trzeba, przeczytajcie razem, powoli łącząc dźwięki.",
+        "challenge": "Napisz „POKAŻ KOTA”, a potem zmień ostatni wyraz na „DOM”. Co teraz wskażesz? Pozwól dziecku zamienić wyraz i sprawdzić dorosłego.",
+        "observe": "Dziecko reaguje na zmienione słowo również po zamianie miejsc obrazków. Wspólne czytanie to także udana próba."
+      }
+    },
+    {
+      "id": "port-przedsiebiorcy",
+      "title": "Port Przedsiębiorcy",
+      "group": "matematyka",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#1E7F74",
+      "icon": "games/port-przedsiebiorcy/icon.png",
+      "entry": "games/port-przedsiebiorcy/index.html",
+      "unlockDate": "2027-01-24",
+      "learning": {
+        "domain": "ekonomia",
+        "stage": 2,
+        "requiresAny": [
+          "sad-i-skrzynki",
+          "waga-z-klockami"
+        ],
+        "goal": "Tę samą cenę można zapłacić różnymi zestawami monet.",
+        "home": "Przygotujcie papierowe żetony z 1 i 2. Zabawka kosztuje 4. Jak zapłacić dokładnie? Poszukajcie innego sposobu i zamieńcie sprzedawcę z kupującym.",
+        "challenge": "Dodaj żeton 5 i ustal cenę 3. Ile reszty dostanie kupujący? Sprawdźcie, czy cena i reszta dają razem 5.",
+        "observe": "Dziecko porównuje wartość całej zapłaty, nawet jeśli jeden zestaw zawiera mniej żetonów."
+      }
+    },
+    {
+      "id": "akademia-detektywa",
+      "title": "Akademia Detektywa",
+      "group": "logika",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#7B5334",
+      "icon": "games/akademia-detektywa/icon.png",
+      "entry": "games/akademia-detektywa/index.html",
+      "unlockDate": "2027-01-28",
+      "learning": {
+        "domain": "dedukcja",
+        "listening": true,
+        "stage": 2,
+        "requiresAny": [
+          "cztery-w-rzedzie",
+          "sudoku-mario"
+        ],
+        "goal": "Rozwiązanie zagadki musi pasować do wszystkich wskazówek jednocześnie.",
+        "home": "Połóż czerwony klocek, niebieski klocek i czerwoną kredkę. Szukamy czerwonej rzeczy, która nie jest klockiem. Co pasuje? Sprawdźcie każdą wskazówkę osobno.",
+        "challenge": "Dołóż drugą czerwoną kredkę innej długości. Czy odpowiedź jest nadal jedna? Wymyślcie brakującą wskazówkę.",
+        "observe": "Dziecko odrzuca odpowiedź z konkretnego powodu i zauważa, kiedy danych jest za mało."
+      }
+    },
+    {
+      "id": "cialo-i-roslina",
+      "title": "Sekret Ciała i Rośliny",
+      "group": "swiat",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#2E8B57",
+      "icon": "games/cialo-i-roslina/icon.png",
+      "entry": "games/cialo-i-roslina/index.html",
+      "unlockDate": "2027-02-01",
+      "learning": {
+        "domain": "biologia",
+        "stage": 2,
+        "requiresAny": [
+          "fabryka-pogody",
+          "wyspy-i-gory"
+        ],
+        "goal": "Korzenie pobierają wodę, która może dotrzeć do liści. Roślina oddycha także w dzień.",
+        "home": "Obejrzyjcie roślinę w doniczce. Przy podlewaniu wskażcie, dokąd trafia woda. Którędy może dojść do liści? Pokażcie drogę od ziemi ku górze.",
+        "challenge": "Dorosły wstawia jasny liść kapusty pekińskiej ogonkiem do wody z barwnikiem spożywczym, drugi do czystej. Gdzie pojawi się kolor? Wróćcie po kilku godzinach i porównajcie.",
+        "observe": "Dziecko pokazuje drogę wody i odróżnia obserwację od przypuszczeń. Zmiana koloru pozwala śledzić transport wody. Oddychanie to inny proces."
+      }
+    },
+    {
+      "id": "popraw-misia",
+      "title": "Popraw Misia!",
+      "group": "logika",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#B56A28",
+      "icon": "games/popraw-misia/icon.png",
+      "entry": "games/popraw-misia/index.html",
+      "unlockDate": "2027-02-05",
+      "learning": {
+        "domain": "nauczanie",
+        "listening": true,
+        "stage": 2,
+        "requiresAny": [
+          "waga-z-klockami",
+          "pomoz-robotowi"
+        ],
+        "goal": "Sprawdzanie cudzego rozwiązania wymaga uzasadnienia również wtedy, gdy jest poprawne.",
+        "home": "Miś rozdziela cztery klocki między dwie miski po równo. Raz daj po dwa, raz jeden i trzy. Kiedy zostawić układ, a kiedy coś zmienić?",
+        "challenge": "Niech dziecko wymyśli własną regułę, pokaże dobry przykład i nauczy misia, jak poprawić jeden błąd.",
+        "observe": "Dziecko rozpoznaje też poprawny układ i potrafi pokazać, czemu po zmianie zasada działa."
+      }
+    }
+  ],
+  "externalApps": [
+    {
+      "package": "com.google.android.apps.youtube.kids",
+      "title": "YouTube Kids",
+      "category": "video",
+      "home": false,
+      "enabled": false
+    },
+    {
+      "package": "org.khankids.android",
+      "title": "Khan Academy Kids",
+      "category": "game",
+      "home": false,
+      "enabled": true
+    },
+    {
+      "package": "net.gcompris.full",
+      "title": "GCompris",
+      "category": "game",
+      "home": false,
+      "enabled": true
+    },
+    {
+      "package": "org.scratchjr.android",
+      "title": "ScratchJr",
+      "category": "game",
+      "home": false,
+      "enabled": true
+    }
+  ],
+  "music": [
+    {
+      "title": "Mozart - Sonata C-dur K.545 Allegro",
+      "file": "music/001-mozart-sonata-c-dur-k-545-allegro.m4a"
+    },
+    {
+      "title": "Mozart - Sonata C-dur K.545 Andante",
+      "file": "music/002-mozart-sonata-c-dur-k-545-andante.m4a"
+    },
+    {
+      "title": "Mozart - Eine kleine Nachtmusik Allegro",
+      "file": "music/003-mozart-eine-kleine-nachtmusik-allegro.m4a"
+    },
+    {
+      "title": "Mozart - Eine kleine Nachtmusik Romanze",
+      "file": "music/004-mozart-eine-kleine-nachtmusik-romanze.m4a"
+    },
+    {
+      "title": "Mozart - Sonata A-dur K.331 Andante",
+      "file": "music/006-mozart-sonata-a-dur-k-331-andante.m4a"
+    },
+    {
+      "title": "Bach - Wariacje Goldbergowskie Aria",
+      "file": "music/008-bach-wariacje-goldbergowskie-aria.m4a"
+    },
+    {
+      "title": "Bach - Preludium C-dur BWV 846",
+      "file": "music/009-bach-preludium-c-dur-bwv-846.m4a"
+    },
+    {
+      "title": "Bach - Jesu Joy of Man's Desiring",
+      "file": "music/010-bach-jesu-joy-of-man-s-desiring.m4a"
+    },
+    {
+      "title": "Bach - Koncert brandenburski nr 3",
+      "file": "music/011-bach-koncert-brandenburski-nr-3.m4a"
+    },
+    {
+      "title": "Bach - Suita wiolonczelowa nr 1 Preludium",
+      "file": "music/013-bach-suita-wiolonczelowa-nr-1-preludium.m4a"
+    },
+    {
+      "title": "Bach - Menuet G-dur BWV Anh. 114",
+      "file": "music/014-bach-menuet-g-dur-bwv-anh-114.m4a"
+    },
+    {
+      "title": "Bach - Badinerie flet",
+      "file": "music/015-bach-badinerie-flet.m4a"
+    },
+    {
+      "title": "Vivaldi - Cztery pory roku Wiosna Allegro",
+      "file": "music/016-vivaldi-cztery-pory-roku-wiosna-allegro.m4a"
+    },
+    {
+      "title": "Vivaldi - Cztery pory roku Wiosna Largo",
+      "file": "music/017-vivaldi-cztery-pory-roku-wiosna-largo.m4a"
+    },
+    {
+      "title": "Vivaldi - Cztery pory roku Jesien Allegro",
+      "file": "music/018-vivaldi-cztery-pory-roku-jesien-allegro.m4a"
+    },
+    {
+      "title": "Vivaldi - Koncert na mandoline C-dur",
+      "file": "music/019-vivaldi-koncert-na-mandoline-c-dur.m4a"
+    },
+    {
+      "title": "Saint-Saens - Karnawal zwierzat Akwarium",
+      "file": "music/020-saint-saens-karnawal-zwierzat-akwarium.m4a"
+    },
+    {
+      "title": "Saint-Saens - Karnawal zwierzat Labedz",
+      "file": "music/021-saint-saens-karnawal-zwierzat-labedz.m4a"
+    },
+    {
+      "title": "Saint-Saens - Karnawal zwierzat Ptaszarnia",
+      "file": "music/022-saint-saens-karnawal-zwierzat-ptaszarnia.m4a"
+    },
+    {
+      "title": "Saint-Saens - Karnawal zwierzat Final",
+      "file": "music/023-saint-saens-karnawal-zwierzat-final.m4a"
+    },
+    {
+      "title": "Czajkowski - Taniec Cukrowej Wrozki",
+      "file": "music/024-czajkowski-taniec-cukrowej-wrozki.m4a"
+    },
+    {
+      "title": "Czajkowski - Walc Kwiatow",
+      "file": "music/025-czajkowski-walc-kwiatow.m4a"
+    },
+    {
+      "title": "Czajkowski - Taniec Fletow Trzcinowych",
+      "file": "music/026-czajkowski-taniec-fletow-trzcinowych.m4a"
+    },
+    {
+      "title": "Czajkowski - Spiąca Krolewna Walc",
+      "file": "music/027-czajkowski-spiaca-krolewna-walc.m4a"
+    },
+    {
+      "title": "Debussy - Arabeska nr 1",
+      "file": "music/028-debussy-arabeska-nr-1.m4a"
+    },
+    {
+      "title": "Debussy - Clair de Lune",
+      "file": "music/029-debussy-clair-de-lune.m4a"
+    },
+    {
+      "title": "Debussy - Reverie",
+      "file": "music/030-debussy-reverie.m4a"
+    },
+    {
+      "title": "Debussy - Doctor Gradus ad Parnassum",
+      "file": "music/031-debussy-doctor-gradus-ad-parnassum.m4a"
+    },
+    {
+      "title": "Satie - Gymnopedie nr 1",
+      "file": "music/032-satie-gymnopedie-nr-1.m4a"
+    },
+    {
+      "title": "Schumann - Traumerei Marzenie",
+      "file": "music/033-schumann-traumerei-marzenie.m4a"
+    },
+    {
+      "title": "Grieg - Poranek Peer Gynt",
+      "file": "music/034-grieg-poranek-peer-gynt.m4a"
+    },
+    {
+      "title": "Brahms - Walc As-dur Op.39 nr 15",
+      "file": "music/035-brahms-walc-as-dur-op-39-nr-15.m4a"
+    },
+    {
+      "title": "Chopin - Walc Minutowy Des-dur",
+      "file": "music/036-chopin-walc-minutowy-des-dur.m4a"
+    },
+    {
+      "title": "Chopin - Nokturn Es-dur Op.9 nr 2",
+      "file": "music/037-chopin-nokturn-es-dur-op-9-nr-2.m4a"
+    },
+    {
+      "title": "Mendelssohn - Piesn wiosenna",
+      "file": "music/038-mendelssohn-piesn-wiosenna.m4a"
+    },
+    {
+      "title": "Pachelbel - Kanon D-dur",
+      "file": "music/039-pachelbel-kanon-d-dur.m4a"
+    },
+    {
+      "title": "Boccherini - Menuet smyczkowy",
+      "file": "music/040-boccherini-menuet-smyczkowy.m4a"
+    },
+    {
+      "title": "Handel - Muzyka na wodzie Alla Hornpipe",
+      "file": "music/041-handel-muzyka-na-wodzie-alla-hornpipe.m4a"
+    },
+    {
+      "title": "Beethoven - Menuet G-dur WoO 10",
+      "file": "music/042-beethoven-menuet-g-dur-woo-10.m4a"
+    }
+  ],
+  "expeditions": [
+    {
+      "id": "wielka-budowa",
+      "title": "Co trzyma dźwig w równowadze?",
+      "gameId": "port-i-dzwig",
+      "episodeId": "maszyny-i-swiat-001-maszyny-budowlane-jak-dziaaja"
+    },
+    {
+      "id": "skad-sie-bierze-prad",
+      "title": "Kiedy zaświeci się lampka?",
+      "gameId": "warsztat-elektryka",
+      "episodeId": "maszyny-i-swiat-004-prad-skad-sie-bierze-elektrycznosc"
+    },
+    {
+      "id": "ile-potrzeba",
+      "title": "Z jakich dwóch części złożysz trójkę?",
+      "gameId": "waga-z-klockami",
+      "episodeId": "numberblocks-004-one-two-three-s1-e5"
+    },
+    {
+      "id": "zaplanuj-droge",
+      "title": "Którędy przejdzie robot?",
+      "gameId": "pomoz-robotowi",
+      "episodeId": "wonderblocks-003-magic-beans-plan-krok-po-kroku-s1-e18"
+    },
+    {
+      "id": "ziemia-zyje",
+      "title": "Kiedy góra stanie się wyspą?",
+      "gameId": "wyspy-i-gory",
+      "episodeId": "scishow-kids-006-where-do-mountains-come-from-gory",
+      "trackId": "ciekawy-swiat-pl-001-detektyw-odyga-dlaczego-ziemia-sie-trzesie"
+    },
+    {
+      "id": "podroz-w-kosmos",
+      "title": "Jak zmienisz tor rakiety?",
+      "gameId": "kosmodrom-orbity",
+      "episodeId": "scishow-kids-003-how-do-rockets-fly-jak-lataja-rakiety"
+    },
+    {
+      "id": "sekret-ciala",
+      "title": "Dokąd trafia woda po wypiciu?",
+      "gameId": "cialo-i-roslina",
+      "trackId": "ciekawy-swiat-pl-003-ukad-pokarmowy-jak-dziaa-brzuszek"
+    },
+    {
+      "id": "czytam-i-odkrywam",
+      "title": "Który podpis pasuje do domku?",
+      "gameId": "czytanie-przygoda",
+      "trackId": "bajkowisko-pl-002-chata-w-lesie"
+    },
+    {
+      "id": "inzynier-lego",
+      "title": "Co zmieści się pod mostem?",
+      "gameId": "misje-poza-ekranem",
+      "trackId": "ciekawy-swiat-pl-002-karolek-i-podroz-pociagiem-dworzec"
+    }
+  ]
+}

@@ -1,0 +1,321 @@
+package pl.devices.kids;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** Testy jednostkowe czystej logiki launchera (uruchamiane przy każdym buildzie w kids/build.sh). */
+public class KidsLogicTest {
+    private static void assertEq(long exp, long got, String msg) {
+        if (exp != got) throw new AssertionError(msg + ": expected=" + exp + " got=" + got);
+    }
+
+    private static void assertEq(boolean exp, boolean got, String msg) {
+        if (exp != got) throw new AssertionError(msg + ": expected=" + exp + " got=" + got);
+    }
+
+    public static void main(String[] args) {
+        // 1. Przejście A->B tej samej klasy („Następny odcinek”: PAUSED A -> RESUMED B -> STOPPED A)
+        SessionMeter m1 = new SessionMeter();
+        m1.onResumed("pkg/Video", 1000);
+        m1.onPaused("pkg/Video", 11_000);
+        m1.onResumed("pkg/Video", 11_200);
+        m1.onStopped("pkg/Video", 11_500);
+        m1.onPaused("pkg/Video", 41_200);
+        m1.onStopped("pkg/Video", 41_500);
+        assertEq(40_000L, m1.finish(50_000), "same-class A->B");
+
+        // 2. Trwająca sesja B po spóźnionym STOPPED A
+        SessionMeter m2 = new SessionMeter();
+        m2.onResumed("pkg/Video", 1000);
+        m2.onPaused("pkg/Video", 6000);
+        m2.onResumed("pkg/Video", 6100);
+        m2.onStopped("pkg/Video", 6400);
+        assertEq(25_000L, m2.finish(26_100), "ongoing B after delayed stop A");
+
+        // 3. Nakładanie się dwóch różnych aktywności
+        SessionMeter m3 = new SessionMeter();
+        m3.onResumed("pkg/A", 1000);
+        m3.onResumed("pkg/B", 2000);
+        m3.onPaused("pkg/A", 2500);
+        m3.onStopped("pkg/A", 2800);
+        m3.onPaused("pkg/B", 11_000);
+        assertEq(10_000L, m3.finish(20_000), "overlap");
+
+        // 4. Zamknięcie bez PAUSED + shutdown
+        SessionMeter m4 = new SessionMeter();
+        m4.onResumed("pkg/Game", 1000);
+        m4.onStopped("pkg/Game", 9000);
+        assertEq(8000L, m4.finish(20_000), "stop without pause");
+
+        SessionMeter m5 = new SessionMeter();
+        m5.onResumed("pkg/Game", 1000);
+        m5.onShutdown(7000);
+        assertEq(6000L, m5.finish(99_000), "shutdown");
+
+        // 5. Kolejkowanie odcinków (sequential, unlockPerDay=2)
+        List<String> eps = List.of("e1", "e2", "e3");
+        Map<String, String> done = new HashMap<>();
+        assertEq(true, UnlockRules.isEpisodeUnlocked(eps, 0, "sequential", 2, done, "2026-12-19"), "day1 start e1");
+        assertEq(false, UnlockRules.isEpisodeUnlocked(eps, 1, "sequential", 2, done, "2026-12-19"), "day1 start e2 locked");
+
+        done.put("e1", "2026-12-19");
+        assertEq(true, UnlockRules.isEpisodeUnlocked(eps, 0, "sequential", 2, done, "2026-12-19"), "day1 e1 rewatch");
+        assertEq(true, UnlockRules.isEpisodeUnlocked(eps, 1, "sequential", 2, done, "2026-12-19"), "day1 e2 unlocked");
+        assertEq(false, UnlockRules.isEpisodeUnlocked(eps, 2, "sequential", 2, done, "2026-12-19"), "day1 e3 locked");
+
+        done.put("e2", "2026-12-19");
+        assertEq(false, UnlockRules.isEpisodeUnlocked(eps, 2, "sequential", 2, done, "2026-12-19"), "day1 quota hit e3 locked");
+        assertEq(true, UnlockRules.isEpisodeUnlocked(eps, 2, "sequential", 2, done, "2026-12-20"), "day2 e3 unlocked");
+        assertEq(true, UnlockRules.isEpisodeUnlocked(eps, 2, "all", 1, new HashMap<>(), "2026-12-19"), "mode all");
+
+        // 6. Rotacja półki gier (Montessori): limit widocznych, premiery, chowanie nieużywanych i powrót
+        List<RotationRules.Entry> cat = List.of(
+            new RotationRules.Entry("g1", "logika", "core", "2026-12-19"),
+            new RotationRules.Entry("g2", "logika", "core", "2026-12-19"),
+            new RotationRules.Entry("g3", "matematyka", "core", "2026-12-19"),
+            new RotationRules.Entry("g4", "swiat", "core", "2026-12-19"),
+            new RotationRules.Entry("g5", "logika", "core", "2026-12-19"),
+            new RotationRules.Entry("g6", "matematyka", "starter", "2026-12-19"),
+            new RotationRules.Entry("g7", "swiat", "core", "2026-12-19"),
+            new RotationRules.Entry("g8", "logika", "core", "2026-12-19"),
+            new RotationRules.Entry("g9", "logika", "core", "2026-12-20"),
+            new RotationRules.Entry("g10", "matematyka", "starter", "2026-12-21")
+        );
+        RotationRules.State st = new RotationRules.State();
+        RotationRules.Plan day1 = RotationRules.resolve(cat, st, "2026-12-19", 5);
+        assertEq(5L, day1.visibleIds.size(), "cap visible to 5");
+        assertEq(true, day1.stateChanged, "day1 creates shelf");
+        assertEq(true, "g9".equals(day1.nextLockedId), "next locked is g9");
+        assertEq(1L, day1.daysUntilNextLocked, "g9 unlocks tomorrow");
+
+        // Stabilność w tym samym dniu (brak migotania i zbędnego zapisu)
+        RotationRules.Plan day1Again = RotationRules.resolve(cat, st, "2026-12-19", 5);
+        assertEq(false, day1Again.stateChanged, "same day shelf stays stable");
+        assertEq(true, day1.visibleIds.equals(day1Again.visibleIds), "same day ids identical");
+
+        // Dziecko gra w g1 i g3 (aktywne ulubione)
+        RotationRules.recordPlay(st, "g1", "2026-12-19");
+        RotationRules.recordPlay(st, "g3", "2026-12-19");
+        RotationRules.recordPlay(st, "g6", "2026-12-19");
+        RotationRules.recordPlay(st, "g6", "2026-12-19");
+        RotationRules.recordPlay(st, "g6", "2026-12-19");
+
+        // Dzień 2: g9 wchodzi jako premiera NEW, półka dalej ma maks. 5 gier
+        RotationRules.Plan day2 = RotationRules.resolve(cat, st, "2026-12-20", 5);
+        assertEq(5L, day2.visibleIds.size(), "day2 still capped to 5");
+        assertEq(true, day2.visibleIds.contains("g9"), "day2 premiere g9 appears");
+        assertEq(true, RotationRules.BADGE_NEW.equals(day2.badges.get("g9")), "g9 gets NEW badge");
+        assertEq(true, day2.visibleIds.contains("g1"), "active favorite g1 stays");
+        RotationRules.recordPlay(st, "g1", "2026-12-20");
+
+        // Po 3 dniach bez dotykania g9 i ograniu prostej gry g6: nieużywane gry chowają się na odpoczynek
+        String unusedOnDay2 = null;
+        for (String id : day2.visibleIds) {
+            if (!id.equals("g1") && !id.equals("g3") && !id.equals("g4") && !id.equals("g7")) {
+                unusedOnDay2 = id;
+                break;
+            }
+        }
+        RotationRules.recordPlay(st, "g1", "2026-12-22");
+        RotationRules.recordPlay(st, "g3", "2026-12-22");
+        RotationRules.Plan day4 = RotationRules.resolve(cat, st, "2026-12-23", 5);
+        assertEq(5L, day4.visibleIds.size(), "day4 capped to 5");
+        if (unusedOnDay2 != null) {
+            RotationRules.GameMeta m = st.games.get(unusedOnDay2);
+            assertEq(true, m != null && m.restUntil != null && m.restUntil.compareTo("2026-12-23") > 0,
+                "unused game hides into rest: " + unusedOnDay2);
+        }
+        // Po zakończeniu okresu odpoczynku (np. +10 dni) schowana gra może wrócić na półkę
+        RotationRules.Plan day14 = RotationRules.resolve(cat, st, "2027-01-02", 5);
+        assertEq(5L, day14.visibleIds.size(), "day14 still capped to 5");
+        assertEq(true, day14.nextLockedId == null, "all premieres unlocked");
+
+        // 7. SpeechText: czyszczenie emoji, zachowanie polskich znaków i deterministyczny klucz MD5
+        String cleaned = SpeechText.clean("🎉  Brawo! 💡 Świetny plan ⬅️  ");
+        if (!"Brawo! Świetny plan".equals(cleaned)) {
+            throw new AssertionError("SpeechText.clean failed: got=[" + cleaned + "]");
+        }
+        assertEq(true, "pl-PL".equals(SpeechText.normLang(null)), "default pl-PL");
+        assertEq(true, "en-US".equals(SpeechText.normLang("en-GB")), "en-GB -> en-US");
+        String k1 = SpeechText.clipKey("pl-PL", "🎉 Brawo!  Świetny plan");
+        String k2 = SpeechText.clipKey("pl", "brawo! świetny plan");
+        assertEq(true, k1.length() == 32 && k1.equals(k2), "clipKey stable across case/emoji/whitespace");
+        String kEn = SpeechText.clipKey("en-US", "Brawo! Świetny plan");
+        assertEq(true, !k1.equals(kEn), "clipKey distinguishes language");
+        assertEq(true, SpeechText.isSafeClipFilename("pl_0123456789abcdef.m4a"), "safe clip filename");
+        assertEq(false, SpeechText.isSafeClipFilename("../evil.m4a"), "reject traversal");
+        assertEq(false, SpeechText.isSafeClipFilename("sub/clip.m4a"), "reject slash");
+        assertEq(false, SpeechText.isSafeClipFilename("clip.html"), "reject non-audio ext");
+
+        // 8. ProfileRules: izolacja Gościa, zaokrąglanie zwrotu minut w górę, ochrona głównego profilu
+        assertEq(true, "main".equals(ProfileRules.normalizeSlug("Główny")), "normalize main");
+        assertEq(true, "main".equals(ProfileRules.normalizeSlug("default")), "normalize default");
+        assertEq(true, "gosc".equals(ProfileRules.normalizeSlug("Gość")), "normalize gosc");
+        assertEq(true, "gosc".equals(ProfileRules.normalizeSlug("guest")), "normalize guest");
+        assertEq(true, "zosia".equals(ProfileRules.normalizeSlug("Zosia!")), "normalize custom");
+        assertEq(false, ProfileRules.canResetProfile("main"), "never reset main");
+        assertEq(true, ProfileRules.canResetProfile("gosc"), "can reset gosc");
+        assertEq(false, ProfileRules.canResetProfile("../etc"), "reject unsafe profile id");
+        // 10m 59s -> zwrot 11 min (nie kradnie dziecku 59 sekund!)
+        long gDay1 = 1_700_000_000_000L;
+        long gDay2 = gDay1 + 86_400_000L;
+        assertEq(11L, ProfileRules.computeGuestRefundMin(gDay1, gDay1, 5 * 60_000L, 15 * 60_000L + 59_000L), "ceil refund 10m59s -> 11m");
+        assertEq(0L, ProfileRules.computeGuestRefundMin(gDay1, gDay1, 5 * 60_000L, 5 * 60_000L), "zero delta -> 0");
+        assertEq(4L, ProfileRules.computeGuestRefundMin(gDay1, gDay2, 20 * 60_000L, 3 * 60_000L + 10_000L), "cross-midnight refund");
+        assertEq(60L, ProfileRules.computeGuestRefundMin(gDay1, gDay1, 0L, 120 * 60_000L), "refund capped at 60m");
+        assertEq(true, "zosia".equals(ProfileRules.restoreTargetAfterGuest("zosia")), "restore prev custom profile");
+        assertEq(true, "main".equals(ProfileRules.restoreTargetAfterGuest("gosc")), "never restore guest itself");
+
+        // Ponowny Gość: najpierw zwrot i powrót do Zosi, potem nowa baza licznika.
+        long minute = ProfileRules.MIN_MS;
+        String restored = ProfileRules.restoreTargetAfterGuest("zosia");
+        int firstRefund = ProfileRules.computeGuestRefundMin(gDay1, gDay1, 7 * minute, 18 * minute);
+        String secondPrev = ProfileRules.restoreTargetAfterGuest(restored);
+        int secondRefund = ProfileRules.computeGuestRefundMin(gDay1, gDay1, 18 * minute, 21 * minute);
+        assertEq(true, "zosia".equals(ProfileRules.restoreTargetAfterGuest(secondPrev)), "second guest restores Zosia");
+        assertEq(14, firstRefund + secondRefund, "two guest refunds exclude child's 7 minutes");
+
+        testMastery();
+        testSkillUnlock();
+        testPolicyTimesAndLimits();
+        testPinHash();
+        System.out.println("OK: KidsLogicTest");
+    }
+
+    private static void testMastery() {
+        String day = "2026-12-19";
+        MasteryRules.State start = new MasteryRules.State();
+        MasteryRules.State state = MasteryRules.record(start, 1, true, 1, 0, day);
+        state = MasteryRules.record(state, 1, true, 0, 0, day);
+        state = MasteryRules.record(state, 1, true, 0, 0, day);
+        assertEq(false, state.ready(), "three wins on one level are not ready");
+        state = MasteryRules.record(state, 2, true, 0, 1, day);
+        state = MasteryRules.record(state, 2, true, 2, 0, day);
+        assertEq(false, state.ready(), "hint and second mistake do not earn another level");
+        assertEq(false, state.mastered(), "assisted wins are not independent");
+        state = MasteryRules.record(state, 2, true, 1, 0, day);
+        assertEq(true, state.ready(), "three of five across two levels");
+        assertEq(true, state.mastered(), "four of six including a single mistake");
+        state = MasteryRules.record(state, 3, false, 0, 0, day);
+        assertEq(false, state.ready(), "old success leaves last five");
+        assertEq(true, state.mastered(), "earned mastery is not revoked on harder levels");
+        assertEq(6, state.recent.size(), "bounded window");
+        assertEq(0, start.recent.size(), "previous state unchanged");
+
+        MasteryRules.State restored = new MasteryRules.State(
+            List.of(15, 0, 0, 18, 0, 0), Set.of(1, 2, 3), Set.of(day), true);
+        assertEq(false, restored.ready(), "restored hard-level window is not ready");
+        assertEq(true, restored.mastered(), "restored mastered flag stays true");
+        assertEq(true, restored.recentSummary().contains("2 z 6"), "parent summary still shows last six");
+
+        MasteryRules.State window = MasteryRules.record(start, 1, true, 0, 0, day);
+        window = MasteryRules.record(window, 2, true, 0, 0, day);
+        window = MasteryRules.record(window, 3, true, 0, 0, day);
+        for (int i = 0; i < 4; i++) window = MasteryRules.record(window, 4, false, 0, 0, day);
+        assertEq(false, MasteryRules.record(window, 5, true, 0, 0, day).mastered(),
+            "old wins outside last six do not earn one-day mastery");
+
+        state = MasteryRules.record(start, 1, true, 0, 0, day);
+        state = MasteryRules.record(state, 2, true, 0, 0, day);
+        for (int i = 0; i < 6; i++) state = MasteryRules.record(state, 3, false, 0, 0, day);
+        assertEq(false, MasteryRules.record(state, 3, true, 0, 0, day).mastered(), "one day insufficient");
+        String tomorrow = "2026-12-20";
+        assertEq(false, MasteryRules.record(state, 2, true, 0, 0, tomorrow).mastered(), "two levels insufficient");
+        assertEq(false, MasteryRules.record(state, 3, true, 0, 1, tomorrow).mastered(), "hint does not count toward days");
+        assertEq(true, MasteryRules.record(state, 3, true, 0, 0, tomorrow).mastered(), "three levels over two days");
+    }
+
+    private static void testSkillUnlock() {
+        String today = "2026-12-19";
+        List<RotationRules.Entry> games = List.of(
+            new RotationRules.Entry("a", "logika", "core", null),
+            new RotationRules.Entry("b", "swiat", "core", null),
+            new RotationRules.Entry("c", "matematyka", "core", null),
+            new RotationRules.Entry("next", "logika", "core", "2026-12-23", Set.of("a", "b")),
+            new RotationRules.Entry("later", "logika", "core", "2026-12-24")
+        );
+        RotationRules.State shelf = new RotationRules.State();
+        RotationRules.Plan locked = RotationRules.resolve(games, shelf, today, 3);
+        assertEq(true, "next".equals(locked.nextLockedId), "date-only compatibility");
+        assertEq(false, RotationRules.resolve(games, shelf, today, 3, Set.of("c")).visibleIds.contains("next"),
+            "unrelated skill does not unlock");
+        RotationRules.Plan opened = RotationRules.resolve(games, shelf, today, 3, Set.of("b"));
+        assertEq(true, opened.visibleIds.contains("next"), "any matching skill unlocks on a full shelf");
+        assertEq(true, "later".equals(opened.nextLockedId), "skill premiere removed from locked queue");
+        assertEq(false, RotationRules.resolve(games, shelf, today, 3, Set.of("b")).stateChanged,
+            "early premiere stable on same day");
+        assertEq(false, RotationRules.resolve(games, shelf, today, 3).visibleIds.contains("next"),
+            "cached shelf cannot bypass skill requirement");
+        assertEq(true, RotationRules.resolve(games, shelf, "2026-12-23", 3).visibleIds.contains("next"),
+            "date alone still unlocks");
+    }
+
+    private static void assertRejected(Runnable action, String msg) {
+        try {
+            action.run();
+        } catch (IllegalArgumentException expected) {
+            return;
+        }
+        throw new AssertionError(msg + ": expected rejection");
+    }
+
+    private static void testPolicyTimesAndLimits() {
+        assertEq(0, PolicyRules.parseMinutes("00:00"), "midnight");
+        assertEq(420, PolicyRules.parseMinutes("07:00"), "07:00");
+        assertEq(1170, PolicyRules.parseMinutes("19:30"), "19:30");
+        assertEq(1439, PolicyRules.parseMinutes("23:59"), "23:59");
+        for (String bad : new String[] {null, "", "24:00", "7:00", "12:60", "-1:00", "07:00 "}) {
+            assertRejected(() -> PolicyRules.parseMinutes(bad), "time " + bad);
+        }
+
+        PolicyRules.validateLimits(45, 420, 1170);
+        PolicyRules.validateLimits(0, 0, 1439);
+        PolicyRules.validateLimits(1440, 60, 120);
+        int[][] rejected = {
+            {-1, 420, 1170}, {1441, 420, 1170},
+            {45, 420, 420}, {45, 1170, 420}, // puste i odwrócone okno (19:30..07:00)
+            {45, 1200, 1170}, // samo from=20:00 przy zapisanym to=19:30
+            {45, -1, 1170}, {45, 420, 1440},
+        };
+        for (int[] r : rejected) {
+            assertRejected(() -> PolicyRules.validateLimits(r[0], r[1], r[2]), "limits " + List.of(r[0], r[1], r[2]));
+        }
+    }
+
+    private static void testPinHash() {
+        String first = PolicyRules.hashPin("1234");
+        String second = PolicyRules.hashPin("1234");
+        assertEq(false, first.equals(second), "random salt");
+        for (String stored : List.of(first, second)) {
+            assertEq(true, stored.matches("pbkdf2:v1:120000:[0-9a-f]{32}:[0-9a-f]{64}"), "stored format");
+            assertEq(true, PolicyRules.verifyPin("1234", stored), "correct PIN");
+            assertEq(false, PolicyRules.verifyPin("1235", stored), "wrong PIN");
+            assertEq(false, PolicyRules.needsPinRehash(stored), "current hash stays");
+        }
+
+        // Wzorce policzone niezależnie (Python hashlib): PIN zapisany przez starszą wersję musi dalej działać.
+        String legacy = "a48262d539a8e1033e21b97049a2c29fa48fe4840544a8e89dbe4c3cb620b8e1";
+        String fewerIterations = "pbkdf2:v1:1000:000102030405060708090a0b0c0d0e0f:"
+            + "2240ea2a22754a3c4610356ef8e4d7acf25af2ac3d2d11866de97a8b7812c52c";
+        for (String stored : List.of(legacy, fewerIterations)) {
+            assertEq(true, PolicyRules.verifyPin("1234", stored), "older hash accepted");
+            assertEq(false, PolicyRules.verifyPin("4321", stored), "older hash rejects wrong PIN");
+            assertEq(true, PolicyRules.needsPinRehash(stored), "older hash upgraded");
+        }
+
+        String[] broken = {
+            null, "", "1234", legacy.substring(1), "z" + legacy.substring(1), "pbkdf2:v1:", "pbkdf2:v1:::",
+            first.substring(0, first.length() - 1), first + "0", first.replace(":v1:", ":v2:"),
+            first.replace(":120000:", ":0:"), first.replace(":120000:", ":-1:"),
+            first.replace(":120000:", ":99999999999:"),
+        };
+        for (String stored : broken) {
+            assertEq(false, PolicyRules.verifyPin("1234", stored), "broken stored hash " + stored);
+            assertEq(false, PolicyRules.needsPinRehash(stored), "broken stored hash is not upgraded " + stored);
+        }
+        assertEq(false, PolicyRules.verifyPin(null, first), "missing PIN");
+        assertEq(false, PolicyRules.verifyPin("", first), "empty PIN");
+    }
+}

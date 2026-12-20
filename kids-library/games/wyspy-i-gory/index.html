@@ -1,0 +1,1091 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Wyspy i góry</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🏝️ ⛰️"></script>
+<style>
+* { box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent }
+body { margin:0; height:100dvh; overflow:hidden; font:700 15px system-ui,sans-serif; color:#193e4a;
+  padding:6px 8px 10px; display:grid; grid-template-rows:44px minmax(0,1fr); gap:9px }
+button { min-width:44px; min-height:44px; border:0; border-radius:14px; padding:3px 7px;
+  color:inherit; font:800 14px system-ui; background:#fffefa; cursor:pointer; touch-action:manipulation;
+  box-shadow:inset 0 0 0 1.5px #ded2bb,0 3px #c5b495 }
+button:active { transform:translateY(2px) }
+button:disabled { opacity:.5; cursor:default }
+[hidden] { display:none !important }
+header { display:flex; padding-left:72px; align-items:center; gap:6px }
+header strong { flex:1; font-size:17px }
+header button { font-size:18px }
+#btnLevels { font-size:15px; min-width:60px }
+#btnLang { font-size:14px; color:white; background:#167369 }
+#btnHint { background:#ffda35; font-size:16px }
+#btnReset { background:#ead9b7; font-size:24px }
+#btnHelp,#listen { background:#318ada; color:white }
+main { min-height:0; display:grid; gap:9px; grid-template-rows:auto minmax(0,1fr) auto }
+#task { display:flex; align-items:center; gap:6px; background:#fffdf6; border-radius:17px;
+  padding:6px 8px; border:2px solid #e6d6b8; line-height:1.24 }
+#task div { flex:1; min-width:0 }
+#name { display:block; font-size:17px; color:#10695c; margin-bottom:3px }
+#say { font-size:14px }
+#replay { font-size:21px; background:#e2f2ff; box-shadow:none }
+#profile { display:none }
+#board { position:relative; min-width:0; min-height:0; border-radius:22px; overflow:hidden;
+  border:3px solid #244651; background:#12639a; box-shadow:0 3px 0 #b0a581 }
+canvas { display:block; width:100%; height:100%; touch-action:none }
+#next { position:absolute; bottom:12px; left:50%; transform:translateX(-50%); font-size:17px; padding:0 20px; white-space:nowrap; color:white }
+#tools { display:grid; gap:9px }
+#brushes { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:6px }
+#brushes button { min-width:0; font-size:13px; padding:4px 1px 6px }
+#brushes b { font-size:25px; display:block; line-height:1.4 }
+#brushes [aria-pressed=true], #choices .current { background:#177961; color:white; box-shadow:0 3px #0b493e }
+#ocean { display:flex; gap:6px; justify-content:space-between; align-items:center; background:#e3f6fe; padding:4px; border-radius:16px }
+#ocean button { background:#fff; font-size:15px; color:#10649a; box-shadow:0 2px #9dc6d6 }
+#sea { min-width:44px; flex:1; height:44px; accent-color:#0d729c; touch-action:none }
+#balance { display:flex; gap:5px; align-items:center; justify-content:space-between }
+#goals { display:flex; gap:5px }
+#goals span,#bucket,#tide { padding:4px 7px; background:#fff8df; border-radius:12px; font-size:16px; white-space:nowrap }
+#goals span { box-shadow:inset 0 0 0 2px #d3b88a }
+#goals .ok { box-shadow:inset 0 0 0 2px #16734b; background:#baf3af }
+#goals .ok::after { content:'✓'; color:#11583d; font-size:13px }
+#bucket { background:#975022; color:white }
+#bucket.empty { background:#fff0d9; color:#914521 }
+.guide { outline:3px solid #f9ad10; outline-offset:1px }
+dialog { background:#fff9eb; color:inherit; border:3px solid #dcc49d; border-radius:22px; padding:10px;
+  width:min(94vw,560px); max-height:calc(100dvh - 60px); margin:auto; top:40px; box-shadow:0 5px 0 #99856a }
+dialog::backdrop { background:#102f47ab }
+h2 { font-size:19px; margin:0 0 8px; text-align:center }
+#legend,#choices { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px }
+#legend button,#choices button { min-width:0; font-size:12px; padding:4px 1px }
+#legend b { display:block; font-size:21px }
+#legend .playing { background:#d2edff }
+#choices { grid-template-columns:repeat(2,minmax(0,1fr)) }
+#choices button { text-align:left; padding-left:6px }
+
+footer { display:flex; gap:8px; margin:10px 0 3px }
+footer button { flex:1 }
+#play,#closePicker { background:#2e8b41; color:white; font-size:17px }
+@media (max-width:580px) { header strong { font-size:0 } header { gap:4px } }
+@media (orientation:landscape) and (min-width:600px) {
+  main { grid-template-columns:minmax(0,1fr) clamp(240px,34vw,340px); grid-template-rows:minmax(0,1fr) auto }
+  #board { grid-column:1; grid-row:1/3 }
+  #task { grid-column:2; padding:7px; align-items:flex-start; display:grid;
+    grid-template-columns:minmax(0,1fr) 44px; grid-template-rows:auto minmax(0,1fr) }
+  #profile { display:block; grid-column:1/3; align-self:end; min-height:0;
+    height:100%; max-height:135px; border-radius:12px; pointer-events:none }
+  #name { margin-bottom:6px }
+  #tools { grid-column:2 }
+  #brushes button { font-size:12px }
+  dialog { width:min(88vw,740px); padding:7px 10px }
+  #legend,#choices { grid-template-columns:repeat(5,minmax(0,1fr)) }
+  #choices { grid-template-columns:repeat(4,minmax(0,1fr)) }
+  #legend b { font-size:17px }
+  #choices button { min-height:44px }
+}
+button[aria-disabled="true"] { opacity:.45 }
+</style>
+</head>
+<body>
+<header>
+  <button class="pill" id="btnLevels">1/16</button><strong id="title"></strong>
+  <button class="pill" id="btnLang">PL</button>
+  <button class="pill" id="btnHint">💡2</button>
+  <button class="pill" id="btnReset">↺</button>
+  <button class="pill" id="btnHelp" aria-label="Jak grać?">?</button>
+</header>
+<main>
+  <section id="task"><div><strong id="name"></strong><span id="say" aria-live="polite"></span></div><button id="replay">▶</button>
+    <canvas id="profile" width="480" height="160" aria-hidden="true"></canvas></section>
+  <section id="board"><canvas id="scene"></canvas><button class="next-btn" id="next" hidden></button></section>
+  <section id="tools">
+    <div id="balance"><div id="goals"></div><span id="tide"></span><span id="bucket"></span></div>
+    <div id="brushes">
+      <button id="raise"><b>⛰️</b><span></span></button>
+      <button id="dig"><b>⛏️</b><span></span></button>
+      <button id="rain"><b>💧</b><span></span></button>
+    </div>
+    <div id="ocean"><span id="seaText"></span><input id="sea" type="range" min="-5" max="5" step="1"><button id="checkSea"></button></div>
+  </section>
+</main>
+<dialog id="helpOverlay">
+  <h2 id="how"></h2><div id="legend"></div>
+  <footer><button id="listen"></button><button id="play"></button></footer>
+</dialog>
+<dialog id="pickerOverlay">
+  <h2 id="choose"></h2><div id="choices"></div>
+  <footer><button id="closePicker"></button></footer>
+</dialog>
+<script>
+"use strict";
+// STEM Objective Tag: physical geography, coastlines, drainage basins and erosion, ages 5–8.
+const KB = {
+  load() {
+    try { if (window.KidsBridge && window.KidsBridge.loadState) return JSON.parse(window.KidsBridge.loadState() || "{}"); } catch (e) {}
+    return {};
+  },
+  save(obj) {
+    try { if (window.KidsBridge && window.KidsBridge.saveState) window.KidsBridge.saveState(JSON.stringify(obj)); } catch (e) {}
+  },
+  logLevel(level, success, mistakes, hints, moves, timeSec) {
+    try { if (window.KidsBridge && window.KidsBridge.logLevel) window.KidsBridge.logLevel(level | 0, !!success, mistakes | 0, hints | 0, moves | 0, Math.max(1, Math.round(timeSec))); } catch (e) {}
+  },
+  logAction(action, detail) {
+    try { if (window.KidsBridge && window.KidsBridge.logAction) window.KidsBridge.logAction(String(action), detail ? JSON.stringify(detail) : ""); } catch (e) {}
+  },
+  report(score, done) {
+    try { if (window.KidsBridge && window.KidsBridge.reportProgress) window.KidsBridge.reportProgress(score | 0, !!done); } catch (e) {}
+  },
+  speak(txt, lang = "pl-PL") {
+    KidsStart.goal(txt, lang);
+    try {
+      if (window.KidsBridge) {
+        if (lang !== "pl-PL" && window.KidsBridge.speakLang) { window.KidsBridge.speakLang(String(txt), lang); return; }
+        if (window.KidsBridge.speak) { window.KidsBridge.speak(String(txt)); return; }
+      }
+    } catch (e) {}
+    try {
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(String(txt));
+        u.lang = lang; u.rate = lang.startsWith("en") ? 0.86 : 0.93;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e) {}
+  },
+  stopSpeak() {
+    try { if (window.KidsBridge && window.KidsBridge.stopSpeak) window.KidsBridge.stopSpeak(); } catch (e) {}
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+};
+
+window.KIDS_STUDIO_CFG = { gameId: "wyspy-i-gory", quickRound: false, lang: "pl-PL", quietPerTap: true, quietWinCheer: true };
+
+const LINES = {
+  pl: {
+    hint_done: "To już obie podpowiedzi. Teraz Twoja kolej!",
+    title: "Wyspy i góry",
+    btnLang: "Tutaj zmienisz język na angielski.",
+    btnHelp: "Tutaj wrócisz do obrazków i posłuchasz, jak grać.",
+    btnLevels: "Wybierz wyprawę. Pod narzędziami znajdziesz swobodny kreator świata.",
+    btnHint: "Żarówka daje dwie wskazówki na wyprawę.",
+    btnReset: "Strzałka przywraca początkowy krajobraz.",
+    next: "Po odkryciu nowej formy terenu ruszaj na kolejną wyprawę.",
+    replay: "Posłuchaj jeszcze raz, co zrobić na tej mapie.",
+    listen: "Posłuchaj od początku, jak grać.",
+    play: "Zielony przycisk kończy opowieść i otwiera mapę.",
+    closePicker: "Zamknij wybór wypraw i wróć na mapę.",
+    intro: "Wybierz górę lub kilof i przesuwaj palec po mapie. Kolejny ruch dodaje kolejną warstwę. Od czwartej wyprawy ziemia z wykopu trafia do wiaderka. Tylko z niej możesz budować!",
+    m1_intro: "Zbuduj dużą wyspę dla latarni!",
+    m2_intro: "Czy z jednego domku do drugiego da się przejść suchą nogą przez morze?",
+    m3_intro: "Żaglówka chce przepłynąć przez ląd do flagi na drugim morzu.",
+    m4_intro: "Wiaderko jest puste. Port potrzebuje zatoki, a oba domki wysokiego wału od strony morza.",
+    m5_intro: "Niech woda ze źródła wypełni suche jezioro. Ocal wioskę przed powodzią!",
+    m6_intro: "Czy na górze zmieści się cała czapa śniegu? Domek u stóp góry musi być bezpieczny.",
+    m7_intro: "Nadchodzi przypływ! Czy przy wysokiej wodzie zostanie sucha droga między domkami i latarnią?",
+    m8_intro: "Jedno źródło, dwa sady. Oba potrzebują wody, a dom ogrodnika musi zostać suchy.",
+    m9_intro: "Czysta woda do górnego jeziora, błotnista do dolnego. Rzeki nie mogą się mieszać!",
+    m10_intro: "Doprowadź rzekę do morza po obu stronach domu. Ocal wyspę z ogrodem!",
+    m11_intro: "Ze szczytu wulkanu pędzi powódź! Niech woda trafi do morza, a obie wioski ocaleją.",
+    m12_intro: "Dopłyń do flagi. Osłoń port przed falami z prawej. Zostaw suchą drogę do latarni.",
+    m13_intro: "Mamuty potrzebują suchej drogi, a wieloryb głębokiej zatoki.",
+    m14_intro: "Niech w kraterze powstanie duże, głębokie jezioro. Ani kropla nie może uciec w dolinę!",
+    m15_intro: "Śnieżny szczyt, rzeka do zatoki i droga dla statku. Czy wioska zostanie sucha?",
+    m16_intro: "Twój świat bez ograniczeń! Jak zmieni się krajobraz, gdy pojawią się nowe źródła?",
+    h1: "Jak dużo miejsca jest wokół latarni? Wąska skała to za mało.",
+    h2: "Mokry kawałek drogi zatrzyma wędrowców.",
+    h3: "Spójrz na dno. Żaglówka nie przepłynie przez mieliznę.",
+    h4: "Zatoka ma brzegi po bokach. Wał chroni domy od strony fal.",
+    h5: "Którędy woda dostaje się do wioski? Niski brzeg ją przepuszcza.",
+    h6: "Śnieg zostaje wysoko nad morzem. Czy szczyt ma szerokie ramiona?",
+    h7: "Morze potrafi ominąć nawet wysoki wał, jeśli znajdzie w nim przerwę.",
+    h8: "Czy z obu sadów widać nieprzerwaną drogę wody do źródła?",
+    h9: "Brązowa woda zdradza, gdzie spotykają się rzeki.",
+    h10: "Czy ogród ma suche miejsce wokół domu? Czy wyspę otacza woda?",
+    h11: "Spójrz na oba zbocza. Gdzie woda może się przedostać?",
+    h12: "Skąd nadpływają fale? Czy łódka nadal może wejść do zatoki?",
+    h13: "Płytsze morze odsłania ląd, ale wieloryb może utknąć na dnie.",
+    h14: "Które miejsca na brzegu krateru są najniższe?",
+    h15: "Co łączy wszystkie trzy zadania? Ziemia z jednego miejsca przyda się w innym.",
+    w1: "Morze otacza ląd. To wyspa!",
+    w2: "Wąski pas lądu łączy wyspy. To przesmyk!",
+    w3: "Dwa morza łączy wąska cieśnina!",
+    w4: "Ziemia z zatoki chroni teraz domki przed falami!",
+    w5: "Jezioro pełne, a wioska sucha!",
+    w6: "Na wysokim szczycie lśni śnieg!",
+    w7: "Przypływ minął. Wszyscy są bezpieczni!",
+    w8: "Dwie odnogi jednej rzeki podlewają oba sady!",
+    w9: "Grzbiet rozdziela rzeki. To dział wodny!",
+    w10: "Rzeka wpada do morza dwiema drogami!",
+    w11: "Powódź ominęła obie wioski!",
+    w12: "Statek przepłynął, a półwysep osłania port!",
+    w13: "Mamuty przechodzą po lądzie, a wieloryb swobodnie pływa!",
+    w14: "Wysoki brzeg zatrzymał wodę w kraterze!",
+    w15: "Wioska ocalała! Znasz już tajemnice gór, rzek i mórz.",
+    raise: "Dotknij ziemi lub przeciągnij palec, żeby podnieść teren o warstwę.",
+    dig: "Kilof obniża teren. Zebrana ziemia trafia do wiaderka.",
+    rain: "Kropla otwiera lub zamyka źródła. W kreatorze dotknij mapy, żeby dodać lub usunąć źródło.",
+    sea: "Przesuń suwak, żeby zmienić poziom morza.",
+    checkSea: "Sprawdź, czy oba zwierzęta mogą ruszyć w drogę.",
+    empty: "Wiaderko jest puste. Wykop tu, żeby usypać tam!",
+    shallow: "Wieloryb dotyka dna!",
+    deep: "Mamuty mają mokre nogi!",
+    off: "Źródła są zamknięte."
+  },
+  en: {
+    hint_done: "You’ve used both hints. Now it’s your turn!",
+    title: "Islands and mountains",
+    btnLang: "Tap here to switch to Polish.",
+    btnHelp: "Come back here to listen to the instructions.",
+    btnLevels: "Choose a mission. The tools symbol opens the world builder.",
+    btnHint: "The light bulb gives two clues per mission.",
+    btnReset: "The round arrow brings back the starting landscape.",
+    next: "After each discovery, start the next mission.",
+    replay: "Hear your task for this map again.",
+    listen: "Listen to the instructions again.",
+    play: "The green button stops the story and opens the map.",
+    closePicker: "Close the mission list and return to the map.",
+    intro: "Pick the mountain or the pickaxe and drag on the map. Each stroke adds another layer. From mission four, digging fills your bucket. You can only build with that soil!",
+    m1_intro: "Build a big island for the lighthouse!",
+    m2_intro: "Can you walk from one house to the other without getting your feet wet?",
+    m3_intro: "The sailboat needs a passage through the land to the flag in the other sea.",
+    m4_intro: "Empty bucket! The port needs a bay. Protect both homes with a high sea wall.",
+    m5_intro: "Bring spring water to the dry lake. Keep the village safe from flooding!",
+    m6_intro: "Can you fit a whole snowcap on a mountain? Keep the house below safe.",
+    m7_intro: "High tide! Keep a dry path between both homes and the lighthouse.",
+    m8_intro: "One spring and two orchards. Both need water, but the gardener’s home must stay dry.",
+    m9_intro: "Clear water for the top lake, muddy below. Keep the rivers apart.",
+    m10_intro: "Guide the river to sea on both sides of the house. Keep the island dry!",
+    m11_intro: "Flood! Get the water to the sea and save both villages.",
+    m12_intro: "Sail to the flag. Shield the port from eastern waves. Keep the lighthouse path dry.",
+    m13_intro: "Mammoths need a dry path. The whale needs a deep bay.",
+    m14_intro: "Make a large, deep lake in the crater. Keep every drop out of the valley!",
+    m15_intro: "Snowy peak, river to the bay, passage for the ship. Keep the village dry!",
+    m16_intro: "Your own world without limits! How will new springs change the landscape?",
+    h1: "How much room is there around the lighthouse? A narrow rock is too small.",
+    h2: "Even one wet spot can stop the walkers.",
+    h3: "Look at the seabed. The boat cannot sail over a sandbank.",
+    h4: "A bay has land on both sides. A sea wall faces the waves.",
+    h5: "Where does water enter the village? Low banks let it through.",
+    h6: "Snow stays high above the sea. Does the peak have wide shoulders?",
+    h7: "The sea can get around even a tall wall if there is a gap.",
+    h8: "Can you trace the water from each orchard back to the spring?",
+    h9: "Brown water shows where the rivers meet.",
+    h10: "Is the garden dry all around the house? Does water surround the island?",
+    h11: "Look at both slopes. Where can water get through?",
+    h12: "Which way do waves come from? Can a boat still enter the bay?",
+    h13: "A shallower sea uncovers land, but the whale might get stuck.",
+    h14: "Which parts of the crater rim are lowest?",
+    h15: "What connects the three tasks? Soil from one place can help somewhere else.",
+    w1: "Sea surrounds the land. It’s an island!",
+    w2: "A narrow strip of land joins the islands. It’s an isthmus!",
+    w3: "A narrow strait connects two seas!",
+    w4: "Soil from the bay now protects the homes from waves!",
+    w5: "A full lake and a dry village!",
+    w6: "Snow shines on the high summit!",
+    w7: "High tide is here. Everyone is safe!",
+    w8: "Two branches of one river water both orchards!",
+    w9: "A ridge separates the rivers. It’s a watershed!",
+    w10: "The river reaches the sea along two paths!",
+    w11: "The flood missed both villages!",
+    w12: "The ship is through and the peninsula shelters the port!",
+    w13: "Mammoths cross on land and the whale can swim freely!",
+    w14: "The high rim held the water inside the crater!",
+    w15: "The village is safe! You know the secrets of mountains, rivers and seas.",
+    raise: "Tap or drag to raise the land by one layer.",
+    dig: "The pickaxe lowers the ground. The soil goes into your bucket.",
+    rain: "The drop turns springs on or off. In the builder, tap the map to add or remove a spring.",
+    sea: "Slide to change the sea level.",
+    checkSea: "Check whether both animals can move on.",
+    empty: "The bucket is empty. Dig here to build there!",
+    shallow: "The whale is touching the bottom!",
+    deep: "The mammoths have wet feet!",
+    off: "The springs are closed."
+  }
+};
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script>
+"use strict";
+// Each sample represents the same area. Half-unit layers keep the soil ledger exact.
+const W=25, N=W*W, C=12, SNOW=10, MAX_HINTS=2;
+const at=(x,y)=>y*W+x, X=i=>i%W, Y=i=>Math.floor(i/W);
+const edge=i=>!X(i)||!Y(i)||X(i)===W-1||Y(i)===W-1;
+const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+const cells=Array.from({length:N},(_,i)=>i);
+const sides=cells.map(i=>[i-1,i+1,i-W,i+W].filter(j=>j>=0 && j<N && Math.abs(X(i)-X(j))<=1));
+const height=new Float32Array(N), pool=new Float32Array(N), queue=new Int32Array(N);
+const around=(i,r)=>cells.filter(j=>Math.hypot(X(j)-X(i),Y(j)-Y(i))<=r);
+let level,seaLevel,bucket,sources,flowing,houses,targets,ship,lamp,locked,map;
+const limited=()=>level>=4 && level<=15;
+const riverLevel=()=>[5,8,9,10,11,14,15].includes(level);
+
+function terrain(n) {
+  level=n; seaLevel=0; bucket=0; flowing=true;
+  sources=[]; houses=[]; targets=[]; ship=[]; lamp=null;
+  const shipping=y=>ship=[at(2,y),at(22,y)];
+  switch(n) {
+    case 1: lamp=at(12,12); break;
+    case 2: houses=[at(4,12),at(20,12)]; break;
+    case 3: shipping(12); break;
+    case 4: targets=[at(11,6)]; houses=[at(9,13),at(9,18)]; break;
+    case 5: sources=[at(3,12)]; houses=[at(12,12)]; targets=[at(21,12)]; break;
+    case 6: houses=[at(12,18)]; break;
+    case 7: houses=[at(6,14),at(18,14)]; lamp=at(12,16); break;
+    case 8: sources=[at(12,3)]; houses=[at(12,15)]; targets=[at(3,19),at(21,19)]; break;
+    case 9: sources=[at(5,12),at(19,12)]; targets=[at(5,3),at(19,21)]; break;
+    case 10: sources=[at(12,4)]; houses=[at(12,13)]; break;
+    case 11: sources=[at(12,4)]; houses=[at(6,15),at(18,15)]; break;
+    case 12: shipping(7); lamp=at(18,15); targets=[at(14,18)]; break;
+    case 13: seaLevel=2; targets=[at(4,10),at(20,10),at(12,17)]; break;
+    case 14: sources=[at(12,9)]; houses=[at(12,21)]; break;
+    case 15: shipping(19); sources=[at(6,5)]; houses=[at(12,9)]; targets=[at(21,9)]; break;
+  }
+  locked=new Set([...sources,...(n===4?[]:targets),...ship,...([6,7].includes(n)?[]:houses)]);
+  for (const i of cells) {
+    const x=X(i), y=Y(i), dx=x-C, dy=y-C;
+    const dist=(a,b)=>Math.hypot(x-a,y-b);
+    const hill=(a,b,s)=>Math.exp(-(dist(a,b)**2)/s);
+    const ripple=.32*Math.sin(.71*x+.36*y)+.21*Math.cos(.82*y-.51*x);
+    const coast=1.5-Math.max(0,Math.abs(dx)-6)*1.8;
+    let z=4.5;
+    switch(n) {
+      case 1: z=-5+4*hill(12,12,95)+ripple*.5; break;
+      case 2: z=Math.max(-2,4-1.6*Math.min(dist(4,12),dist(20,12)))+ripple*.4; break;
+      case 3: z=coast+Math.abs(dy)*.36+ripple*.5; break;
+      case 4: z=x<4?x-4: x<8 || y<10?1.5:2.5+2*hill(19,16,30)+ripple; break;
+      case 5: case 8: case 9: case 10: case 11: case 15: {
+        const channel=n===5 ? x<=12 && Math.abs(dy)<=1 :
+          n===8 ? Math.abs(dx)<=1 && y<=15 :
+          n===9 ? Math.abs(dy)<=2 && x>=5 && x<=19 :
+          n===10 ? Math.abs(dx)<=1 && y>=4 && y<=8 :
+          n===11 ? (Math.abs(dx)<=1 && y>=4 && y<=9) || (Math.abs(dx)<=6 && y>=8 && y<=10)
+            || (Math.abs(Math.abs(dx)-6)<=1 && y>=9 && y<=15) :
+          x>=6 && x<=12 && Math.abs(y-9)<=1 || Math.abs(x-6)<=1 && y>=5 && y<=9;
+        z=channel?2.5:4.5+Math.max(0,ripple+.45*Math.sin(x*.45+y*.25));
+        if (n===5 && x<2 || n===8 && y<2) z=5;
+        if ((n===10 || n===11) && y>=21) z=20-y;
+        if (n===11 && y<7 && !channel) z+=6*hill(12,4,12);
+        if (n===15 && y>=16) z=coast+.44*Math.abs(y-19);
+        if (n===15 && y<16 && (x<=2 || x>=21)) z=-2;
+        if (targets.some(j=>dist(X(j),Y(j))<=1.6) && n!==15) z=1.5;
+        if (sources.includes(i)) z=3.5;
+        break;
+      }
+      case 6: z=y>19?19-y: y>15?1.5:5.5+1.5*hill(12,10,24)+ripple; break;
+      case 7: z=y>=19?18-y:y>=11 && Math.abs(dx)<=9?1.5:5+2*hill(9,4,30)+ripple; break;
+      case 12:
+        z=y<=11?coast+.52*Math.abs(y-7):
+          x<=10 || y<=14 && x<=13 || y>=21 && x<=16 ? 2+ripple : -1.5;
+        if (lamp===i) z=2;
+        break;
+      case 13:
+        z=Math.max(5-1.35*Math.min(dist(4,10),dist(20,10)),-1.5-.43*(y-10)**2,-7);
+        if (y>=14 && y<=18 && Math.abs(dx)<=3) z=-4;
+        break;
+      case 14: {
+        const r=dist(12,9);
+        z=r<4?5:r<=6?9:Math.max(1,13-r);
+        if (r>6 && y>=9 && (Math.abs(dx)<=1 || Math.abs(dx-5)<=1)) z=Math.max(1,13-y*.55);
+        else if (r>6) z+=1.5;
+        if (y>=12 && Math.abs(dx)<=1 || Math.abs(dx-5)<=1 && y>=9 && y<=16) z=Math.min(z,5.5);
+        break;
+      }
+      case 16: z=12*hill(8,9,60)+8*hill(17,17,28)+7*hill(18,5,14)-7*hill(13,13,9)-4+ripple;
+    }
+    height[i]=clamp(Math.round(z*2)/2,-8,16);
+  }
+  updateMap();
+}
+
+// At most one layer per stroke, independent of event rate, pause or retracing.
+function sculpt(i,up,painted) {
+  for (const j of [i,...sides[i],i-W-1,i-W+1,i+W-1,i+W+1]) {
+    if (j<0 || j>=N || Math.abs(X(i)-X(j))>1 || locked.has(j)) continue;
+    const strength=i===j?2.5:sides[i].includes(j)?1.5:1;
+    const step=strength-painted[j];
+    if (step<=0) continue;
+    painted[j]=strength;
+    const delta=up?Math.min(step,16-height[j],limited()?bucket:Infinity):Math.max(-step,-8-height[j]);
+    height[j]+=delta;
+    if (limited()) bucket-=delta;
+  }
+}
+
+// A restricted flood fill also models the sea: inland depressions stay dry behind a levee.
+function flood(starts,accept) {
+  const seen=new Uint8Array(N);
+  let count=0;
+  for (const i of starts) if (accept(i)) { seen[i]=1; queue[count++]=i; }
+  for (let k=0;k<count;k++) {
+    for (const j of sides[queue[k]]) if (!seen[j] && accept(j)) {
+      seen[j]=1; queue[count++]=j;
+    }
+  }
+  return seen;
+}
+function route(start,end,allowed) {
+  if (!allowed(start) || !allowed(end)) return [];
+  const prev=new Int32Array(N).fill(-1);
+  queue[0]=start; prev[start]=start;
+  let count=1;
+  for (let k=0;k<count;k++) {
+    const i=queue[k];
+    if (i===end) {
+      const path=[i];
+      while (path.at(-1)!==start) path.push(prev[path.at(-1)]);
+      return path.reverse();
+    }
+    for (const j of sides[i]) if (prev[j]<0 && allowed(j)) {
+      prev[j]=i; queue[count++]=j;
+    }
+  }
+  return [];
+}
+
+// Constant-head springs. Water loses head along a channel and stops at sea.
+// Track each catchment independently so a junction cannot count as two clean rivers.
+function runoff(start,ocean) {
+  const head=level===14?8:level===16?height[start]+.85:4.25;
+  const fall=level===14?0:level===16?.18:.055;
+  const depth=new Float32Array(N).fill(-Infinity), prev=new Int16Array(N).fill(-1);
+  const mouths=[];
+  if (!ocean[start]) {
+    queue[0]=start; depth[start]=head;
+    let count=1;
+    for (let k=0;k<count;k++) {
+      const i=queue[k];
+      const downhill=level===16 || (level===14 && Math.hypot(X(i)-12,Y(i)-9)>6);
+      const next=Math.min(depth[i],downhill?height[i]+.85:Infinity)-fall;
+      pool[i]=Math.max(pool[i],depth[i]);
+      for (const j of sides[i]) {
+        if (ocean[j]) { mouths.push(i); continue; }
+        if (depth[j]!==-Infinity || height[j]>=next || next<=seaLevel) continue;
+        depth[j]=next; prev[j]=i; queue[count++]=j;
+      }
+    }
+  }
+  const reaches=i=>depth[i]>height[i];
+  const path=end=>{
+    const route=[];
+    for (let j=end;j>=0;j=prev[j]) route.push(j);
+    return route.reverse();
+  };
+  return {reaches,mouths,path,depth};
+}
+
+const rim=cells.filter(edge);
+function updateMap() {
+  const ocean=flood(rim,i=>height[i]<seaLevel);
+  pool.fill(-Infinity);
+  for (const i of cells) if (ocean[i]) pool[i]=seaLevel;
+  const rivers=flowing?sources.map(i=>runoff(i,ocean)):[];
+  const wet=i=>pool[i]>height[i], dry=i=>!wet(i);
+  const channel=ship.length?route(...ship,i=>ocean[i] && height[i]<=seaLevel-.5):[];
+  const safe=houses.every(dry);
+  const goals=[];
+  const goal=(icon,pass)=>goals.push({icon,pass:!!pass});
+  const river=rivers[0], reaches=i=>river?.reaches(i);
+  const snow=()=>cells.some(i=>height[i]>=SNOW && around(i,1.5).filter(j=>height[j]>=SNOW).length>=5);
+  const road=(a,b)=>route(a,b,dry).length>0;
+  if (ship.length) goal('⛵',channel.length);
+  switch(level) {
+    case 1: {
+      const island=flood([lamp],dry);
+      goal('🏝️',island.reduce((a,b)=>a+b)>=24 && !rim.some(i=>island[i]));
+      goal('💡',height[lamp]>=1 && sides[lamp].every(dry));
+      break;
+    }
+    case 2: goal('🥾',road(...houses)); break;
+    case 4: {
+      const port=targets[0];
+      goal('⚓',ocean[port] && around(port,2).filter(i=>ocean[i]).length>=6 &&
+        [8,9,10,11].every(x=>dry(at(x,3)) && dry(at(x,9))) && dry(at(14,6)));
+      // A low gap anywhere along the sea wall lets the surge reach the village.
+      const surge=flood(rim.filter(i=>X(i)===0),i=>X(i)<=8 && Y(i)>=12 && Y(i)<=19 && height[i]<3);
+      goal('🧱',safe && !cells.some(i=>X(i)===8 && surge[i]) && road(...houses));
+      break;
+    }
+    case 5: goal('💧',reaches(targets[0])); goal('🏠',safe); break;
+    case 6: goal('❄️',snow()); goal('🏠',safe && sides[houses[0]].every(dry)); break;
+    case 7:
+      goal('🌊',seaLevel===3);
+      goal('🏘️',safe && dry(lamp) && road(...houses) && road(houses[0],lamp));
+      break;
+    case 8:
+      targets.forEach(i=>goal('🍎',reaches(i)));
+      goal('🏠',safe); break;
+    case 9:
+      goal('💧',reaches(targets[0]));
+      goal('🟤',rivers[1]?.reaches(targets[1]));
+      goal('⛰️',rivers.length===2 && !cells.some(i=>reaches(i) && rivers[1].reaches(i)) &&
+        [10,11,12,13,14].every(y=>cells.some(i=>Y(i)===y && X(i)>5 && X(i)<19 && height[i]>=4.5)));
+      break;
+    case 10: {
+      const floodFromHouse=flood(houses,dry);
+      for (const sign of [-1,1]) {
+        const branch=flood(sources,i=>reaches(i) && (Y(i)<10 || sign*(X(i)-C)>=2));
+        goal(sign<0?'↙️':'↘️',river?.mouths.some(i=>branch[i] && Y(i)>=19));
+      }
+      goal('🏝️',safe && around(houses[0],1.5).every(dry) && !rim.some(i=>floodFromHouse[i]));
+      break;
+    }
+    case 11: goal('🌊',river?.mouths.some(i=>Y(i)>=19)); goal('🏘️',safe); break;
+    case 12: {
+      const port=targets[0];
+      goal('🥾',road(at(8,15),lamp));
+      goal('⚓',ocean[port] && route(port,at(22,20),i=>ocean[i]).length &&
+        [17,18,19].every(y=>[16,17,18,19,20].some(x=>dry(at(x,y)) && road(lamp,at(x,y)))));
+      break;
+    }
+    case 13:
+      goal('🦣',road(targets[0],targets[1]));
+      goal('🐋',route(targets[2],at(12,24),i=>ocean[i] && seaLevel-height[i]>=2).length);
+      break;
+    case 14:
+      goal('💧',cells.filter(i=>reaches(i) && pool[i]-height[i]>=2 && Math.hypot(X(i)-12,Y(i)-9)<4).length>=40);
+      goal('🏠',safe && !cells.some(i=>reaches(i) && Math.hypot(X(i)-12,Y(i)-9)>6.5));
+      break;
+    case 15:
+      goal('❄️',snow());
+      goal('💧',river?.mouths.some(i=>X(i)>=19 && Math.abs(Y(i)-9)<=2));
+      goal('🏠',safe); break;
+  }
+  const streams=[];
+  rivers.forEach((r,index)=>{
+    const ends=[...houses,...targets].filter(r.reaches);
+    for (const sign of [-1,1]) {
+      const mouth=r.mouths.find(i=>sign*(X(i)-C)>=0);
+      if (mouth!==undefined) ends.push(mouth);
+    }
+    if (!ends.length) {
+      let last=sources[index];
+      for (const i of cells) if (r.reaches(i) && r.depth[i]<r.depth[last]) last=i;
+      ends.push(last);
+    }
+    for (const end of ends) streams.push({path:r.path(end),mud:index===1 && level===9});
+  });
+  map={ocean,wet,channel,rivers,streams,goals};
+}
+function solved() {
+  return map.goals.length>0 && map.goals.every(g=>g.pass);
+}
+
+// Rendering. Bake interpolated heights and relief only when the terrain changes.
+const $=id=>document.getElementById(id);
+const canvas=$('scene'), ctx=canvas.getContext('2d',{alpha:false});
+const relief=document.createElement('canvas'), raster=relief.getContext('2d');
+const R=288;
+relief.width=relief.height=R;
+const image=raster.createImageData(R,R);
+const hash=n=>((Math.imul(n^937,1597334677)>>>0)%10001)/10001;
+let width,viewH,dirty=true,marker=null,brushPoint=null;
+let sailingSince=null;
+const px=i=>(X(i)+.5)*width/W;
+const ramp=[
+  [-12,8,41,90],[-6,11,66,125],[-3.4,11,118,167],[-1.6,17,177,192],
+  [-.52,88,215,205],[-.18,163,241,222],[-.065,244,255,249],
+  [0,255,236,163],[.44,240,201,112],[.81,188,211,96],[1.6,132,195,79],
+  [3,67,157,83],[4.8,31,116,82],[5.7,66,121,82],[6.5,141,129,91],
+  [7.6,168,127,95],[9.4,115,98,93],[10,230,239,241],[11,254,254,247],[22,254,254,255]
+];
+const palette=Array.from({length:3401},(_,n)=>{
+  const z=n/100-12, k=Math.max(1,ramp.findIndex(p=>p[0]>=z));
+  const a=ramp[k-1],b=ramp[k],f=(z-a[0])/(b[0]-a[0]);
+  return [1,2,3].map(c=>a[c]+(b[c]-a[c])*f);
+});
+const grain=Float32Array.from({length:R*R},(_,i)=>hash(i*493+Math.floor(i/R)*11)-.5);
+// Side view of the same terrain along the last touched row.
+let sectionY=C;
+function drawProfile() {
+  const g=$('profile').getContext('2d');
+  const sky=g.createLinearGradient(0,0,0,160);
+  sky.addColorStop(0,'#a4def7'); sky.addColorStop(1,'#fff6d4');
+  g.fillStyle=sky; g.fillRect(0,0,480,160);
+  g.fillStyle='#ffed9e'; g.beginPath();
+  const aspect=$('profile').clientWidth/Math.max(1,$('profile').clientHeight);
+  g.ellipse(406,34,21,Math.min(31,aspect*7),0,0,2*Math.PI); g.fill();
+  const top=z=>108-z*5.7;
+  const row=at(0,sectionY);
+  for (let x=0;x<W;x++) if (Number.isFinite(pool[row+x])) {
+    g.fillStyle='#43b6e2'; g.fillRect(x*20-10,top(pool[row+x]),20,160);
+  }
+  for (const [offset,color] of [[0,'#c38b54'],[14,'#975b3a'],[22,'#73462e'],[38,'#59382a']]) {
+    g.beginPath(); g.moveTo(0,160);
+    for (let x=0;x<W;x++) g.lineTo(x*20,top(height[row+x])+offset);
+    g.lineTo(480,160); g.closePath(); g.fillStyle=color; g.fill();
+  }
+  g.lineWidth=5; g.lineCap='round';
+  for (let x=1;x<W;x++) {
+    const z=height[row+x], h=z-seaLevel;
+    g.strokeStyle=h>=SNOW?'#fff':h>6?'#78645a':h>1?'#439757':'#ffe19b';
+    g.beginPath(); g.moveTo(x*20-20,top(height[row+x-1])); g.lineTo(x*20,top(z)); g.stroke();
+  }
+}
+// Oblique projection. Scan back to front so a high hillside hides its far face.
+const lift=z=>Math.min(z*.083,.94);
+const surface=i=>Math.max(0,height[i],pool[i]);
+const py=i=>(Y(i)+.5-lift(surface(i)))*viewH/W;
+function interpolate(field,i,fx,fy) {
+  const nw=field[i],sw=field[i+W];
+  return (nw+(field[i+1]-nw)*fx)*(1-fy)+(sw+(field[i+W+1]-sw)*fx)*fy;
+}
+function bake() {
+  const dst=image.data, scale=R/W;
+  const depth=Float32Array.from(height,(h,i)=>map.wet(i)?h-pool[i]:Math.max(.15,h-seaLevel));
+  const top=Float32Array.from(height,(_,i)=>surface(i));
+  const last=new Int16Array(R).fill(-1);
+  for (let y=0;y<R;y++) {
+    const v=clamp((y+.5)/scale-.5,0,W-1.001), b=Math.floor(v), fy=v-b;
+    for (let x=0;x<R;x++) {
+      const u=clamp((x+.5)/scale-.5,0,W-1.001), a=Math.floor(u), fx=u-a;
+      const i=at(a,b), near=at(Math.round(u),Math.round(v)), p=y*R+x;
+      const land=interpolate(height,i,fx,fy), z=interpolate(depth,i,fx,fy);
+      const row=y===R-1?y:Math.max(0,Math.round(y-scale*lift(interpolate(top,i,fx,fy))));
+      const slopeX=(height[i+1]-height[i])*(1-fy)+(height[i+W+1]-height[i+W])*fy;
+      const slopeY=(height[i+W]-height[i])*(1-fx)+(height[i+W+1]-height[i+1])*fx;
+      const rough=grain[p]+.4*grain[Math.floor(x/3)+R*Math.floor(y/3)];
+      const h=z<0?z:Math.max(.22,land-seaLevel+rough*(z>5?.72:.13));
+      const rgb=palette[clamp(Math.round(h*100)+1200,0,3400)];
+      const light=(slopeX*.32+slopeY*.24+.94)/Math.sqrt(1+.48*(slopeX*slopeX+slopeY*slopeY));
+      const shade=z<0 ? 1+.08*(light-1) : clamp(.22+.83*light,.52,1.26);
+      const ink=rough*(z>5?21:z>0?14:4)-(z<-.4 && Math.abs(z-Math.round(z))<.021?6:0);
+      const fresh=z<0 && !map.ocean[near], muddy=fresh && level===9 && map.rivers[1]?.reaches(near);
+      for (let q=Math.min(row,last[x]+1);q<=row;q++) {
+        const k=(q*R+x)*4;
+        dst[k]=(muddy?161:rgb[0])*shade+ink;
+        dst[k+1]=(muddy?98:rgb[1]-(fresh?32:0))*shade+ink;
+        dst[k+2]=(muddy?41:rgb[2]+(fresh?36:0))*shade+ink;
+        dst[k+3]=255;
+      }
+      last[x]=row;
+    }
+  }
+  raster.putImageData(image,0,0);
+  if ($('profile').clientWidth) drawProfile();
+  dirty=false;
+}
+function oval(x,y,rx,ry,c) {
+  ctx.fillStyle=c; ctx.beginPath(); ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2); ctx.fill();
+}
+function polygon(c,...points) {
+  ctx.fillStyle=c; ctx.beginPath();
+  for (let k=0;k<points.length;k+=2) ctx.lineTo(points[k],points[k+1]);
+  ctx.closePath(); ctx.fill();
+}
+function tree(i) {
+  const x=px(i),y=py(i),s=.6+hash(i)*.56;
+  ctx.save(); ctx.translate(x,y); ctx.scale(s,s);
+  oval(2,1,5,1.9,'#0e442966');
+  ctx.fillStyle='#77552e'; ctx.fillRect(-1,-5,2,6);
+  polygon('#104d3f',-5,-2,0,-15,5,-2);
+  polygon('#23845a',-5,-2,0,-15,0,-3);
+  polygon('#7cc55d',-3,-8,0,-15,-.7,-9);
+  ctx.restore();
+}
+function beacon(i,t) {
+  ctx.save(); ctx.translate(px(i),py(i));
+  oval(3,1,10,3,'#35372559');
+  polygon('#f9efce',-5,0,-3,-18,3,-18,5,0);
+  polygon('#db4d39',-4,-6,-3.6,-11,3.6,-11,4,-6);
+  ctx.fillStyle='#17394b'; ctx.fillRect(-2,-5,4,5); ctx.fillRect(-5,-19,10,3);
+  ctx.fillStyle='#fff9a3'; ctx.fillRect(-3,-24,6,5);
+  polygon('#ba3627',-6,-24,0,-29,6,-24);
+  oval(0,-21,5+Math.sin(t*3)*2,4,'#fff6a56b'); ctx.restore();
+}
+function sail(x,y,t) {
+  ctx.save(); ctx.translate(x,y+Math.sin(t*2)*1.6); ctx.rotate(Math.sin(t*1.6)*.07);
+  oval(1,3,17,3,'#d7fffa91'); oval(1,3,12,2,'#113a5e87');
+  polygon('#763f31',-13,-3,14,-3,9,3,-8,3);
+  polygon('#f9af4c',-13,-3,14,-3,12,-1,-11,-1);
+  ctx.fillStyle='#4a3640'; ctx.fillRect(-1,-24,1.8,21);
+  polygon('#fff7e2',-2,-22,-2,-5,-12,-5);
+  polygon('#ff6e4a',1,-19,12,-5,1,-5);
+  polygon('#ffd966',1,-24,9,-22,1,-20); ctx.restore();
+}
+function symbol(i,icon,color) {
+  const x=px(i),y=Math.max(17,py(i));
+  oval(x,y+2,16,16,'#12354963');
+  oval(x,y,16,16,color);
+  oval(x,y,13,13,'#fff9e7');
+  ctx.font='19px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(icon,x,y);
+}
+function scenery(t) {
+  for (let k=1;k<105;k++) {
+    const i=Math.floor(hash(k*817)*N);
+    if (!map.ocean[i]) continue;
+    const x=px(i)+Math.sin(k+t*.7)*3,y=py(i),a=.22+.17*Math.sin(k+t*1.8);
+    ctx.strokeStyle='rgba(200,254,255,'+a+')'; ctx.lineWidth=1.3;
+    ctx.beginPath(); ctx.moveTo(x-6,y); ctx.quadraticCurveTo(x-3,y+3,x,y);
+    ctx.quadraticCurveTo(x+3,y+3,x+6,y); ctx.stroke();
+  }
+  for (const i of cells) {
+    const z=height[i]-seaLevel;
+    if (z>1.3 && z<5.9 && !map.wet(i) && hash(i*713)<.07) tree(i);
+  }
+  ctx.save();
+  ctx.lineJoin=ctx.lineCap='round';
+  for (const s of map.streams) {
+    ctx.beginPath();
+    for (const j of s.path) ctx.lineTo(px(j),py(j));
+    ctx.strokeStyle=s.mud?'#a55b20':'#147ebe'; ctx.lineWidth=5; ctx.stroke();
+    ctx.setLineDash([3,14]); ctx.lineDashOffset=-t*23;
+    ctx.lineWidth=2; ctx.strokeStyle=s.mud?'#ffde82':'#f6ffff'; ctx.stroke(); ctx.setLineDash([]);
+  }
+  ctx.restore();
+  const cream='#fff1bc',red='#f44336',green='#4ad775',blue='#54cfff';
+  if (level===10) {
+    for (const i of sides[houses[0]]) if (!map.wet(i)) tree(i);
+  }
+  for (const i of houses) symbol(i,'🏠',map.wet(i)?red:green);
+  sources.forEach((i,k)=>{
+    const mud=level===9 && k===1;
+    if (flowing) {
+      ctx.strokeStyle=mud?'#ffbf57':'#b6faff'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.arc(px(i),py(i),17+5*(1+Math.sin(4*t)),0,Math.PI*2); ctx.stroke();
+    }
+    symbol(i,mud?'🟤':level===11?'🌋':'💧',flowing?blue:'#7b8490');
+  });
+  targets.forEach((i,k)=>{
+    if (level===13) { symbol(i,k===0?'🦣':k===1?'🌿':'🐋',cream); return; }
+    const icon=level===8?'🍎':level===15?'🌊':'⚓';
+    if ([5,9].includes(level)) {
+      ctx.setLineDash([5,4]); ctx.lineWidth=3; ctx.strokeStyle='#ffe39c';
+      ctx.beginPath(); ctx.ellipse(px(i),py(i),width*1.8/W,viewH*1.8/W,0,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+      const x=px(i),y=py(i), mud=level===9 && k===1;
+      oval(x,y,15,10,'#fff6bf');
+      oval(x,y,13,8,mud?'#b97340':'#45bcee');
+      oval(x-4,y-2,6,1.3,'#ffffffaa');
+    } else symbol(i,icon,map.wet(i)?green:'#ffb13b');
+  });
+  if (lamp!==null) {
+    oval(px(lamp),py(lamp),14,6,map.wet(lamp)?red:green);
+    beacon(lamp,t);
+  }
+  if (ship.length) {
+    const path=map.channel;
+    if (path.length && sailingSince===null) sailingSince=t;
+    if (!path.length) sailingSince=null;
+    const j=path.length?path[Math.min(path.length-1,Math.floor((t-sailingSince)*6))]:ship[0];
+    symbol(ship[1],'🚩',cream);
+    sail(px(j),py(j),t);
+  }
+  if (level===4 || level===12) {
+    const fromEast=level===12;
+    for (const y of fromEast?[17,18,19]:[12,14,16,18,19]) {
+      const x=px(at(fromEast?23:1,y))+(fromEast?-1:1)*6*Math.sin(t*2);
+      ctx.fillStyle='#fff'; ctx.font='bold 22px system-ui'; ctx.textAlign='center';
+      ctx.fillText(fromEast?'←':'→',x,py(at(0,y)));
+    }
+  }
+}
+function frame(ms) {
+  if (dirty) bake();
+  ctx.drawImage(relief,0,0,width,viewH);
+  scenery(ms/1000);
+  if (marker && ms<marker.until) {
+    ctx.save(); ctx.strokeStyle='#ffdf55'; ctx.lineWidth=4; ctx.shadowColor='#173547'; ctx.shadowBlur=4;
+    ctx.setLineDash([7,6]); ctx.lineDashOffset=-ms*.02;
+    ctx.beginPath(); ctx.arc(px(marker.i),py(marker.i),26+Math.sin(ms*.006)*4,0,Math.PI*2);
+    ctx.stroke(); ctx.restore();
+  }
+  if (brushPoint!==null) {
+    ctx.strokeStyle='#fff9dc'; ctx.lineWidth=2; ctx.beginPath();
+    ctx.ellipse(px(brushPoint),py(brushPoint),width*1.52/W,viewH*1.52/W,0,0,Math.PI*2); ctx.stroke();
+  }
+  requestAnimationFrame(frame);
+}
+function resize() {
+  const box=canvas.getBoundingClientRect(), ratio=Math.min(2,window.devicePixelRatio || 1);
+  width=box.width; viewH=box.height; dirty=true;
+  canvas.width=Math.round(width*ratio); canvas.height=Math.round(viewH*ratio);
+  ctx.setTransform(ratio,0,0,ratio,0,0);
+}
+
+// Filtered noise for surf, earth, rain and running water. Start after a gesture.
+let audio,noise;
+function sound(kind) {
+  if (!window.AudioContext) return;
+  if (!audio) {
+    audio=new AudioContext();
+    noise=audio.createBuffer(1,audio.sampleRate*3,audio.sampleRate);
+    const data=noise.getChannelData(0);
+    for(let i=0;i<data.length;i++) data[i]=Math.random()*2-1;
+    sound('surf');
+  }
+  if (audio.state==='suspended') audio.resume();
+  const src=audio.createBufferSource(), filter=audio.createBiquadFilter(), gain=audio.createGain();
+  const now=audio.currentTime;
+  src.buffer=noise; src.loop=true;
+  src.connect(filter).connect(gain).connect(audio.destination);
+  if (kind==='surf') {
+    filter.frequency.value=510; gain.gain.value=.032;
+    const wave=audio.createOscillator(), swell=audio.createGain();
+    wave.frequency.value=.17; swell.gain.value=.022;
+    wave.connect(swell).connect(gain.gain); wave.start();
+  } else {
+    const [freq,vol,len]=kind==='rain'?[4900,.048,1.8]:kind==='stream'?[1300,.085,3]:[290,.32,.28];
+    filter.type=kind==='earth'?'lowpass':'bandpass';
+    filter.frequency.setValueAtTime(freq,now);
+    filter.frequency.exponentialRampToValueAtTime(freq*.45,now+len);
+    gain.gain.setValueAtTime(.0001,now);
+    gain.gain.exponentialRampToValueAtTime(vol,now+.04);
+    gain.gain.exponentialRampToValueAtTime(.0001,now+len);
+    src.start(); src.stop(now+len); return;
+  }
+  src.start();
+}
+document.addEventListener('visibilitychange',()=>{
+  if (document.hidden) { active?.cancel(); audio?.suspend(); KB.stopSpeak(); }
+  else audio?.resume();
+});
+
+const state=KB.load() || {};
+let lang=state.lang==='en'?'en':'pl', tool, done, moves, mistakes, started, spoken;
+let active=null, hints=0;
+const completed=new Set((Array.isArray(state.done)?state.done:[]).filter(n=>Number.isInteger(n) && n>=1 && n<=15));
+const tr=(pl,en)=>lang==='en'?en:pl;
+const names=[
+  ['Wyspa latarni','Lighthouse island'],['Suchy przesmyk','Land bridge'],
+  ['Cieśnina','Strait'],['Port i wał','Harbour wall'],
+  ['Rzeka i wioska','River village'],['Czapka śniegu','Snowcap'],
+  ['Przypływ','High tide'],['Dwa sady','Two orchards'],
+  ['Dział wodny','Watershed'],['Dwie odnogi','Two branches'],
+  ['Powódź u wulkanu','Volcano flood'],['Zaciszny port','Sheltered port'],
+  ['Epoka lodowcowa','Ice age'],['Jezioro w kraterze','Crater lake'],
+  ['Mistrz geografii','Geography master'],['🛠️ Wolny Kreator Świata','🛠️ Free World Builder']
+];
+const legend=[
+  ['raise','⛰️','Usyp','Build'],['dig','⛏️','Kop','Dig'],['rain','💧','Źródło','Spring'],
+  ['sea','🌊','Morze','Sea'],['checkSea','▶','Sprawdź','Test'],
+  ['btnLevels','1/16','Wyprawy','Missions'],['btnLang','PL / EN','Język','Language'],
+  ['btnHint','💡','Wskazówka','Hint'],['btnReset','↺','Od nowa','Reset'],['btnHelp','?','Pomoc','Help'],
+  ['replay','▶','Zadanie','Task'],['next','➜','Dalej','Next'],['listen','🔊','Posłuchaj','Listen'],
+  ['play','▶','Graj','Play'],['closePicker','✕','Wróć','Back']
+];
+function save() {
+  KB.save({lang,level,done:[...completed],hints:state.hints,hintsAtWin:state.hintsAtWin});
+}
+function say(key,voice=true) {
+  spoken=key;
+  $('say').textContent=LINES[lang][key];
+  if (voice) KB.speak(LINES[lang][key],window.KIDS_STUDIO_CFG.lang);
+}
+function instruction() {
+  return done?'w'+level:'m'+level+'_intro';
+}
+function gauges() {
+  $('bucket').textContent='🪣 '+bucket;
+  $('bucket').classList.toggle('empty',bucket===0);
+  $('tide').textContent='🌊 '+seaLevel+' / 3';
+  const key=map.goals.map(g=>g.icon+(g.pass && (level!==13 || done))).join('');
+  if ($('goals').dataset.state===key) return;
+  $('goals').dataset.state=key;
+  $('goals').replaceChildren(...map.goals.map(({icon,pass})=>{
+    const badge=document.createElement('span');
+    badge.textContent=icon;
+    if (level!==13 || done) badge.classList.toggle('ok',pass);
+    return badge;
+  }));
+}
+function sync() {
+  document.documentElement.lang=lang;
+  window.KIDS_STUDIO_CFG.lang=tr('pl-PL','en-US');
+  $('title').textContent=LINES[lang].title;
+  $('name').textContent=tr(...names[level-1]);
+  $('btnLevels').textContent=level+'/16';
+  $('btnLang').textContent=lang.toUpperCase();
+  $('btnHint').textContent='💡'+(MAX_HINTS-hints);
+  $('btnHint').hidden=level===16 || done;
+  $('btnHint').setAttribute('aria-disabled',String(hints>=MAX_HINTS));
+  $('next').hidden=!done;
+  $('next').textContent=tr('Dalej','Next')+' ➜';
+  $('ocean').hidden=level!==13 && level!==16;
+  $('brushes').hidden=level===13;
+  $('rain').hidden=!riverLevel() && level!==16;
+  $('sea').value=seaLevel;
+  $('sea').disabled=done;
+  $('seaText').textContent='🌊 '+(seaLevel>0?'+':'')+seaLevel;
+  $('checkSea').hidden=level!==13;
+  $('checkSea').disabled=done;
+  $('checkSea').textContent=tr('▶ Sprawdź','▶ Test');
+  $('balance').hidden=level===16;
+  $('bucket').hidden=!limited() || level===13;
+  $('tide').hidden=level!==7;
+  for (const [id,,pl,en] of legend) {
+    $(id).setAttribute('aria-label',tr(pl,en));
+    if ($(id).parentNode===$('brushes')) {
+      $(id).disabled=done;
+      $(id).lastElementChild.textContent=id==='rain' && riverLevel()?
+        (flowing?tr('Płynie','Flowing'):tr('Puść wodę','Let flow')):tr(pl,en);
+      $(id).setAttribute('aria-pressed',String(id==='rain' && riverLevel()?flowing:tool===id));
+    }
+  }
+  $('scene').setAttribute('aria-label',tr(...names[level-1]));
+  gauges();
+}
+function clearGuide() {
+  marker=null;
+  document.querySelectorAll('.guide').forEach(el=>el.classList.remove('guide'));
+}
+function hint() {
+  if (done || level===16) return;
+  if (hints>=MAX_HINTS) { KB.logAction('hint_blocked',{level}); say('hint_done',false); return; }
+  hints++; state.hints[level]=hints; save(); clearGuide();
+  const id=level===13?'sea':!flowing?'rain':level<3 || (bucket>0 && hints===2 && level!==10)?'raise':'dig';
+  $(id).classList.add('guide');
+  say('h'+level);
+  KB.logAction('hint',{level,hints,tool:id}); sync();
+}
+function loadMission(n) {
+  active?.cancel(); clearGuide();
+  terrain(n); sectionY=C; dirty=true; sailingSince=null; done=false;
+  tool=n<3 || n===16?'raise':'dig';
+  moves=0; mistakes=0; started=Date.now();
+  hints=clamp(Number(state.hints[n])||0,0,MAX_HINTS);
+  sync(); save(); say(instruction());
+  if (n<=2) marker={i:at(12,12),until:performance.now()+8000};
+  KB.logAction('level_start',{level:n,mode:n===16?'sandbox':'puzzle',scored:n!==16});
+}
+function commitMove(action,i) {
+  dirty=true; moves++; clearGuide();
+  if (level===7 && seaLevel<3) { seaLevel++; updateMap(); }
+  KB.logAction(action,{level,x:X(i),y:Y(i),seaLevel,bucket});
+  if (!done && solved()) {
+    const helpUsed=KidsHints.finish(state,level,hints,true);
+    done=true; completed.add(level); save();
+    KB.logLevel(level,true,mistakes,helpUsed,moves,(Date.now()-started)/1000);
+    KB.report(completed.size,completed.size===15);
+    say(instruction());
+  } else if (level===13) {
+    mistakes++; say(map.goals[0].pass?'shallow':'deep');
+  } else if (!flowing) say('off');
+  else if (spoken!==instruction()) say(instruction(),false);
+  sync();
+}
+function point(e,offsets) {
+  const box=canvas.getBoundingClientRect();
+  const x=clamp(Math.floor((e.clientX-box.left)*W/box.width),0,W-1);
+  const y=(e.clientY-box.top)*W/box.height;
+  const row=clamp(Math.floor(y),0,W-1);
+  return at(x,clamp(Math.floor(y+offsets[at(x,row)]),0,W-1));
+}
+function beginStroke(e) {
+  if (active || e.isPrimary===false || e.button!==0 || level===13 || done) return;
+  const before=height.slice(), stock=bucket, mode=tool, previousY=sectionY;
+  const painted=new Float32Array(N);
+  // Keep the projection stable under the finger while a new layer rises.
+  const offsets=Float32Array.from(cells,i=>lift(surface(i)));
+  let last=point(e,offsets);
+  function move(ev) {
+    const i=point(ev,offsets);
+    if (brushPoint===i) return;
+    brushPoint=i; sectionY=Y(i);
+    if (mode==='rain') return;
+    const dx=X(i)-X(last),dy=Y(i)-Y(last),steps=Math.max(1,Math.abs(dx),Math.abs(dy));
+    for (let k=1;k<=steps;k++) {
+      sculpt(at(X(last)+Math.round(dx*k/steps),Y(last)+Math.round(dy*k/steps)),mode==='raise',painted);
+    }
+    last=i;
+    updateMap(); dirty=true; gauges();
+  }
+  function finish() { active=null; brushPoint=null; }
+  active=window.KidsSafeDrag.begin(e,{
+    captureEl:canvas,onMove:move,
+    onCancel() {
+      finish(); sectionY=previousY; height.set(before); bucket=stock; updateMap(); dirty=true; gauges();
+    },
+    onEnd(ev) {
+      move(ev);
+      const i=brushPoint;
+      finish();
+      if (mode==='rain') {
+        sources=sources.includes(i)?sources.filter(j=>j!==i):[...sources,i];
+        updateMap(); sound('rain');
+      } else if (mode==='raise' && limited() && !stock) {
+        say('empty'); return;
+      }
+      commitMove(mode,i);
+    }
+  });
+  move(e);
+  if (mode!=='rain') sound('earth');
+}
+function help() {
+  const host=$('legend'); host.replaceChildren();
+  $('how').textContent=tr('Jak grać?','How to play');
+  $('listen').textContent=tr('🔊 Posłuchaj','🔊 Listen');
+  $('play').textContent=tr('▶ GRAJ!','▶ PLAY!');
+  for (const [id,icon,pl,en] of legend) {
+    if (id==='btnHint' && level===16) continue;
+    const button=document.createElement('button'),symbol=document.createElement('b');
+    symbol.textContent=icon; button.append(symbol,tr(pl,en));
+    button.onclick=()=>{
+      host.querySelector('.playing')?.classList.remove('playing'); button.classList.add('playing');
+      KB.speak(LINES[lang][id],window.KIDS_STUDIO_CFG.lang);
+    };
+    host.append(button);
+  }
+  $('helpOverlay').showModal(); $('listen').click();
+}
+function picker() {
+  KB.stopSpeak();
+  $('choose').textContent=tr('Wybierz wyprawę','Choose a mission');
+  $('closePicker').textContent=tr('✕ Wróć','✕ Back');
+  const host=$('choices'); host.replaceChildren();
+  names.forEach((name,index)=>{
+    const n=index+1,b=document.createElement('button');
+    b.textContent=(completed.has(n)?'✓ ':'')+n+'. '+tr(...name);
+    b.classList.toggle('current',n===level);
+    b.onclick=()=>{
+      $('pickerOverlay').close(); KB.logAction('level_pick',{level:n}); loadMission(n);
+    };
+    host.append(b);
+  });
+  $('pickerOverlay').showModal();
+}
+canvas.addEventListener('pointerdown',beginStroke);
+document.addEventListener('pointerdown',e=>{
+  if (active && e.target!==canvas) active.cancel();
+},true);
+for (const id of ['raise','dig','rain']) $(id).onclick=()=>{
+  if (done) return;
+  if (id==='rain' && riverLevel()) {
+    flowing=!flowing; updateMap(); sound('stream'); commitMove('spring',sources[0]);
+  } else {
+    tool=id; sync(); KB.logAction('tool',{level,tool});
+  }
+};
+$('sea').oninput=()=>{
+  seaLevel=Number($('sea').value);
+  updateMap(); dirty=true; sync(); say(instruction(),false);
+};
+$('sea').onchange=()=>{
+  sound('stream'); KB.logAction('sea',{level,seaLevel});
+};
+$('checkSea').onclick=()=>commitMove('check',targets[0]);
+$('btnHint').onclick=hint;
+$('btnReset').onclick=()=>{ KB.logAction('reset',{level}); loadMission(level); };
+$('btnLevels').onclick=picker;
+$('closePicker').onclick=()=>$('pickerOverlay').close();
+$('next').onclick=()=>loadMission(level+1);
+$('btnHelp').onclick=help;
+$('listen').onclick=()=>KB.speak(LINES[lang].intro,window.KIDS_STUDIO_CFG.lang);
+$('play').onclick=()=>$('helpOverlay').close();
+$('helpOverlay').onclose=()=>{
+  KB.stopSpeak(); KB.logAction('intro_close',{level});
+};
+$('replay').onclick=()=>say(instruction());
+$('btnLang').onclick=()=>{
+  lang=tr('en','pl'); sync(); save(); say(instruction()); KB.logAction('lang_toggle',{lang});
+};
+if (!state.hints || typeof state.hints!=='object') state.hints={};
+resize(); new ResizeObserver(resize).observe(canvas);
+loadMission(Number.isInteger(state.level)?clamp(state.level,1,16):1);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{"day":1,"type":"offer","concept":"stability.support","eligible":true}
+{"day":1,"type":"open","concept":"stability.support","variant":"legs","source":"today","prompted":true}
+{"day":1,"type":"try","concept":"stability.support","variant":"legs","trial":1,"hinted":true,"prompted":true,"outcome":"steady"}
+{"day":2,"type":"offer","concept":"stability.support","eligible":true}
+{"day":2,"type":"open","concept":"stability.support","variant":"arm","source":"today","prompted":false}
+{"day":2,"type":"try","concept":"stability.support","variant":"arm","trial":1,"hinted":false,"prompted":false,"outcome":"tilt"}
+{"day":2,"type":"try","concept":"stability.support","variant":"arm","trial":2,"hinted":false,"prompted":false,"outcome":"steady"}
+{"day":3,"type":"offer","concept":"stability.support","eligible":true}
+{"day":3,"type":"open","concept":"stability.support","variant":"mirror","source":"today","prompted":false}
+{"day":3,"type":"try","concept":"stability.support","variant":"mirror","trial":1,"hinted":false,"prompted":false,"outcome":"steady"}
+{"day":5,"type":"open","concept":"stability.support","variant":"free","source":"atlas","prompted":false}
+{"day":6,"type":"offline","concept":"stability.support","value":"no_opportunity"}

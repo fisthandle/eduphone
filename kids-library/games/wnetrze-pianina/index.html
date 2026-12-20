@@ -1,0 +1,1451 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Wnętrze Pianina i Gitara</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🎹 🎵"></script>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: radial-gradient(circle at 50% 12%, #FFF9EE 0%, #F4E9D4 65%, #E7D6B8 100%);
+    color: #2B2418; font-family: system-ui, -apple-system, sans-serif; overflow: hidden;
+  }
+  .app {
+    display: flex; flex-direction: column; align-items: stretch;
+    width: 100%; height: 100%; padding: 8px; gap: 7px;
+  }
+  .hud {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-left: 64px; min-height: 42px; gap: 5px; flex-shrink: 0;
+  }
+  .hud-left { display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1; }
+  .lvl-pill {
+    border: 2px solid #D6C3A1; border-radius: 13px; background: #FFFDF8;
+    padding: 5px 9px; font-size: 14px; font-weight: 900; color: #2B2418;
+    white-space: nowrap; flex-shrink: 0; cursor: pointer;
+    box-shadow: 0 3px 0 #C7B698; touch-action: manipulation;
+  }
+  .hud button:active, .say-btn:active { transform: translateY(2px) !important; }
+  .hud-pills { display: flex; gap: 4px; align-items: center; flex-shrink: 0; }
+  .pill {
+    border: none; border-radius: 12px; min-width: 38px; height: 38px; padding: 0 7px;
+    font-size: 15px; font-weight: 900; background: #FFFDF8; color: #2B2418;
+    box-shadow: inset 0 2px 2px rgba(255,255,255,0.85), 0 3px 0 #C7B698;
+    display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+    cursor: pointer; touch-action: manipulation; white-space: nowrap;
+  }
+  .pill.sandbox { background: #FFFDF8; color: #2B2418; box-shadow: 0 3px 0 #C7B698; }
+  .pill.sandbox.active { background: #2E8B32; color: #fff; box-shadow: 0 3px 0 #1B5A1E; }
+  .pill.lang { background: #167369; color: #fff; box-shadow: 0 3px 0 #0C4741; font-size: 12.5px; }
+  .pill.hint { background: #FBD000; color: #3E2A14; box-shadow: 0 3px 0 #C49B00; }
+  .pill.reset { background: #EAD9B7; color: #3E2A14; box-shadow: 0 3px 0 #C6AF82; }
+  .pill.help { background: #2D88D8; color: #fff; box-shadow: 0 3px 0 #1B5A94; }
+  .pill[hidden] { display: none !important; }
+
+  .main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+  .scene-wrap {
+    flex: 1.55; min-height: 0; background: #FBF4E4; border: 4px solid #4A3820;
+    border-radius: 24px; overflow: hidden; position: relative;
+    display: flex; align-items: stretch; justify-content: stretch;
+    box-shadow: 0 6px 16px rgba(74,56,32,0.18);
+  }
+  #scene { width: 100%; height: 100%; display: block; touch-action: none; }
+  .controls { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+  .say-bar {
+    background: #FFFDF8; border: 3px solid #D9C9AA; border-radius: 18px;
+    padding: 6px 10px; display: flex; align-items: center; gap: 8px; min-height: 46px;
+  }
+  @media (orientation: portrait) { .say-bar { height: 84px; } }
+  #say { flex: 1; font-size: 14px; font-weight: 800; color: #2B2418; line-height: 1.24; }
+  .say-btn {
+    border: none; border-radius: 13px; width: 38px; height: 38px; flex-shrink: 0;
+    background: #2D88D8; color: #fff; font-size: 18px; box-shadow: 0 3px 0 #1B5A94;
+    cursor: pointer; touch-action: manipulation;
+  }
+
+  .next-btn {
+    flex: 1; height: 44px; border: none; border-radius: 16px;
+    background: linear-gradient(180deg, #43B047 0%, #2E8B32 100%);
+    color: #fff; font-size: 18px; font-weight: 900;
+    box-shadow: 0 4px 0 #1E6421; display: flex; align-items: center; justify-content: center; gap: 8px;
+    cursor: pointer; touch-action: manipulation;
+  }
+  .next-btn:active { transform: translateY(2px); }
+
+  .overlay {
+    position: fixed; inset: 0; background: rgba(249,242,226,0.97);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    padding: 50px 12px 14px; z-index: 80;
+  }
+  .overlay.show { display: flex; }
+  .modal-card {
+    background: #fff; border: 4px solid #D6C3A1; border-radius: 26px;
+    padding: 14px 16px; width: 96%; max-width: 520px; max-height: 100%;
+    display: flex; flex-direction: column; gap: 10px;
+    box-shadow: 0 7px 0 #BDA883; text-align: center;
+  }
+  .modal-head {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    background: #FCF6E8; border: 3px dashed #D6C3A1; border-radius: 18px; padding: 8px 12px;
+  }
+  .modal-title { font-size: 19px; font-weight: 900; color: #2B2418; }
+  .v-legend { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; width: 100%; }
+  .v-item {
+    border: 2px solid #DFD0B5; border-radius: 16px; background: #FFFDF8;
+    padding: 7px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    cursor: pointer; box-shadow: 0 3px 0 #C8B698;
+  }
+  .v-item.speaking { border-color: #2D88D8; background: #EAF4FF; transform: scale(0.97); }
+  .v-chip {
+    min-width: 42px; height: 34px; padding: 0 9px; border-radius: 11px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 900;
+  }
+  .v-lbl { font-size: 11.5px; font-weight: 800; color: #3B2E1E; }
+  .v-actions { display: flex; gap: 8px; width: 100%; justify-content: center; }
+  .btn-close {
+    flex: 1; max-width: 240px; border: none; border-radius: 18px; padding: 11px 16px;
+    font-size: 19px; font-weight: 900; background: #43B047; color: #fff; box-shadow: 0 4px 0 #267829; white-space: nowrap;
+  }
+  .btn-listen {
+    border: none; border-radius: 18px; padding: 11px 14px; font-size: 17px; font-weight: 900;
+    background: #2D88D8; color: #fff; box-shadow: 0 4px 0 #1B5A94; white-space: nowrap;
+  }
+  .picker-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; width: 100%;
+  }
+  .p-btn {
+    border: 3px solid #DFD0B5; border-radius: 14px; background: #FFFDF8;
+    padding: 9px 4px; font-size: 17px; font-weight: 900; color: #2B2418;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
+  }
+  .p-btn.done { background: #DDF5E6; border-color: #43B047; }
+  .p-btn.cur { border-color: #D98218; outline: 3px solid #FBD000; }
+  .p-btn.sandbox-row {
+    grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 8px;
+    background: #EAF7EC; border-color: #2E8B32; color: #1B5A1E; font-size: 16px; padding: 10px;
+  }
+
+  @media (max-width: 380px) and (orientation: portrait) {
+    .app { padding: 6px; gap: 5px; }
+    .hud { min-height: 38px; gap: 4px; }
+    .lvl-pill { padding: 4px 7px; font-size: 13px; }
+    .pill { min-width: 33px; height: 35px; padding: 0 5px; font-size: 13.5px; border-radius: 10px; }
+    .pill.lang { font-size: 11.5px; }
+    #say { font-size: 13px; }
+    .next-btn { height: 40px; font-size: 16.5px; }
+  }
+
+  @media (orientation: landscape) {
+    .app { flex-direction: row; padding: 6px 8px; gap: 8px; }
+    .hud {
+      flex-direction: column; justify-content: flex-start; align-items: center;
+      padding-left: 0; padding-top: 52px; width: 68px; gap: 5px;
+    }
+    .hud-left { flex-direction: column; flex: 0; width: 100%; }
+    .lvl-pill { width: 100%; text-align: center; padding: 5px 2px; font-size: 12.5px; }
+    .hud-pills { flex-direction: column; width: 100%; gap: 4px; }
+    .pill { width: 100%; height: 35px; padding: 0 3px; font-size: 14px; }
+    .main { flex-direction: row; min-width: 0; }
+    .scene-wrap { flex: 1.55; min-width: 0; }
+    .controls { width: 262px; min-height: 0; }
+    .say-bar { padding: 5px 8px; min-height: 38px; }
+    #say { font-size: 12.8px; line-height: 1.18; }
+    .say-btn { width: 34px; height: 34px; font-size: 16px; }
+    .next-btn { height: 38px; font-size: 16px; }
+    .overlay { padding: 10px 14px 10px 72px; }
+    .modal-card { max-width: 680px; padding: 10px 14px; gap: 7px; }
+    .v-legend { grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); }
+  }
+  [hidden] { display: none !important; }
+  button { font-family: inherit; touch-action: manipulation; cursor: pointer; }
+  .scene-wrap, .controls, #scene { min-width: 0; min-height: 0; }
+  .scene-wrap { background: #193D40; }
+  .controls { gap: 8px; padding-bottom: 4px; }
+  .palette { display: grid; grid-auto-columns: minmax(0,1fr); grid-auto-flow: column; gap: 6px; }
+  .tool {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; min-height: 62px; padding: 3px 1px; border: 2px solid #D3C2A3;
+    border-radius: 15px; background: #FFFDF9; box-shadow: 0 3px 0 #C0AE8E;
+    color: #493219; font-size: 12px; font-weight: 850; line-height: 1.15;
+  }
+  .tool b { font-size: 23px; }
+  .tool:active { transform: translateY(2px); }
+  .tool.sel { background: #FFF0BB; border-color: #DF9728; box-shadow: 0 3px 0 #AF6619; }
+  #reference {
+    position: absolute; left: 10px; top: 8px; width: 62px; height: 56px;
+    background: linear-gradient(#b8fff0,#6edcbe); font-size: 26px; border-radius: 17px;
+    border: 2px solid #d6fff1; box-shadow: 0 4px 0 #288779;
+  }
+  #reference.needed:not(.listening) {
+    outline: 3px solid #ffdb76;
+    animation: listenFirst 1s ease-in-out infinite alternate;
+  }
+  @keyframes listenFirst { to { box-shadow: 0 0 0 7px #ffdb7666; } }
+  #reference:active, #reference.listening { background: #ffdb76; transform: translateY(2px); }
+  #say[data-pitch]::before { color: #885020; font-size: 20px; margin-right: 6px; }
+  #say[data-pitch="low"]::before { content: "↑"; }
+  #say[data-pitch="high"]::before { content: "↓"; }
+  @media (orientation: portrait) { .lvl-pill { width: 100%; } }
+  .overlay { padding-top: 60px; }
+  @media (orientation: landscape) {
+    .overlay { padding-top: 8px; }
+    .picker-grid { grid-template-columns: repeat(6,minmax(0,1fr)); }
+  }
+  #tabs button { min-height: 46px; flex-direction: row; gap: 4px; }
+  #tabs b { font-size: 18px; }
+  .next-btn { flex: 0 0 44px; }
+  .modal-card { overflow: auto; }
+  .modal-card > * { flex-shrink: 0; }
+  .v-actions { position: sticky; bottom: 0; background: white; padding-bottom: 3px; }
+  .v-legend { grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; }
+  .v-item { padding: 5px 1px; }
+  .v-lbl { font-size: 11px; }
+  .btn-close, .btn-listen { font-size: 16px; padding: 10px 6px; }
+  .p-btn { padding: 5px 2px; }
+  @media (orientation: landscape) {
+    .controls { justify-content: center; gap: 10px; }
+    #tools { grid-template-columns: repeat(2, minmax(0,1fr)); grid-auto-flow: row; }
+    #tools button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .tool { min-height: 54px; }
+    #tabs button { flex-direction: column; font-size: 11px; }
+    .v-legend { grid-template-columns: repeat(6,minmax(0,1fr)); }
+    .modal-card { gap: 6px; padding: 7px; }
+    .modal-head { padding: 3px; }
+    .v-item { gap: 1px; padding: 3px 1px; }
+    .v-chip { height: 26px; }
+    .p-btn { padding: 2px; flex-direction: row; justify-content: center; height: 43px; }
+  }
+  button, .v-item { min-height: 44px; }
+  .hud button, .say-btn { min-width: 44px; flex-shrink: 0; }
+  @media (orientation: portrait) and (max-width: 390px) {
+    .hud, .hud-pills { gap: 3px; }
+    .hud button { padding-inline: 3px; }
+  }
+  button[aria-disabled="true"] { opacity: .45; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hud">
+    <div class="hud-left">
+      <button class="lvl-pill" id="btnLevels" aria-label="Wybierz poziom">1/17</button>
+    </div>
+    <div class="hud-pills">
+      <button class="pill sandbox" id="btnSandbox" data-tool="sandbox" aria-label="Swobodny warsztat">🛠️</button>
+      <button class="pill lang" id="btnLang" data-tool="lang" aria-label="Język">PL</button>
+      <button class="pill hint" id="btnHint" data-tool="hint" aria-label="Podpowiedź">💡2</button>
+      <button class="pill reset" id="btnReset" data-tool="reset" aria-label="Od nowa">↺</button>
+      <button class="pill help" id="btnHelp" data-tool="help" aria-label="Jak grać?">?</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="scene-wrap" id="sceneWrap">
+      <canvas id="scene"></canvas>
+      <button id="reference" data-tool="target">🎵</button>
+    </div>
+    <div class="controls">
+      <div class="say-bar">
+        <div id="say" aria-live="polite"></div>
+        <button class="say-btn" id="btnReplaySay" data-tool="say" aria-label="Powtórz głos">🗣️</button>
+      </div>
+      <div class="palette" id="tabs" hidden></div>
+      <div class="palette" id="tools"></div>
+      <button class="next-btn" id="btnNext" data-tool="next" hidden></button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="helpOverlay">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span style="font-size:30px">🎶</span>
+      <span class="modal-title" id="helpTitle">Jak grać?</span>
+    </div>
+    <div class="v-legend" id="helpLegend"></div>
+    <div class="v-actions">
+      <button class="btn-listen" id="btnHelpListen">🔊 Posłuchaj</button>
+      <button class="btn-close" id="btnHelpPlay">▶ GRAJ!</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="pickerOverlay">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span style="font-size:26px">🎶</span>
+      <span class="modal-title" id="pickerTitle">Wybierz zadanie (1–17)</span>
+    </div>
+    <div class="picker-grid" id="pickerGrid"></div>
+    <div class="v-actions">
+      <button class="btn-close" id="btnPickerClose">✕ Zamknij</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// STEM Objective Tag:
+// Domain · Acoustics · vibrating strings, felt action and closed pipes · ages 5–8
+const KB = {
+  load() {
+    try {
+      const raw = window.KidsBridge ? window.KidsBridge.loadState() : localStorage.getItem("wnetrze-pianina");
+      return JSON.parse(raw || "{}");
+    } catch (e) {}
+    return {};
+  },
+  save(obj) {
+    try {
+      if (window.KidsBridge) window.KidsBridge.saveState(JSON.stringify(obj));
+      else localStorage.setItem("wnetrze-pianina",JSON.stringify(obj));
+    } catch (e) {}
+  },
+  logLevel(level, success, mistakes, hints, moves, timeSec) {
+    try { if (window.KidsBridge && window.KidsBridge.logLevel) window.KidsBridge.logLevel(level | 0, !!success, mistakes | 0, hints | 0, moves | 0, Math.max(1, Math.round(timeSec))); } catch (e) {}
+  },
+  logAction(action, detail) {
+    try { if (window.KidsBridge && window.KidsBridge.logAction) window.KidsBridge.logAction(String(action), detail ? JSON.stringify(detail) : ""); } catch (e) {}
+  },
+  report(score, done) {
+    try { if (window.KidsBridge && window.KidsBridge.reportProgress) window.KidsBridge.reportProgress(score | 0, !!done); } catch (e) {}
+  },
+  speak(txt, lang = "pl-PL") {
+    KidsStart.goal(txt, lang);
+    try {
+      if (window.KidsBridge) {
+        if (lang !== "pl-PL" && window.KidsBridge.speakLang) { window.KidsBridge.speakLang(String(txt), lang); return; }
+        if (window.KidsBridge.speak) { window.KidsBridge.speak(String(txt)); return; }
+      }
+    } catch (e) {}
+    try {
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(String(txt));
+        u.lang = lang; u.rate = lang.startsWith("en") ? 0.86 : 0.93;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e) {}
+  },
+  stopSpeak() {
+    try { if (window.KidsBridge && window.KidsBridge.stopSpeak) window.KidsBridge.stopSpeak(); } catch (e) {}
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+};
+
+window.KIDS_STUDIO_CFG = { gameId: "wnetrze-pianina", quickRound: false, lang: "pl-PL", quietPerTap: true, quietWinCheer: true };
+
+const LINES = {
+  pl: {
+    lowGoal: "Szarpnij obie struny i znajdź niższy dźwięk.",
+    highGoal: "Która z trzech strun gra najwyżej?",
+    matchGoal: "Zagraj taki sam dźwięk jak we wzorze.",
+    twoGoal: "Powtórz po kolei dwa dźwięki.",
+    waysGoal: "Zagraj tę nutę na dwa sposoby.",
+    bassGoal: "Znajdź niski dźwięk basu.",
+    chordGoal: "Czy struny razem brzmią jak wzór?",
+    repairGoal: "Które struny trzeba dostroić?",
+    createGoal: "Zbuduj własny instrument.",
+    hint_done: "To już obie podpowiedzi. Teraz Twoja kolej!",
+    title: "Wnętrze pianina i gitara",
+    intro: "Dotknij nutki i słuchaj. Pociągnij strunę i puść. Na gryfie przesuwaj złoty próg, a kołkiem kręć ruchem w górę lub w dół. Poszukaj tego samego dźwięku!",
+    m1: "Szarpnij obie struny. Która gra niżej? Zagraj ją jeszcze raz.",
+    m2: "Wypróbuj trzy struny. Zagraj jeszcze raz tę, która brzmi najwyżej.",
+    m3: "Dotknij nutki. Przesuń złoty próg i szarpnij strunę. Brzmi tak samo?",
+    m4: "Posłuchaj wzoru. Przesuwaj próg i szarp strunę, aż zabrzmi tak samo.",
+    m5: "Złap dwa dźwięki po kolei. Po pierwszym posłuchaj nowego wzoru.",
+    m6: "Posłuchaj. Przeciągnij kołek w górę albo w dół. Szarpnij i porównaj.",
+    m7: "Wybierz grubość struny. Obróć kołek i zagraj jak we wzorze.",
+    m8: "Jeden dźwięk na dwa sposoby. Najpierw przesuń próg i zagraj.",
+    again8: "Teraz ta sama nuta na długiej strunie. Użyj kołka!",
+    m9: "Znajdź bas. Kołek ma ograniczony obrót. Co zrobisz, gdy zabraknie luzu?",
+    m10: "Dotknij nutki i powtórz trzy dźwięki.",
+    m11: "Dotknij nutki i powtórz trzy dźwięki.",
+    m12: "Dotknij nutki i powtórz cztery dźwięki.",
+    m13: "Oktawa. Posłuchaj pary. Nastrój dolną strunę kołkiem i szarpnij ją, żeby zagrały razem.",
+    m14: "Kwinta. Dostrój kołkiem dolną strunę, aż obie zabrzmią jak we wzorze.",
+    m15: "Posłuchaj wzoru. Szarpnij struny od góry. Jedna się rozstroiła. Popraw ją kołkiem.",
+    m16: "Porównaj trzy struny ze wzorem. Dwie trzeba naprawić. Użyj kołków i zagraj.",
+    m17: "Zbuduj własny instrument. Zmieniaj długości i naciąg strun lub przesuwaj korki piszczałek.",
+    chooseLow: "Która struna brzmi niżej? Szarpnij ją!",
+    chooseHigh: "Która struna brzmi najwyżej? Szarpnij ją!",
+    compare: "Posłuchaj wzoru i spróbuj jeszcze raz.",
+    low: "Za nisko. Spróbuj jeszcze raz.",
+    high: "Za wysoko. Spróbuj jeszcze raz.",
+    limit: "Niżej już nie zagra. Spróbuj innej grubości.",
+    second: "Pierwsza nuta gotowa! Posłuchaj drugiej i przesuń próg.",
+    repeat: "Posłuchaj i powtórz całą melodię od początku.",
+    repair: "Jeszcze coś nie stroi. Porównaj po kolei każdą strunę ze wzorem.",
+    wonLength: "Tak! Krótsza struna drga szybciej i brzmi wyżej.",
+    wonTension: "Brawo! Mocniej napięta struna brzmi wyżej.",
+    wonBoth: "Ten sam dźwięk! Raz krótsza struna, raz większy naciąg.",
+    wonMass: "Tak! Przy tym samym naciągu i długości cięższa struna brzmi niżej.",
+    wonPiano: "Melodia gotowa! Młoteczki uderzają w struny, a tłumiki je wyciszają.",
+    wonPipe: "Brawo! Im dłuższy słup powietrza, tym niższy dźwięk.",
+    octave: "Czysta oktawa! Na jedno drganie pierwszej struny przypadają dwa drugiej.",
+    fifth: "Czysta kwinta! Dwa drgania jednej struny na trzy drugiej.",
+    fixed: "Instrument naprawiony. Wszystkie struny stroją!",
+    shortHint: "Im krótszy drgający kawałek struny, tym wyższy dźwięk.",
+    pegHint: "Przeciągaj kołek powoli. Większy naciąg daje wyższy dźwięk.",
+    massHint: "Przy takim samym naciągu gruba struna brzmi niżej od cienkiej.",
+    sequence: "Zanuć melodię. Potem odszukaj jej początek i zagraj całość.",
+    harmony: "Posłuchaj, jak oba dźwięki falują razem. Szukaj spokojnego brzmienia.",
+    repairHint: "Posłuchaj tylko pierwszego dźwięku i sprawdź pierwszą strunę. Potem porównaj kolejne.",
+    levels: "Wybierz zadanie.",
+    sandbox: "Otwórz warsztat albo wróć do zadania.",
+    lang: "Zmień język między polskim a angielskim.",
+    hint: "Poproś o wskazówkę. Masz dwie na zadanie.",
+    reset: "Zacznij zadanie od początku.",
+    help: "Otwórz pomoc i posłuchaj, jak grać.",
+    say: "Posłuchaj bieżącego zadania jeszcze raz.",
+    target: "Posłuchaj dźwięku lub melodii do powtórzenia.",
+    play: "Pociągnij strunę palcem i puść, żeby ją usłyszeć.",
+    volume: "Zmień głośność. Wysokość dźwięku zostanie taka sama.",
+    thickness: "Zamień cienką stalową strunę na grubą, owiniętą miedzią, lub odwrotnie.",
+    guitar: "Przesuń próg po gryfie lub obracaj kołek, przesuwając go w górę i w dół.",
+    piano: "Naciśnij klawisz. Młoteczek uderzy w strunę. Puść klawisz, a tłumik zatrzyma drgania.",
+    pipe: "Dotknij piszczałki, aby zagrać. W warsztacie możesz przesuwać korek.",
+    next: "Przejdź do kolejnego zadania.",
+    listen: "Posłuchaj wprowadzenia jeszcze raz.",
+    start: "Zamknij pomoc i rozpocznij grę.",
+    close: "Zamknij wybór zadań."
+  },
+  en: {
+    lowGoal: "Which string makes the lower sound?",
+    highGoal: "Which of three strings sounds highest?",
+    matchGoal: "Can you match the example note?",
+    twoGoal: "Match two notes in order.",
+    waysGoal: "Play this note two different ways.",
+    bassGoal: "Find the low bass note.",
+    chordGoal: "Match the sound of both strings.",
+    repairGoal: "Which strings need tuning?",
+    createGoal: "Build your own instrument.",
+    hint_done: "That was your last hint. Now it's your turn!",
+    title: "Inside a piano and guitar",
+    intro: "Touch the music button and listen. Pull a string and let go. Slide the golden fret, or drag a peg up and down to turn it. Can you match the sound?",
+    m1: "Pluck both strings. Which one sounds lower? Play it again.",
+    m2: "Try all three strings. Play the highest one again.",
+    m3: "Tap the music button. Slide the golden fret and pluck. Does it sound the same?",
+    m4: "Listen to the example. Slide the fret and pluck until the sounds match.",
+    m5: "Match two notes in turn. Listen for a new example after the first one.",
+    m6: "Listen. Drag the peg up or down. Pluck and compare.",
+    m7: "Choose a string thickness. Turn the peg and match the example.",
+    m8: "One note, two ways. First slide the fret and play.",
+    again8: "Now play the same note on the long string. Use the peg!",
+    m9: "Find the bass note. The peg can only turn so far. What if it won't loosen any more?",
+    m10: "Tap the note and copy three sounds.",
+    m11: "Tap the note and copy three sounds.",
+    m12: "Tap the note and copy four sounds.",
+    m13: "An octave. Listen to the pair. Tune the bottom string with its peg. Pluck it to hear both.",
+    m14: "A fifth. Tune the bottom peg until the two strings sound like the example.",
+    m15: "Listen to the example. Pluck from top to bottom. One string is out of tune. Fix it with its peg.",
+    m16: "Compare three strings with the example. Two need tuning. Turn the pegs and play.",
+    m17: "Build your own instrument. Change string lengths and tension or slide the pipe plugs.",
+    chooseLow: "Which string sounds lower? Pluck it!",
+    chooseHigh: "Which string sounds highest? Pluck it!",
+    compare: "Listen to the example and try again.",
+    low: "Too low. Try again.",
+    high: "Too high. Try again.",
+    limit: "This string can't go any lower. Try another thickness.",
+    second: "First note done! Listen to the second and move the fret.",
+    repeat: "Listen and play the whole melody again.",
+    repair: "Something is still out of tune. Compare each string to the example in order.",
+    wonLength: "Yes! A shorter string vibrates faster and sounds higher.",
+    wonTension: "Well done! A tighter string sounds higher.",
+    wonBoth: "The same sound! First a shorter string, then a tighter one.",
+    wonMass: "Yes! At the same tension and length, a heavier string sounds lower.",
+    wonPiano: "You played the tune! Hammers strike the strings and dampers quiet them.",
+    wonPipe: "Well done! A longer column of air sounds lower.",
+    octave: "A clear octave! The second string vibrates twice for each vibration of the first.",
+    fifth: "A clear fifth! Two vibrations of one string for three of the other.",
+    fixed: "Instrument repaired. All strings are in tune!",
+    shortHint: "The shorter the vibrating part of the string, the higher the note.",
+    pegHint: "Drag the peg slowly. More tension makes a higher note.",
+    massHint: "With equal tension, the thicker string sounds lower.",
+    sequence: "Hum the tune. Find the starting note and play the whole tune.",
+    harmony: "Listen for the two sounds pulsing together. Find a steady sound.",
+    repairHint: "Listen for the first note and check the first string. Then compare the others.",
+    levels: "Pick a challenge.",
+    sandbox: "Open the workshop or return to your challenge.",
+    lang: "Switch between Polish and English.",
+    hint: "Ask for a clue. You have two per challenge.",
+    reset: "Start the challenge again.",
+    help: "Open help and listen to the instructions.",
+    say: "Hear the current instruction again.",
+    target: "Hear the target note or melody.",
+    play: "Pull the string and let go to hear it.",
+    volume: "Change the volume. The pitch stays the same.",
+    thickness: "Switch between thin steel and thick copper wound strings.",
+    guitar: "Slide the fret along the neck or drag a tuning peg up and down.",
+    piano: "Press a key. The hammer hits the string. Release the key and the damper stops the vibration.",
+    pipe: "Tap a pipe to play. In the workshop you can slide the plug.",
+    next: "Go to the next challenge.",
+    listen: "Listen to the introduction again.",
+    start: "Close help and start playing.",
+    close: "Close the challenge picker."
+  }
+};
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script>
+"use strict";
+const MAX_HINTS = 2;
+const $ = id => document.getElementById(id);
+const canvas = $("scene"), ctx = canvas.getContext("2d");
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const TAU = Math.PI * 2;
+const STEEL = 0.001, COPPER = 0.00225; // mass per metre, kg/m
+const noteHz = semitone => 440 * 2 ** ((semitone - 9) / 12);
+const baseT = STEEL * (2 * 0.52 * noteHz(0)) ** 2;
+function stringHz(L, T, mu) {
+  return (1 / (2 * L)) * Math.sqrt(T / mu);
+}
+// Stopped pipes, fundamental displacement node at the plug. L is effective length.
+function pipeHz(L) { return 343 / (4 * L); }
+function pitch(s) { return s.pipe ? pipeHz(s.L) : stringHz(s.L, s.T, s.mu); }
+function string(L, mu = STEEL, T = baseT) { return { L, mu, T, initialT:T }; }
+function fret(n) { return 0.52 * 2 ** (-n / 12); }
+function pipe(n) { return { pipe: true, L: 343 / (4 * noteHz(n)) }; }
+function cents(a, b) { return 1200 * Math.log2(a / b); }
+const titles = [
+  ["Niski ton","Low note"], ["Wysoki ton","High note"], ["Próg","Fret"],
+  ["Długość","Length"], ["Dwie nuty","Two notes"], ["Naciąg","Tension"],
+  ["Grubość","Thickness"], ["Dwa sposoby","Two ways"], ["Bas","Bass"],
+  ["Piszczałki","Pipes"], ["Pianino","Piano"], ["Organy","Organ"],
+  ["Oktawa","Octave"], ["Kwinta","Fifth"], ["Naprawa","Repair"],
+  ["Naprawa trio","Repair a trio"], ["Warsztat","Workshop"]
+];
+const icons = ["🐻","🐦","🎸","🎸","🎶","🔩","🧵","🎼","🎻","🎵","🎹","🎶","🎻","🎻","🔧","🔧","🛠️"];
+const raw = KB.load() || {};
+const state = {
+  lang: raw.lang === "en" ? "en" : "pl",
+  level: clamp(Math.trunc(Number(raw.level)) || 1, 1, 17),
+  last: clamp(Math.trunc(Number(raw.last)) || 1, 1, 16),
+  done: [...new Set((Array.isArray(raw.done) ? raw.done : []).filter(n => Number.isInteger(n) && n >= 1 && n <= 16))],
+  hintsAtWin: {...raw.hintsAtWin},
+  hints: Object.fromEntries(Array.from({length: 16}, (_, i) => {
+    const used = raw.hints?.[Array.isArray(raw.hints) ? i : i + 1];
+    return [i + 1, clamp(used | 0, 0, MAX_HINTS)];
+  }))
+};
+const tr = (pl, en) => state.lang === "pl" ? pl : en;
+const line = key => LINES[state.lang][key];
+const save = () => KB.save(state);
+const free = () => state.level === 17;
+
+const minT = 68, maxT = 126;
+const random = (lo, hi) => lo + Math.random()*(hi-lo);
+const pick = items => items[Math.floor(Math.random()*items.length)];
+const melody = () => !free() && (mode === "pipe" || mode === "piano");
+const hasFret = () => mode === "finger" || mode === "guitar";
+const hasPeg = i => ["peg","repair","guitar"].includes(mode) || (mode === "chord" && i === 1);
+const goalsByLevel = [null,"lowGoal","highGoal","matchGoal","matchGoal","twoGoal","matchGoal",
+  "matchGoal","waysGoal","bassGoal","m10","m11","m12","chordGoal","chordGoal","repairGoal","repairGoal","createGoal"];
+const mission = () => step && state.level === 8 ? "again8" : step && state.level === 5 ? "second" : "m"+state.level;
+let mode, rows, goals, step, won, heardMelody, loud = true;
+let moves, mistakes, started, message, preview, drag, attempts, winTime, slow;
+let width = 0, height = 0, clock = 0, dirty = true;
+const phrase = [];
+const guard = window.KidsAdaptive.createConfidenceGuard({
+  threshold: 3,
+  onBounceBack() {
+    // Slow the example after repeated misses without spending a child's hint.
+    slow = true;
+  }
+});
+function log(action, data = {}) { KB.logAction(action, {level: state.level, mode, ...data}); }
+function setup(instrument) {
+  const n = state.level;
+  step = moves = mistakes = attempts = phrase.length = 0;
+  started = performance.now();
+  won = slow = false;
+  guard.reset();
+  message = mission();
+  if (n <= 2) {
+    mode = "choose";
+    rows = (n === 1 ? [0,12] : [0,7,14]).map(k => string(fret(k)));
+    if (Math.random() < .5) rows.reverse();
+    if (n === 2 && Math.random() < .5) rows.unshift(rows.pop());
+    goals = [n === 1 ? Math.min(...rows.map(pitch)) : Math.max(...rows.map(pitch))];
+  } else if (n <= 5 || n === 8) {
+    mode = "finger";
+    rows = [string(n === 8 ? .44 : n === 3 ? .52 : .369)];
+    goals = n === 3 ? [noteHz(7)] : n === 8 ? [random(354,389)] :
+      [noteHz(random(1,3.8)),noteHz(random(8.5,12))];
+    if (n === 4) goals = [pick(goals)];
+    if (n === 5 && Math.random() < .5) goals.reverse();
+  } else if (n <= 9) {
+    mode = "peg";
+    const heavy = n === 9 || (n === 7 && Math.random() < .5);
+    const mu = heavy ? COPPER : STEEL;
+    const tension = n === 9 ? random(77,90) : random(80,111);
+    rows = [string(.34, n === 7 && !heavy ? COPPER : STEEL, tension < 95 ? 122 : 70)];
+    goals = [stringHz(.34,tension,mu)];
+  } else if (n <= 12 || (free() && ["pipe","piano"].includes(instrument))) {
+    mode = instrument || (n === 11 ? "piano" : "pipe");
+    const notes = n === 10 ? [0,5,12] : [0,2,4,7,9];
+    rows = notes.map(k => mode === "piano" ? string(fret(k)) : pipe(k));
+    goals = [];
+    if (!free()) {
+      // A turn in each phrase prevents an ascending or descending sweep from winning.
+      const peak = Math.random() < .5;
+      const middle = pick(peak ? notes.slice(1) : notes.slice(0,-1));
+      const side = notes.filter(k => peak ? k < middle : k > middle);
+      goals = [pick(side),middle,pick(side)];
+      if (n === 12) goals.push(pick(notes.filter(k => k !== goals[2])));
+      goals = goals.map(noteHz);
+    }
+  } else if (n <= 14) {
+    mode = "chord";
+    const root = random(258,276);
+    goals = [root, root*(n === 13 ? 2 : 1.5)];
+    rows = [string(.52, STEEL, STEEL*(1.04*root)**2),
+      string(n === 13 ? .29 : .385, STEEL, pick([minT,maxT]))];
+  } else if (n <= 16) {
+    mode = "repair";
+    const intact = Math.floor(Math.random()*(n-13));
+    goals = [];
+    rows = (n === 15 ? [.44,.32] : [.46,.38,.31]).map((L,i) => {
+      const t = random(86,104);
+      goals.push(stringHz(L,t,STEEL));
+      return string(L,STEEL,i === intact ? t : pick([72,120]));
+    });
+  } else {
+    mode = "guitar";
+    rows = [string(.34,COPPER),string(fret(4)),string(fret(9))];
+    goals = [];
+  }
+  setMelodyReady(false);
+}
+
+function setMelodyReady(ready) {
+  heardMelody = ready;
+  $("reference").classList.toggle("needed",melody() && !ready);
+}
+
+// Karplus–Strong with a fractional delay. The two-point damping filter
+// contributes half a sample of delay. Compensate it to keep intervals in tune.
+let audio, master, referenceTimer;
+const voices = new Set();
+function unlock() {
+  if (!audio) {
+    audio = new AudioContext();
+    master = audio.createGain();
+    master.gain.value = loud ? .3 : .11;
+    const limiter = audio.createDynamicsCompressor();
+    master.connect(limiter).connect(audio.destination);
+  }
+  if (audio.state === "suspended") audio.resume();
+}
+function tone(hz, kind, position = .32) {
+  unlock();
+  const rate = audio.sampleRate, wind = kind === "pipe", felt = kind === "piano";
+  const buffer = audio.createBuffer(1,Math.ceil(rate*(wind ? 1 : felt ? 3 : 2)),rate);
+  const samples = buffer.getChannelData(0);
+  if (wind) {
+    for (let i=0;i<samples.length;i++) {
+      const t = i/rate, phase = TAU*hz*t;
+      samples[i] = Math.min(1,t*20,(1-t)*5)*(.53*Math.sin(phase)+.09*Math.sin(3*phase)+.035*Math.sin(5*phase));
+    }
+  } else {
+    const period = rate/hz, delay = Math.floor(period-.5), fraction = period-.5-delay;
+    const p = clamp(position,.12,.88);
+    // Initial triangular displacement at the plucking point plus a short noisy attack.
+    for (let i=0;i<=delay+1;i++) {
+      const x = (i/period)%1;
+      samples[i] = .7*(2*Math.min(x/p,(1-x)/(1-p))-1) + random(-.15,.15);
+    }
+    const loss = Math.exp(-(felt ? 2 : 3)/hz);
+    for (let i=delay+2;i<samples.length;i++) {
+      const j = i-delay;
+      samples[i] = loss*.5*((1-fraction)*samples[j]+samples[j-1]+fraction*samples[j-2]);
+    }
+  }
+  const src = audio.createBufferSource(), gate = audio.createGain();
+  src.buffer = buffer;
+  src.connect(gate).connect(master);
+  const now = audio.currentTime;
+  gate.gain.setValueAtTime(0,now);
+  gate.gain.linearRampToValueAtTime(1,now+.004);
+  const voice = { stop() {
+    if (!voices.delete(voice)) return;
+    gate.gain.setTargetAtTime(0,audio.currentTime,.012);
+    src.stop(audio.currentTime+.08);
+  }};
+  voices.add(voice);
+  src.onended = () => { voices.delete(voice); gate.disconnect(); };
+  src.start();
+  return voice;
+}
+function stopExample() {
+  clearTimeout(referenceTimer);
+  if (preview) for (const v of preview) v.stop();
+  preview = null;
+  $("reference").classList.remove("listening");
+  dirty = true;
+}
+function silence() {
+  stopExample();
+  for (const v of voices) v.stop();
+  for (const row of rows || []) {
+    clearTimeout(row.strike);
+    clearTimeout(row.release);
+    row.down = false;
+    row.hit = row.pressed = row.released = null;
+  }
+}
+function example() {
+  drag?.cancel();
+  KB.stopSpeak();
+  silence();
+  if (mode !== "choose") tell(mission());
+  log("listen");
+  phrase.length = 0;
+  setMelodyReady(false);
+  const sequence = melody() || mode === "repair";
+  let i = sequence ? 0 : step;
+  function next() {
+    stopExample();
+    $("reference").classList.add("listening");
+    preview = mode === "chord" ? goals.map(f => tone(f,mode)) : [tone(goals[i],mode)];
+    i++;
+    referenceTimer = setTimeout(() => {
+      if (melody() && audio.state !== "running") return stopExample();
+      if (sequence && i < goals.length) return next();
+      // Only the final note's full time slot completes a model. Interruptions cancel this timer.
+      if (melody()) setMelodyReady(true);
+      stopExample();
+    }, sequence ? (slow ? 960 : 680) : 1300);
+  }
+  next();
+}
+function speak(key) {
+  if (preview && melody()) stopExample();
+  KB.speak(line(key), window.KIDS_STUDIO_CFG.lang);
+}
+function tell(key, voice = false) {
+  message = key;
+  $("say").textContent = line(key);
+  if (key === "low" || key === "high") $("say").dataset.pitch = key;
+  else delete $("say").dataset.pitch;
+  if (voice) speak(key);
+  dirty = true;
+}
+function hint() {
+  if (won || free()) return;
+  const i = state.level;
+  if (state.hints[i] >= MAX_HINTS) { log("hint_blocked"); tell("hint_done"); return; }
+  state.hints[i]++;
+  save();
+  log("hint", {hintsUsed: state.hints[i], step});
+  const key = melody() ? "sequence" : mode === "repair" ? "repairHint" :
+    mode === "chord" ? "harmony" : [7,9].includes(i) ? "massHint" :
+    mode === "peg" ? "pegHint" : "shortHint";
+  tell(key,true);
+  sync();
+}
+function miss(key) {
+  mistakes++;
+  guard.recordMiss();
+  tell(key);
+}
+function check(i) {
+  const n = state.level, s = rows[i], hz = pitch(s);
+  if (melody() && !heardMelody) return tell(mission());
+  moves++;
+  log("play", {i, hz, step});
+  if (won || free()) return;
+  if (melody()) {
+    phrase.push(hz);
+    if (phrase.length < goals.length) return;
+    const ok = phrase.every((f,k) => Math.abs(cents(f,goals[k])) < 1);
+    phrase.length = 0;
+    if (!ok) return miss("repeat");
+  } else if (mode === "repair") {
+    s.heard = true;
+    const error = cents(hz,goals[i]);
+    s.tuned = Math.abs(error) <= 23;
+    if (!s.tuned) {
+      s.misses = (s.misses || 0)+1;
+      return miss(s.misses >= 2 ? (error < 0 ? "low" : "high") : "repair");
+    }
+    if (!rows.every(r => r.heard && r.tuned)) return tell("repair");
+  } else {
+    if (mode === "chord" && i === 0) return tell(mission());
+    if (mode === "choose" && !rows.every(r => r.heard)) {
+      s.heard = true;
+      if (rows.every(r => r.heard)) tell(n === 1 ? "chooseLow" : "chooseHigh",true);
+      return;
+    }
+    const error = cents(hz,goals[mode === "chord" ? 1 : step]);
+    const tolerance = n === 3 ? 95 : n === 4 ? 60 : n === 5 ? 43 : mode === "chord" ? 14 : 32;
+    if (Math.abs(error) > tolerance) {
+      attempts++;
+      if (attempts < 2 || mode === "choose") return miss("compare");
+      if (n === 9 && s.mu === STEEL && s.T === minT) return miss("limit");
+      return miss(error < 0 ? "low" : "high");
+    }
+    if (!step && (n === 5 || n === 8)) {
+      step++;
+      attempts = 0;
+      guard.recordWin();
+      if (n === 8) {
+        mode = "peg";
+        rows = [string(.44)];
+        goals.push(goals[0]);
+      }
+      tell(mission(),true);
+      sync();
+      return;
+    }
+  }
+  guard.recordWin();
+  won = true;
+  winTime = performance.now();
+  if (!state.done.includes(n)) state.done.push(n);
+  const used = KidsHints.finish(state,n,state.hints[n],true);
+  save();
+  KB.logLevel(n,true,mistakes,used,moves,(winTime-started)/1000);
+  KB.report(state.done.length,state.done.length === 16);
+  tell(n <= 5 ? "wonLength" : n === 6 ? "wonTension" : n === 8 ? "wonBoth" :
+    n <= 9 ? "wonMass" : n === 11 ? "wonPiano" : n <= 12 ? "wonPipe" :
+    n === 13 ? "octave" : n === 14 ? "fifth" : "fixed");
+  sync();
+}
+// Canvas coordinates are CSS pixels. Drawing and hit testing use the same geometry.
+const ink = "#322116", cream = "#fff4d5", mint = "#83edbc", gold = "#ffcf57";
+function gradient(x, y, w, h, colors) {
+  const g = ctx.createLinearGradient(x,y,x+w,y+h);
+  colors.forEach((v,i) => g.addColorStop(i / (colors.length - 1),v));
+  return g;
+}
+function box(x,y,w,h,r,fill,stroke,lw=1) {
+  ctx.beginPath();
+  ctx.roundRect(x,y,w,h,r);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  if (stroke) { ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.stroke(); }
+}
+function oval(x,y,rx,ry,fill,stroke,lw=1) {
+  ctx.beginPath();
+  ctx.ellipse(x,y,rx,ry,0,0,TAU);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  if (stroke) { ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.stroke(); }
+}
+function segment(x,y,X,Y,color,lw=1) {
+  ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(X,Y);
+  ctx.strokeStyle=color; ctx.lineWidth=lw; ctx.stroke();
+}
+function text(value,x,y,size,color=cream,align="center",max=width) {
+  ctx.font = "850 " + size + "px system-ui, sans-serif";
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  ctx.textBaseline = "middle";
+  ctx.fillText(value,x,y,max);
+}
+function brass(x,y,w,h) {
+  return gradient(x,y,w,h,["#805021","#e9ac45","#fff7b2","#d79a35","#885122"]);
+}
+function pin(x,y,r=6) {
+  oval(x,y,r,r,brass(x-r,y-r,2*r,2*r),ink,1.3);
+  segment(x-r*.48,y+r*.35,x+r*.48,y-r*.35,"#664225",1.3);
+}
+function wood(x,y,w,h,r,dark=false) {
+  ctx.save();
+  box(x,y,w,h,r,gradient(x,y,0,h,dark ? ["#774227","#4c281d","#301915","#66351f"] :
+    ["#ffe0a2","#de954d","#be6934","#9d4b26"]), "#3d2115",2);
+  ctx.clip();
+  for(let i=0;i<h;i+=4) {
+    ctx.beginPath();
+    ctx.moveTo(x,y+i);
+    ctx.bezierCurveTo(x+w*.33,y+i+5*Math.sin(i),x+w*.74,y+i-6*Math.cos(i/7),x+w,y+i);
+    ctx.strokeStyle = i%12 ? "#33100722" : "#ffda8f26";
+    ctx.lineWidth = 1.25;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function layout() {
+  const top = 76, bottom = height-8, h = bottom-top;
+  return {top,bottom,h,dy:h/rows.length,x0:Math.max(87,width*.21),x1:width*.92,dx:(width-26)/rows.length};
+}
+function scope(g) {
+  const left = free() ? 16 : 85, x = left+Math.min(145,(width-left)*.46);
+  const w = width-x-13, y = g.top*.5;
+  box(0,0,width,g.top,0,gradient(0,0,0,g.top,["#225153","#123538"]));
+  segment(0,g.top-2,width,g.top-2,"#f7cd79",2);
+  text(tr(...titles[state.level-1]),left,y-10,18,cream,"left",x-left-9);
+  if (melody()) {
+    goals.forEach((_,i) => oval(left+7+i*19,y+14,6,6,won || i < phrase.length ? gold : "#194045","#99cebf",2));
+  } else {
+    const label = free() ? iconsForMode[mode] : mode === "choose" ? "♪" :
+      mode === "finger" ? tr("Próg","Fret") : tr("Kołek","Peg");
+    text(label,left,y+14,14,mint,"left");
+    if ([5,8].includes(state.level)) text((step+1)+"/2",x-12,y+14,13,cream,"right");
+  }
+  box(x,y-26,w,52,10,"#092d32",won ? gold : "#548583",2);
+  for (let k=1;k<10;k++) segment(x+w*k/10,y-21,x+w*k/10,y+21,"#a4e7e51a");
+  segment(x+5,y,x+w-5,y,"#a4e7e54a");
+  // Only actual strikes drive the oscilloscope. Reference playback is audio only.
+  const playing = rows.filter(s => s.hit != null);
+  playing.forEach((s,i) => {
+    const cycles = pitch(s)/120, amplitude = 18*strength(s);
+    const age = Math.max(0,clock-s.hit)/1000;
+    ctx.beginPath();
+    for (let j=0;j<=140;j++) {
+      const t = j/140;
+      const phase = TAU*cycles*(t-age*.32);
+      ctx.lineTo(x+5+t*(w-10),y+amplitude*Math.sin(phase));
+    }
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = won ? (i ? cream : gold) : (i ? "#ffb98a" : mint);
+    ctx.stroke();
+  });
+}
+const iconsForMode = {guitar:"🎸",piano:"🎹",pipe:"🎵"};
+function strength(s) {
+  if (s.hit == null) return 0;
+  const age = Math.max(0,clock-s.hit)/1000;
+  const decay = s.pipe ? 1.8 : mode === "piano" ? .86 : 1.22;
+  const felt = s.released == null ? 1 : Math.exp(-Math.max(0,clock-s.released)/42);
+  return Math.exp(-age*decay)*felt*(loud ? 1 : .55);
+}
+function wave(x,y,X,Y,s,amp) {
+  const dx = X-x, dy = Y-y, length = Math.hypot(dx,dy);
+  const thick = s.mu === COPPER, w = thick ? 9 : 4;
+  const a = amp*strength(s);
+  const phase = TAU * pitch(s) * (clock-(s.hit ?? clock)) / 240000;
+  const p = s.position || .32;
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate(Math.atan2(dy,dx));
+  const path = new Path2D();
+  for (let j=0;j<=72;j++) {
+    const u = Math.PI*j/72;
+    const displacement = Math.sin(u)*Math.cos(phase) +
+      .25*Math.sin(2*u)*Math.cos(2*phase)*Math.cos(Math.PI*p) +
+      .11*Math.sin(3*u)*Math.cos(3*phase)*Math.sin(3*Math.PI*p);
+    const fraction = j/72;
+    const bend = s.pull ? s.pull*Math.min(fraction/p,(1-fraction)/(1-p)) : 0;
+    path.lineTo(length*fraction,a*displacement+bend);
+  }
+  function trace(color,size,offset) {
+    ctx.save(); ctx.translate(0,offset);
+    ctx.strokeStyle = color; ctx.lineWidth = size;
+    ctx.stroke(path); ctx.restore();
+  }
+  if (a > .6) {
+    segment(0,0,length,0,"#ffefbb66",1);
+    trace("#82ffe439",w+9,0);
+  }
+  trace("#210f0bbb",w+3,1.8);
+  trace(thick ? "#a34723" : "#7c939c",w,0);
+  trace(won ? gold : thick ? "#f6964b" : "#e4fbff",w*.62,-w*.12);
+  trace(thick ? "#ffe8a0" : "#ffffff",1,-w*.24);
+  if (thick) {
+    ctx.setLineDash([1.2,2.1]); trace("#63261088",w,0);
+  }
+  ctx.restore();
+}
+function markerX(s,g) { return g.x1-(g.x1-g.x0)*s.L/.52; }
+function pegX() { return Math.max(31,width*.088); }
+function peg(x,y,s) {
+  const r = 24;
+  oval(x,y+3,r+2,r+2,"#1c130f88");
+  oval(x,y,r,r,brass(x-r,y-r,2*r,2*r),gold,2.5);
+  oval(x,y,r-4,r-4,"#5b3324",ink);
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate((s.T-s.initialT)*.083);
+  box(-6,-r-3,12,2*r+6,5,brass(-6,0,12,0),ink,1.5);
+  oval(0,-r+2,3,3,"#143c40");
+  ctx.restore();
+  pin(x,y,5);
+}
+function soundboard(g) {
+  const {top,h,x0,x1} = g;
+  ctx.fillStyle = "#123538";
+  ctx.fillRect(0,0,width,height);
+  if (mode === "pipe" || mode === "piano") {
+    wood(-2,top,width+4,h,0,true);
+    return;
+  }
+  wood(-3,top,width+6,h,0);
+  const r = Math.min(width*.235,h*.37);
+  const cx = width*.8, cy = top+h*.5;
+  for (const [k,c] of [[1,"#663121"],[.95,"#f3c27b"],[.91,"#432218"],[.84,"#f7d486"],[.8,"#231410"]])
+    oval(cx,cy,r*k,r*k,c);
+  for (let i=0;i<48;i++) {
+    const a=TAU*i/48;
+    oval(cx+r*.875*Math.cos(a),cy+r*.875*Math.sin(a),1.6,1.6,"#ffcf74");
+  }
+  const neckTop=top+Math.min(18,h*.07), neckH=h-2*(neckTop-top);
+  wood(-8,neckTop,width*.71,neckH,12,true);
+  box(x0-4,neckTop,7,neckH,2,cream,ink);
+  for (let i=1;i<=15;i++) {
+    const x = x1-(x1-x0)*2**(-i/12);
+    segment(x,neckTop+2,x,neckTop+neckH-2,"#372012",4);
+    segment(x-1,neckTop+2,x-1,neckTop+neckH-2,"#cfbb99",2);
+    if ([3,5,7,9,12,15].includes(i)) {
+      const px=x-(x1-x)*.03;
+      oval(px,neckTop+11,3.4,3.4,"#fff2ce");
+      oval(px,neckTop+neckH-11,3.4,3.4,"#fff2ce");
+    }
+  }
+  wood(x1-11,top+10,26,h-20,9,true);
+  box(x1-5,top+16,6,h-32,3,cream,ink);
+}
+function drawStrings(g) {
+  const {top,dy,x1} = g;
+  rows.forEach((s,i) => {
+    const y = top + dy*(i+.5), x = markerX(s,g);
+    if (won) box(4,y-30,width-8,60,20,"#ffdb4f38",gold,2);
+    segment(pegX(),y,x,y,"#211714",6);
+    segment(pegX(),y,x,y,"#ac9b84",2.5);
+    if (mode === "choose" && !s.heard) {
+      ctx.globalAlpha = .3 + .2*Math.sin(clock/240);
+      box(x-8,y-18,x1-x+16,36,17,"#fff4be");
+      ctx.globalAlpha = 1;
+    }
+    wave(x,y,x1,y,s,Math.min(dy*.22,36));
+    pin(x1+4,y);
+    if (hasPeg(i)) peg(pegX(),y,s);
+    else pin(pegX(),y,8);
+    if (hasFret()) {
+      oval(x,y+3,19,23,"#211714aa");
+      box(x-19,y-24,38,48,13,gradient(x-19,y,38,0,[gold,"#fff4c2",gold]),ink,2);
+      for (let j=-1;j<=1;j++) segment(x+5*j,y-9,x+5*j,y+9,"#855018",2);
+    } else pin(x,y,6);
+    if (rows.length === 1) {
+      const label = hasFret() ? tr("Przesuń próg","Slide the fret") : tr("Obróć kołek","Turn the peg");
+      const ty = y-Math.min(dy*.29,92);
+      box(width*.35-67,ty-17,134,34,13,"#2b1d17ed","#dbad6c");
+      text(label,width*.35,ty,15,cream);
+      text("♪",width*.79,y+Math.min(dy*.28,63),28,cream);
+    }
+  });
+}
+
+function pipeGeometry(g) {
+  const rim = g.top+26, span = g.h-64;
+  return {rim,span,scale: span / pipe(0).L};
+}
+function drawPipes(g) {
+  const {top,h,dx} = g, {rim,scale} = pipeGeometry(g);
+  for (const y of [top+h*.31,top+h*.68]) {
+    box(4,y,width-8,20,6,brass(0,y,0,20),ink);
+    pin(13,y+10); pin(width-13,y+10);
+  }
+  rows.forEach((s,i) => {
+    const x = 13 + (i+.5)*dx, w = Math.min(68,dx*.76), end = rim+s.L*scale;
+    const a = strength(s), active = a > .2 || won;
+    const outer = x-w/2;
+    const metal = brass(outer,0,w,0);
+    if (active) box(outer-6,rim-17,w+12,end-rim+39,15,"#fbd00025",gold,3);
+    box(outer,rim,w,end-rim+11,8,metal,ink,2);
+    box(outer+7,rim,w-14,end-rim,6,gradient(outer+7,0,w-14,0,["#1b4e56","#2b787c","#143f48"]));
+    // Displacement envelope for the fundamental of a closed pipe.
+    for (let k=0;k<12;k++) {
+      const u=(k+.5)/12;
+      const envelope = Math.cos(Math.PI*u/2);
+      const phase = TAU*pitch(s)*(clock-(s.hit ?? clock))/240000;
+      const y=rim+(end-rim)*(u-.038*a*envelope*Math.cos(phase));
+      const radius = (w/2-9)*envelope;
+      segment(x-radius,y,x+radius,y,"#aaf4ea66",1.3);
+      for (let j=-1;j<=1;j++) oval(x+j*(w-22)*.35,y,1.9,1.9,"#d4fff7");
+    }
+    for (const sign of [-1,1]) {
+      ctx.beginPath();
+      for (let j=0;j<=32;j++) {
+        const u=j/32;
+        ctx.lineTo(x+sign*(w/2-8)*Math.cos(Math.PI*u/2),rim+(end-rim)*u);
+      }
+      ctx.strokeStyle = a>.1 ? mint : "#83daccb0"; ctx.lineWidth=2; ctx.stroke();
+    }
+    oval(x,rim,w/2+2,9,metal,"#492a1a",2);
+    oval(x,rim,w/2-4,5,"#49261b");
+    if (a>.1) {
+      for (let j=0;j<3;j++) {
+        const t=((clock-s.hit)/550+j/3)%1;
+        segment(x-10+10*j,rim-6-12*t,x-8+10*j,rim-10-12*t,mint,2);
+      }
+    }
+    box(outer-2,end-10,w+4,25,7,active ? gold : metal,ink,2);
+    if (free()) {
+      for (let j=-1;j<=1;j++) segment(x-12,end+2+4*j,x+12,end+2+4*j,ink,2);
+    }
+  });
+}
+function drawPiano(g) {
+  const {top,h,dx} = g;
+  const base = top+h*.57, hinge = top+h*.705, keys = top+h*.76;
+  box(4,base-5,width-8,13,4,brass(0,base-5,0,13),ink);
+  rows.forEach((s,i) => {
+    const x = 13 + dx*i, mid = x+dx*.5, wire = x+dx*.7;
+    const y = base - h*.49*s.L/.52;
+    const dt = clock-s.pressed;
+    const lift = s.pressed == null ? 0 : s.down ? clamp(dt/45,0,1) : clamp(1-(clock-s.released)/115,0,1);
+    const swing = s.pressed == null ? 0 : dt < 50 ? Math.sin(Math.max(0,dt)*Math.PI/100) :
+      Math.max(0,1-(dt-50)/170)**2;
+    const a = strength(s);
+    if (lift > 0 || a>.07) box(x+1,top+5,dx-2,h*.735,10,"#ffc85229",gold,2);
+    segment(wire,y-4,wire,base,"#241612",6);
+    wave(wire,y,wire,base,s,dx*.09);
+    pin(wire,y,5); pin(wire,base,5);
+    // A damper rests against the wire until the back of the key lifts it away.
+    const padX = wire+3+lift*dx*.12;
+    const padY = base-h*.24;
+    segment(x+dx*.94,hinge-8,padX+5,padY,"#f0c776",3);
+    box(padX,padY-10,9,21,3,"#d05447",ink);
+    box(padX-2,padY-8,4,17,1,"#fff4cd");
+    const pivotX = x+dx*.22, pivotY = base+h*.076;
+    const reach = dx*.48-10;
+    const angle = Math.atan2(reach,h*.205)*swing;
+    const shaft = Math.hypot(reach,h*.205);
+    const hammerX = pivotX+Math.sin(angle)*shaft, hammerY = pivotY-Math.cos(angle)*shaft;
+    const leftY = hinge+lift*7, rightY = hinge-lift*7;
+    segment(x+5,leftY,x+dx-6,rightY,ink,13);
+    segment(x+5,leftY,x+dx-6,rightY,"#eeb56a",9);
+    segment(x+dx*.8,rightY,pivotX+5,pivotY+3,"#ebb47a",5);
+    segment(pivotX,pivotY,hammerX,hammerY,"#342019",8);
+    segment(pivotX,pivotY,hammerX,hammerY,"#efb771",5);
+    oval(hammerX,hammerY,10,8,"#fff1c7","#7a3823",2);
+    oval(hammerX-3,hammerY,5,5,["#cb835a","#ebba82","#cc905b","#ac683e","#e8aa73"][i]);
+    pin(pivotX,pivotY,5); pin(mid,hinge,5);
+    const keyY=keys+lift*6, keyH=g.bottom-keyY-9;
+    box(x+1,keyY+5,dx-2,keyH,6,"#b39668",ink,2);
+    box(x+1,keyY,dx-2,keyH,6,gradient(x,keyY,0,keyH,lift ? ["#f3bf52","#ffe596"] : ["#c4ab80","#fff9df","#fffefa"]),ink,1.5);
+  });
+}
+// The wood grain, bridge and frets stay still even during a pluck.
+const board = document.createElement("canvas");
+let boardMode;
+function draw(now) {
+  clock = now;
+  const g=layout();
+  if (boardMode !== mode || board.width !== canvas.width || board.height !== canvas.height) {
+    board.width = canvas.width;
+    board.height = canvas.height;
+    soundboard(g);
+    board.getContext("2d").drawImage(canvas,0,0);
+    boardMode = mode;
+  } else {
+    ctx.drawImage(board,0,0,width,height);
+  }
+  scope(g);
+  if (mode === "piano") drawPiano(g);
+  else if (mode === "pipe") drawPipes(g);
+  else drawStrings(g);
+  if (won && now-winTime<1600) {
+    const t = Math.max(0,now-winTime)/1600;
+    ctx.globalAlpha = 1-t;
+    for (let i=0;i<3;i++) {
+      const r = (t+.12*i)*.48;
+      oval(width*.5,g.top+g.h*.5,width*r,g.h*r,"#ffd95b1a",gold,3);
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+function frame(now) {
+  const pulse = mode === "choose" && rows.some(s => !s.heard);
+  if (width && height && (dirty || pulse || (won && now-winTime<1650) || rows.some(s => s.hit != null || s.down || s.released != null))) {
+    for (const s of rows) {
+      if (s.hit != null && now-s.hit > (s.pipe ? 1400 : 5100)) s.hit = null;
+      if (s.released != null && now-s.released > 250) s.hit = s.pressed = s.released = null;
+    }
+    draw(now);
+    dirty = false;
+  }
+  requestAnimationFrame(frame);
+}
+function resize() {
+  const rect=canvas.getBoundingClientRect();
+  if (width === rect.width && height === rect.height) return;
+  drag?.cancel();
+  width=rect.width; height=rect.height;
+  const ratio=Math.min(2.5,window.devicePixelRatio || 1);
+  canvas.width=Math.round(width*ratio);
+  canvas.height=Math.round(height*ratio);
+  ctx.setTransform(ratio,0,0,ratio,0,0);
+  ctx.lineCap="round";
+  dirty=true;
+}
+
+function excite(s,position=.32) {
+  s.voice?.stop();
+  s.position=position;
+  s.hit=performance.now();
+  s.released=null;
+  s.voice=tone(pitch(s),mode === "piano" || mode === "pipe" ? mode : "string",position);
+  dirty=true;
+}
+function pressKey(i) {
+  const s=rows[i];
+  clearTimeout(s.strike);
+  clearTimeout(s.release);
+  s.pressed=performance.now();
+  s.released=null;
+  s.down=true;
+  s.strike=setTimeout(()=>{
+    s.strike=null;
+    excite(s,.14);
+  },50);
+  dirty=true;
+}
+function releaseKey(i,cancel=false) {
+  const s=rows[i];
+  function damp() {
+    s.down=false;
+    s.released=performance.now();
+    s.voice?.stop();
+    dirty=true;
+  }
+  if (cancel) {
+    clearTimeout(s.strike);
+    damp();
+  } else {
+    if (s.strike) {
+      clearTimeout(s.strike);
+      excite(s,.14);
+    }
+    s.release=setTimeout(damp,Math.max(0,250-(performance.now()-s.pressed)));
+    check(i);
+  }
+}
+function point(ev) {
+  const rect = canvas.getBoundingClientRect();
+  return {x:ev.clientX-rect.left,y:ev.clientY-rect.top};
+}
+canvas.addEventListener("pointerdown",ev => {
+  if (won || drag?.isActive() || !ev.isPrimary || ev.button !== 0) return;
+  const g = layout(), p = point(ev);
+  if (p.y < g.top || p.y > g.bottom) return;
+  const keys = mode === "pipe" || mode === "piano";
+  const i = keys ? Math.floor((p.x-13)/g.dx) : Math.floor((p.y-g.top)/g.dy);
+  const s = rows[i];
+  if (!s) return;
+  const y = g.top+g.dy*(i+.5), x = markerX(s,g);
+  let kind = "pluck";
+  if (mode === "piano") {
+    if (p.y < g.top+g.h*.76-8) return;
+    kind = "key";
+  } else if (mode === "pipe") {
+    const {rim,scale} = pipeGeometry(g);
+    if (p.y > rim+s.L*scale+26) return;
+    kind = free() && Math.abs(p.y-rim-s.L*scale)<=26 ? "plug" : "pipe";
+  } else {
+    if (Math.abs(p.y-y)>Math.max(28,Math.min(46,g.dy*.42))) return;
+    if (hasPeg(i) && Math.abs(p.x-pegX())<=27) kind = "peg";
+    else if (hasFret() && Math.abs(p.x-x)<=27) kind = "fret";
+    else if (p.x < x || p.x > g.x1+12) return;
+  }
+  KB.stopSpeak();
+  stopExample();
+  unlock();
+  const original = {L:s.L,T:s.T};
+  const adjustment = ["peg","fret","plug"].includes(kind);
+  if (adjustment || kind === "pluck") {
+    s.voice?.stop();
+    s.hit = null;
+    if (adjustment && !free()) tell(mission());
+  }
+  if (kind === "key") pressKey(i);
+  if (kind === "pluck") s.position = clamp((p.x-x)/(g.x1-x),.09,.91);
+  function adjust(dx,dy) {
+    if (kind === "peg") s.T = clamp(original.T-dy*.31,minT,maxT);
+    if (kind === "fret") s.L = clamp(original.L-.52*dx/(g.x1-g.x0),.16,s.mu === COPPER ? .34 : .52);
+    if (kind === "plug") s.L = clamp(original.L+dy/pipeGeometry(g).scale,343/(4*1500),pipe(0).L);
+    dirty = true;
+  }
+  drag = window.KidsSafeDrag.begin(ev,{
+    onMove(_, {dx,dy}) {
+      if (adjustment) adjust(dx,dy);
+      if (kind === "pluck") { s.pull = clamp(dy,-32,32); dirty = true; }
+    },
+    onCancel() {
+      if (kind === "key") releaseKey(i,true);
+      Object.assign(s,original);
+      s.pull = 0;
+      dirty = true;
+    },
+    onEnd(_, {dx,dy}) {
+      if (adjustment) {
+        adjust(dx,dy);
+        if (s.L !== original.L || s.T !== original.T) {
+          s.heard = false;
+          log("adjust",{i,kind});
+        }
+      } else if (kind === "key") releaseKey(i);
+      else {
+        s.pull = 0;
+        if (mode === "chord" && i === 1) excite(rows[0]);
+        excite(s,s.position);
+        check(i);
+      }
+    }
+  });
+});
+function pause() {
+  drag?.cancel();
+  KB.stopSpeak();
+  silence();
+}
+window.addEventListener("blur",pause);
+document.addEventListener("visibilitychange",()=>{ if (document.hidden) pause(); });
+
+function tool(host,key,icon,label,action,style="") {
+  const button=document.createElement("button");
+  button.className="tool "+style;
+  button.dataset.tool=key;
+  button.setAttribute("aria-label",line(key));
+  const symbol=document.createElement("b");
+  symbol.textContent=icon;
+  button.append(symbol,document.createTextNode(label));
+  button.onclick=()=>{ drag?.cancel(); action(); };
+  host.append(button);
+}
+function sync() {
+  const n=state.level;
+  window.KIDS_STUDIO_CFG.lang=tr("pl-PL","en-US");
+  document.documentElement.lang=state.lang;
+  document.title=line("title");
+  $("btnLevels").textContent=n+"/17";
+  $("reference").hidden=free() || won;
+  $("reference").setAttribute("aria-label",line("target"));
+  $("btnLang").textContent=state.lang.toUpperCase();
+  $("btnHint").hidden=free() || won;
+  $("btnHint").setAttribute("aria-disabled", String(state.hints[n] >= MAX_HINTS));
+  $("btnHint").textContent="💡"+(MAX_HINTS-(state.hints[n] || 0));
+  $("btnSandbox").classList.toggle("active",free());
+  tell(message);
+  $("btnNext").hidden=!won;
+  $("btnNext").textContent=n === 16 ? tr("Warsztat 🛠️","Workshop 🛠️") : tr("Dalej ▶","Next ▶");
+  for (const [id,key] of Object.entries({Levels:"levels",Lang:"lang",Hint:"hint",Reset:"reset",Help:"help",ReplaySay:"say",Sandbox:"sandbox"}))
+    $("btn"+id).setAttribute("aria-label",line(key));
+  const tabs=$("tabs"), tools=$("tools");
+  tabs.hidden=!free();
+  tabs.replaceChildren();
+  tools.replaceChildren();
+  if (free()) {
+    for (const [kind,icon,label] of [["guitar","🎸",tr("Gitara","Guitar")],["piano","🎹",tr("Pianino","Piano")],["pipe","🎵",tr("Fletnia","Pipes")]])
+      tool(tabs,kind,icon,label,()=>load(17,kind),kind === mode ? "sel" : "");
+  }
+  if (n === 7 || n === 9) {
+    const s = rows[0];
+    tool(tools,"thickness","🧵",s.mu===STEEL ? tr("Na grubą","Thicker") : tr("Na cienką","Thinner"),()=>{
+      silence();
+      s.mu = s.mu === STEEL ? COPPER : STEEL;
+      tell(mission());
+      log("thickness",{mu:s.mu});
+      sync();
+    });
+  }
+  tools.hidden = won || (!free() && n !== 7 && n !== 9);
+  if (free()) {
+    tool(tools,"volume",loud ? "🔉" : "🔈",loud ? tr("Ciszej","Softer") : tr("Głośniej","Louder"),()=>{
+      loud=!loud;
+      if (master) master.gain.setTargetAtTime(loud ? .3 : .11,audio.currentTime,.015);
+      log("volume",{loud});
+      sync();
+    });
+  }
+  dirty=true;
+}
+$("reference").onclick=example;
+function load(n,instrument) {
+  pause();
+  state.level=n;
+  if (n!==17) state.last=n;
+  setup(instrument);
+  sync();
+  save();
+  log("level_start",{activity:mode, mode:free()?"sandbox":"puzzle", scored:!free()});
+  if (!instrument) speak(goalsByLevel[n]);
+}
+function picker() {
+  pause();
+  $("pickerTitle").textContent=tr("Wybierz zadanie","Pick a challenge");
+  $("btnPickerClose").textContent=tr("✕ Zamknij","✕ Close");
+  const grid=$("pickerGrid");
+  grid.replaceChildren();
+  titles.forEach((title,i)=>{
+    const n=i+1, btn=document.createElement("button");
+    btn.className="p-btn"+(state.done.includes(n) ? " done" : "")+(state.level===n ? " cur" : "")+(n===17 ? " sandbox-row" : "");
+    btn.textContent=icons[i]+" "+n;
+    btn.setAttribute("aria-label",n+" "+tr(...title));
+    btn.onclick=()=>{
+      $("pickerOverlay").classList.remove("show");
+      load(n);
+      log("level_pick");
+    };
+    grid.append(btn);
+  });
+  $("pickerOverlay").classList.add("show");
+}
+const legend=[
+  ["levels","1/17","Poziom","Level"],["sandbox","🛠️","Warsztat","Workshop"],
+  ["lang","PL","Język","Language"],["hint","💡","Wskazówka","Hint"],
+  ["reset","↺","Od nowa","Reset"],["help","?","Pomoc","Help"],
+  ["say","🗣️","Powtórz","Repeat"],["target","🎵","Wzór","Listen"],
+  ["play","♪","Zagraj","Play"],["volume","🔉","Głośność","Volume"],
+  ["thickness","🧵","Grubość","Thickness"],
+  ["guitar","🎸","Gitara","Guitar"],["piano","🎹","Pianino","Piano"],
+  ["pipe","🌬️","Fletnia","Pipes"],["next","▶","Dalej","Next"],
+  ["listen","🔊","Wstęp","Intro"],["start","▶","Graj","Start"],["close","✕","Zamknij","Close"]
+];
+function help() {
+  pause();
+  $("helpTitle").textContent=tr("Jak grać?","How to play");
+  $("btnHelpListen").textContent=tr("🔊 Posłuchaj","🔊 Listen");
+  $("btnHelpPlay").textContent=tr("▶ GRAJ!","▶ PLAY!");
+  const host=$("helpLegend");
+  host.replaceChildren();
+  for (const [key,icon,pl,en] of legend) {
+    const btn=document.createElement("button"), chip=document.createElement("span"), label=document.createElement("span");
+    btn.className="v-item"; chip.className="v-chip"; label.className="v-lbl";
+    chip.textContent=icon;
+    label.textContent=tr(pl,en);
+    chip.style.background=({hint:"#fbd000",help:"#2d88d8",reset:"#ead9b7",start:"#43b047"})[key] || "#f8edd3";
+    btn.append(chip,label);
+    btn.onclick=()=>{
+      host.querySelector(".speaking")?.classList.remove("speaking");
+      btn.classList.add("speaking");
+      speak(key);
+    };
+    host.append(btn);
+  }
+  $("helpOverlay").classList.add("show");
+  speak("intro");
+}
+$("btnLevels").onclick=picker;
+$("btnPickerClose").onclick=()=>$("pickerOverlay").classList.remove("show");
+$("btnHelp").onclick=help;
+$("btnHelpListen").onclick=()=>speak("intro");
+$("btnHelpPlay").onclick=()=>{
+  KB.stopSpeak();
+  $("helpOverlay").classList.remove("show");
+  log("intro_close");
+};
+$("btnLang").onclick=()=>{
+  pause();
+  state.lang=tr("en","pl");
+  save(); sync(); speak(message);
+  log("lang_toggle",{lang:state.lang});
+};
+$("btnReplaySay").onclick=()=>speak(message);
+$("btnHint").onclick=hint;
+$("btnSandbox").onclick=()=>load(free() ? state.last : 17);
+$("btnReset").onclick=()=>{ log("reset"); load(state.level,free() ? mode : undefined); };
+$("btnNext").onclick=()=>{ if (won) load(state.level+1); };
+load(state.level);
+new ResizeObserver(resize).observe($("sceneWrap"));
+resize();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

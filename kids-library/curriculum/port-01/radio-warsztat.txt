@@ -1,0 +1,19 @@
+# Radio Warsztat — Tydzień 1: Port i Dźwig (z raportu ChatGPT Pro, s. 13)
+# Nagraj własnym głosem na telefonie/laptopie (ok. 45–60 s) i wgraj poleceniem:
+#   kids/kidsctl.sh import-audio radio-warsztat <plik.m4a> --story-title "Radio Warsztat" --title "Odcinek 1: Dźwig w porcie" --lang pl
+#   kids/kidsctl.sh sync
+
+W porcie zgasły światła, ale zostały dźwięki. Słyszysz? Brrr… przyjeżdża ciężarówka.
+Rozłóż dłonie na kolanach jak podpory dźwigu.
+Teraz zbliż je do siebie.
+Które ustawienie wybierzesz dla dźwigu z daleką skrzynią?
+
+[pauza 4 sekundy]
+
+A jeśli nie ma miejsca na szerokie podpory, co możemy przybliżyć?
+
+[pauza 4 sekundy]
+
+Przyciągam skrzynię bliżej!
+Near… far… near.
+Pokaż mi swój dźwig!

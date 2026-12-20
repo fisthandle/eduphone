@@ -1,0 +1,1157 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Czytam i Otwieram Świat</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="📖 🔎"></script>
+<style>
+* { box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent }
+body { margin:0; color:#183e4c; font:800 16px system-ui,sans-serif; height:100dvh; display:grid; grid-template-rows:auto minmax(0,1fr); overflow:hidden }
+[hidden] { display:none !important }
+button { min-width:44px; min-height:44px; padding:0 6px; border:0; border-radius:14px; cursor:pointer; font:inherit; color:inherit; background:#fffef6; touch-action:manipulation; box-shadow:0 3px #c5a77d }
+button:active { transform:translateY(2px) }
+header { display:flex; align-items:center; gap:clamp(5px,1.7vw,12px); padding:6px 8px 10px 72px }
+header button { min-width:46px; min-height:46px }
+#btnLevels { margin-right:auto; font-size:15px; padding:0 5px }
+#btnLang { background:#147568; color:white }
+#btnHint { background:#ffda50; padding:0 5px }
+#btnHint[aria-disabled=true] { background:#ebd8a0 }
+#btnReset { background:#edd2a6; font-size:25px }
+#btnHelp,#listen { background:#227dc1; color:white; font-size:20px }
+main { min-height:0; min-width:0; position:relative; overflow:hidden; border-radius:22px 22px 0 0 }
+canvas { display:block; width:100%; height:100%; touch-action:none; cursor:default }
+#scroll { position:absolute; inset:12px 4% auto; padding:8px 14px 12px; text-align:center; pointer-events:none; border:3px solid #794326; border-radius:18px; background:linear-gradient(100deg,#efc682,#fff3cb 11%,#fff9de 53%,#fff3cb 89%,#edc27a); box-shadow:inset 0 0 0 2px #ffe4a0, inset 0 0 0 4px #d8a861,0 5px 0 #9e6030,0 9px 14px #2c24394d }
+#chapter { color:#85522c; letter-spacing:2px; font-size:12px; text-transform:uppercase; margin:2px 0 4px }
+#words { font:900 46px/1.14 "Trebuchet MS",Arial,sans-serif; letter-spacing:.025em; text-wrap:balance }
+#words span { display:inline-block; white-space:nowrap }
+#words i { font-style:normal; color:#15558a }
+#words i:nth-child(even) { color:#be4032 }
+#words .complete { color:#347451; text-decoration:line-through; text-decoration-thickness:2px }
+#words .current { background:#ffdf8870; border-radius:9px }
+#cue,#message,#next { position:absolute; bottom:14px; left:50%; transform:translateX(-50%); text-align:center; width:max-content; max-width:94%; padding:10px 18px; border-radius:20px }
+#cue,#message { border:2px solid #90613d; background:#fff4d8; box-shadow:0 3px 8px #33251866; pointer-events:none }
+.green { color:white; background:linear-gradient(#319b50,#137344); box-shadow:0 4px #094c38 }
+dialog { width:min(94%,500px); max-height:calc(100dvh - 16px); border:3px solid #b58041; background:#fff1cf; color:inherit; border-radius:22px; padding:14px; text-align:center }
+dialog::backdrop { background:#0b3149a6 }
+h2 { font-size:20px; margin:0 0 10px }
+.grid,nav { display:grid; gap:9px; grid-template-columns:repeat(2,minmax(0,1fr)) }
+nav { margin-top:14px }
+#legend button { font-size:14px; padding:5px }
+#legend b { display:block; font-size:21px }
+#pickerGrid { grid-template-columns:1.55fr repeat(4,1fr); align-items:center; font-size:14px }
+#pickerGrid button { font-size:17px }
+.done { color:#116b47; background:#c5f3c9 }
+.active { outline:3px solid #bb7527; background:#ffda61 }
+#close { width:100%; margin-top:14px }
+@media(orientation:landscape) {
+  body { grid-template-columns:70px minmax(0,1fr); grid-template-rows:minmax(0,1fr) }
+  header { flex-direction:column; padding:60px 6px 6px; gap:clamp(5px,2.4vh,12px) }
+  header button { width:56px }
+  #btnLevels { margin:0; padding:0 2px }
+  main { border-radius:20px 0 0 20px }
+  #scroll { inset:7px 8% auto; padding:5px 15px 7px }
+  #cue,#message,#next { bottom:7px; padding:6px 18px }
+  #chapter { display:none }
+  dialog { width:min(80%,640px); padding:9px 14px }
+  #legend { grid-template-columns:repeat(4,minmax(0,1fr)) }
+  #pickerGrid { gap:6px }
+  h2 { margin-bottom:6px }
+  #close,nav { margin-top:9px }
+}
+</style>
+</head>
+<body>
+<header>
+  <button class="pill" id="btnLevels"></button>
+  <button class="pill" id="btnLang" data-tool="lang"></button>
+  <button class="pill" id="btnHint" data-tool="hint"></button>
+  <button class="pill" id="btnReset" data-tool="reset">↺</button>
+  <button class="pill" id="btnHelp" data-tool="help" aria-label="Jak grać?">?</button>
+</header>
+<main>
+  <canvas id="scene"></canvas>
+  <div id="scroll"><div id="chapter"></div><div id="words"></div></div>
+  <div id="cue"></div>
+  <div id="message" role="status" hidden></div>
+  <button id="next" class="green" hidden></button>
+</main>
+<dialog id="helpOverlay">
+  <h2 id="helpTitle"></h2><div class="grid" id="legend"></div>
+  <nav><button id="listen"></button><button id="play" class="green"></button></nav>
+</dialog>
+<dialog id="pickerOverlay">
+  <h2 id="pickerTitle"></h2><div class="grid" id="pickerGrid"></div>
+  <button id="close" class="green"></button>
+</dialog>
+<script>
+"use strict";
+window.KIDS_STUDIO_CFG = { gameId:"czytanie-przygoda", quickRound:false, lang:"pl-PL", quietPerTap:true, quietWinCheer:true };
+const KB = {
+  load() {
+    try { return JSON.parse(window.KidsBridge?.loadState?.() ?? localStorage.getItem("czytanie-przygoda")) || {}; }
+    catch { return {}; }
+  },
+  save(state) {
+    const json=JSON.stringify(state);
+    if(window.KidsBridge?.saveState) window.KidsBridge.saveState(json);
+    else try { localStorage.setItem("czytanie-przygoda",json); } catch {}
+  },
+  logAction(action,detail) { window.KidsBridge?.logAction?.(action,JSON.stringify(detail)); },
+  logLevel(level,success,mistakes,hints,moves,timeSec) {
+    window.KidsBridge?.logLevel?.(level,success,mistakes,hints,moves,Math.max(1,Math.round(timeSec)));
+  },
+  report(score,done) { window.KidsBridge?.reportProgress?.(score,done); },
+  stopSpeak() { window.KidsBridge?.stopSpeak?.(); window.speechSynthesis?.cancel(); },
+  speak(text,lang,slow=false) {
+    const bridge=window.KidsBridge;
+    if(bridge?.speakLang) return bridge.speakLang(text,lang);
+    if(bridge?.speak) return bridge.speak(text);
+    if(!window.speechSynthesis) return;
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang=lang;
+    u.rate=slow ? .68 : .88;
+    speechSynthesis.speak(u);
+  }
+};
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script>
+"use strict";
+// STEM Objective Tag: Literacy · decoding words, modifiers, verbs and spatial relations · 5–7
+const LINES = {
+  pl: {
+    title: "Czytam i Otwieram Świat",
+    intro: "Przeczytaj zwój. Krótkie nazwy wskazujesz palcem. Gdy widzisz polecenie, przeciągnij rzecz tam, gdzie jest potrzebna. Jeśli są dwa zadania, wykonaj je po kolei.",
+    levels: "Tu wybierasz krainę i zagadkę. Zielone pola to przebyta droga.",
+    language: "Tu zmieniasz język między polskim i angielskim.",
+    hint: "Pierwsza żarówka pokazuje sylaby i daje wskazówkę. Druga czyta cały zwój.",
+    reset: "Ułóż przedmioty na nowo. Liczba żarówek zostaje taka sama.",
+    help: KidsStart.pl.help,
+    next: "Po odkryciu przejścia ruszaj dalej. Po ostatnim skarbie możesz wrócić na mapę.",
+    back: "Strzałka w rogu prowadzi do biblioteki.",
+    play: "Zatrzymaj głos i wróć do przygody.",
+    tryAgain: "Porównaj oba słowa.",
+    rebound: "To nie pasuje. Spróbuj jeszcze raz.",
+    locked: "Zamek nie puścił.",
+    easier: "Czytaj powoli, po kawałku.",
+    drag: "Przeciągnij przedmiot palcem.",
+    take: "Najpierw dotknij przedmiotu, który chcesz wziąć.",
+    second: "Pierwszy krok gotowy. Co dalej?",
+    end: "Skarb odnaleziony! Wybierz na mapie kolejną przygodę.",
+    cat: "kot", fish: "ryba", owl: "sowa",
+    goal: "Przeczytaj słowo i wskaż obrazek.",
+    q1: "Czerwony klucz", q2: "Zielony kubek", q3: "Mały młotek",
+    q4: "Włóż jabłko do niebieskiego kosza.",
+    q5: "Otwórz skrzynię złotym kluczem.",
+    q6: "Zapal zieloną lampę pochodnią.",
+    q7: "Napraw małe koło dużym młotkiem.",
+    q8: "Daj rybę kotu obok sowy.",
+    q9: "Włóż klucz do kosza między dzbanem a książką.",
+    q10: "Włóż do kosza klocek, który NIE jest czerwony i NIE jest okrągły.",
+    q11: "Kluczem spod książki otwórz skrzynię, która NIE jest czerwona.",
+    q12: "Najpierw daj rybę kotu, potem daj jabłko smokowi.",
+    q13: "Najpierw włóż książkę do małego kosza, potem zapal dużą lampę pochodnią.",
+    q14: "Najpierw otwórz niebieską skrzynię złotym kluczem, potem daj sowie klejnot ze skrzyni.",
+    q15: "Najpierw daj smokowi jabłko, które NIE jest czerwone, potem napraw koło obok kota młotkiem.",
+    q16: "Najpierw weź niebieski klucz ze stołu, potem otwórz nim małą skrzynię obok sowy.",
+    h1: "Jedno słowo mówi, jaki ma być kolor. Drugie mówi, czego szukasz.",
+    h2: "Przyjrzyj się uchwytom. Sprawdź też kolor.",
+    h3: "Porównaj wielkość narzędzi tego samego rodzaju.",
+    h4: "Co jest do zjedzenia? Które słowo opisuje kosz?",
+    h5: "Które słowo mówi, z jakiego metalu zrobiono narzędzie?",
+    h6: "Co już płonie, a co dopiero ma dać światło?",
+    h7: "Sprawdź, co ma być duże, a co małe.",
+    h8: "Kto siedzi tuż przy ptaku, w tym samym rzędzie?",
+    h9: "Szukaj dwóch sąsiadów po przeciwnych stronach.",
+    h10: "Sprawdź osobno kolor i kształt. Oba warunki muszą pasować.",
+    h11: "Spójrz w dół od książki. Pamiętaj o słowie nie.",
+    h12: "Co ma dostać każde zwierzę? Ważna jest też kolejność.",
+    h13: "Przeczytaj pierwszy krok. Do czego odnosi się słowo mały?",
+    h14: "Co pokaże się pod wiekiem? Sprawdź, do kogo ma trafić.",
+    h15: "Sprawdź kolor owocu, a później poszukaj sąsiada.",
+    h16: "Dotknij wybranego klucza. Sprawdź rozmiar i sąsiedztwo skrzyni, zanim go przeciągniesz."
+  },
+  en: {
+    title: "Reading Opens My World",
+    intro: "Read the scroll. Tap a thing when you see its name. For an action, drag the thing where it needs to go. If there are two tasks, do them in order.",
+    levels: "Choose a land and a puzzle. Green spaces show where you have been.",
+    language: "Switch between Polish and English.",
+    hint: "The first bulb shows syllables and gives a clue. The second reads the whole scroll.",
+    reset: "Mix the objects up again. You keep the same number of bulbs.",
+    help: KidsStart.en.help,
+    next: "When the path opens, move on. After the last treasure, you can go back to the map.",
+    back: "The arrow in the corner takes you back to the library.",
+    play: "Stop the voice and return to the adventure.",
+    tryAgain: "Check both words.",
+    rebound: "That did not fit. Try again.",
+    locked: "The lock stayed shut.",
+    easier: "Read slowly, one part at a time.",
+    drag: "Drag the object with your finger.",
+    take: "First tap the thing you want to take.",
+    second: "First step done. What comes next?",
+    end: "You found the treasure! Pick another adventure on the map.",
+    cat: "cat", fish: "fish", owl: "owl",
+    goal: "Read the word and tap its picture.",
+    q1: "Red key", q2: "Green mug", q3: "Small hammer",
+    q4: "Put the apple in the blue basket.",
+    q5: "Open the chest with the golden key.",
+    q6: "Light the green lamp with the torch.",
+    q7: "Fix the small wheel with the big hammer.",
+    q8: "Give the fish to the cat next to the owl.",
+    q9: "Put the key in the basket between the jug and the book.",
+    q10: "Put the block that is NOT red and NOT round in the basket.",
+    q11: "Use the key below the book to open the chest that is NOT red.",
+    q12: "First give the fish to the cat, then give the apple to the dragon.",
+    q13: "First put the book in the small basket, then light the big lamp with the torch.",
+    q14: "First open the blue chest with the golden key, then give the gem inside it to the owl.",
+    q15: "First give the dragon the apple that is NOT red, then use the hammer to fix the wheel next to the cat.",
+    q16: "First take the blue key from the table, then use it to open the small chest next to the owl.",
+    h1: "One word gives the color. The other names the thing.",
+    h2: "Look at the handles. Check the color too.",
+    h3: "Compare the sizes of the tools of the same kind.",
+    h4: "What can you eat? Which word describes the basket?",
+    h5: "Which word tells you what metal the tool is made of?",
+    h6: "What is already burning? What still needs light?",
+    h7: "Check which thing should be big and which should be small.",
+    h8: "Who is right beside the bird in the same row?",
+    h9: "Look for two neighbors on opposite sides.",
+    h10: "Check the color and the shape separately. Both rules must fit.",
+    h11: "Look down from the book. Remember the word not.",
+    h12: "What does each animal get? The order matters too.",
+    h13: "Read the first step. Which thing does small describe?",
+    h14: "What will appear under the lid? Who should get it?",
+    h15: "Check the color of the fruit, then look for a neighbor.",
+    h16: "Tap the key you choose. Check the size of the chest and its neighbor before dragging the key."
+  }
+};
+const syllables = {
+  pl: "RY-BA SO-WA CZER-WO-NY ZIE-LO-NY KU-BEK MA-ŁY MŁO-TEK JABŁ-KO NIE-BIE-SKIE-GO KO-SZA O-TWÓRZ SKRZY-NIĘ ZŁO-TYM KLU-CZEM ZA-PAL ZIE-LO-NĄ LAM-PĘ PO-CHOD-NIĄ NA-PRAW MA-ŁE KO-ŁO DU-ŻYM MŁOT-KIEM RY-BĘ KO-TU O-BOK SO-WY MIĘ-DZY DZBA-NEM KSIĄŻ-KĄ KLO-CEK KTÓ-RY O-KRĄ-GŁY KSIĄŻ-KI KTÓ-RA CZER-WO-NA NAJ-PIERW PO-TEM SMO-KO-WI KSIĄŻ-KĘ MA-ŁE-GO DU-ŻĄ NIE-BIE-SKĄ KLEJ-NOT SO-WIE CZER-WO-NE KO-TA NIE-BIE-SKI STO-ŁU MA-ŁĄ",
+  en: "HAM-MER AP-PLE BAS-KET O-PEN GOLD-EN BE-TWEEN BE-LOW DRAG-ON TA-BLE"
+};
+for(const lang of ["pl","en"]) {
+  syllables[lang]=Object.fromEntries(syllables[lang].split(" ").map(s=>[s.replaceAll("-",""),s.split("-")]));
+}
+const MAX_HINTS = 2;
+const $=id=>document.getElementById(id);
+const canvas=$("scene"), ctx=canvas.getContext("2d");
+const state=KB.load();
+state.lang=state.lang==="en"?"en":"pl";
+state.hints ??= {};
+state.attempts ??= {};
+state.reviewWords ??= {};
+state.done ??= 0;
+const tr=(pl,en)=>state.lang==="pl"?pl:en;
+const line=key=>LINES[state.lang][key];
+function say(key,slow=false) {
+  const text=line(key);
+  const echo=state.lang==="pl" && window.KidsBridge?.speakSeq && KidsBilingual.maybeEcho(text);
+  if(echo) {
+    window.KidsBridge.speakSeq(JSON.stringify([{text,lang:"pl-PL"},{text:echo,lang:"en-US"}]));
+  } else KB.speak(text,KIDS_STUDIO_CFG.lang,slow);
+}
+const names=()=>tr(["Zamek","Warsztat","Port","Las Skarbów"],["Castle","Workshop","Harbour","Treasure Wood"]);
+// A row is a physical shelf. Mirror whole shelves together to preserve "below".
+const beside=(p,type)=>props.some(q=>q.type===type && p.row===q.row && Math.abs(p.col-q.col)===1);
+const below=(p,type)=>props.some(q=>q.type===type && p.col===q.col && p.row===q.row+1);
+const animals=["cat","fish","owl"];
+const firstWord=()=>state.reviewWords[level]||animals[level-1];
+const matchWord=p=>p.id===firstWord();
+const levels=[
+  {items:"cat fish owl key-red key-blue mug-red", steps:[[matchWord],["key-red"]]},
+  {items:"cat fish owl mug-red mug-green key-green", steps:[[matchWord],["mug-green"]]},
+  {items:"cat fish owl hammer hammer-small key-small", steps:[[matchWord],["hammer-small"]]},
+  {items:"apple mug-blue fish basket-red basket-blue basket-green", steps:[["apple","basket-blue"]]},
+  {items:"key key-blue key-red chest door hammer", steps:[["key","chest"]]},
+  {items:"torch hammer key lamp-green lamp-red lamp-blue", steps:[["torch","lamp-green"]]},
+  {items:"hammer hammer-small wheel-small wheel key-small mug", steps:[["hammer","wheel-small"]]},
+  {rows:["owl cat mug","fish apple cat"], steps:[["fish",p=>p.type==="cat" && beside(p,"owl")]]},
+  {rows:["jug basket book","key basket mug"], steps:[["key",p=>p.type==="basket" && beside(p,"jug") && beside(p,"book")]]},
+  {items:"disc-red disc-blue disc-green square-red square-blue triangle-red basket",
+   steps:[[p=>["disc","square","triangle"].includes(p.type) && p.color!=="red" && p.type!=="disc","basket"]]},
+  {rows:["book chest-red mug","key chest-blue key"],
+   steps:[[p=>p.type==="key" && below(p,"book"),p=>p.type==="chest" && p.color!=="red"]]},
+  {items:"cat dragon owl apple fish mug", steps:[["fish","cat"],["apple","dragon"]]},
+  {items:"book torch basket-small basket lamp lamp-small", steps:[["book","basket-small"],["torch","lamp"]]},
+  {items:"chest-red chest-blue key key-blue cat owl", steps:[["key","chest-blue"],["gem","owl"]]},
+  {rows:["wheel cat hammer dragon","apple apple-green wheel"],
+   steps:[[p=>p.type==="apple" && p.color!=="red","dragon"],["hammer",p=>p.type==="wheel" && beside(p,"cat")]]},
+  {rows:["key-blue chest-small owl chest","key-blue key chest-small"],table:1,
+   steps:[[p=>p.type==="key" && p.color==="blue" && p.row===mission().table],
+          [p=>p===held,p=>p.type==="chest" && p.small && beside(p,"owl")]]}
+];
+let level,realm,props,won,mistakes,moves,elapsed,wonAt,noticeUntil,step,held,drag,gesture,miss;
+let now=0,W,H,size,wide,ground;
+const mission=()=>levels[level-1];
+const guard=KidsAdaptive.createConfidenceGuard({threshold:3});
+const flow=KidsFlow.create({kind:"mission",max:levels.length,state:state.flow,allowSkip:state.done===(1<<levels.length)-1});
+// Najpierw rozpoznaj znane słowo z Pociągu, potem połącz nazwę i cechę.
+const warmup=()=>level<=3 && step===0;
+const needsDrag=()=>mission().steps[step].length===2;
+const question=()=>warmup()?firstWord():"q"+level;
+const used=()=>state.hints[level]||0;
+const aided=()=>used()>(state.hintsAtWin?.[level]||0);
+function makeScene() {
+  const {items,rows}=mission();
+  if(rows) {
+    const mirror=Math.random()<.5;
+    const shelves=(level===8||level===9) && Math.random()<.5?[...rows].reverse():rows;
+    return shelves.flatMap((s,row)=>{
+      const ids=s.split(" ");
+      if(mirror) ids.reverse();
+      return ids.map((id,col)=>prop(id,row,col));
+    });
+  }
+  const ids=items.split(" ");
+  for(let i=ids.length-1;i>0;i--) {
+    const j=Math.floor(Math.random()*(i+1));
+    [ids[i],ids[j]]=[ids[j],ids[i]];
+  }
+  return ids.map(id=>prop(id));
+}
+function prop(id,row,col) {
+  const [type,tint]=id.split("-");
+  const color=tint && tint!=="small"?tint:type==="apple"?"red":"gold";
+  return {id,type,color,small:tint==="small",row,col};
+}
+function start(n) {
+  gesture?.cancel();
+  KB.stopSpeak();
+  state.level=level=n;
+  realm=Math.floor((n-1)/4);
+  props=makeScene();
+  guard.reset();
+  won=false;
+  step=0;
+  ({mistakes=0,moves=0,elapsed=0}=state.attempts[level]||{});
+  held=miss=null;
+  $("message").hidden=$("next").hidden=true;
+  sync();
+  KB.save(state);
+  KB.logAction("level_start",{level,lang:state.lang});
+  const cue=warmup()?"goal":needsDrag()?"drag":"take";
+  if(KidsStart.goal(line(cue),state.lang) || warmup()) say(cue);
+}
+function sync() {
+  const lang=state.lang;
+  KIDS_STUDIO_CFG.lang=tr("pl-PL","en-US");
+  document.documentElement.lang=lang;
+  document.title=line("title");
+  $("btnLevels").textContent=level+"/16";
+  $("btnLang").textContent=lang.toUpperCase();
+  $("btnHint").textContent="💡"+(MAX_HINTS-used());
+  $("btnHint").setAttribute("aria-disabled",used()>=MAX_HINTS||won);
+  for(const [id,title] of Object.entries(labels())) $(id).setAttribute("aria-label",title);
+  $("chapter").textContent="◆  "+names()[realm]+"  ·  "+((level-1)%4+1)+" / 4  ◆";
+  $("words").replaceChildren();
+  const task=line(question()).toUpperCase();
+  const parts=task.split(tr(", POTEM ",", THEN "));
+  if(parts.length===2) {
+    parts[0]+=",";
+    parts[1]=tr("POTEM ","THEN ")+parts[1];
+  }
+  parts.forEach((part,index)=>{
+    const clause=document.createElement("div");
+    if(index<step) clause.className="complete";
+    if(index===step && parts.length>1) clause.className="current";
+    for(const word of part.split(" ")) {
+      const span=document.createElement("span");
+      const stem=word.replace(/[.,]$/,"");
+      if(aided()||mistakes>=3) {
+        for(const part of syllables[lang][stem]||[stem]) {
+          const i=document.createElement("i");
+          i.textContent=part;
+          span.append(i);
+        }
+        span.append(word.slice(stem.length));
+      } else span.textContent=word;
+      if(clause.childElementCount) clause.append(" ");
+      clause.append(span);
+    }
+    $("words").append(clause);
+  });
+  const action=mission().steps[step];
+  $("cue").textContent=action?.length===1?tr("Dotknij","Tap"):tr("Przeciągnij","Drag");
+  $("cue").hidden=won||!$("message").hidden;
+  $("next").textContent=level===16?tr("★ Mapa","★ Map"):tr("Dalej ➜","Next ➜");
+  resize();
+}
+function message(text) {
+  $("cue").hidden=true;
+  $("message").textContent=text;
+  $("message").hidden=false;
+  noticeUntil=now+2100;
+}
+function hint() {
+  if(won) return;
+  if(used()>=MAX_HINTS) {
+    KB.logAction("hint_blocked",{level,hintsUsed:used()});
+    message(tr("Teraz Twoja kolej!","Your turn now!"));
+    return;
+  }
+  state.hints[level]=used()+1;
+  KB.save(state);
+  KB.logAction("hint",{level,hints:used()});
+  sync();
+  if(used()===1) say(warmup()?"easier":"h"+level);
+  else say(question(),true);
+}
+function matches(p,rule) {
+  return typeof rule==="function"?rule(p):p.id===rule;
+}
+function attempt(from,to) {
+  const [source,target]=mission().steps[step];
+  const correct=matches(from,source) && (target?!!to && matches(to,target):!to);
+  moves++;
+  KB.logAction(to?"drop":"choose",{level,step:step+1,object:from.id,target:to?.id,correct,lang:state.lang});
+  if(!correct) {
+    mistakes++;
+    state.attempts[level]={mistakes,moves,elapsed};
+    KB.save(state);
+    miss={from,to,at:now};
+    sound("try");
+    const bounce=guard.recordMiss().bounceBack;
+    if(!aided() && mistakes===3) {
+      KB.logAction("adapt",{level,reason:"syllables"});
+      sync();
+    }
+    let key=warmup()?"rebound":level===16?"take":"tryAgain";
+    if(target) key="drag";
+    if(to) key=to.type==="chest"?"locked":"rebound";
+    if(bounce) key="easier";
+    message(line(key));
+    if(bounce) say(key);
+    return;
+  }
+  guard.recordWin();
+  miss=null;
+  $("message").hidden=true;
+  const dest=to||from;
+  dest.at=now;
+  if(to && ["basket","dragon","owl","cat"].includes(to.type)) {
+    dest.cargo=from;
+    from.delivered=true;
+  }
+  step++;
+  if(step<mission().steps.length) {
+    if(!to && level===16) held=from;
+    if(to?.type==="chest") {
+      // Picking up the gem leaves the open chest on its shelf.
+      Object.assign(to,prop("gem",to.row,to.col),{openChest:to.color});
+    }
+    sound("step");
+    if(level>3) say("second");
+    sync();
+    return;
+  }
+  won=true;
+  wonAt=now;
+  held=null;
+  delete state.attempts[level];
+  if(level<=3) {
+    // Po sukcesie zmienia się wyraz, po resecie tylko położenie obrazków.
+    const others=animals.filter(id=>id!==firstWord());
+    state.reviewWords[level]=others[Math.floor(Math.random()*others.length)];
+  }
+  state.done |= 1<<(level-1);
+  const timeSec=elapsed/1000;
+  const hints=KidsHints.finish(state,level,used(),true);
+  state.flow=flow.record({level,success:true,mistakes,hints,timeSec}).state;
+  KB.save(state);
+  KB.logLevel(level,true,mistakes,hints,moves,timeSec);
+  const score=levels.filter((_,i)=>state.done & 1<<i).length;
+  KB.report(score,score===levels.length);
+  sound(dest.type);
+  if(level===16) say("end");
+  sync();
+}
+function labels() {
+  return {
+    btnLevels:tr("Poziomy","Levels"),btnLang:tr("Język","Language"),btnHint:tr("Podpowiedź","Hint"),
+    btnReset:tr("Od nowa","Restart"),btnHelp:tr("Pomoc","Help"),next:tr("Dalej i mapa","Next and map")
+  };
+}
+function help() {
+  gesture?.cancel();
+  $("helpTitle").textContent=tr("Jak grać?","How to play");
+  $("legend").replaceChildren();
+  const icons=["1/16","PL / EN","💡","↺","?","➜","⬅","▶"];
+  const keys=["levels","language","hint","reset","help","next","back","play"];
+  [...Object.values(labels()),tr("Wstecz","Back"),tr("Graj","Play")].forEach((label,i)=>{
+    const b=document.createElement("button"),icon=document.createElement("b");
+    icon.textContent=icons[i];
+    b.append(icon,label);
+    b.onclick=()=>say(keys[i]);
+    $("legend").append(b);
+  });
+  $("listen").textContent=tr("🔊 Słuchaj","🔊 Listen");
+  $("play").textContent=tr("▶ GRAJ!","▶ PLAY!");
+  $("helpOverlay").showModal();
+  say("intro");
+  KB.logAction("help",{level});
+}
+function picker() {
+  gesture?.cancel();
+  KB.stopSpeak();
+  $("pickerTitle").textContent=tr("Mapa przygody","Adventure map");
+  $("pickerGrid").replaceChildren();
+  for(let n=1;n<=16;n++) {
+    if(n%4===1) {
+      const label=document.createElement("span");
+      label.textContent=names()[(n-1)/4];
+      $("pickerGrid").append(label);
+    }
+    const b=document.createElement("button");
+    b.textContent=n;
+    if(state.done & 1<<(n-1)) b.classList.add("done");
+    if(n===level) b.classList.add("active");
+    b.onclick=()=>{ $("pickerOverlay").close(); start(n); };
+    $("pickerGrid").append(b);
+  }
+  $("close").textContent=tr("✕ Zamknij","✕ Close");
+  $("pickerOverlay").showModal();
+  KB.logAction("levels",{level});
+}
+$("btnLevels").onclick=picker;
+$("btnLang").onclick=()=>{
+  KB.stopSpeak();
+  state.lang=tr("en","pl");
+  KB.save(state);
+  KB.logAction("lang_toggle",{level,lang:state.lang});
+  $("message").hidden=true;
+  sync();
+};
+$("btnHint").onclick=hint;
+$("btnReset").onclick=()=>{ start(level); KB.logAction("reset",{level}); };
+$("btnHelp").onclick=help;
+$("play").onclick=()=>$("helpOverlay").close();
+$("helpOverlay").onclose=()=>KB.stopSpeak();
+$("listen").onclick=()=>say("intro");
+$("close").onclick=()=>$("pickerOverlay").close();
+$("next").onclick=()=>level===16?picker():start(flow.next().level);
+
+// Scene coordinates are CSS pixels. Props use a shared 160-unit drawing space.
+const background=document.createElement("canvas");
+let c=ctx;
+const TAU=Math.PI*2;
+function finish(fill,stroke,width=2) {
+  if(fill) { c.fillStyle=fill; c.fill(); }
+  if(stroke) { c.lineWidth=width; c.strokeStyle=stroke; c.stroke(); }
+}
+function rect(x,y,w,h,r,fill,stroke,width) {
+  c.beginPath(); c.roundRect(x,y,w,h,r); finish(fill,stroke,width);
+}
+function oval(x,y,rx,ry,fill,stroke,width) {
+  c.beginPath(); c.ellipse(x,y,rx,ry,0,0,TAU); finish(fill,stroke,width);
+}
+function path(d,fill,stroke,width=2) {
+  const shape=new Path2D(d);
+  if(fill) { c.fillStyle=fill; c.fill(shape); }
+  if(stroke) { c.lineWidth=width; c.strokeStyle=stroke; c.stroke(shape); }
+}
+function segment(x,y,X,Y,color,width=2) {
+  c.beginPath(); c.moveTo(x,y); c.lineTo(X,Y); finish(null,color,width);
+}
+function grad(x,y,X,Y,...colors) {
+  const g=c.createLinearGradient(x,y,X,Y);
+  colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));
+  return g;
+}
+function glow(x,y,r,color) {
+  const g=c.createRadialGradient(x,y,0,x,y,r);
+  g.addColorStop(0,color); g.addColorStop(1,"#fff6b100");
+  oval(x,y,r,r,g);
+}
+function local(x,y,s,fn,angle=0) {
+  c.save(); c.translate(x,y); c.rotate(angle); c.scale(s,s); fn(); c.restore();
+}
+function resize() {
+  gesture?.cancel();
+  W=canvas.clientWidth; H=canvas.clientHeight;
+  if(!W||!H) return;
+  const ratio=Math.min(devicePixelRatio,2);
+  wide=W>H;
+  for(const layer of [canvas,background]) {
+    layer.width=Math.round(W*ratio); layer.height=Math.round(H*ratio);
+    const paint=layer.getContext("2d");
+    paint.setTransform(ratio,0,0,ratio,0,0);
+    paint.lineJoin=paint.lineCap="round";
+  }
+  const words=$("words");
+  let font=wide?36:Math.min(50,Math.round(W*.135));
+  const maxHeight=wide?Math.min(83,H*.23):Math.min(178,H*.27);
+  do {
+    words.style.fontSize=font+"px";
+    if(words.scrollWidth<=words.clientWidth && words.offsetHeight<=maxHeight) break;
+  } while(--font>=14);
+  const top=$("scroll").offsetTop+$("scroll").offsetHeight+14;
+  const bottom=H-(wide?54:68);
+  const cols=(wide||props.length>6)?Math.ceil(props.length/2):2;
+  const rows=mission().rows?.length||Math.ceil(props.length/cols);
+  const gap=(bottom-top)/rows;
+  if(!mission().rows) props.forEach((p,i)=>{
+    p.row=Math.floor(i/cols);
+    p.col=i%cols;
+  });
+  const counts=Array.from({length:rows},(_,row)=>props.filter(p=>p.row===row).length);
+  size=Math.min(W/Math.max(...counts)*.91,gap*.89,wide?148:188);
+  ground=top+gap*.53;
+  props.forEach(p=>{
+    p.x=W*(p.col+.5)/counts[p.row];
+    p.y=top+gap*(p.row+.5);
+  });
+  c=background.getContext("2d");
+  paintWorld();
+  c=ctx;
+  draw();
+}
+function pine(x,y,s,color) {
+  local(x,y,s,()=>{
+    rect(-2,-22,4,23,1,color);
+    path("M0 -68 Q-5 -49 -13 -41 L-8 -42 Q-13 -32 -19 -26 L-12 -27 Q-17 -17 -23 -12 Q0 -5 23 -12 L12 -27 L19 -26 L8 -42 L13 -41 Q4 -52 0 -68",color);
+  });
+}
+function tower(x,y,s) {
+  local(x,y,s,()=>{
+    const wall=grad(-32,0,32,0,"#978da2","#ffeac7","#d8bfd0","#84799c");
+    rect(-30,-113,60,117,6,wall,"#706c92");
+    for(let i=0;i<8;i++) {
+      const row=-10-i*13;
+      segment(-28,row,28,row,"#6e54782e",1);
+      for(let j=-22+(i%2)*12;j<29;j+=24) segment(j,row,j,row-12,"#6e547836",1);
+    }
+    for(const a of [-15,8]) {
+      rect(a,-87,9,24,5,"#5f597e","#fff1d2");
+      segment(a+4,-82,a+4,-68,"#efb977",2);
+    }
+    rect(-35,-119,70,15,4,wall,"#74698b");
+    for(let i=-34;i<34;i+=17) rect(i,-130,12,16,2,wall,"#776b91",1);
+    path("M-39 -128 Q-9 -162 0 -195 Q9 -162 39 -128 Q0 -118 -39 -128",grad(-33,0,33,0,"#203b69","#4687ae","#29497b","#1c3656"),"#193356");
+    for(let i=1;i<=4;i++) {
+      const r=5*i+i*i*.6;
+      path("M-"+r+" "+(-189+i*13)+" q"+r+" 6 "+(r*2)+" 0",null,"#93b7cb88",1.5);
+    }
+    segment(0,-195,0,-227,"#7e4c40",3);
+    path("M1 -225 Q18 -233 37 -218 Q22 -220 1 -209Z","#c84348","#96313f",1);
+    oval(0,-227,3,3,"#ffcf6e");
+  });
+}
+function landscape() {
+  const sea=realm===2,forest=realm===3;
+  const sky=forest?["#214348","#78b583","#f8efad"]:sea?["#4189ba","#8ed6e0","#ffdcac"]:["#478aca","#98dbed","#ffe9c2"];
+  rect(0,0,W,H,0,grad(0,0,0,ground,...sky));
+  glow(W*.7,ground*.6,ground*.5,"#fffccaee");
+  if(!forest) {
+    for(let i=0;i<6;i++) local(W*(i*.21-.04),ground*(.45+(i%3)*.1),Math.min(1,W/500),()=>{
+      path("M-65 0 Q-60 -14 -40 -11 C-34 -40 -10 -32 0 -26 Q18 -54 42 -18 Q68 -22 76 1 Q5 8 -65 0","#fff7e79e");
+    });
+  }
+  for(let i=0;i<3;i++) {
+    c.beginPath(); c.moveTo(0,ground+40);
+    for(let x=0;x<=W+4;x+=4) {
+      const h=.16*Math.sin(x*.018+i*4)+.04*Math.sin(x*.064+i)+.012*Math.cos(x*.17);
+      c.lineTo(x,ground*(.73+i*.102+h*(1-i*.25)));
+    }
+    c.lineTo(W,ground+40);
+    finish((forest?["#7db492","#509982","#306b67"]:["#82acc4","#598daa","#417a83"])[i]);
+  }
+  if(sea) {
+    const water=ground*.84;
+    rect(0,water,W,H-water,0,grad(0,water,0,H,"#42bac0","#126489","#163e64"));
+    for(let i=0;i<110;i++) {
+      const x=(i*173.7)%W, y=water+(i*19.4)%(H-water);
+      segment(x,y,x+8+i%29,y,"#dcffff65",1+i%3);
+    }
+    local(.12*W,water+6,ground/248,()=>{
+      path("M-22 0 L-12 -101 H12 L22 0Z","#fff7d9","#566079");
+      path("M-19 -26 L-17 -47 L15 -65 L18 -44Z M-15 -69 L-13 -87 L11 -100 L14 -84Z","#c44c42");
+      rect(-13,-125,26,25,2,"#ffda67","#2b5363",4);
+      rect(-20,-103,40,5,1,"#314e5b");
+      path("M-22 -124 Q0 -154 22 -124Z","#be3e3a","#633441");
+      path("M-60 2 Q-38 -10 -4 -6 Q36 -19 61 2Z","#476576");
+    });
+    for(const x of [.58,.84]) local(W*x,water+17,ground/300,()=>{
+      path("M-40 0 H37 L23 10 H-28Z","#566073");
+      path("M-3 -75 V-4 H-35Z M2 -61 L29 -7 H2Z","#fff1cf");
+      segment(0,0,0,-78,"#704841");
+    });
+  } else {
+    if(!forest) {
+      const s=ground/345;
+      rect(0,ground*.72,W,ground*.35,0,grad(0,ground*.7,0,ground,"#ddc1a8","#78879a"));
+      for(let i=0;i<W;i+=32) rect(i,ground*.72-12,20,14,2,"#d1bba8","#828197",1);
+      for(const [x,k] of [[.06,.92],[.31,.63],[.72,.69],[.94,1.04]]) tower(x*W,ground+10,s*k);
+    }
+    for(let i=0;i<32;i++) pine(W*i/31,ground+12,.32+Math.abs(Math.sin(i*18))*(forest?1.8:.64),i%2?"#255e55":"#387868");
+    rect(0,ground,W,H,0,grad(0,ground,0,H,...(forest?["#a9c860","#689642","#255844"]:["#bcd56c","#84ac51","#48754c"])));
+    path("M"+W*.48+" "+ground+" Q"+W*.63+" "+H*.58+" "+W*.36+" "+H+" H"+W*.79+" Q"+W*.47+" "+H*.68+" "+W*.55+" "+ground,"#ffe4a25e");
+    if(forest) {
+      for(const x of [0,W]) local(x,ground+26,ground/230,()=>{
+        path("M-50 13 Q-15 -18 -33 -260 H37 Q16 -110 29 -94 Q21 -30 65 15 Q26 3 5 15 L2 0 Q-12 17 -50 13",grad(-35,0,35,0,"#292e37","#67442f","#906340","#432f30"));
+        path("M-10 -233 Q20 -130 -4 -26 M14 -190 Q0 -97 24 -13",null,"#c18a514d",6);
+      });
+      for(let i=0;i<40;i++) {
+        const x=W*i/39;
+        oval(x,Math.sin(i*8)*19+ground*Math.pow(Math.abs(x/W-.5),3)*3,48,44+i%23,i%2?"#17483d":"#275940");
+      }
+      for(let i=0;i<5;i++) {
+        c.save(); c.translate(W*(.27+i*.16),0); c.rotate(.36);
+        rect(0,0,22+i*5,H*.75,0,grad(0,0,0,H*.75,"#fff7a83d","#fff7a800"));
+        c.restore();
+      }
+    }
+    for(let i=0;i<120;i++) {
+      const x=i*157.85%W,y=ground+(i*57.64)%(H-ground);
+      local(x,y,.46+i%4*.16,()=>{
+        path("M0 0 Q-5 -8 -9 -8 L-2 -5 L-3 -15 L2 -4 L9 -11 L4 0","#23472b50");
+        if(i%6===0) {
+          oval(-5,-6,5,2,"#fff3cd"); oval(-5,-6,2,5,"#fff3cd"); oval(-5,-6,2,2,"#f1a127");
+        }
+      });
+    }
+  }
+}
+function gear(x,y,r) {
+  local(x,y,r/50,()=>{
+    for(let i=0;i<14;i++) { c.rotate(TAU/14); rect(-6,-49,12,15,2,"#755232"); }
+    oval(0,0,41,41,"#a27038","#5a3c2f",4);
+    oval(0,0,29,29,"#443435","#deae60",3);
+    for(let i=0;i<6;i++) { c.rotate(TAU/6); segment(0,-28,0,0,"#a87d45",8); }
+    oval(0,0,12,12,"#664634","#d2a558",4);
+  });
+}
+function workshop() {
+  rect(0,0,W,H,0,grad(0,0,0,H,"#412738","#93503b","#4e3234"));
+  for(let i=0;i<H;i+=25) for(let j=-(i%2)*32;j<W;j+=64)
+    rect(j,i,62,23,4,i%2?"#381b221e":"#efbd8121");
+  const w=Math.min(W*.25,ground*.49);
+  local(W/2,ground,1,()=>{
+    rect(-w,-ground*.93,2*w,ground*1.36,w,grad(0,-ground,0,0,"#69bfd0","#fff6c2"),"#472e27",12);
+    for(const x of [-w/2,0,w/2]) segment(x,-ground*.84,x,5,"#855433",6);
+    for(const y of [-ground*.31,-ground*.57]) segment(-w,y,w,y,"#885938",6);
+    glow(0,-ground*.22,w*1.8,"#fff4bfaa");
+  });
+  for(const x of [.06,.94]) {
+    gear(W*x,ground*.63,w*.64);
+    gear(W*x+(x<.5?1:-1)*w*.77,ground*.84,w*.35);
+  }
+  rect(0,ground-8,W,H,0,grad(0,ground,0,H,"#6d3823","#361f29"));
+}
+function boards(y,h) {
+  const plank=h/5;
+  for(let i=0;i<5;i++) {
+    const top=y+i*plank;
+    rect(-2,top,W+4,plank,3,grad(0,top,0,top+plank,"#edbc7f","#ca894e","#af683e"),"#663921",2);
+    for(let j=0;j<4;j++) {
+      const x=(i*171+j*93)%W;
+      local(x,top+plank*.5,1,()=>path("M-69 -4 Q-23 0 0 -3 T58 -2 M-28 3 Q-8 0 13 3",null,"#843d2350",1.3));
+    }
+    for(const x of [12,W-12]) oval(x,top+plank/2,3,3,"#5e422e","#f8cb88",1);
+  }
+  rect(0,y+h,W,9,2,"#643623");
+}
+function paintWorld() {
+  if(realm===1) workshop();
+  else landscape();
+  for(const p of props) {
+    if(p.row===mission().table) {
+      if(!p.col) {
+        const y=p.y+size*.25;
+        for(const x of [W*.09,W*.91])
+          rect(x-9,y,18,size*.64,5,"#ac5a2a","#562c27",3);
+        boards(y,size*.23);
+      }
+    } else if(realm===1||realm===2) {
+      if(!p.col) boards(p.y+size*.24,size*.22);
+    } else {
+      local(p.x,p.y+size*.39,size/160,()=>{
+        oval(0,6,79,18,"#25433152");
+        oval(0,1,76,19,"#867564","#514f47",2);
+        oval(0,-4,76,18,grad(0,-23,0,13,"#fff0c7","#c4ac87"),"#81644d",1.5);
+        path("M-59 -15 L-49 -7 L-49 10 M31 13 L25 6 L35 0 M-4 -21 L-11 -16 L-7 -11",null,"#997e6180");
+      });
+    }
+  }
+}
+const ink="#412b30",brass="#ffce56";
+const colors={
+  gold:["#fffca4","#ffd02e","#ef9b0b"],red:["#ff9476","#e73825","#ab1926"],
+  blue:["#8cdcff","#1886f1","#1647bb"],green:["#a5f980","#2bc758","#0b824b"],
+  white:["#fff","#fffdf1","#c4d6e5"],wood:["#f2bd78","#b66b33","#7d3922"]
+};
+function enamel(color) { return grad(-45,-42,46,38,...(colors[color]||colors.gold)); }
+function key(color) {
+  const metal=enamel(color);
+  path("M-8 -8 H68 V18 H56 V7 H46 V23 H33 V8 H-8Z",metal,ink,4);
+  segment(-6,-4,63,-4,"#fff9",3);
+  for(const [r,t,w] of [[30,ink,20],[30,metal,13],[25,"#fff8",2]]) oval(-35,0,r,r,null,t,w);
+  rect(-5,-13,10,26,4,metal,ink,3);
+  oval(-37,-28,8,4,"#fff9");
+}
+function chest(color,a) {
+  const body=enamel(color);
+  rect(-58,1,116,57,6,body,ink,4);
+  for(let i=0;i<3;i++) {
+    segment(-53,12+i*15,53,12+i*15,"#5d22234d",2);
+    if(color==="wood") local(-34,17+i*15,1,()=>path("M0 0 Q18 -6 33 0 T73 -2",null,"#5f2e21",1.3));
+  }
+  for(const x of [-47,33]) rect(x,0,14,57,2,brass,ink,3);
+  rect(-59,47,118,11,3,brass,ink,3);
+  for(const x of [-41,41]) oval(x,52,2.4,2.4,ink);
+  if(a) {
+    oval(0,2,56,13,"#56332f",ink,3);
+    for(let i=0;i<18;i++) oval(Math.sin(i*53)*41,1-(i%5)*4,8,5,"#ffd853","#b77520",1);
+    glow(0,-10,86*a,"#fff9a3");
+  }
+  c.save();
+  c.translate(0,-a*45); c.scale(1,1-a*.22);
+  path("M-59 5 V-17 Q-59 -43 -34 -43 H34 Q59 -43 59 -17 V5Z",body,ink,4);
+  segment(-53,-16,53,-16,"#69251d61");
+  for(const x of [-48,33]) rect(x,-41,15,45,5,brass,ink,3);
+  rect(-61,-3,122,11,3,brass,ink,3);
+  rect(-13,-7,26,28,5,"#ffdd79",ink,3);
+  oval(0,3,5,5,ink); segment(0,5,0,13,ink,5);
+  segment(-25,-36,23,-36,"#fff8",3);
+  c.restore();
+}
+function wheel(color,a) {
+  const rim=enamel(color);
+  local(0,0,1,()=>{
+    for(let i=0;i<8;i++) {
+      c.rotate(Math.PI/4);
+      segment(0,0,0,51,ink,15);
+      segment(0,0,0,51,rim,9);
+    }
+    oval(0,0,51,51,null,ink,21);
+    oval(0,0,51,51,null,rim,14);
+    oval(0,0,56,56,null,"#fff7",2);
+    oval(0,0,16,16,rim,ink,4);
+    oval(0,0,7,7,"#655068",ink,3);
+  },a*5);
+}
+function hammer(color) {
+  rect(-10,-39,20,109,7,grad(-10,0,10,0,"#a55323","#ffc575","#8d3e1d"),ink,4);
+  rect(-13,19,26,52,6,enamel(color),ink,4);
+  for(let i=0;i<4;i++) segment(-10,25+i*11,9,30+i*11,"#422e3759",3);
+  path("M-51 -58 H-32 L-26 -51 H-18 V-58 H16 Q46 -56 57 -22 Q38 -32 18 -25 V-17 H-18 V-25 H-28 L-33 -18 H-51Z",enamel(color),ink,4);
+  segment(-47,-53,-47,-24,"#ffffffe0",3);
+  segment(-13,-51,12,-51,"#fffb",4);
+}
+function light(color,a) {
+  const metal=enamel(color);
+  oval(0,-54,18,16,null,ink,5);
+  path("M-28 -29 Q-48 18 -25 36 H25 Q48 18 28 -29Z",grad(-36,0,36,0,"#96d7ea","#fff5d5","#9dcacf"),ink,4);
+  for(const x of [-39,39]) rect(x-5,-27,10,75,5,metal,ink,3);
+  segment(0,37,0,16,ink,7);
+  if(a) {
+    glow(0,2,94*a,"#ffdf67");
+    local(0,21,a,()=>{
+      path("M0 0 Q-24 -6 -10 -27 L-7 -16 Q5 -26 2 -43 Q31 -7 0 0","#f7851c","#bb471d");
+      path("M0 0 Q-10 -4 1 -21 Q13 -4 0 0","#fffcc0");
+    },.07*Math.sin(now/97));
+  }
+  path("M-48 -22 Q-44 -40 -18 -45 V-53 H18 V-45 Q44 -40 48 -22Z",metal,ink,4);
+  rect(-47,34,94,25,7,metal,ink,4);
+  segment(-35,41,33,41,"#fff9",3);
+}
+function animal(owl) {
+  const fur=owl?"#985432":"#e58636";
+  if(!owl) path("M9 29 Q45 37 39 7",null,ink,14);
+  if(!owl) path("M9 29 Q45 37 39 7",null,fur,8);
+  oval(0,10,25,30,fur,ink,3);
+  oval(0,15,16,21,"#ffe5ae");
+  if(owl) {
+    for(const side of [-1,1]) {
+      c.save(); c.scale(side,1);
+      path("M18 1 Q33 1 32 30 Q14 26 18 1Z","#734027",ink,2);
+      path("M22 12 Q23 19 28 20",null,"#bd7f47",2);
+      c.restore();
+    }
+    oval(0,-10,29,23,fur,ink,3);
+  } else {
+    path("M-26 -1 L-26 -35 L-12 -26 Q0 -30 12 -26 L26 -35 L26 -1 Q21 17 0 13 Q-21 17 -26 -1Z",fur,ink,3);
+    path("M-22 -28 L-15 -23 L-22 -19Z M22 -28 L15 -23 L22 -19Z","#ffb5a2");
+  }
+  for(const x of [-11,11]) {
+    oval(x,-7,owl?13:9,owl?14:10,owl?"#fff3c9":"#c3ee9c",ink,2);
+    oval(x,-6,owl?7:4,now%3600<130?1:8,"#242234");
+    if(now%3600>=130) oval(x+2,-9,2,2,"white");
+    oval(x,36,7,4,brass,ink);
+  }
+  if(owl) path("M-6 2 H6 L0 10Z",brass,ink,2);
+  else {
+    oval(0,7,13,8,"#fff4d7");
+    path("M-4 2 H4 Q0 9 -4 2Z",ink);
+    path("M-7 7 Q-4 11 0 6 Q4 11 7 7 M-11 5 L-35 1 M-12 8 L-33 12 M11 5 L35 1 M12 8 L33 12",null,ink,2);
+  }
+}
+function door(a) {
+  const arch="M-48 61 V-16 A48 48 0 0 1 48 -16 V61Z";
+  path(arch,"#ffda78","#483742",23);
+  path(arch,"#fff9bf",grad(-51,0,51,0,"#918883","#f7dfb4","#a0918c"),15);
+  if(a) glow(0,0,105*a,"#fff89c");
+  c.save(); c.translate(-48,0); c.scale(1-a*.92,1); c.translate(48,0);
+  path(arch,grad(-45,0,46,0,"#6d3322","#c27739","#92461e"),ink,4);
+  for(let x=-32;x<=32;x+=16) segment(x,-13-Math.sqrt(44*44-x*x),x,59,"#5a2c20",2);
+  for(const y of [-12,36]) {
+    rect(-48,y,37,9,4,"#354451",ink);
+    oval(-40,y+4,2,2,brass);
+  }
+  oval(28,9,10,10,brass,ink,3);
+  oval(26,6,3,3,"#fff3ac");
+  c.restore();
+}
+function dragon(a) {
+  path("M-5 41 Q-57 71 -73 17 Q-61 34 -35 24 L-60 -3 L-48 -1 L-50 -21 L-21 -6Z","#62ab47",ink,4);
+  local(-14,1,1,()=>path("M0 20 Q-17 -12 -54 -53 Q-67 -24 -54 -4 Q-36 -14 -29 12Z","#8acf73",ink,4),-.14*Math.sin(now/350)-.45*a);
+  oval(-4,17,34,41,"#71bd4d",ink,4);
+  oval(6,23,19,29,"#ffe182");
+  for(const x of [-27,8]) oval(x,51,19,9,"#5aa341",ink,3);
+  const nod=2*Math.sin(now/470);
+  local(0,nod,1,()=>{
+    path("M-7 -32 L-21 -65 L4 -49 L16 -71 L29 -41Z",brass,ink,3);
+    oval(12,-24,32,31,"#72c84a",ink,4);
+    oval(40,-13,26,17,"#a4de64",ink,3);
+    oval(16,-33,11,14,"#fff",ink,3);
+    oval(20,-32,5,9,ink); oval(22,-35,2,3,"#fff");
+    oval(51,-19,3,3,ink);
+    path("M27 -12 Q35 -4 54 -7",null,ink,2);
+    if(a) local(59,-10,a,()=>path("M0 0 Q19 -5 27 -23 L25 -12 L49 -19 Q36 5 0 0","#ffae28","#cf4d22"));
+  });
+}
+function torch() {
+  rect(-9,-7,18,68,6,"#9f4f29",ink,4);
+  glow(0,-31,68,"#fff079b0");
+  path("M-26 -16 L-14 11 H14 L26 -16Z","#637083",ink,4);
+  local(0,-12,1,()=>{
+    path("M0 0 Q-35 -7 -19 -44 L-11 -31 Q4 -45 1 -68 Q51 -9 0 0","#ff7026","#ab3515",3);
+    path("M0 0 Q-18 -6 0 -36 Q23 -5 0 0","#fff06a");
+  },Math.sin(now/180)*.09);
+}
+
+function basket(color,front) {
+  if(!front) {
+    path("M-54 1 C-56 -80 56 -80 54 1",null,ink,14);
+    path("M-54 1 C-56 -80 56 -80 54 1",null,enamel(color),8);
+    oval(0,-7,63,16,"#573027",ink,4);
+    return;
+  }
+  path("M-62 -6 Q0 12 62 -6 L48 48 Q0 64 -48 48Z",enamel(color),ink,4);
+  for(let i=-2;i<=2;i++) segment(i*23,5-Math.abs(i)*2,i*18,53-Math.abs(i)*3,"#42233169",4);
+  for(const y of [12,26,40]) local(0,y,1,()=>path("M-51 -3 Q0 11 51 -3",null,"#fff3b997",4));
+  path("M-64 -7 Q0 9 64 -7",null,ink,10);
+  path("M-64 -7 Q0 9 64 -7",null,enamel(color),5);
+}
+function fruit(color) {
+  path("M0 -34 Q-4 -55 9 -67",null,ink,7);
+  path("M3 -48 Q13 -72 44 -62 Q30 -40 3 -48Z","#87ce4c","#265e35",3);
+  path("M0 -32 C-61 -65 -72 7 -39 48 Q-22 66 0 54 Q23 65 39 48 C72 7 61 -65 0 -32Z",enamel(color),ink,4);
+  path("M-37 1 Q-36 -16 -22 -18",null,"#fffe",8);
+}
+function vessel(color,jug) {
+  path("M30 -21 C91 -42 72 33 37 31",null,ink,19);
+  path("M30 -21 C91 -42 72 33 37 31",null,enamel(color),11);
+  if(jug) {
+    path("M-53 -55 L31 -55 Q19 -23 40 1 C66 32 40 59 -3 59 C-48 59 -66 23 -39 -5 Q-16 -32 -53 -55Z",enamel(color),ink,4);
+    path("M-45 9 Q0 29 44 9 M-46 23 Q0 43 46 23",null,"#fff7dd",6);
+  } else {
+    path("M-51 -37 H40 V32 Q40 54 18 54 H-29 Q-51 54 -51 32Z",enamel(color),ink,4);
+    segment(-36,-14,-36,27,"#fffa",7);
+  }
+  oval(jug?-11:-5,jug?-55:-37,jug?40:45,12,"#663039",ink,5);
+  oval(jug?-11:-5,jug?-55:-37,jug?39:44,10,null,"#fff3cf",4);
+}
+function drawProp(p,a=0) {
+  const {type,color}=p;
+  switch(type) {
+    case "key": local(0,1-a*5,.99,()=>key(color),-.77+a*.9); break;
+    case "chest": chest(color,a); break;
+    case "wheel":
+      wheel(color,a);
+      if(!a && (level===7||level===15)) path("M-19 -58 L-7 -42 L-18 -35 L-1 -18",null,ink,6);
+      break;
+    case "torch": torch(); break;
+    case "door": door(a); break;
+    case "dragon": dragon(a); break;
+    case "hammer": local(0,0,.94,()=>hammer(color),.41+a*.77); break;
+    case "lamp": light(color,a); break;
+    case "owl": case "cat": local(0,-a*4,1.42,()=>animal(type==="owl"),-.09*a); break;
+    case "apple": fruit(color); break;
+    case "mug": case "jug": vessel(color,type==="jug"); break;
+    case "basket": basket(color,false); break;
+    case "fish":
+      path("M-30 0 L-68 -34 Q-54 0 -68 34Z","#ffc04d",ink,4);
+      path("M-20 -18 Q-12 -47 16 -45 L28 -16 M-16 21 Q-7 46 13 40 L21 21","#ee9632",ink,4);
+      path("M-42 0 Q15 -70 67 0 Q15 70 -42 0Z",enamel("blue"),ink,4);
+      path("M29 -23 Q13 0 29 23 M48 8 Q57 12 63 3",null,ink,3);
+      oval(42,-6,9,10,"white",ink,2); oval(44,-5,5,6,ink);
+      break;
+    case "book":
+      local(0,0,1,()=>{
+        rect(-45,-51,91,117,6,"#703247",ink,4);
+        rect(-40,44,84,15,4,"#fff5cd",ink,3);
+        rect(-47,-62,93,106,7,enamel("red"),ink,4);
+        segment(-31,-59,-31,42,"#782731",5);
+        rect(-20,-47,53,74,3,null,brass,4);
+        path("M7 -33 L23 -10 L7 13 L-9 -10Z",brass);
+        path("M14 48 H29 V72 L22 66 L14 72Z","#3f9995",ink,2);
+      },.19);
+      break;
+    case "square": rect(-48,-48,96,96,8,enamel(color),ink,5); rect(-37,-37,74,74,5,null,"#fff7",4); break;
+    case "disc": oval(0,0,54,54,enamel(color),ink,5); oval(0,0,43,43,null,"#fff7",4); break;
+    case "triangle": path("M0 -60 L58 46 H-58Z",enamel(color),ink,5); path("M0 -35 L-34 29",null,"#fff7",5); break;
+    case "gem":
+      path("M-56 -13 L-28 -44 H28 L56 -13 L0 50Z",grad(0,-44,0,50,"#c0fff3","#08bfad","#125194"),ink,5);
+      path("M-54 -13 H54 M-28 -42 L-21 -13 L0 47 L21 -13 L28 -42 M-21 -13 L0 -42 L21 -13",null,"#d4fffc",3);
+      break;
+  }
+  if(p.cargo) local(type==="basket"?0:28,type==="basket"?-19:33,.55,()=>drawProp(p.cargo));
+  if(type==="basket") basket(color,true);
+}
+function sparkle(x,y,r) {
+  local(x,y,r,()=>path("M0 -1 Q.1 -.1 1 0 Q.1 .1 0 1 Q-.1 .1 -1 0 Q-.1 -.1 0 -1","#fffaca"));
+}
+function draw() {
+  c.drawImage(background,0,0,W,H);
+  if(realm===2) {
+    for(let i=0;i<20;i++) {
+      const t=now/770+i*37;
+      segment((i*81)%W,ground*.9+9*Math.sin(t),(i*81)%W+13+8*Math.cos(t),ground*.9+9*Math.sin(t),"#fffadedb",2);
+    }
+  }
+  if(realm===3||realm===0) {
+    for(let i=0;i<18;i++) {
+      const t=now/1300+i*83;
+      const x=(W*(i+.4)/18)+8*Math.sin(t),y=(i*157)%H+19*Math.cos(t);
+      sparkle(x,y,2.4+2.2*Math.sin(2*t));
+    }
+  }
+  for(const p of props) {
+    if(p.openChest) local(p.x,p.y+size*.1,size/205,()=>chest(p.openChest,1));
+    if(p.delivered) continue;
+    const age=miss?now-miss.at:Infinity;
+    const wobble=(miss?.to||miss?.from)===p;
+    const dx=wobble && age<410?Math.sin(age*.055)*size*.06*(1-age/410):0;
+    const t=p.at===undefined?0:Math.min(1,(now-p.at)/620);
+    const a=t*t*(3-2*t);
+    local(p.x+dx,p.y,size/160,()=>{
+      oval(0,57,p.small?35:60,9,"#29152852");
+      if(level<=2 && !won && !moves) {
+        const pulse=Math.sin(now/380);
+        oval(0,55,66+pulse*5,12+pulse*2,null,"#ffffd3bb",4);
+      }
+      if(wobble) oval(0,55,63,12,null,"#ffc778",5);
+      if(held===p) oval(0,0,74,74,"#fff9b43a","#fff789",5);
+      if(drag?.over===p) oval(0,0,75,75,"#dffaff33","#f7fdff",4);
+      if(a) glow(0,0,100*a,"#ffef7a");
+      if(drag?.p===p && drag.moved) return;
+      if(miss?.from===p && miss.to && age<430) return;
+      local(0,p.small?20:p.openChest?-22:0,p.small ? .64 : p.openChest ? .72 : 1,()=>drawProp(p,a));
+      if(a && t<1) for(let j=0;j<10;j++) {
+        const angle=j*TAU/10+now/2000;
+        sparkle(Math.cos(angle)*73,Math.sin(angle)*70,5+Math.sin(j*19+now/150)*3);
+      }
+    });
+  }
+  if(miss?.to && now-miss.at<430 && !miss.from.delivered) {
+    const {from,to}=miss,t=(now-miss.at)/430,u=1-(1-t)**2;
+    const x=to.x+u*(from.x-to.x),y=to.y+u*(from.y-to.y)-Math.sin(t*Math.PI)*size*.34;
+    local(x,y,size/160*(from.small ? .64 : 1),()=>drawProp(from),.28*Math.sin(t*TAU));
+  }
+  if(drag?.moved) {
+    const {p,x,y}=drag;
+    local(x,y-size*.09,size/160*(p.small ? .72 : 1.04),()=>{
+      oval(0,69,55,9,"#2818364f");
+      drawProp(p);
+    },-.09);
+  }
+}
+let previous;
+function frame(stamp) {
+  const dt=previous===undefined?0:stamp-previous;
+  previous=stamp;
+  if(!$("helpOverlay").open&&!$("pickerOverlay").open&&!document.hidden) {
+    now+=dt;
+    if(!won&&!document.getElementById("kidsStart")) elapsed+=dt;
+    if(won&&now-wonAt>=950) $("next").hidden=false;
+    if(!$("message").hidden && now>noticeUntil) {
+      $("message").hidden=true;
+      $("cue").hidden=won;
+    }
+    draw();
+  }
+  requestAnimationFrame(frame);
+}
+let audio;
+function unlock() {
+  if(!window.AudioContext) return;
+  audio ??= new AudioContext();
+  if(audio.state==="suspended") audio.resume();
+}
+function sound(type) {
+  if(!audio) return;
+  function tone(freq,end,delay,duration,wave="sine",volume=.06) {
+    const osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime+delay;
+    osc.type=wave;
+    osc.frequency.setValueAtTime(freq,t);
+    osc.frequency.exponentialRampToValueAtTime(end,t+duration);
+    gain.gain.setValueAtTime(.0001,t);
+    gain.gain.exponentialRampToValueAtTime(volume,t+.018);
+    gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+    osc.connect(gain).connect(audio.destination);
+    osc.start(t); osc.stop(t+duration);
+  }
+  if(type==="step") { tone(523,659,0,.24); return; }
+  if(type==="try") { tone(380,310,0,.26); return; }
+  if(type==="chest") {
+    tone(86,45,0,.68,"triangle",.09);
+    for(let i=0;i<7;i++) tone(185+i*15,126+i*16,i*.056,.18,"sawtooth",.014);
+  }
+  [523,659,784,1047].forEach((f,i)=>tone(f,f,.21+.097*i,.52));
+}
+function hit(e) {
+  const box=canvas.getBoundingClientRect();
+  const x=e.clientX-box.left,y=e.clientY-box.top;
+  return props.find(p=>!p.delivered && Math.abs(p.x-x)<=size*.54 && Math.abs(p.y-y)<=size*.54);
+}
+canvas.addEventListener("pointerdown",e=>{
+  if(!e.isPrimary || e.button!==0 || won || drag) return;
+  const p=hit(e);
+  if(!p) return;
+  unlock();
+  const canDrag=needsDrag();
+  miss=null;
+  drag={p,moved:false};
+  gesture=window.KidsSafeDrag.begin(e,{
+    onMove(event,{dx,dy,moved}) {
+      if(!canDrag || !moved) return;
+      const over=hit(event);
+      drag={p,moved:true,x:p.x+dx,y:p.y+dy,over:over===p?null:over};
+    },
+    onEnd(event,{moved}) {
+      const target=hit(event);
+      drag=null;
+      if(!target) return;
+      if(target===p) {
+        if(!moved || !canDrag) attempt(p,null);
+      } else if(canDrag && moved) attempt(p,target);
+    },
+    onCancel() { drag=null; }
+  });
+});
+canvas.addEventListener("lostpointercapture",e=>{
+  if(drag && e.isPrimary && !canvas.hasPointerCapture(e.pointerId)) gesture.cancel();
+});
+document.addEventListener("visibilitychange",()=>{
+  previous=undefined;
+  if(document.hidden) { gesture?.cancel(); KB.stopSpeak(); }
+});
+start(Number.isInteger(state.level)&&state.level>=1&&state.level<=16?state.level:1);
+new ResizeObserver(resize).observe(canvas);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

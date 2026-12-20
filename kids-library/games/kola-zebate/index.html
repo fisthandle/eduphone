@@ -1,0 +1,2059 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Koła Zębate</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="⚙️ ⚙️"></script>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: radial-gradient(circle at 50% 12%, #FFF9EE 0%, #F4E9D4 65%, #E7D6B8 100%);
+    color: #2B2418; font-family: system-ui, -apple-system, sans-serif; overflow: hidden;
+  }
+  .app {
+    display: flex; flex-direction: column; align-items: stretch;
+    width: 100%; height: 100%; padding: 8px; gap: 7px;
+  }
+  .hud {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-left: 64px; min-height: 42px; gap: 5px; flex-shrink: 0;
+  }
+  .hud-left { display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1; }
+  .lvl-pill {
+    border: 2px solid #D6C3A1; border-radius: 13px; background: #FFFDF8;
+    padding: 5px 9px; font-size: 14px; font-weight: 900; color: #2B2418;
+    white-space: nowrap; flex-shrink: 0; cursor: pointer;
+    box-shadow: 0 3px 0 #C7B698; touch-action: manipulation;
+  }
+  .lvl-pill:active { transform: translateY(2px) scale(0.96); }
+  .hud-pills { display: flex; gap: 4px; align-items: center; flex-shrink: 0; }
+  .pill {
+    border: none; border-radius: 12px; min-width: 38px; height: 38px; padding: 0 7px;
+    font-size: 15px; font-weight: 900; background: #FFFDF8; color: #2B2418;
+    box-shadow: inset 0 2px 2px rgba(255,255,255,0.85), 0 3px 0 #C7B698;
+    display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+    cursor: pointer; touch-action: manipulation; white-space: nowrap;
+  }
+  .pill:active { transform: translateY(2px) scale(0.96); }
+  .pill.sandbox { background: #FFFDF8; color: #2B2418; box-shadow: 0 3px 0 #C7B698; }
+  .pill.sandbox.active { background: #2E8B32; color: #fff; box-shadow: 0 3px 0 #1B5A1E; }
+  .pill.lang { background: #167369; color: #fff; box-shadow: 0 3px 0 #0C4741; font-size: 12.5px; }
+  .pill.hint { background: #FBD000; color: #3E2A14; box-shadow: 0 3px 0 #C49B00; }
+  .pill.reset { background: #EAD9B7; color: #3E2A14; box-shadow: 0 3px 0 #C6AF82; }
+  .pill.help { background: #2D88D8; color: #fff; box-shadow: 0 3px 0 #1B5A94; }
+  .pill[hidden] { display: none !important; }
+
+  .main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+  .scene-wrap {
+    flex: 1.55; min-height: 0; background: #FBF4E4; border: 4px solid #4A3820;
+    border-radius: 24px; overflow: hidden; position: relative;
+    display: flex; align-items: stretch; justify-content: stretch;
+    box-shadow: 0 6px 16px rgba(74,56,32,0.18);
+  }
+  #scene { width: 100%; height: 100%; display: block; touch-action: none; }
+  .status-chip {
+    position: absolute; top: 9px; right: 9px; padding: 5px 11px; border-radius: 999px;
+    font-size: 13.5px; font-weight: 900;
+    background: rgba(255,255,255,0.94); color: #2B2418;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.14); pointer-events: none;
+  }
+  .status-chip.ok { background: #DDF5E6; color: #13673D; }
+  .status-chip.jam { background: #FFE4DC; color: #B53314; }
+  .status-chip.warn { background: #FFF2D2; color: #9A5507; }
+  .rpm-chip {
+    position: absolute; top: 9px; left: 9px; padding: 5px 10px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 900;
+    background: rgba(43,36,24,0.88); color: #FFF8E6;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.16); pointer-events: none;
+    display: none; gap: 8px; align-items: center;
+  }
+  .rpm-chip.show { display: inline-flex; }
+
+  .controls { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+  .say-bar {
+    background: #FFFDF8; border: 3px solid #D9C9AA; border-radius: 18px;
+    padding: 6px 10px; display: flex; align-items: center; gap: 8px; min-height: 46px;
+  }
+  #say { flex: 1; font-size: 14px; font-weight: 800; color: #2B2418; line-height: 1.24; }
+  .say-btn {
+    border: none; border-radius: 13px; width: 38px; height: 38px; flex-shrink: 0;
+    background: #2D88D8; color: #fff; font-size: 18px; box-shadow: 0 3px 0 #1B5A94;
+    cursor: pointer; touch-action: manipulation;
+  }
+  .say-btn:active { transform: translateY(2px); }
+
+  .palette {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
+  }
+  .gear-btn {
+    min-width: 0; min-height: 74px; border: 3px solid #D3C2A3; border-radius: 18px;
+    background: #FFFFFF; padding: 5px 3px; cursor: pointer; touch-action: manipulation;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 2px;
+    box-shadow: inset 0 3px 3px rgba(255,255,255,0.75), 0 4px 0 #C0AE8E;
+    transition: transform 0.1s, background 0.15s, border-color 0.15s;
+  }
+  .gear-btn:active { transform: translateY(2px) scale(0.96); }
+  .gear-btn.sel {
+    background: #FFF2C9; border-color: #D98218;
+    box-shadow: 0 0 0 3px rgba(217,130,24,0.32), 0 4px 0 #A55D0A;
+  }
+  .gear-btn.pulse {
+    animation: hintPulse 0.8s ease-in-out infinite alternate;
+    border-color: #EAB308;
+  }
+  @keyframes hintPulse {
+    from { box-shadow: 0 0 0 0 rgba(251,208,0,0.75), 0 4px 0 #C49B00; }
+    to { box-shadow: 0 0 0 8px rgba(251,208,0,0), 0 4px 0 #C49B00; }
+  }
+  .g-art { height: 44px; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  .g-lbl { font-size: 11px; font-weight: 900; color: #3A2E1E; text-align: center; white-space: nowrap; }
+
+  .foot { display: flex; align-items: center; gap: 8px; }
+  .next-btn {
+    flex: 1; height: 44px; border: none; border-radius: 16px;
+    background: linear-gradient(180deg, #43B047 0%, #2E8B32 100%);
+    color: #fff; font-size: 18px; font-weight: 900;
+    box-shadow: 0 4px 0 #1E6421; display: flex; align-items: center; justify-content: center; gap: 8px;
+    cursor: pointer; touch-action: manipulation;
+  }
+  .next-btn:active { transform: translateY(2px); }
+
+  .overlay {
+    position: fixed; inset: 0; background: rgba(249,242,226,0.97);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    padding: 50px 12px 14px; z-index: 80;
+  }
+  .overlay.show { display: flex; }
+  .modal-card {
+    background: #fff; border: 4px solid #D6C3A1; border-radius: 26px;
+    padding: 14px 16px; width: 96%; max-width: 520px; max-height: 100%;
+    overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+    box-shadow: 0 7px 0 #BDA883; text-align: center;
+  }
+  .modal-head {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    background: #FCF6E8; border: 3px dashed #D6C3A1; border-radius: 18px; padding: 8px 12px;
+  }
+  .modal-title { font-size: 19px; font-weight: 900; color: #2B2418; }
+  .v-legend { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; width: 100%; }
+  .v-item {
+    border: 2px solid #DFD0B5; border-radius: 16px; background: #FFFDF8;
+    padding: 7px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    cursor: pointer; box-shadow: 0 3px 0 #C8B698;
+  }
+  .v-item.speaking { border-color: #2D88D8; background: #EAF4FF; transform: scale(0.97); }
+  .v-chip {
+    min-width: 42px; height: 34px; padding: 0 9px; border-radius: 11px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 900;
+  }
+  .v-lbl { font-size: 11.5px; font-weight: 800; color: #3B2E1E; }
+  .v-actions { display: flex; gap: 8px; width: 100%; justify-content: center; }
+  .btn-close {
+    flex: 1; max-width: 240px; border: none; border-radius: 18px; padding: 11px 16px;
+    font-size: 19px; font-weight: 900; background: #43B047; color: #fff; box-shadow: 0 4px 0 #267829; white-space: nowrap;
+  }
+  .btn-listen {
+    border: none; border-radius: 18px; padding: 11px 14px; font-size: 17px; font-weight: 900;
+    background: #2D88D8; color: #fff; box-shadow: 0 4px 0 #1B5A94; white-space: nowrap;
+  }
+  .picker-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; width: 100%;
+  }
+  .p-btn {
+    border: 3px solid #DFD0B5; border-radius: 14px; background: #FFFDF8;
+    padding: 9px 4px; font-size: 17px; font-weight: 900; color: #2B2418;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
+  }
+  .p-btn.done { background: #DDF5E6; border-color: #43B047; }
+  .p-btn.cur { border-color: #D98218; outline: 3px solid #FBD000; }
+  .p-btn.sandbox-row {
+    grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 8px;
+    background: #EAF7EC; border-color: #2E8B32; color: #1B5A1E; font-size: 16px; padding: 10px;
+  }
+
+  @media (max-width: 380px) and (orientation: portrait) {
+    .app { padding: 6px; gap: 5px; }
+    .hud { min-height: 38px; gap: 4px; }
+    .lvl-pill { padding: 4px 7px; font-size: 13px; }
+    .pill { min-width: 33px; height: 35px; padding: 0 5px; font-size: 13.5px; border-radius: 10px; }
+    .pill.lang { font-size: 11.5px; }
+    .gear-btn { min-height: 68px; }
+    .g-art { height: 40px; }
+    .g-lbl { font-size: 10.5px; }
+    #say { font-size: 13px; }
+    .next-btn { height: 40px; font-size: 16.5px; }
+  }
+
+  @media (orientation: landscape) {
+    .app { flex-direction: row; padding: 6px 8px; gap: 8px; }
+    .hud {
+      flex-direction: column; justify-content: flex-start; align-items: center;
+      padding-left: 0; padding-top: 52px; width: 68px; gap: 5px;
+    }
+    .hud-left { flex-direction: column; flex: 0; width: 100%; }
+    .lvl-pill { width: 100%; text-align: center; padding: 5px 2px; font-size: 12.5px; }
+    .hud-pills { flex-direction: column; width: 100%; gap: 4px; }
+    .pill { width: 100%; height: 35px; padding: 0 3px; font-size: 14px; }
+    .main { flex-direction: row; min-width: 0; }
+    .scene-wrap { flex: 1.55; min-width: 0; }
+    .controls { width: 278px; justify-content: space-between; gap: 5px; min-height: 0; overflow-y: auto; }
+    .say-bar { padding: 5px 8px; min-height: 38px; }
+    #say { font-size: 12.8px; line-height: 1.18; }
+    .say-btn { width: 34px; height: 34px; font-size: 16px; }
+    .palette { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .gear-btn { min-height: 58px; padding: 4px 3px; }
+    .g-art { height: 34px; }
+    .next-btn { height: 38px; font-size: 16px; }
+    .overlay { padding: 10px 14px 10px 72px; }
+    .modal-card { max-width: 680px; padding: 10px 14px; gap: 7px; }
+    .v-legend { grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); }
+  }
+  button, .v-item { min-height: 44px; }
+  .hud button, .say-btn { min-width: 44px; flex-shrink: 0; }
+  @media (orientation: portrait) and (max-width: 390px) {
+    .hud, .hud-pills { gap: 3px; }
+    .hud button { padding-inline: 3px; }
+  }
+  @media (orientation: landscape) { .picker-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+  button[aria-disabled="true"] { opacity: .45; }
+  .gear-btn { touch-action:none; position:relative; }
+  .gear-btn[hidden] { display:none; }
+  .gear-btn.empty .g-art { opacity:.32; }
+  .gear-btn:not([data-count=""])::after {
+    content:attr(data-count); position:absolute; top:0; right:0; border-radius:12px;
+    background:#34475A; color:white; font:bold 15px system-ui; padding:1px 5px;
+  }
+  #ghost { position:fixed; z-index:20; pointer-events:none; transform:translate(-50%,-50%); font-size:42px; filter:drop-shadow(0 5px 3px #33231255); }
+  #btnNext:disabled { filter:grayscale(1); opacity:.52; }
+  .hud button, .say-btn { height:44px; }
+  .modal-card .p-btn { flex-direction:row; justify-content:center; padding:6px; }
+  @media (orientation:portrait) {
+    .palette:has(#toolB:not([hidden])) { grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; }
+    .palette:has(#toolB:not([hidden])) .g-lbl { font-size:10px; white-space:normal; }
+  }
+  @media (orientation:landscape) {
+    .v-legend { grid-template-columns:repeat(6,minmax(0,1fr)); }
+    .palette:has(#toolB:not([hidden])) { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .modal-head { padding:2px; }
+    .modal-card { gap:6px; }
+    .p-btn.sandbox-row { grid-column:span 3; }
+    .controls { width:245px; }
+  }
+  #hudTitle { position:absolute; top:11px; left:12px; font-size:15px; font-weight:900; }
+  .scene-wrap:has(.rpm-chip.show) #hudTitle { display:none; }
+  .status-chip, .rpm-chip { top:6px; font-size:12px; }
+  .say-bar { min-height:80px; }
+  @media (orientation:landscape) { .say-bar { min-height:100px; } }
+</style>
+</head>
+<body>
+<div id="ghost" hidden></div>
+<div class="app">
+  <div class="hud">
+    <div class="hud-left">
+      <button class="lvl-pill" id="btnLevels" aria-label="Wybierz poziom">1/15</button>
+
+    </div>
+    <div class="hud-pills">
+      <button class="pill sandbox" id="btnSandbox" data-tool="sandbox" aria-label="Swobodny warsztat">🛠️</button>
+      <button class="pill lang" id="btnLang" data-tool="lang" aria-label="Język">PL</button>
+      <button class="pill hint" id="btnHint" data-tool="hint" aria-label="Podpowiedź">💡2</button>
+      <button class="pill reset" id="btnReset" data-tool="reset" aria-label="Od nowa">↺</button>
+      <button class="pill help" id="btnHelp" data-tool="help" aria-labelledby="helpTitle">?</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="scene-wrap" id="sceneWrap">
+      <canvas id="scene"></canvas>
+      <div id="hudTitle"></div>
+      <div class="rpm-chip" id="rpmChip">🌀 0 · 💡 0 RPM</div>
+      <div class="status-chip" id="statusChip">Dopasuj koła</div>
+    </div>
+
+    <div class="controls">
+      <div class="say-bar">
+        <div id="say">Załóż koła zębate na puste osie!</div>
+        <button class="say-btn" id="btnReplaySay" data-tool="say" aria-label="Powtórz głos">🔊</button>
+      </div>
+
+      <div class="palette">
+        <button class="gear-btn" id="toolS" data-tool="gear_s">
+          <div class="g-art" id="artS"></div>
+          <span class="g-lbl" id="lblS">Małe · 6</span>
+        </button>
+        <button class="gear-btn sel" id="toolM" data-tool="gear_m">
+          <div class="g-art" id="artM"></div>
+          <span class="g-lbl" id="lblM">Średnie · 12</span>
+        </button>
+        <button class="gear-btn" id="toolL" data-tool="gear_l">
+          <div class="g-art" id="artL"></div>
+          <span class="g-lbl" id="lblL">Duże · 18</span>
+        </button>
+        <button class="gear-btn" id="toolB" data-tool="belt" hidden>
+          <div class="g-art" style="font-size:30px">⏢</div>
+          <span class="g-lbl" id="lblB">Pasek</span>
+        </button>
+        <button class="gear-btn" id="toolX" data-tool="remove">
+          <div class="g-art" style="font-size:28px">🖐️</div>
+          <span class="g-lbl" id="lblX">Zdejmij</span>
+        </button>
+      </div>
+
+      <div class="foot">
+        <button class="next-btn" id="btnNext" data-tool="next">Dalej ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="helpOverlay">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span style="font-size:30px">⚙️</span>
+      <span class="modal-title" id="helpTitle">Jak działają Koła Zębate?</span>
+    </div>
+    <div class="v-legend" id="helpLegend"></div>
+    <div class="v-actions">
+      <button class="btn-listen" id="btnHelpListen">🔊 Posłuchaj</button>
+      <button class="btn-close" id="btnHelpPlay">▶ GRAJ!</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="pickerOverlay">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span style="font-size:26px">⚙️</span>
+      <span class="modal-title" id="pickerTitle">Wybierz zadanie (1–15)</span>
+    </div>
+    <div class="picker-grid" id="pickerGrid"></div>
+    <div class="v-actions">
+      <button class="btn-close" id="btnPickerClose">✕ Zamknij</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const KB = {
+  load() {
+    try { if (window.KidsBridge && window.KidsBridge.loadState) return JSON.parse(window.KidsBridge.loadState() || "{}");
+      return JSON.parse(localStorage.getItem("kola-zebate") || "{}"); } catch (e) {}
+    return {};
+  },
+  save(obj) {
+    try { if (window.KidsBridge && window.KidsBridge.saveState) window.KidsBridge.saveState(JSON.stringify(obj));
+      else localStorage.setItem("kola-zebate", JSON.stringify(obj)); } catch (e) {}
+  },
+  logLevel(level, success, mistakes, hints, moves, timeSec) {
+    try { if (window.KidsBridge && window.KidsBridge.logLevel) window.KidsBridge.logLevel(level | 0, !!success, mistakes | 0, hints | 0, moves | 0, Math.max(1, Math.round(timeSec))); } catch (e) {}
+  },
+  logAction(action, detail) {
+    try { if (window.KidsBridge && window.KidsBridge.logAction) window.KidsBridge.logAction(String(action), detail ? JSON.stringify(detail) : ""); } catch (e) {}
+  },
+  report(score, done) {
+    try { if (window.KidsBridge && window.KidsBridge.reportProgress) window.KidsBridge.reportProgress(score | 0, !!done); } catch (e) {}
+  },
+  speak(txt, lang = "pl-PL") {
+    KidsStart.goal(txt, lang);
+    try {
+      if (window.KidsBridge) {
+        if (lang !== "pl-PL" && window.KidsBridge.speakLang) { window.KidsBridge.speakLang(String(txt), lang); return; }
+        if (window.KidsBridge.speak) { window.KidsBridge.speak(String(txt)); return; }
+      }
+    } catch (e) {}
+    try {
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(String(txt));
+        u.lang = lang; u.rate = lang.startsWith("en") ? 0.86 : 0.93;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e) {}
+  },
+  stopSpeak() {
+    try { if (window.KidsBridge && window.KidsBridge.stopSpeak) window.KidsBridge.stopSpeak(); } catch (e) {}
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+};
+
+window.KIDS_STUDIO_CFG = { gameId: "kola-zebate", quickRound: false, lang: "pl-PL", quietPerTap: true, quietWinCheer: true };
+
+// Pełna tabela fraz PL + EN parsowana automatycznie przez kids/voice_pack.py
+const LINES = {
+  pl: {
+    title: "Koła Zębate",
+    intro: "Przeciągnij koło z pudełka na przerywaną oś. Czerwony silnik kręci się w prawo. Gdy ząbki się spotkają, ruszą razem. Rączka oddaje koło do pudełka.",
+    m1_intro: "Niech wiatrak ruszy!",
+    m2_intro: "Otwórz bramę obrotem w prawo.",
+    m3_intro: "Niech dynamo wiruje dwa razy szybciej.",
+    m4_intro: "Podnieś kotwicę z trzykrotną siłą.",
+    m5_intro: "Rozkręć wiatrak w prawo.",
+    m6_intro: "Niech wiatrak wiruje trzy razy szybciej.",
+    m7_intro: "Podnieś kotwicę z trzykrotną siłą.",
+    m8_intro: "Rozkręć wiatrak w prawo.",
+    m9_intro: "Niech turbina wiruje dziewięć razy szybciej!",
+    m10_intro: "Wydobądź skarb z dziewięciokrotną siłą.",
+    m11_intro: "Lewa tarcza w prawo, prawa w lewo!",
+    m12_intro: "Rozpędź wiatrak i podnieś kotwicę.",
+    m13_intro: "Górna tarcza w lewo, dolna w prawo!",
+    m14_intro: "Wyciągnij kotwicę przed odpływem!",
+    m15_intro: "Dopasuj tempo i kierunek obu wskazówek.",
+    m16_intro: "Wypróbuj własne pomysły!",
+    win_generic: "Brawo! Maszyna działa!",
+    win_speed: "Ale tempo! Maszyna nabrała prędkości!",
+    win_torque: "Ładunek na górze! Przekładnia zwiększyła siłę.",
+    win_dir: "Brawo! Kierunek się zgadza!",
+    win_factory: "Obie części maszyny pracują razem!",
+    too_big: "Zderzenie! Tu brakuje miejsca na ząbki.",
+    gap_hint: "Między ząbkami jest przerwa. Ruch nie przechodzi dalej.",
+    jammed: "Zakleszczenie! Dwie drogi wymuszają przeciwne ruchy na tej samej osi.",
+    fixed_axle: "Ta śruba trzyma koło na stałe.",
+    empty: "Te koła już są na planszy. Po zdjęciu wracają do pudełka.",
+    wrong_dir: "Oś obraca się w przeciwną stronę niż strzałka.",
+    too_slow: "Za wolno! Na jeden obrót silnika potrzeba więcej obrotów.",
+    too_fast: "Wskazówka wyprzedza zegar. Kręci się za szybko!",
+    too_weak: "Za ciężko! Lina się ześlizguje. Potrzeba więcej siły.",
+    tide_out: "Odpływ! Winda nie zdążyła na górę. Potrzeba więcej prędkości.",
+    hint_done: "Obie podpowiedzi wykorzystane. Obserwuj ruch ząbków.",
+    mesh: "Ząbek trafia w przerwę między ząbkami sąsiada.",
+    direction: "Każde zazębienie odwraca kierunek obrotu.",
+    belt: "Otwarty pasek zachowuje kierunek obrotu. Zazębienie go odwraca.",
+    ratio: "W tym samym czasie przez styk przechodzi tyle samo ząbków obu kół.",
+    force: "Kiedy przekładnia zwalnia obroty, zyskuje siłę.",
+    stages: "Zmiany na kolejnych piętrach mnożą się. Dwa razy po dwa daje cztery.",
+    loop: "W zamkniętym trójkącie trzy zmiany kierunku kłócą się ze sobą.",
+    balance: "Za mała siła oznacza poślizg, a zbyt wolny ruch zabiera czas.",
+    leg_small: "Niebieskie koło ma sześć zębów.",
+    leg_med: "Pomarańczowe koło ma dwanaście zębów.",
+    leg_big: "Zielone koło ma osiemnaście zębów.",
+    leg_hand: "Wybierz rączkę i dotknij koła, żeby wróciło do pudełka.",
+    leg_hint: "Żarówka objaśnia działanie maszyny. Masz dwie podpowiedzi na zadanie.",
+    leg_sandbox: "Narzędzia otwierają wolny warsztat i pozwalają wrócić do zadania.",
+    leg_level: "Numer otwiera wybór zadań. Gwiazdka oznacza wykonane zadanie.",
+    leg_reset: "Okrągła strzałka zaczyna zadanie od nowa.",
+    leg_lang: "Litery zmieniają język między polskim i angielskim.",
+    leg_voice: KidsStart.pl.help,
+    leg_repeat: KidsStart.pl.repeat,
+    leg_next: "Zielona strzałka prowadzi dalej po wykonaniu zadania.",
+    leg_belt: "Pasek łączy oś z silnikiem. Dotknij ponownie tym narzędziem, żeby go zdjąć."
+  },
+  en: {
+    title: "Gears",
+    intro: "Drag a gear from the box onto a dotted axle. The red motor turns clockwise. When teeth meet, both gears turn. Use the hand to put gears back.",
+    m1_intro: "Start the fan!",
+    m2_intro: "Open the gate clockwise.",
+    m3_intro: "Double the dynamo speed for light.",
+    m4_intro: "Lift the anchor with triple force.",
+    m5_intro: "Spin the fan clockwise.",
+    m6_intro: "Spin the fan at triple speed.",
+    m7_intro: "Lift the anchor with triple force.",
+    m8_intro: "Spin the fan clockwise.",
+    m9_intro: "Nine turbine turns per motor turn!",
+    m10_intro: "Lift the treasure with ninefold force.",
+    m11_intro: "Left dial clockwise, right dial anticlockwise!",
+    m12_intro: "Run the fan and lift the anchor.",
+    m13_intro: "Top dial anticlockwise, bottom dial clockwise!",
+    m14_intro: "Raise the anchor before low tide!",
+    m15_intro: "Match both clock hands’ speeds and directions.",
+    m16_intro: "Test your own ideas!",
+    win_generic: "Well done! The machine works!",
+    win_speed: "What a speed! The machine is racing!",
+    win_torque: "The load is up! The gears multiplied the force.",
+    win_dir: "Well done! The direction is right!",
+    win_factory: "Both parts of the machine are working together!",
+    too_big: "Collision! There is no room for the teeth here.",
+    gap_hint: "There is a gap between the teeth. Motion stops there.",
+    jammed: "A jam! Two paths force the same axle to turn in opposite directions.",
+    fixed_axle: "This bolt holds the gear in place.",
+    empty: "Those gears are all on the board. Removed gears return to the box.",
+    wrong_dir: "The axle turns against the arrow.",
+    too_slow: "Too slow! We need more turns for each motor turn.",
+    too_fast: "The hand is ahead of the clock. It spins too fast!",
+    too_weak: "Too heavy! The rope slips. It needs more force.",
+    tide_out: "Low tide! The lift did not make it in time. It needs more speed.",
+    hint_done: "Both hints used. Watch the teeth move.",
+    mesh: "One tooth fits between two neighbouring teeth.",
+    direction: "Each pair of meshing gears reverses direction.",
+    belt: "An open belt keeps the direction. Meshing gears reverse it.",
+    ratio: "The same number of teeth from each gear passes the contact point in the same time.",
+    force: "When gears slow the rotation down, they gain force.",
+    stages: "Changes on successive stages multiply. Twice two makes four.",
+    loop: "Three reversals in a closed triangle fight each other.",
+    balance: "Too little force causes slipping and slow motion costs time.",
+    leg_small: "The blue gear has six teeth.",
+    leg_med: "The orange gear has twelve teeth.",
+    leg_big: "The green gear has eighteen teeth.",
+    leg_hand: "Choose the hand and touch a gear to return it to the box.",
+    leg_hint: "The bulb explains the machine. You have two hints per puzzle.",
+    leg_sandbox: "The tools open the free workshop and take you back to your puzzle.",
+    leg_level: "The number opens the puzzles. A star means you solved one.",
+    leg_reset: "The round arrow starts the puzzle again.",
+    leg_lang: "The letters switch between Polish and English.",
+    leg_voice: KidsStart.en.help,
+    leg_repeat: KidsStart.en.repeat,
+    leg_next: "The green arrow takes you forward after you solve the puzzle.",
+    leg_belt: "A belt links an axle to the motor. Touch it again with this tool to take it off."
+  }
+};
+
+const UI_TEXT = {
+  pl: { s: "Małe · 6", m: "Średnie · 12", l: "Duże · 18", x: "Zdejmij", next: "Dalej ▶", nextBack: "Zadania ▶",
+        helpTitle: "Jak działają Koła Zębate?", pickerTitle: "Wybierz zadanie (1–15)",
+        sandboxRow: "🛠️ 16 · Wolny Warsztat Kół",
+        listen: "🔊 Posłuchaj", play: "▶ GRAJ!", close: "✕ Zamknij" },
+  en: { s: "Small · 6", m: "Medium · 12", l: "Big · 18", x: "Remove", next: "Next ▶", nextBack: "Levels ▶",
+        helpTitle: "How Gears Work", pickerTitle: "Choose Level (1–15)",
+        sandboxRow: "🛠️ 16 · Free Workshop",
+        listen: "🔊 Listen", play: "▶ PLAY!", close: "✕ Close" }
+};
+
+// Promienie podziałowe odpowiadają modułowi 8. Wysokość zęba jest skrócona.
+const TOOTH_HEIGHT = 4.0;
+const GEAR_SPECS = {
+  S: { teeth: 6,  r: 24, fill: "#2E90E8", light: "#6AC0FF", rim: "#154F8A", hub: "#D6EEFF" },
+  M: { teeth: 12, r: 48, fill: "#F28E2B", light: "#FFB866", rim: "#9E4D08", hub: "#FFE8CC" },
+  L: { teeth: 18, r: 72, fill: "#3EB05C", light: "#7CE095", rim: "#19662E", hub: "#D7F7DF" }
+};
+const MAX_HINTS = 2;
+const BASE_MOTOR_RPM = 60;
+// Rozstaw zazębionej pary to suma promieni podziałowych. Paski łączą równe koła pasowe.
+const motor = (x, y, init) => ({ x, y, role: "motor", fixed: !!init, init });
+const axle = (x, y) => ({ x, y });
+const output = (x, y, widget, options) => ({ x, y, role: "target", widget, ...options });
+const forkY = Math.sqrt(96 ** 2 - 69 ** 2);
+const MISSIONS = [
+  { id: 1, goal: "spin", labelPl: "Pierwsze ząbki", labelEn: "First teeth",
+    pegs: [motor(0,0,"M"), axle(96,0), output(192,0,"windmill")] },
+  { id: 2, goal: "dirs", labelPl: "Brama", labelEn: "Gate",
+    pegs: [motor(0,0,"M"), axle(60,-Math.sqrt(1584)), output(120,0,"gate",{wantDir:1})] },
+  { id: 3, goal: "speed", labelPl: "Dynamo", labelEn: "Dynamo",
+    pegs: [motor(0,0), output(72,0,"lamp",{minSpeed:2})] },
+  { id: 4, goal: "torque", labelPl: "Kotwica", labelEn: "Anchor",
+    pegs: [motor(0,0), output(96,0,"anchor",{minTorque:3})] },
+  { id: 5, goal: "dirs", labelPl: "Głaz", labelEn: "Boulder",
+    stock: {S:1,M:3,L:1}, obstacle: {x:72,y:0,r:16},
+    pegs: [motor(0,0,"M"), axle(72,-96), axle(24,Math.sqrt(8640)), axle(120,Math.sqrt(8640)),
+      output(144,0,"windmill",{wantDir:1})] },
+  { id: 6, goal: "speed", labelPl: "Podmuch", labelEn: "Gust",
+    stock: {S:1,M:2,L:1},
+    pegs: [motor(0,0), axle(0,120), axle(96,120), output(168,120,"windmill",{minSpeed:3})] },
+  { id: 7, goal: "torque", labelPl: "Rafa", labelEn: "Reef",
+    stock: {S:2,M:4,L:2}, obstacle: {x:0,y:76,r:20},
+    pegs: [motor(0,0), axle(96,0), axle(153.6,76.8), output(249.6,76.8,"anchor",{minTorque:3})] },
+  { id: 8, goal: "dirs", labelPl: "Trójkąt", labelEn: "Triangle",
+    stock: {S:1,M:2,L:1},
+    pegs: [motor(0,0,"M"), axle(48,-48*Math.sqrt(3)), axle(96,0), output(168,0,"windmill",{wantDir:1})] },
+  { id: 9, goal: "speed", labelPl: "Turbina", labelEn: "Turbine",
+    stock: {S:2,M:2,L:2}, belts: [[1,2]],
+    pegs: [motor(0,0), axle(96,0), axle(96,180), output(192,180,"windmill",{minSpeed:9})] },
+  { id: 10, goal: "torque", labelPl: "Skarb", labelEn: "Treasure",
+    stock: {S:2,M:3,L:2}, belts: [[1,2]],
+    pegs: [motor(0,0), axle(96,0), axle(0,168), axle(72,168), output(192,168,"anchor",{minTorque:9,chest:true})] },
+  { id: 11, goal: "dirs", labelPl: "Dwie tarcze", labelEn: "Twin dials",
+    stock: {S:1,M:2,L:1}, motorBelow:true,
+    pegs: [motor(0,0,"M"), axle(-69,-forkY), output(-96,0,"dial",{wantDir:1}), output(96,0,"dial",{wantDir:-1})] },
+  { id: 12, goal: "factory", labelPl: "Port", labelEn: "Harbour",
+    stock: {S:2,M:0,L:2}, belts: [[0,2]],
+    pegs: [motor(0,0), output(96,0,"windmill",{minSpeed:3}), axle(0,198), output(96,198,"anchor",{minTorque:3})] },
+  { id: 13, goal: "dirs", labelPl: "Jeden pasek", labelEn: "One belt",
+    stock: {S:1,M:2,L:1}, looseBelt:true,
+    pegs: [motor(0,0,"M"), output(96,0,"dial",{wantDir:-1}), output(0,96,"dial",{wantDir:1})] },
+  { id: 14, goal: "tide", labelPl: "Odpływ", labelEn: "Low tide",
+    stock: {S:1,M:2,L:1}, deadline:1.6,
+    pegs: [motor(0,0), axle(69,-forkY), output(96,0,"anchor",{wantDir:-1,minTorque:1})] },
+  { id: 15, goal: "factory", labelPl: "Zegar Młyński", labelEn: "Mill clock",
+    stock: {S:2,M:4,L:2}, belts: [[0,2]],
+    pegs: [motor(0,0), output(96,0,"clock",{wantDir:-1,exact:3}), axle(0,192), axle(72,192),
+      axle(48,192+48*Math.sqrt(3)), axle(144,192+48*Math.sqrt(3)),
+      output(192,192,"clock",{wantDir:1,exact:1/3})] },
+  { id: 16, goal: "sandbox", labelPl: "Wolny Warsztat Kół", labelEn: "Free workshop",
+    looseBelt:true, pegs: [motor(0,0), axle(96,0), output(192,0,"windmill"), axle(0,96), axle(96,96), output(192,96,"lamp")] }
+];
+const STORY_COUNT = MISSIONS.length - 1;
+const SANDBOX_IDX = STORY_COUNT;
+const MOTOR_SPEED = 2 * Math.PI * BASE_MOTOR_RPM / 60;
+const DRUM_RADIUS = 12.5;
+const LIFT_HEIGHT = 78;
+
+function gearIconSvg(sizeKey, px) {
+  const sp = GEAR_SPECS[sizeKey];
+  const n = sp.teeth;
+  const cx = 50, cy = 50;
+  const rOut = 43, rIn = 26;
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const step = (Math.PI * 2) / n;
+    const a0 = i * step;
+    const p1 = a0 - step * 0.28, p2 = a0 - step * 0.14, p3 = a0 + step * 0.14, p4 = a0 + step * 0.28;
+    pts.push([cx + Math.cos(p1) * rIn, cy + Math.sin(p1) * rIn]);
+    pts.push([cx + Math.cos(p2) * rOut, cy + Math.sin(p2) * rOut]);
+    pts.push([cx + Math.cos(p3) * rOut, cy + Math.sin(p3) * rOut]);
+    pts.push([cx + Math.cos(p4) * rIn, cy + Math.sin(p4) * rIn]);
+  }
+  const d = "M" + pts.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join("L") + "Z";
+  return `<svg width="${px}" height="${px}" viewBox="0 0 100 100" aria-hidden="true">
+    <path d="${d}" fill="${sp.fill}" stroke="${sp.rim}" stroke-width="5" stroke-linejoin="round"/>
+    <circle cx="50" cy="50" r="15" fill="${sp.hub}" stroke="${sp.rim}" stroke-width="4"/>
+    <circle cx="50" cy="50" r="5" fill="${sp.rim}"/>
+  </svg>`;
+}
+document.getElementById("artS").innerHTML = gearIconSvg("S", 24);
+document.getElementById("artM").innerHTML = gearIconSvg("M", 34);
+document.getElementById("artL").innerHTML = gearIconSvg("L", 44);
+
+const rawState = KB.load();
+const store = {
+  hints: { ...rawState.hints },
+  hintsAtWin: { ...rawState.hintsAtWin },
+  lang: rawState.lang === "en" ? "en" : "pl",
+  missionIdx: Math.max(0, Math.min(MISSIONS.length - 1, Number(rawState.missionIdx) || 0)),
+  done: Array.isArray(rawState.done) ? rawState.done : []
+};
+function persist() { KB.save(store); }
+
+let lang = store.lang;
+window.KIDS_STUDIO_CFG.lang = lang === "en" ? "en-US" : "pl-PL";
+let missionIdx = store.missionIdx;
+let lastStoryIdx = missionIdx < STORY_COUNT ? missionIdx : 0;
+let selectedTool = "M";
+let pegGears = [];
+let pegBasePhase = [];
+let pegOmegas = [];
+let pegAnchorLift = [];
+let pegAnchorStrainPhase = [];
+let pegAnchorStraining = [];
+let pegAnchorSlipClanks = [];
+let motorTheta = 0;
+let jammed = false;
+let missionDone = false;
+let missionStartMs = Date.now();
+let moves = 0, mistakes = 0, hintsUsed = 0;
+let lastSayText = "";
+let beltTarget = -1;
+let tideTime = 0;
+let dragging = null;
+function beltsFor(m) {
+  return m.looseBelt && beltTarget > 0 ? [[0, beltTarget]] : m.belts || [];
+}
+function remaining(m, key) {
+  return m.stock ? m.stock[key] - pegGears.filter((k,i) => k === key && !m.pegs[i].fixed).length : Infinity;
+}
+let collidePeg = -1, collideUntil = 0, collideObstacleUntil = 0;
+let activeGapPair = null;
+let winHoldMs = 0;
+let viewBox = { x0: 40, y0: 70, w: 460, h: 260 };
+
+let audioCtx = null;
+function playSfx(kind) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const t = audioCtx.currentTime;
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    if (kind === "click") {
+      o.type = "triangle"; o.frequency.setValueAtTime(340, t); o.frequency.exponentialRampToValueAtTime(600, t + 0.08);
+      g.gain.setValueAtTime(0.14, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+    } else if (kind === "clank") {
+      o.type = "sawtooth"; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(75, t + 0.18);
+      g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    } else if (kind === "pop") {
+      o.type = "sine"; o.frequency.setValueAtTime(480, t); o.frequency.exponentialRampToValueAtTime(260, t + 0.09);
+      g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+    } else {
+      o.type = "triangle";
+      o.frequency.setValueAtTime(523, t); o.frequency.setValueAtTime(659, t + 0.11); o.frequency.setValueAtTime(784, t + 0.22);
+      g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+    }
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t + (kind === "win" ? 0.44 : 0.22));
+  } catch (_) {}
+}
+
+function sayKey(key, speak = true) {
+  const txt = (LINES[lang] && LINES[lang][key]) || LINES.pl[key] || "";
+  if (!txt) return;
+  lastSayText = txt;
+  document.getElementById("say").textContent = txt;
+  if (speak) KB.speak(txt, lang === "en" ? "en-US" : "pl-PL");
+}
+
+function computeViewBox(m) {
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  m.pegs.forEach((p) => {
+    const padL = p.role === "motor" && !m.motorBelow ? 136 : 90;
+    const padR = p.widget === "gate" ? 154 : p.widget === "lamp" ? 162 : (p.widget === "anchor" ? 156 : (p.widget === "windmill" ? 88 : 84));
+    const padT = p.role === "target" ? 122 : 92;
+    const padB = m.motorBelow && p.role === "motor" ? 150 : p.role === "target" ? 120 : 90;
+    minX = Math.min(minX, p.x - padL);
+    maxX = Math.max(maxX, p.x + padR);
+    minY = Math.min(minY, p.y - padT);
+    maxY = Math.max(maxY, p.y + padB);
+  });
+  if (m.obstacle) {
+    minY = Math.min(minY, m.obstacle.y - m.obstacle.r - 18);
+    maxY = Math.max(maxY, m.obstacle.y + m.obstacle.r + 24);
+  }
+  const rawW = maxX - minX, rawH = maxY - minY;
+  const w = Math.max(300, rawW), h = Math.max(200, rawH);
+  viewBox = { x0: minX - (w - rawW) / 2, y0: minY - (h - rawH) / 2, w, h };
+  updateTransform();
+}
+
+function wouldGearCollide(m, gears, idx, sizeKey) {
+  const p = m.pegs[idx];
+  const candR = GEAR_SPECS[sizeKey].r;
+  const obsHit = !!(m.obstacle && Math.hypot(p.x - m.obstacle.x, p.y - m.obstacle.y) < candR + m.obstacle.r + TOOTH_HEIGHT * 1.15);
+  let blocker = -1;
+  for (let j = 0; j < m.pegs.length; j++) {
+    if (j === idx || !gears[j]) continue;
+    const d = Math.hypot(p.x - m.pegs[j].x, p.y - m.pegs[j].y);
+    if (d < candR + GEAR_SPECS[gears[j]].r - 0.01) { blocker = j; break; }
+  }
+  return { hit: obsHit || blocker >= 0, obstacle: obsHit, blocker };
+}
+
+// Dokładna kinematyka + dokładna faza zazębienia + 1:1 pasy napędowe (wspólne wały)
+function solveKinematics() {
+  const m = MISSIONS[missionIdx];
+  const n = m.pegs.length;
+  pegOmegas = new Array(n).fill(0);
+  pegBasePhase = new Array(n).fill(0);
+  const pegAdj = Array.from({ length: n }, () => []);
+  const beltAdj = Array.from({ length: n }, () => []);
+  jammed = false;
+
+  for (const [a,b] of beltsFor(m)) {
+    beltAdj[a].push(b);
+    beltAdj[b].push(a);
+  }
+
+  for (let i = 0; i < n; i++) {
+    if (!pegGears[i]) continue;
+    const ri = GEAR_SPECS[pegGears[i]].r;
+    for (let j = i + 1; j < n; j++) {
+      if (!pegGears[j]) continue;
+      const rj = GEAR_SPECS[pegGears[j]].r;
+      const d = Math.hypot(m.pegs[i].x - m.pegs[j].x, m.pegs[i].y - m.pegs[j].y);
+      const sumR = ri + rj;
+      if (d < sumR - 0.01) {
+        jammed = true;
+      } else if (Math.abs(d - sumR) < 0.01) {
+        pegAdj[i].push(j);
+        pegAdj[j].push(i);
+      }
+    }
+  }
+  if (jammed) {
+    activeGapPair = null;
+    return;
+  }
+
+  const motorIdx = m.pegs.findIndex(p => p.role === "motor");
+  if (motorIdx < 0) {
+    activeGapPair = null;
+    return;
+  }
+
+  // Po silniku ustaw też zęby nieruchomych par. Sprzeczne prędkości blokują napęd.
+  const visited = new Set();
+  for (const start of [motorIdx, ...m.pegs.keys()]) {
+    if (visited.has(start)) continue;
+    const queue = [start];
+    visited.add(start);
+    pegOmegas[start] = start === motorIdx ? 1 : 0;
+    for (const u of queue) {
+      function transmit(v, ratio, phase) {
+        const w = pegOmegas[u] * ratio;
+        if (visited.has(v)) {
+          if (Math.abs(pegOmegas[v] - w) > 1e-8) jammed = true;
+          return;
+        }
+        visited.add(v);
+        pegOmegas[v] = w;
+        pegBasePhase[v] = phase;
+        queue.push(v);
+      }
+      for (const v of pegAdj[u]) {
+        const alpha = Math.atan2(m.pegs[v].y - m.pegs[u].y, m.pegs[v].x - m.pegs[u].x);
+        const tv = GEAR_SPECS[pegGears[v]].teeth;
+        const ratio = -GEAR_SPECS[pegGears[u]].teeth / tv;
+        transmit(v, ratio, alpha + Math.PI + Math.PI / tv + ratio * (pegBasePhase[u] - alpha));
+      }
+      for (const v of beltAdj[u]) transmit(v, 1, pegBasePhase[u]);
+    }
+  }
+  if (jammed) pegOmegas.fill(0);
+  activeGapPair = findGapPair();
+}
+
+function findGapPair() {
+  const m = MISSIONS[missionIdx];
+  if (jammed) return null;
+  const g = checkGoalState();
+  if (g.ok && m.goal !== "sandbox") return null;
+
+  const n = m.pegs.length;
+  let best = null;
+  for (let i = 0; i < n; i++) {
+    if (!pegGears[i]) continue;
+    const ri = GEAR_SPECS[pegGears[i]].r;
+    const wi = Math.abs(pegOmegas[i] || 0);
+    for (let j = i + 1; j < n; j++) {
+      if (!pegGears[j]) continue;
+      const rj = GEAR_SPECS[pegGears[j]].r;
+      const wj = Math.abs(pegOmegas[j] || 0);
+      // Szukamy prawdziwej przerwy, gdzie napęd nie może przeskoczyć z obracającego się koła na stojące!
+      if ((wi > 0.05) === (wj > 0.05)) continue;
+      const d = Math.hypot(m.pegs[i].x - m.pegs[j].x, m.pegs[i].y - m.pegs[j].y);
+      if (d > 150) continue;
+      const gap = d - (ri + rj);
+      if (gap <= 6) continue;
+      // Upewnij się, że pomiędzy osiami i oraz j nie ma innej osi leżącej dokładnie na odcinku
+      let blockedByMidPeg = false;
+      for (let k = 0; k < n; k++) {
+        if (k === i || k === j) continue;
+        const dik = Math.hypot(m.pegs[i].x - m.pegs[k].x, m.pegs[i].y - m.pegs[k].y);
+        const dkj = Math.hypot(m.pegs[k].x - m.pegs[j].x, m.pegs[k].y - m.pegs[j].y);
+        if (dik + dkj < d + 10) { blockedByMidPeg = true; break; }
+      }
+      if (blockedByMidPeg) continue;
+      if (!best || gap < best.gap) best = { i, j, gap };
+    }
+  }
+  return best;
+}
+
+function getTargetStatus(idx) {
+  const m = MISSIONS[missionIdx];
+  const tp = m.pegs[idx];
+  const w = pegOmegas[idx] || 0;
+  const spd = Math.abs(w);
+  const spinning = spd > 0;
+  const torque = spinning ? 1 / spd : 0;
+  if (!spinning) return { ok: false, reason: "idle", w: 0, spd: 0, torque: 0 };
+  if (m.goal === "sandbox") return { ok: true, reason: "ok", w, spd, torque };
+  if (tp.wantDir && Math.sign(w) !== tp.wantDir) return { ok: false, reason: "wrong_dir", w, spd, torque };
+  const reqSpeed = tp.minSpeed || m.minSpeed || 0;
+  const reqTorque = tp.minTorque || m.minTorque || 0;
+  if (tp.exact && spd > tp.exact + 1e-8) return { ok:false, reason:"too_fast", w, spd, torque };
+  if (m.deadline && LIFT_HEIGHT > m.deadline * spd * MOTOR_SPEED * DRUM_RADIUS)
+    return { ok:false, reason:"tide_out", w, spd, torque };
+  if (spd + 1e-8 < (tp.exact || reqSpeed)) return { ok: false, reason: "too_slow", w, spd, torque };
+  if (reqTorque && torque < reqTorque) return { ok: false, reason: "too_weak", w, spd, torque };
+  return { ok: true, reason: "ok", w, spd, torque };
+}
+
+function checkGoalState() {
+  const m = MISSIONS[missionIdx];
+  if (jammed) return { ok: false, reason: "jammed", speed: 0 };
+  if (m.goal === "sandbox") {
+    const targets = m.pegs.map((p, i) => ({ p, i, w: pegOmegas[i] || 0 })).filter(x => x.p.role === "target");
+    const maxSpd = Math.max(0, ...targets.map(t => Math.abs(t.w)));
+    return { ok: false, reason: maxSpd > 0.05 ? "sandbox_spin" : "sandbox", speed: maxSpd };
+  }
+  const targets = m.pegs.map((p, i) => ({ p, i, st: getTargetStatus(i) })).filter(x => x.p.role === "target");
+  const maxSpd = Math.max(0, ...targets.map(t => t.st.spd));
+  const anySpin = targets.some(t => t.st.reason !== "idle");
+  const allSpin = targets.every(t => t.st.reason !== "idle");
+  // Zwróć konkretny błąd odbiornika, jeśli którykolwiek kręcący się odbiornik ma zły kierunek/przełożenie
+  for (const t of targets) {
+    if (t.st.reason !== "idle" && !t.st.ok) {
+      return { ok: false, reason: t.st.reason, speed: t.st.spd, targetIdx: t.i };
+    }
+  }
+  if (!allSpin) return { ok: false, reason: anySpin ? "partial" : "idle", speed: maxSpd };
+  return { ok: true, reason: "ok", speed: maxSpd };
+}
+
+function loadMission(idx) {
+  missionIdx = ((idx % MISSIONS.length) + MISSIONS.length) % MISSIONS.length;
+  if (missionIdx < STORY_COUNT) lastStoryIdx = missionIdx;
+  store.missionIdx = missionIdx;
+  persist();
+  const m = MISSIONS[missionIdx];
+  pegGears = m.pegs.map(p => p.init || null);
+  pegAnchorLift = m.pegs.map(() => 0);
+  pegAnchorStrainPhase = m.pegs.map(() => 0);
+  pegAnchorStraining = m.pegs.map(() => false);
+  pegAnchorSlipClanks = m.pegs.map(() => 0);
+  motorTheta = 0;
+  missionDone = false;
+  missionStartMs = Date.now();
+  moves = 0; mistakes = 0;
+  hintsUsed = Math.min(MAX_HINTS, Math.max(0, store.hints[m.id] | 0));
+  dragging?.cancel();
+  selectedTool = m.stock?.M === 0 ? "S" : "M";
+  beltTarget = -1;
+  tideTime = 0;
+  collidePeg = -1; collideUntil = 0; collideObstacleUntil = 0;
+  activeGapPair = null;
+  winHoldMs = 0;
+  computeViewBox(m);
+  solveKinematics();
+  KB.logAction("level_start", { level: m.id, goal: m.goal, mode: m.goal === "sandbox" ? "sandbox" : "puzzle", scored: m.goal !== "sandbox" });
+  syncUi();
+  sayKey("m" + m.id + "_intro");
+}
+
+function syncUi() {
+  const t = UI_TEXT[lang];
+  const m = MISSIONS[missionIdx];
+  const isSandbox = m.goal === "sandbox";
+  document.getElementById("btnLevels").textContent = isSandbox ? "1–15" : (missionIdx + 1) + "/" + STORY_COUNT;
+  document.getElementById("hudTitle").textContent = lang === "en" ? m.labelEn : m.labelPl;
+  document.getElementById("btnSandbox").classList.toggle("active", isSandbox);
+  document.getElementById("btnLang").textContent = lang.toUpperCase();
+  document.getElementById("lblS").textContent = t.s;
+  document.getElementById("lblM").textContent = t.m;
+  document.getElementById("lblL").textContent = t.l;
+  document.getElementById("lblX").textContent = t.x;
+  document.getElementById("btnNext").textContent = isSandbox ? t.nextBack : t.next;
+  document.getElementById("helpTitle").textContent = t.helpTitle;
+  document.getElementById("pickerTitle").textContent = t.pickerTitle;
+  document.getElementById("btnHelpListen").textContent = t.listen;
+  document.getElementById("btnHelpPlay").textContent = t.play;
+  document.getElementById("btnPickerClose").textContent = t.close;
+
+  const hb = document.getElementById("btnHint");
+  hb.hidden = isSandbox;
+  const remH = Math.max(0, MAX_HINTS - hintsUsed);
+  hb.textContent = remH > 0 ? "💡" + remH : "💡";
+  hb.setAttribute("aria-disabled", String(remH === 0));
+
+  document.getElementById("btnNext").disabled = !missionDone && !isSandbox;
+  document.getElementById("toolB").hidden = !m.looseBelt;
+  document.getElementById("lblB").textContent = lang === "en" ? "Belt" : "Pasek";
+  [["toolB","B"], ["toolS", "S"], ["toolM", "M"], ["toolL", "L"], ["toolX", "X"]].forEach(([id, key]) => {
+    const el = document.getElementById(id);
+    el.classList.toggle("sel", selectedTool === key);
+    const count = key === "B" ? Number(beltTarget < 0) : key === "X" ? Infinity : remaining(m,key);
+    el.dataset.count = Number.isFinite(count) ? "×" + count : "";
+    el.classList.toggle("empty", count === 0);
+    el.classList.toggle("pulse", m.id <= 2 && !moves && "SML".includes(key));
+  });
+
+  // Licznik RPM w trybie Swobodnego Warsztatu
+  const rpmEl = document.getElementById("rpmChip");
+  rpmEl.classList.toggle("show", isSandbox);
+  if (isSandbox) {
+    const wmIdx = m.pegs.findIndex(p => p.widget === "windmill");
+    const lpIdx = m.pegs.findIndex(p => p.widget === "lamp");
+    const wmRpm = wmIdx >= 0 ? Math.round(Math.abs(pegOmegas[wmIdx] || 0) * BASE_MOTOR_RPM) : 0;
+    const lpRpm = lpIdx >= 0 ? Math.round(Math.abs(pegOmegas[lpIdx] || 0) * BASE_MOTOR_RPM) : 0;
+    rpmEl.textContent = `🌀 ${wmRpm} · 💡 ${lpRpm} RPM`;
+  }
+
+  const g = checkGoalState();
+  const chip = document.getElementById("statusChip");
+  chip.className = "status-chip";
+  if (jammed) {
+    chip.classList.add("jam");
+    chip.textContent = lang === "en" ? "Jammed! ⚠️" : "Zaklinowane! ⚠️";
+  } else if (isSandbox) {
+    if (g.speed > 0.05) {
+      chip.classList.add("ok");
+      chip.textContent = `${g.speed.toFixed(1)}×`;
+    } else if (activeGapPair) {
+      chip.classList.add("warn");
+      chip.textContent = lang === "en" ? "Gap! ⚙️" : "Luz! ⚙️";
+    } else {
+      chip.textContent = lang === "en" ? "Workshop 🛠️" : "Warsztat 🛠️";
+    }
+  } else if (m.deadline && g.reason === "tide_out") {
+    chip.textContent = tideTime >= m.deadline ? "🌊 ⏱ ×" : "🌊 ⏱ …";
+  } else if (g.ok) {
+    chip.classList.add("ok");
+    if (!missionDone && m.pegs.some(p => p.widget === "anchor")) chip.textContent = lang === "en" ? "Lifting ↑" : "W górę ↑";
+    else if (m.goal === "speed") chip.textContent = "Turbo " + g.speed.toFixed(1) + "× ✨";
+    else if (m.goal === "torque") chip.textContent = `⚓ ${Math.round(1/g.speed)}×`;
+    else chip.textContent = lang === "en" ? "Running! ✨" : "Działa! ✨";
+  } else if (g.reason === "wrong_dir") {
+    chip.classList.add("warn");
+    chip.textContent = lang === "en" ? "Wrong direction ↺" : "Zły kierunek ↺";
+  } else if (g.reason === "too_fast") {
+    chip.textContent = lang === "en" ? "Too fast!" : "Za szybko!";
+  } else if (g.reason === "too_slow") {
+    chip.classList.add("warn");
+    chip.textContent = lang === "en" ? "Too slow (" + g.speed.toFixed(1) + "×)" : "Za wolno (" + g.speed.toFixed(1) + "×)";
+  } else if (g.reason === "too_weak") {
+    chip.classList.add("jam");
+    chip.textContent = lang === "en" ? "Too heavy ⚓" : "Za ciężko ⚓";
+  } else if (activeGapPair) {
+    chip.classList.add("warn");
+    chip.textContent = lang === "en" ? "No mesh! ⚙️" : "Nie sięga! ⚙️";
+  } else {
+    chip.textContent = lang === "en" ? "Place gears ⚙️" : "Dopasuj koła ⚙️";
+  }
+}
+
+function handlePegTap(idx, tool = selectedTool, dropped = false) {
+  const m = MISSIONS[missionIdx];
+  if (missionDone) return;
+  if (m.pegs[idx].fixed) {
+    sayKey("fixed_axle");
+    return;
+  }
+  if (tool === "B" && m.looseBelt) {
+    if (idx === 0) return;
+    beltTarget = beltTarget === idx ? -1 : idx;
+    KB.logAction("belt", {level:m.id, peg:beltTarget});
+  } else if (tool === "X" || pegGears[idx] === tool) {
+    if (!pegGears[idx] || (dropped && tool !== "X")) return;
+    pegGears[idx] = null;
+    KB.logAction("gear_remove", {level:m.id, peg:idx});
+  } else {
+    if (!remaining(m,tool)) {
+      sayKey("empty");
+      return;
+    }
+    const col = wouldGearCollide(m, pegGears, idx, tool);
+    if (col.hit) {
+      mistakes++;
+      collidePeg = idx;
+      collideUntil = Date.now() + 900;
+      if (col.obstacle) collideObstacleUntil = collideUntil;
+      playSfx("clank");
+      KB.logAction("gear_too_big", {level:m.id, peg:idx, size:tool, obstacle:col.obstacle});
+      sayKey("too_big");
+      return;
+    }
+    pegGears[idx] = tool;
+    KB.logAction("gear_place", {level:m.id, peg:idx, size:tool});
+  }
+  moves++;
+  winHoldMs = tideTime = 0;
+  pegAnchorLift.fill(0);
+  pegAnchorSlipClanks.fill(0);
+  pegAnchorStrainPhase.fill(0);
+  solveKinematics();
+  const g = checkGoalState();
+  const error = ["jammed","wrong_dir","too_slow","too_fast","too_weak"].includes(g.reason);
+  playSfx(error ? "clank" : pegGears[idx] ? "click" : "pop");
+  if (error) {
+    mistakes++;
+    KB.logAction("gear_result", {level:m.id, reason:g.reason});
+    sayKey(g.reason);
+  } else if (activeGapPair && [activeGapPair.i,activeGapPair.j].includes(idx)) {
+    sayKey("gap_hint");
+  } else {
+    sayKey("m" + m.id + "_intro", false);
+  }
+  syncUi();
+}
+
+function finishMission() {
+  if (missionDone) return;
+  const m = MISSIONS[missionIdx];
+  if (m.goal === "sandbox") return;
+  missionDone = true;
+  if (!store.done.includes(m.id)) store.done.push(m.id);
+  const used = KidsHints.finish(store, m.id, hintsUsed, true);
+  persist();
+  const sec = (Date.now() - missionStartMs) / 1000;
+  KB.logLevel(m.id, true, mistakes, used, moves, sec);
+  KB.report(store.done.length, store.done.length >= STORY_COUNT);
+  playSfx("win");
+  const cheers = { speed:"win_speed", torque:"win_torque", dirs:"win_dir", factory:"win_factory" };
+  sayKey(cheers[m.goal] || "win_generic");
+  syncUi();
+}
+
+// Podpowiedź opisuje zależność fizyczną, bez wskazywania rozmiaru ani osi.
+function conceptHint(m) {
+  if (jammed && !hintsUsed) return m.looseBelt ? "belt" : m.id === 8 ? "loop" : "direction";
+  const first = hintsUsed === 0;
+  if (m.goal === "tide") return first ? "balance" : "force";
+  if (m.id === 8) return first ? "loop" : "direction";
+  if (m.looseBelt) return first ? "belt" : "direction";
+  if (m.goal === "dirs") return first ? "direction" : "mesh";
+  if (m.goal === "spin") return first ? "mesh" : "direction";
+  if (m.belts && first) return m.id <= 10 ? "stages" : "belt";
+  const lifting = m.goal === "torque" || m.id === 12;
+  if (m.belts || first) return lifting ? "force" : "ratio";
+  return lifting ? "ratio" : "force";
+}
+
+function giveHint() {
+  const m = MISSIONS[missionIdx];
+  if (missionDone || m.goal === "sandbox") return;
+  if (hintsUsed >= MAX_HINTS) {
+    playSfx("clank");
+    KB.logAction("hint_blocked", { level: m.id, hintsUsed });
+    sayKey("hint_done", !window.KidsBridge);
+    return;
+  }
+  const key = conceptHint(m);
+  store.hints[m.id] = ++hintsUsed;
+  persist();
+  sayKey(key);
+  KB.logAction("hint", {level:m.id, key, hintsUsed});
+  syncUi();
+}
+
+function openPicker() {
+  const grid = document.getElementById("pickerGrid");
+  grid.innerHTML = "";
+  for (let i = 0; i < STORY_COUNT; i++) {
+    const m = MISSIONS[i];
+    const b = document.createElement("button");
+    const done = store.done.includes(m.id);
+    b.className = "p-btn" + (done ? " done" : "") + (i === missionIdx ? " cur" : "");
+    b.innerHTML = `<span>${m.id}</span><span style="font-size:13px">${done ? "⭐" : "▶"}</span>`;
+    b.onclick = () => {
+      document.getElementById("pickerOverlay").classList.remove("show");
+      KB.logAction("level_pick", { level: m.id });
+      loadMission(i);
+    };
+    grid.appendChild(b);
+  }
+  const sb = document.createElement("button");
+  sb.className = "p-btn sandbox-row" + (missionIdx === SANDBOX_IDX ? " cur" : "");
+  sb.textContent = UI_TEXT[lang].sandboxRow;
+  sb.onclick = () => {
+    document.getElementById("pickerOverlay").classList.remove("show");
+    KB.logAction("level_pick", { level: MISSIONS[SANDBOX_IDX].id, sandbox: true });
+    loadMission(SANDBOX_IDX);
+  };
+  grid.appendChild(sb);
+  document.getElementById("pickerOverlay").classList.add("show");
+}
+
+function buildHelpLegend() {
+  const host = document.getElementById("helpLegend");
+  host.innerHTML = "";
+  const items = [
+    { ico:"1/15", bg:"#FFF3DB", fg:"#473113", lbl:lang === "en" ? "Level" : "Poziom", key:"leg_level" },
+    { ico:"PL", bg:"#167369", fg:"#fff", lbl:lang === "en" ? "Language" : "Język", key:"leg_lang" },
+    { ico:"↺", bg:"#EAD9B7", fg:"#473113", lbl:lang === "en" ? "Reset" : "Od nowa", key:"leg_reset" },
+    { ico:"?", bg:"#2D88D8", fg:"#fff", lbl:lang === "en" ? "Help" : "Pomoc", key:"leg_voice" },
+    { ico:"🔊", bg:"#98dcff", fg:"#173848", lbl:lang === "en" ? "Repeat" : "Powtórz", key:"leg_repeat" },
+    { ico:"▶", bg:"#2E8B32", fg:"#fff", lbl:UI_TEXT[lang].next, key:"leg_next" },
+    { ico:"⏢", bg:"#FFF3DB", fg:"#473113", lbl:lang === "en" ? "Belt" : "Pasek", key:"leg_belt" },
+    { ico: "🔵", bg: "#DCEEFF", fg: "#154F8A", lbl: UI_TEXT[lang].s, key: "leg_small" },
+    { ico: "🟠", bg: "#FFEBD4", fg: "#9E4D08", lbl: UI_TEXT[lang].m, key: "leg_med" },
+    { ico: "🟢", bg: "#DDF5E6", fg: "#19662E", lbl: UI_TEXT[lang].l, key: "leg_big" },
+    { ico: "🖐️", bg: "#F4E9D4", fg: "#2B2418", lbl: UI_TEXT[lang].x, key: "leg_hand" },
+    { ico: "💡", bg: "#FBD000", fg: "#3E2A14", lbl: lang === "en" ? "Hint" : "Podpowiedź", key: "leg_hint" },
+    { ico: "🛠️", bg: "#DDF5E6", fg: "#1B5A1E", lbl: lang === "en" ? "Sandbox" : "Warsztat", key: "leg_sandbox" }
+  ];
+  items.forEach((it) => {
+    const btn = document.createElement("button");
+    btn.className = "v-item";
+    btn.innerHTML = `<span class="v-chip" style="background:${it.bg};color:${it.fg}">${it.ico}</span><span class="v-lbl">${it.lbl}</span>`;
+    btn.onclick = () => {
+      host.querySelectorAll(".v-item").forEach(el => el.classList.remove("speaking"));
+      btn.classList.add("speaking");
+      sayKey(it.key);
+    };
+    host.appendChild(btn);
+  });
+}
+
+function openHelp() {
+  buildHelpLegend();
+  document.getElementById("helpOverlay").classList.add("show");
+  sayKey("intro");
+}
+
+function closeHelp() {
+  KB.stopSpeak();
+  document.getElementById("helpOverlay").classList.remove("show");
+  sayKey("m" + MISSIONS[missionIdx].id + "_intro", false);
+  KB.logAction("help_close", { level: MISSIONS[missionIdx].id });
+}
+
+// ---------- Canvas 60fps ----------
+const canvas = document.getElementById("scene");
+const ctx = canvas.getContext("2d");
+let cw = 600, ch = 400, scale = 1, offX = 0, offY = 0;
+
+function updateTransform() {
+  scale = Math.min(cw / viewBox.w, (ch - 40) / viewBox.h);
+  offX = (cw - viewBox.w * scale) / 2 - viewBox.x0 * scale;
+  offY = (ch + 40 - viewBox.h * scale) / 2 - viewBox.y0 * scale;
+}
+
+function resizeCanvas() {
+  const wrap = document.getElementById("sceneWrap");
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cw = Math.max(260, Math.round(wrap.clientWidth));
+  ch = Math.max(180, Math.round(wrap.clientHeight));
+  canvas.width = Math.round(cw * dpr);
+  canvas.height = Math.round(ch * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  updateTransform();
+}
+new ResizeObserver(resizeCanvas).observe(document.getElementById("sceneWrap"));
+resizeCanvas();
+
+function pegAt(ev) {
+  const rect = canvas.getBoundingClientRect();
+  if (ev.clientX < rect.left || ev.clientX > rect.right || ev.clientY < rect.top || ev.clientY > rect.bottom) return -1;
+  const x = (ev.clientX - rect.left - offX) / scale;
+  const y = (ev.clientY - rect.top - offY) / scale;
+  let best = -1, distance = Infinity;
+  MISSIONS[missionIdx].pegs.forEach((p,i) => {
+    const d = Math.hypot(x - p.x, y - p.y);
+    if (d < distance && d <= Math.max(26 / scale, GEAR_SPECS[pegGears[i]]?.r || 40)) {
+      best = i;
+      distance = d;
+    }
+  });
+  return best;
+}
+
+function beginDrag(ev, key) {
+  if (dragging || missionDone || ev.isPrimary === false) return;
+  if (key && GEAR_SPECS[key] && !remaining(MISSIONS[missionIdx],key)) {
+    sayKey("empty");
+    return;
+  }
+  const ghost = document.getElementById("ghost");
+  const clear = () => { ghost.hidden = true; dragging = null; };
+  dragging = window.KidsSafeDrag.begin(ev, {
+    onMove(e, gesture) {
+      if (!key || !gesture.moved) return;
+      if (ghost.hidden) {
+        ghost.innerHTML = GEAR_SPECS[key] ? gearIconSvg(key, Math.max(44, GEAR_SPECS[key].r*2*scale)) : key === "X" ? "🖐️" : "⏢";
+        ghost.hidden = false;
+      }
+      ghost.style.left = e.clientX + "px";
+      ghost.style.top = e.clientY + "px";
+    },
+    onCancel: clear,
+    onEnd(e, gesture) {
+      clear();
+      const idx = pegAt(e);
+      if (key && !gesture.moved) {
+        selectedTool = key;
+        syncUi();
+      } else if (idx >= 0 && (key || pegAt(ev) === idx)) {
+        handlePegTap(idx, key || selectedTool, !!key);
+      }
+    }
+  });
+}
+canvas.addEventListener("pointerdown", ev => beginDrag(ev, null));
+for (const key of "SMLXB") {
+  const button = document.getElementById("tool" + key);
+  button.addEventListener("pointerdown", ev => beginDrag(ev, key));
+  button.onclick = ev => {
+    if (!ev.detail) { selectedTool = key; syncUi(); }
+  };
+}
+
+// Realistyczny pasek napędowy między dwoma kołami pasowymi (styczne zewnętrzne + animowany bieg paska)
+function drawPulley(x, y, r, ang, tint = "#607D8B") {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.beginPath();
+  ctx.arc(0, 0, r + 2.2, 0, Math.PI * 2);
+  ctx.fillStyle = "#37474F";
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fillStyle = tint;
+  ctx.fill();
+  ctx.lineWidth = 1.8;
+  ctx.strokeStyle = "#263238";
+  ctx.stroke();
+  ctx.rotate(ang);
+  ctx.strokeStyle = "#ECEFF1";
+  ctx.lineWidth = 1.8;
+  for (let i = 0; i < 3; i++) {
+    const a = (i * Math.PI * 2) / 3;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(a) * (r - 2.5), Math.sin(a) * (r - 2.5));
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.arc(0, 0, 3.6, 0, Math.PI * 2);
+  ctx.fillStyle = "#CFD8DC";
+  ctx.fill();
+  ctx.strokeStyle = "#263238";
+  ctx.lineWidth = 1.3;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawBelt(x1, y1, x2, y2, r, theta, straining, pulleyTint = "#78909C") {
+  const dx = x2 - x1, dy = y2 - y1;
+  const dist = Math.hypot(dx, dy);
+  if (dist < 1) return;
+  const ux = dx / dist, uy = dy / dist;
+  const ang = Math.atan2(dy, dx);
+  const linearOff = r * theta;
+
+  ctx.save();
+  // Zamknięta pętla paska biegnąca zgodnie z ruchem wskazówek zegara po obu kołach pasowych
+  ctx.beginPath();
+  ctx.moveTo(x1 + uy * r, y1 - ux * r);
+  ctx.lineTo(x2 + uy * r, y2 - ux * r);
+  ctx.arc(x2, y2, r, ang - Math.PI / 2, ang + Math.PI / 2, false);
+  ctx.lineTo(x1 - uy * r, y1 + ux * r);
+  ctx.arc(x1, y1, r, ang + Math.PI / 2, ang + Math.PI * 1.5, false);
+  ctx.closePath();
+
+  // Miękki cień paska
+  ctx.save();
+  ctx.translate(0, 2.5);
+  ctx.strokeStyle = "rgba(40,28,14,0.18)";
+  ctx.lineWidth = 7.5;
+  ctx.stroke();
+  ctx.restore();
+
+  // Gumowy pas
+  ctx.strokeStyle = straining ? "#8D2B1B" : "#3E3228";
+  ctx.lineWidth = 6.2;
+  ctx.lineJoin = "round";
+  ctx.stroke();
+
+  // Animowane żółte/białe kreski pokazujące prawdziwy kierunek i prędkość pasa
+  ctx.setLineDash([7, 7]);
+  ctx.lineDashOffset = -linearOff;
+  ctx.strokeStyle = straining ? "#FFAB91" : "#FFD54F";
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+
+  drawPulley(x1, y1, r - 2.2, theta, pulleyTint);
+  drawPulley(x2, y2, r - 2.2, theta, pulleyTint);
+}
+
+function drawRealGear(x, y, sizeKey, angle, isMotor, isFixed, omega) {
+  const sp = GEAR_SPECS[sizeKey];
+  const n = sp.teeth;
+  const rPitch = sp.r;
+  const rOut = rPitch + TOOTH_HEIGHT * 1.15;
+  const rRoot = rPitch - TOOTH_HEIGHT * 1.25;
+
+  ctx.save();
+  ctx.translate(x, y);
+
+  // Miękki cień 3D pod kołem
+  ctx.save();
+  ctx.translate(0, 4);
+  ctx.beginPath();
+  ctx.arc(0, 0, rPitch + 2, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(55,36,16,0.16)";
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.rotate(angle);
+  const step = (Math.PI * 2) / n;
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = i * step;
+    const a1 = a - step * 0.27;
+    const a2 = a - step * 0.13;
+    const a3 = a + step * 0.13;
+    const a4 = a + step * 0.27;
+    if (i === 0) ctx.moveTo(Math.cos(a1) * rRoot, Math.sin(a1) * rRoot);
+    else ctx.lineTo(Math.cos(a1) * rRoot, Math.sin(a1) * rRoot);
+    ctx.lineTo(Math.cos(a2) * rOut, Math.sin(a2) * rOut);
+    ctx.lineTo(Math.cos(a3) * rOut, Math.sin(a3) * rOut);
+    ctx.lineTo(Math.cos(a4) * rRoot, Math.sin(a4) * rRoot);
+  }
+  ctx.closePath();
+
+  const grad = ctx.createRadialGradient(-rPitch * 0.25, -rPitch * 0.25, 4, 0, 0, rOut);
+  grad.addColorStop(0, sp.light);
+  grad.addColorStop(1, sp.fill);
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.lineWidth = 2.6;
+  ctx.strokeStyle = sp.rim;
+  ctx.lineJoin = "round";
+  ctx.stroke();
+
+  if (sizeKey !== "S") {
+    const holeCount = sizeKey === "L" ? 6 : 5;
+    const holeDist = rPitch * 0.56;
+    const holeR = sizeKey === "L" ? 11.5 : 7.5;
+    ctx.fillStyle = "rgba(255,250,238,0.88)";
+    for (let i = 0; i < holeCount; i++) {
+      const a = (i * Math.PI * 2) / holeCount;
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * holeDist, Math.sin(a) * holeDist, holeR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = sp.rim;
+      ctx.stroke();
+    }
+  }
+
+  // Wyraźny biało-czerwony znacznik obrotu na obwodzie
+  ctx.beginPath();
+  ctx.arc(rPitch * 0.68, 0, sizeKey === "S" ? 4.2 : 5.5, 0, Math.PI * 2);
+  ctx.fillStyle = "#D62828";
+  ctx.fill();
+  ctx.lineWidth = 1.8;
+  ctx.strokeStyle = "#FFF";
+  ctx.stroke();
+
+  // Piasta + śruba
+  ctx.beginPath();
+  ctx.arc(0, 0, sizeKey === "S" ? 9 : 13, 0, Math.PI * 2);
+  ctx.fillStyle = isMotor ? "#FFE066" : (isFixed ? "#7A8A96" : sp.hub);
+  ctx.fill();
+  ctx.lineWidth = 2.4;
+  ctx.strokeStyle = isFixed ? "#3A4652" : sp.rim;
+  ctx.stroke();
+
+  if (isMotor) {
+    ctx.fillStyle = "#B85C00";
+    ctx.font = "900 13px system-ui";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("⚡", 0, 1);
+  } else if (isFixed) {
+    ctx.beginPath();
+    for (let k = 0; k < 6; k++) {
+      const a = (k * Math.PI) / 3;
+      const hx = Math.cos(a) * 5.5, hy = Math.sin(a) * 5.5;
+      if (k === 0) ctx.moveTo(hx, hy); else ctx.lineTo(hx, hy);
+    }
+    ctx.closePath();
+    ctx.fillStyle = "#CFD8DC";
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "#3A4652";
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Subtelna zakrzywiona strzałka kierunku obrotu (↻ / ↺)
+  if (Math.abs(omega) > 0.05) {
+    const dir = omega > 0 ? 1 : -1;
+    const ar = rPitch + 12;
+    const aStart = -Math.PI * 0.72;
+    const aEnd = -Math.PI * 0.28;
+    ctx.beginPath();
+    ctx.arc(0, 0, ar, aStart, aEnd, false);
+    ctx.strokeStyle = dir > 0 ? "rgba(25,118,210,0.75)" : "rgba(216,67,21,0.75)";
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = "round";
+    ctx.stroke();
+    const tipA = dir > 0 ? aEnd : aStart;
+    const tx = Math.cos(tipA) * ar, ty = Math.sin(tipA) * ar;
+    const tang = tipA + (dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+    ctx.beginPath();
+    ctx.moveTo(tx, ty);
+    ctx.lineTo(tx - Math.cos(tang - 0.55) * 8, ty - Math.sin(tang - 0.55) * 8);
+    ctx.lineTo(tx - Math.cos(tang + 0.55) * 8, ty - Math.sin(tang + 0.55) * 8);
+    ctx.closePath();
+    ctx.fillStyle = dir > 0 ? "rgba(25,118,210,0.88)" : "rgba(216,67,21,0.88)";
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawBackHousings(timeSec, anyStraining) {
+  const m = MISSIONS[missionIdx];
+  const motorIdx = m.pegs.findIndex(p => p.role === "motor");
+  if (motorIdx >= 0) {
+    const mp = m.pegs[motorIdx];
+    const shakeX = anyStraining ? Math.sin(timeSec * 48) * 1.8 : 0;
+    const shakeY = anyStraining ? Math.cos(timeSec * 54) * 1.2 : 0;
+    const mx = mp.x - (m.motorBelow ? 0 : 104) + shakeX;
+    const my = mp.y + (m.motorBelow ? 104 : 0) + shakeY;
+    // Obudowa silnika po lewej (zawsze z czystym luzem poza dużym kołem L!)
+    ctx.save();
+    ctx.fillStyle = anyStraining ? "#B72B1F" : "#C63628";
+    ctx.strokeStyle = "#6B1912";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(mx - 22, my - 28, 44, 56, 11);
+    ctx.fill();
+    ctx.stroke();
+    // Żeberka chłodzące
+    ctx.strokeStyle = "rgba(255,255,255,0.22)";
+    ctx.lineWidth = 2;
+    for (let fy = -18; fy <= 18; fy += 9) {
+      ctx.beginPath();
+      ctx.moveTo(mx - 17, my + fy);
+      ctx.lineTo(mx - 11, my + fy);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#FFE15A";
+    ctx.font = "900 18px system-ui";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("⚡", mx - 2, my - 15);
+    ctx.restore();
+  }
+
+  // Podstawy prądnic i wciągarek po prawej stronie odbiorników (czysto poza obrysem koła L)
+  m.pegs.forEach((tp) => {
+    if (tp.role !== "target") return;
+    if (tp.widget === "lamp") {
+      const wx = tp.x + 106;
+      const wy = tp.y;
+      ctx.fillStyle = "#546E7A";
+      ctx.strokeStyle = "#263238";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.roundRect(wx - 16, wy - 16, 32, 36, 8);
+      ctx.fill();
+      ctx.stroke();
+    } else if (tp.widget === "anchor") {
+      const wx = tp.x + 108;
+      const wy = tp.y;
+      // Stalowy wysięgnik dźwigu wciągarki
+      ctx.strokeStyle = "#4A3820";
+      ctx.lineWidth = 5;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(wx - 14, wy + 20);
+      ctx.lineTo(wx - 14, wy - 58);
+      ctx.lineTo(wx + 6, wy - 58);
+      ctx.stroke();
+    }
+  });
+}
+
+function drawGapIndicator(timeSec) {
+  if (!activeGapPair) return;
+  const m = MISSIONS[missionIdx];
+  const { i, j } = activeGapPair;
+  if (!pegGears[i] || !pegGears[j]) return;
+  const pi = m.pegs[i], pj = m.pegs[j];
+  const ri = GEAR_SPECS[pegGears[i]].r + TOOTH_HEIGHT;
+  const rj = GEAR_SPECS[pegGears[j]].r + TOOTH_HEIGHT;
+  const dx = pj.x - pi.x, dy = pj.y - pi.y;
+  const d = Math.hypot(dx, dy);
+  if (d < 1) return;
+  const ux = dx / d, uy = dy / d;
+  const x1 = pi.x + ux * (ri + 2), y1 = pi.y + uy * (ri + 2);
+  const x2 = pj.x - ux * (rj + 2), y2 = pj.y - uy * (rj + 2);
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+  const pulse = 0.55 + 0.45 * Math.sin(timeSec * 7.5);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(mx, my, 15 + pulse * 5, 0, Math.PI * 2);
+  ctx.fillStyle = `rgba(245, 130, 32, ${0.14 + pulse * 0.16})`;
+  ctx.fill();
+
+  ctx.strokeStyle = `rgba(214, 48, 34, ${0.65 + pulse * 0.35})`;
+  ctx.lineWidth = 3.5;
+  ctx.setLineDash([5, 4]);
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Małe znaczniki przerwy po obu stronach szczeliny
+  const nx = -uy * 7, ny = ux * 7;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(x1 - nx, y1 - ny); ctx.lineTo(x1 + nx, y1 + ny);
+  ctx.moveTo(x2 - nx, y2 - ny); ctx.lineTo(x2 + nx, y2 + ny);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawFrontMounts(timeSec, anyStraining) {
+  const m = MISSIONS[missionIdx];
+  const motorIdx = m.pegs.findIndex(p => p.role === "motor");
+  const motorJitter = (jammed || anyStraining) ? Math.sin(timeSec * 42) * 0.05 : 0;
+
+  // 1. Pasek napędowy z obudowy silnika na piastę osi silnika (płaszczyzna frontowa — zero cięcia zębów!)
+  if (motorIdx >= 0) {
+    const mp = m.pegs[motorIdx];
+    const shakeX = anyStraining ? Math.sin(timeSec * 48) * 1.8 : 0;
+    const shakeY = anyStraining ? Math.cos(timeSec * 54) * 1.2 : 0;
+    const mx = mp.x - (m.motorBelow ? 0 : 104) + shakeX;
+    const my = mp.y + (m.motorBelow ? 104 : 0) + shakeY;
+    const mTheta = (jammed ? 0 : motorTheta) + motorJitter;
+    drawBelt(mx + 10, my + 8, mp.x, mp.y, 12.5, mTheta, anyStraining, "#FFB74D");
+  }
+
+  for (const [a,b] of beltsFor(m)) {
+    const pa = m.pegs[a], pb = m.pegs[b];
+    drawBelt(pa.x, pa.y, pb.x, pb.y, 13.5, pegBasePhase[a] + pegOmegas[a]*motorTheta, jammed);
+  }
+
+  // 3. Odbiorniki (wiatrak współosiowo na piaście; latarnia i wciągarka na realistycznym pasku!)
+  m.pegs.forEach((tp, idx) => {
+    if (tp.role !== "target" || !tp.widget) return;
+    const hasGear = !!pegGears[idx];
+    const w = pegOmegas[idx];
+    const straining = pegAnchorStraining[idx];
+    const ang = pegBasePhase[idx] + w * motorTheta;
+    const spd = Math.abs(w);
+
+    if (tp.wantDir || tp.minSpeed || tp.minTorque) {
+      const dir = tp.wantDir || 0;
+      const ratio = tp.exact === 1/3 ? "1:3" : tp.exact === 3 ? "3:1" :
+        tp.minSpeed ? "⚡" + tp.minSpeed + "×" : tp.minTorque > 1 ? "⚓" + tp.minTorque + "×" : "⏱";
+      const label = tp.exact || tp.minSpeed || tp.minTorque ? ratio : "";
+      ctx.save();
+      const under = m.id === 11 || (m.id === 13 && idx === 2) || m.id === 14;
+      if (m.id === 5) ctx.translate(tp.x + 59, tp.y - 62);
+      else ctx.translate(tp.x, tp.y + (under ? 93 : -98));
+      ctx.font = "900 24px system-ui";
+      const width = Math.max(44, ctx.measureText(label).width + 16 + (dir ? 30 : 0));
+      const status = getTargetStatus(idx);
+      const waiting = !w || (status.reason === "tide_out" && tideTime < m.deadline);
+      ctx.fillStyle = waiting ? "#FFE18A" : status.ok ? "#B7EBAD" : "#FFC5A8";
+      ctx.beginPath();
+      ctx.roundRect(-width/2,-17,width,34,14);
+      ctx.fill();
+      ctx.fillStyle = "#392C15";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label,dir ? 15 : 0,0);
+      if (dir) {
+        ctx.translate(-width/2 + 22,0);
+        ctx.scale(dir,1);
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = ctx.fillStyle;
+        ctx.beginPath();
+        ctx.arc(0,0,10,0.2,Math.PI*1.76);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(11,-4); ctx.lineTo(1,-5); ctx.lineTo(8,-14); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    if (tp.widget === "clock" && tp.exact === 3) {
+      // Wychylenie wahadła zależy od fazy wolnego wału.
+      const last = m.pegs.length - 1;
+      const swing = 0.4 * Math.sin(pegBasePhase[last] + pegOmegas[last]*motorTheta);
+      ctx.save();
+      ctx.translate(tp.x+104,tp.y-62);
+      ctx.rotate(swing);
+      ctx.fillStyle = "#735230";
+      ctx.fillRect(-3,0,6,104);
+      ctx.fillStyle = "#FFBE3C";
+      ctx.strokeStyle = "#735230";
+      ctx.lineWidth = 3;
+      for (const [y,r] of [[0,6],[104,17]]) {
+        ctx.beginPath(); ctx.arc(0,y,r,0,2*Math.PI); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    if (tp.widget === "dial" || tp.widget === "clock" || tp.widget === "gate") {
+      ctx.save();
+      ctx.translate(tp.x,tp.y);
+      if (tp.widget === "gate") {
+        drawBelt(0,0,96,0,11,ang,false);
+        ctx.fillStyle = "#73421E";
+        ctx.fillRect(84,-44,8,98);
+        ctx.fillRect(132,-44,8,98);
+        const rise = w > 0 ? Math.min(1,winHoldMs/800) * 62 : 0;
+        ctx.fillStyle = "#B9662B";
+        for (let x=93; x<132; x+=8) ctx.fillRect(x,-15-rise,7,66);
+        ctx.fillStyle = "#5E493C";
+        for (let y of [-7,34]) ctx.fillRect(92,y-rise,40,6);
+      }
+      ctx.fillStyle = hasGear ? "#FFFAE3" : "#FFFAE3B0";
+      ctx.strokeStyle = "#26475B";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0,0,22,0,2*Math.PI);
+      ctx.fill(); ctx.stroke();
+      for (let i=0; i<12; i++) {
+        ctx.rotate(Math.PI/6);
+        ctx.fillStyle = "#26475B";
+        ctx.fillRect(-1,-21,2,4);
+      }
+      ctx.rotate(ang);
+      ctx.fillStyle = "#BF3123";
+      ctx.beginPath();
+      ctx.moveTo(-4,4); ctx.lineTo(0,-18); ctx.lineTo(4,4); ctx.fill();
+      ctx.restore();
+    } else if (tp.widget === "windmill") {
+      // Współosiowe śmigło wiatraka zamontowane centralnie na piaście koła odbiorczego!
+      ctx.save();
+      ctx.translate(tp.x, tp.y);
+      ctx.globalAlpha = hasGear ? 0.94 : 0.72;
+      ctx.rotate(ang);
+      for (let i = 0; i < 4; i++) {
+        ctx.rotate(Math.PI / 2);
+        ctx.fillStyle = i % 2 === 0 ? "rgba(46,144,232,0.92)" : "rgba(251,208,0,0.94)";
+        ctx.strokeStyle = "#17384B";
+        ctx.lineWidth = 2.1;
+        ctx.beginPath();
+        ctx.moveTo(0, -6);
+        ctx.lineTo(-8.5, -42);
+        ctx.quadraticCurveTo(0, -47, 8.5, -42);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(0, 0, 8.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#FFF";
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = "#17384B";
+      ctx.stroke();
+      ctx.restore();
+
+      // Etykieta prędkości dla wiatraka turbo lub warsztatu
+      if (m.goal === "speed" || m.goal === "sandbox") {
+        const ly = tp.y + (hasGear ? GEAR_SPECS[pegGears[idx]].r : 46) + 24;
+        ctx.fillStyle = "#2B2418";
+        ctx.font = "900 13px system-ui";
+        ctx.textAlign = "center";
+        ctx.fillText(
+          m.goal === "sandbox" ? `${spd.toFixed(1)}× · ${Math.round(spd * BASE_MOTOR_RPM)} RPM` : `${spd.toFixed(1)}×`,
+          tp.x, ly
+        );
+      }
+    } else if (tp.widget === "lamp") {
+      const req = tp.minSpeed || m.minSpeed || 2.5;
+      const power = Math.min(1, spd / req);
+      const wx = tp.x + 106;
+      const wy = tp.y;
+
+      // Pasek napędowy z piasty koła do prądnicy latarni
+      drawBelt(tp.x, tp.y, wx, wy, 12, ang, false, "#90A4AE");
+
+      // Żarówka nad prądnicą — świeci ściśle proporcjonalnie do własnej prędkości osi!
+      const bx = wx, by = wy - 36;
+      if (power > 0.08) {
+        const glowR = 24 + 46 * power;
+        const g = ctx.createRadialGradient(bx, by, 4, bx, by, glowR);
+        g.addColorStop(0, `rgba(255,248,140,${0.95 * power})`);
+        g.addColorStop(0.5, `rgba(255,205,40,${0.48 * power})`);
+        g.addColorStop(1, "rgba(255,205,40,0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(bx, by, glowR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = "#4A5966";
+      ctx.fillRect(bx - 10, by + 13, 20, 10);
+      ctx.beginPath();
+      ctx.arc(bx, by, 18, 0, Math.PI * 2);
+      ctx.fillStyle = power >= 0.95 ? "#FFF58C" : (power > 0.25 ? "#FCE199" : "#CFD8DC");
+      ctx.fill();
+      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = "#3A4854";
+      ctx.stroke();
+
+      // Żarnik wewnątrz żarówki
+      ctx.strokeStyle = power > 0.4 ? "#E65100" : "#78909C";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(bx - 6, by + 9);
+      ctx.lineTo(bx - 3, by - 2);
+      ctx.lineTo(bx + 3, by - 2);
+      ctx.lineTo(bx + 6, by + 9);
+      ctx.stroke();
+
+      ctx.fillStyle = power >= 0.95 ? "#1B7A22" : "#2B2418";
+      ctx.font = "900 13px system-ui";
+      ctx.textAlign = "center";
+      ctx.fillText(
+        m.goal === "sandbox" ? `${spd.toFixed(1)}× · ${Math.round(spd * BASE_MOTOR_RPM)} RPM` : `${spd.toFixed(1)}×`,
+        wx, wy + 34
+      );
+    } else if (tp.widget === "anchor") {
+      const req = tp.minTorque || m.minTorque || 2.5;
+      const torque = spd > 0.01 ? 1 / spd : 0;
+      const lift = pegAnchorLift[idx] || 0;
+      const wx = tp.x + 108;
+      const wy = tp.y;
+
+      // Pasek napędowy z piasty koła na bęben wciągarki
+      drawBelt(tp.x, tp.y, wx, wy, 12.5, ang, straining, straining ? "#EF9A9A" : "#8D6E63");
+
+      // Górny bloczek kierunkowy liny
+      const pulleyY = wy - 58;
+      ctx.strokeStyle = "#5D4037";
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(wx, wy - 10);
+      ctx.lineTo(wx, pulleyY);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(wx + 6, pulleyY, 9.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#78909C";
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = "#37474F";
+      ctx.stroke();
+
+      // Lina i ciężka kotwica unoszona proporcjonalnie do prawdziwego |ω|!
+      const strainShake = straining ? Math.sin(timeSec * 46) * 2.2 : 0;
+      const ropeLen = 108 - lift * LIFT_HEIGHT;
+      const ax = wx + 13 + strainShake;
+      const ay = pulleyY + ropeLen;
+      ctx.strokeStyle = "#5D4037";
+      ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.moveTo(wx + 13, pulleyY);
+      ctx.lineTo(ax, ay);
+      ctx.stroke();
+
+      if (tp.chest) {
+        ctx.save();
+        ctx.translate(ax,ay);
+        ctx.fillStyle = "#784424";
+        ctx.strokeStyle = "#4B2D18";
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(-22,0,44,28,5); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#FFBF32";
+        ctx.fillRect(-22,9,44,4);
+        for (const x of [-16,12]) ctx.fillRect(x,0,4,28);
+        ctx.fillRect(-4,8,8,9);
+        ctx.restore();
+      } else {
+        ctx.strokeStyle = straining ? "#8D2B1B" : "#26384A";
+        ctx.lineWidth = 4.5;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(ax, ay); ctx.lineTo(ax, ay + 24);
+        ctx.moveTo(ax - 11, ay + 7); ctx.lineTo(ax + 11, ay + 7);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(ax, ay + 14, 15, 0.25 * Math.PI, 0.75 * Math.PI);
+        ctx.stroke();
+      }
+      if (m.deadline) {
+        const left = Math.max(0, 1 - tideTime/m.deadline);
+        ctx.fillStyle = "#65B6DB66";
+        ctx.fillRect(wx - 27,wy + 98 - left*92,70,left*92);
+        ctx.fillStyle = "#246BA9";
+        ctx.fillRect(wx - 27,wy + 98 - left*92,70,3);
+      }
+      ctx.fillStyle = lift >= 0.98 ? "#1B7A22" : (straining ? "#C62828" : (torque >= req ? "#1B7A22" : "#5D4037"));
+      ctx.font = "900 12px system-ui";
+      ctx.textAlign = "center";
+      ctx.fillText(straining ? "⚠" : lift >= 1 ? "✓" : "", ax, ay + 42);
+    }
+  });
+}
+
+function drawScene(timeSec) {
+  ctx.clearRect(0, 0, cw, ch);
+  ctx.fillStyle = "#FBF4E4";
+  ctx.fillRect(0, 0, cw, ch);
+
+  ctx.save();
+  ctx.translate(offX, offY);
+  ctx.scale(scale, scale);
+
+  // Warsztatowa płyta z siatką otworów
+  ctx.fillStyle = "#F3E6CC";
+  ctx.beginPath();
+  ctx.roundRect((5-offX)/scale, (41-offY)/scale, (cw-10)/scale, (ch-46)/scale, 18);
+  ctx.fill();
+  ctx.fillStyle = "rgba(120,90,48,0.16)";
+  for (let x = 20; x < cw - 15; x += 31) {
+    for (let y = 57; y < ch - 15; y += 31) {
+      ctx.beginPath();
+      ctx.arc((x-offX)/scale, (y-offY)/scale, 1.65/scale, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  const m = MISSIONS[missionIdx];
+  const now = Date.now();
+  const anyStraining = pegAnchorStraining.some(Boolean);
+
+  // Przeszkoda (głaz w misji 5) z wyraźnym impulsem ostrzegawczym przy zderzeniu
+  if (m.obstacle) {
+    const o = m.obstacle;
+    const hitObs = now < collideObstacleUntil;
+    ctx.save();
+    ctx.translate(o.x, o.y);
+    if (hitObs) {
+      ctx.beginPath();
+      ctx.arc(0, 0, o.r + 7, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(214,40,40,0.22)";
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, o.r, 0, Math.PI * 2);
+    ctx.fillStyle = "#8D99AE";
+    ctx.fill();
+    ctx.lineWidth = hitObs ? 4.2 : 3;
+    ctx.strokeStyle = hitObs ? "#D62828" : "#4A5568";
+    ctx.stroke();
+    ctx.font = "26px system-ui";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("🪨", 0, 2);
+    ctx.restore();
+  }
+
+  // Puste edytowalne osie z przerywanymi gniazdami
+  m.pegs.forEach((p, idx) => {
+    const isHint = m.id <= 2 && !p.fixed;
+    const isCol = collidePeg === idx && now < collideUntil;
+    if (!pegGears[idx]) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.setLineDash([7, 6]);
+      const ringR = isHint ? 42 + Math.sin(timeSec * 8) * 4 : 36;
+      ctx.arc(p.x, p.y, ringR, 0, Math.PI * 2);
+      ctx.strokeStyle = isCol ? "#D62828" : (isHint ? "#EAB308" : "#9E7E52");
+      ctx.lineWidth = isCol || isHint ? 4.5 : 2.8;
+      ctx.fillStyle = isCol ? "rgba(214,40,40,0.14)" : (isHint ? "rgba(251,208,0,0.2)" : "rgba(255,253,245,0.65)");
+      ctx.fill();
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 9, 0, Math.PI * 2);
+      ctx.fillStyle = p.role === "motor" ? "#E59400" : "#6B4E2E";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#FFF8E6";
+      ctx.stroke();
+      ctx.restore();
+    }
+  });
+
+  drawBackHousings(timeSec, anyStraining);
+  drawGapIndicator(timeSec);
+
+  // Koła zębate z dokładnym zazębieniem (motorTheta + pegBasePhase)
+  m.pegs.forEach((p, idx) => {
+    if (!pegGears[idx]) return;
+    const w = pegOmegas[idx] || 0;
+    const ang = pegBasePhase[idx] + w * motorTheta;
+    drawRealGear(p.x, p.y, pegGears[idx], ang, p.role === "motor", p.fixed, w);
+
+    if (collidePeg === idx && now < collideUntil) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, GEAR_SPECS[pegGears[idx]].r + 10, 0, Math.PI * 2);
+      ctx.strokeStyle = "#D62828";
+      ctx.lineWidth = 4.5;
+      ctx.stroke();
+    }
+  });
+
+  drawFrontMounts(timeSec, anyStraining);
+  ctx.restore();
+}
+
+let lastTs = 0;
+function loop(ts) {
+  if (!lastTs) lastTs = ts;
+  const dt = document.querySelector(".overlay.show") ? 0 : Math.min(0.1, (ts - lastTs) / 1000);
+  lastTs = ts;
+
+  if (!jammed) {
+    motorTheta += dt * MOTOR_SPEED;
+  }
+
+  const m = MISSIONS[missionIdx];
+  // Niezależna fizyka każdej wciągarki kotwicy (Δh ∝ |ω| przy wystarczającym momencie, zrywanie i ześlizg przy zbyt małym!)
+  const anchorIndices = [];
+  m.pegs.forEach((tp, idx) => {
+    if (tp.widget !== "anchor") return;
+    anchorIndices.push(idx);
+    const {w,spd,torque,reason} = getTargetStatus(idx);
+    if (m.deadline && w && reason !== "wrong_dir" && tideTime < m.deadline && pegAnchorLift[idx] < 1) {
+      tideTime += dt;
+      if (tideTime >= m.deadline && reason === "tide_out") {
+        mistakes++;
+        sayKey("tide_out");
+        KB.logAction("gear_result", {level:m.id,reason});
+        syncUi();
+      }
+    }
+    if (w && reason !== "wrong_dir" && torque >= tp.minTorque && !(m.deadline && tideTime >= m.deadline)) {
+      pegAnchorStraining[idx] = false;
+      pegAnchorStrainPhase[idx] = 0;
+      const dh = spd * MOTOR_SPEED * DRUM_RADIUS * dt;
+      pegAnchorLift[idx] = Math.min(1, pegAnchorLift[idx] + dh / LIFT_HEIGHT);
+    } else if (reason === "too_weak") {
+      pegAnchorStraining[idx] = true;
+      const prevPhase = pegAnchorStrainPhase[idx] || 0;
+      const nextPhase = (prevPhase + dt * 0.95) % 1.0;
+      pegAnchorStrainPhase[idx] = nextPhase;
+      // Szarpnięcie lekko w górę (0..0.55), a potem ześlizg z powrotem z metalicznym brzdękiem!
+      if (nextPhase < 0.55) {
+        const targetNudge = (nextPhase / 0.55) * 0.14;
+        pegAnchorLift[idx] = Math.min(0.16, Math.max(0, targetNudge));
+      } else {
+        if (prevPhase < 0.55 && (pegAnchorSlipClanks[idx] || 0) < 2) {
+          pegAnchorSlipClanks[idx] = (pegAnchorSlipClanks[idx] || 0) + 1;
+          playSfx("clank");
+        }
+        pegAnchorLift[idx] = Math.max(0.01, (pegAnchorLift[idx] || 0) - dt * 0.85);
+      }
+    } else {
+      pegAnchorStraining[idx] = false;
+      pegAnchorStrainPhase[idx] = 0;
+      pegAnchorLift[idx] = Math.max(0, (pegAnchorLift[idx] || 0) - dt * 0.55);
+    }
+  });
+
+  if (!missionDone && m.goal !== "sandbox" && checkGoalState().ok) {
+    if (anchorIndices.length > 0) {
+      // Zwycięstwo na poziomach z kotwicą dopiero gdy wciągarka naprawdę podniesie ją na szczyt!
+      if (anchorIndices.every(i => (pegAnchorLift[i] || 0) >= 1)) {
+        finishMission();
+      }
+    } else {
+      winHoldMs += dt * 1000;
+      if (winHoldMs >= 850) finishMission();
+    }
+  }
+
+  drawScene(ts / 1000);
+  requestAnimationFrame(loop);
+}
+
+document.getElementById("btnLevels").onclick = openPicker;
+document.getElementById("btnSandbox").onclick = () => {
+  if (missionIdx === SANDBOX_IDX) {
+    KB.logAction("sandbox_exit", { to: lastStoryIdx + 1 });
+    loadMission(lastStoryIdx);
+  } else {
+    lastStoryIdx = missionIdx;
+    KB.logAction("sandbox_enter", { from: missionIdx + 1 });
+    loadMission(SANDBOX_IDX);
+  }
+};
+document.getElementById("btnPickerClose").onclick = () => document.getElementById("pickerOverlay").classList.remove("show");
+document.getElementById("btnHint").onclick = () => giveHint();
+document.getElementById("btnReset").onclick = () => {
+  KB.logAction("reset", { level: MISSIONS[missionIdx].id });
+  loadMission(missionIdx);
+};
+document.getElementById("btnNext").onclick = () => {
+  if (missionIdx === SANDBOX_IDX) loadMission(lastStoryIdx);
+  else loadMission(missionIdx + 1);
+};
+document.getElementById("btnHelp").onclick = () => openHelp();
+document.getElementById("btnHelpListen").onclick = () => sayKey("intro");
+document.getElementById("btnHelpPlay").onclick = () => closeHelp();
+document.getElementById("btnReplaySay").onclick = () => {
+  if (lastSayText) KB.speak(lastSayText, lang === "en" ? "en-US" : "pl-PL");
+};
+document.getElementById("btnLang").onclick = () => {
+  lang = lang === "pl" ? "en" : "pl";
+  store.lang = lang;
+  window.KIDS_STUDIO_CFG.lang = lang === "en" ? "en-US" : "pl-PL";
+  persist();
+  KB.logAction("lang_toggle", { lang });
+  syncUi();
+  sayKey("m" + MISSIONS[missionIdx].id + "_intro");
+};
+
+loadMission(missionIdx);
+requestAnimationFrame(loop);
+</script>
+<script src="/_shared/kids-studio.js"></script>
+</body>
+</html>

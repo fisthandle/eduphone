@@ -1,0 +1,1409 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Rzeka i Śluza</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🚢 💧 🚩"></script>
+<style>
+
+  * { box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent }
+  html,body { margin:0; width:100%; height:100%; overflow:hidden; font: bold 16px system-ui; color:#163d50 }
+  body { display:grid; grid-template-rows:56px minmax(0,1fr) 52px }
+  header,footer { display:flex; align-items:center; gap:5px; padding:4px 6px; min-width:0 }
+  header { padding-left:70px; justify-content:space-evenly }
+  footer { text-align:center; font-size:clamp(14px,3.8vw,18px) }
+  #goal { flex:1 }
+  button { font:inherit; font-size:19px; color:inherit; cursor:pointer; padding:2px 6px; min-width:44px;
+    min-height:44px; border:2px solid #456673; border-radius:14px; background:#fffefa;
+    box-shadow:0 2px #456673; touch-action:manipulation }
+  button:active { transform:translateY(2px); box-shadow:none }
+  #btnLevels,#btnLang { font-size:15px }
+  #btnHint { background:#ffdf62 }
+  #btnHint.empty { background:#e9dfbe; color:#716a55 }
+  #btnReset { background:#f7d8af; font-size:27px }
+  #btnHelp,#btnReplaySay { background:#98dcff }
+  #btnNext,#btnHelpPlay,.passed { background:#92e798 }
+  #scene { display:block; width:100%; height:100%; min-height:0; min-width:0; touch-action:none }
+  dialog { padding:10px; border:3px solid #316072; border-radius:20px; color:inherit; background:#fff6e2;
+    width:min(510px,96vw); max-width:none; max-height:calc(100% - 64px); margin:auto; top:54px }
+  dialog::backdrop { background:#15364aae }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px }
+  #legend,#levels { display:grid; gap:6px; grid-template-columns:repeat(4,minmax(0,1fr)) }
+  #legend { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  #legend button { font-size:13px; padding:2px; line-height:1.15 }
+  #legend span { display:block; font-size:21px; height:26px }
+  #legend svg { width:26px; height:26px }
+  #levels button { font-size:17px }
+  #levels .here { border-color:#e57928; box-shadow:0 0 0 2px #e57928 }
+  @media (orientation:landscape) {
+    body { grid-template-columns:68px minmax(0,1fr); grid-template-rows:minmax(0,1fr) 50px }
+    header { grid-row:1/3; flex-direction:column; padding:57px 3px 4px; justify-content:center }
+    header button { width:60px; padding:0 }
+    #legend { grid-template-columns:repeat(4,minmax(0,1fr)) }
+    dialog { width:min(650px,95vw) }
+  }
+</style>
+</head>
+<body>
+<header>
+  <button id="btnLevels" aria-label="Poziomy"></button>
+  <button id="btnLang" aria-label="Język"></button>
+  <button id="btnMode" aria-label="Tryb" hidden></button>
+  <button id="btnHint" aria-label="Podpowiedź"></button>
+  <button id="btnReset" aria-label="Od nowa">↺</button>
+  <button id="btnHelp" aria-labelledby="helpTitle">?</button>
+</header>
+<canvas id="scene"></canvas>
+<footer><span id="goal"></span><button id="btnNext" hidden>▶</button><button id="btnReplaySay">🔊</button></footer>
+<dialog id="helpOverlay">
+  <div class="row"><button id="btnHelpListen">🔊</button><strong id="helpTitle"></strong><button id="btnHelpPlay"></button></div>
+  <div id="legend"></div>
+</dialog>
+<dialog id="pickerOverlay">
+  <div class="row"><strong id="pickerTitle"></strong><button id="btnPickerClose">✕</button></div>
+  <div id="levels"></div>
+</dialog>
+
+<script>
+// STEM Objective Tag:
+// Domain · Physical Science & Hydrodynamics · Concept: Torricelli orifice flow, hydrostatic gate pressure, connected vessels, two-chamber staircase locks, water conservation & 1D two-channel river hydraulic resistance · Age band 5–8
+
+const KB = {
+  load() {
+    try {
+      if (window.KidsBridge && window.KidsBridge.loadState) {
+        return JSON.parse(window.KidsBridge.loadState() || "{}");
+      }
+    } catch (e) {}
+    try { return JSON.parse(localStorage.getItem("river-lock") || "{}"); } catch { return {}; }
+  },
+  save(obj) {
+    try {
+      if (window.KidsBridge && window.KidsBridge.saveState) {
+        window.KidsBridge.saveState(JSON.stringify(obj));
+      } else {
+        localStorage.setItem("river-lock", JSON.stringify(obj));
+      }
+    } catch (e) {}
+  },
+  logLevel(level, success, mistakes, hints, moves, timeSec) {
+    try {
+      if (window.KidsBridge && window.KidsBridge.logLevel) {
+        window.KidsBridge.logLevel(level | 0, !!success, mistakes | 0, hints | 0, moves | 0, Math.max(1, Math.round(timeSec)));
+      }
+    } catch (e) {}
+  },
+  logAction(action, detail) {
+    try {
+      if (window.KidsBridge && window.KidsBridge.logAction) {
+        window.KidsBridge.logAction(String(action), detail ? JSON.stringify(detail) : "");
+      }
+    } catch (e) {}
+  },
+  report(score, done) {
+    try {
+      if (window.KidsBridge && window.KidsBridge.reportProgress) {
+        window.KidsBridge.reportProgress(score | 0, !!done);
+      }
+    } catch (e) {}
+  },
+  speak(text, lang, cheer) {
+    KidsStart.goal(text, lang);
+    try {
+      if (!window.KidsBridge || !text) return;
+      if (lang === "en-US") {
+        if (cheer && window.KidsBridge.speakLangCheer) { window.KidsBridge.speakLangCheer(text, "en-US"); return; }
+        if (window.KidsBridge.speakLang) { window.KidsBridge.speakLang(text, "en-US"); return; }
+      }
+      if (cheer && window.KidsBridge.speakCheer) { window.KidsBridge.speakCheer(text); return; }
+      if (window.KidsBridge.speak) window.KidsBridge.speak(text);
+    } catch (e) {}
+  },
+  stopSpeak() {
+    try { if (window.KidsBridge && window.KidsBridge.stopSpeak) window.KidsBridge.stopSpeak(); } catch (e) {}
+  }
+};
+</script>
+<script>window.KIDS_STUDIO_CFG = { gameId: "rzeka-i-sluza", quickRound: false, lang: "pl-PL", quietWinCheer: true, ownHintLimitVoice: true };</script>
+<script src="/_shared/kids-studio.js"></script>
+<script>
+
+const LINES = {
+  pl: {
+    intro: "Woda unosi statek jak winda. W rzece kamienie zmieniają drogę wody. Dotknij obrazków, żeby poznać sterowanie.",
+    m1: "Dopłyń do czerwonej flagi!",
+    m2: "Unieś statek do górnego portu.",
+    m3: "Dopłyń do portu w dolinie.",
+    m4: "Przepraw statek mimo wycieku.",
+    m5: "Dopłyń na górę z jednym zapasem wody.",
+    m6: "Niech statki zamienią się portami!",
+    m7: "Pokonaj dwa wodne stopnie.",
+    m8: "Dwa stopnie i mały zapas wody!",
+    m9: "Rozkręć młyn i chroń łąkę.",
+    m10: "Rozkręć młyn przy bystrzu.",
+    m11: "Daj wodę młynowi i rybom.",
+    m12: "Rozkręć duży młyn i mały tartak.",
+    m13: "Napełnij staw i napędź młyn.",
+    m14: "Zasil śluzę i przepraw statek.",
+    m15: "Ocal wioskę i przepraw dwa statki.",
+    m16: "Wypróbuj własne pomysły!",
+    gate: "Dotknij złotego uchwytu na bramie. Gdy woda mocno napiera, brama ani drgnie.",
+    valve: "Dotknij koła w murze. Obracające się koło oznacza otwarty zawór. Dotknij jeszcze raz, żeby go zamknąć.",
+    boat: "Dotknij statku, żeby popłynął przez otwartą bramę.",
+    stone: "Przeciągnij kamień z brzegu do wody. Możesz go przesunąć albo stuknąć, żeby go wyjąć.",
+    shutter: "Dotykaj zastawki na rzece. Przepuści dużo, trochę albo wcale.",
+    level: "Tu wybierzesz zadanie. Młotek oznacza swobodną zabawę.",
+    language: "Zmień język opowieści.",
+    hint: "Masz dwie podpowiedzi na każde zadanie.",
+    reset: "Zacznij zadanie od początku.",
+    help: KidsStart.pl.help,
+    repeat: KidsStart.pl.repeat,
+    next: "Po sukcesie strzałka prowadzi dalej. W zabawie zmienisz widok statkiem lub falą.",
+    play: "Zagraj i zobacz, jak działa woda!",
+    hint_done: "To już obie podpowiedzi. Teraz twoja kolej!",
+    distributor: "Mały zbiornik może zasilać tylko jedną rurę naraz.",
+    pressure: "Porównaj wysokość wody po obu stronach bramy.",
+    leak: "Którędy woda ucieka? Popatrz na strzałki.",
+    isolate: "Spójrz na otwartą bramę. Czy woda zostanie w komorze?",
+    lift: "Sprawdź, które koło łączy różne poziomy wody.",
+    passage: "Czy przed statkiem jest wolne przejście?",
+    pier: "W środku jest miejsce na jeden statek.",
+    empty: "Zapas się skończył. Spróbuj jeszcze raz.",
+    flood: "Woda zalewa brzeg! Owce uciekają!",
+    dry: "Za mało wody dla ryb!",
+    current: "Bystrze porywa kamień! Co może go podeprzeć?",
+    gap: "Poszukaj miejsca, gdzie woda mogłaby przepłynąć.",
+    split: "Spójrz, którym ramieniem płynie więcej wody. Jak zmienić ten podział?",
+    balance: "Zobacz, jak zastawka zmienia siłę obu strumieni.",
+    ready: "Zbiornik pełny! Statek czeka na przeprawę.",
+    win: "Brawo! Udało się!",
+    riverWin: "Koło się kręci, a brzeg jest suchy!",
+    pairWin: "Oba statki w porcie. Brawo!"
+  },
+  en: {
+    intro: "Water lifts boats like an elevator. Rocks change the path of a river. Touch the pictures to learn how to play.",
+    m1: "Sail to the red flag!",
+    m2: "Lift the boat to the high port.",
+    m3: "Sail down to the valley.",
+    m4: "Sail uphill despite the leak.",
+    m5: "Go uphill with just one tank.",
+    m6: "Help the boats swap ports!",
+    m7: "Climb two water steps.",
+    m8: "Two steps and a tiny tank!",
+    m9: "Run the mill without flooding the meadow.",
+    m10: "Run the mill by the rapids.",
+    m11: "Give water to the mill and fish.",
+    m12: "Run the big mill and small sawmill.",
+    m13: "Fill the pond and run the mill.",
+    m14: "Feed the lock and sail through.",
+    m15: "Protect the village and move both boats.",
+    m16: "Test your own ideas!",
+    gate: "Tap the gold handle on a gate. Strong water pressure holds it shut.",
+    valve: "Tap a wheel in the wall. A spinning wheel means the valve is open. Tap again to close it.",
+    boat: "Tap a boat to sail through an open gate.",
+    stone: "Drag a stone from the bank into the water. Move it or tap it to take it out.",
+    shutter: "Tap the river gate to let all, some or no water through.",
+    level: "Pick a challenge. The hammer means free play.",
+    language: "Change the language.",
+    hint: "You have two hints for each challenge.",
+    reset: "Start the challenge again.",
+    help: KidsStart.en.help,
+    repeat: KidsStart.en.repeat,
+    next: "The arrow takes you to the next challenge. In free play use the boat or wave to switch views.",
+    play: "Play and see how water works!",
+    hint_done: "That was your last hint. Your turn now!",
+    distributor: "The small tank can feed only one pipe at a time.",
+    pressure: "Compare the water levels on each side of the gate.",
+    leak: "Where is the water escaping? Watch the arrows.",
+    isolate: "Look at the open gate. Will the water stay in the lock?",
+    lift: "Which wheel connects different water levels?",
+    passage: "Is there a clear path for the boat?",
+    pier: "There is room for one boat inside.",
+    empty: "The tank is empty. Try again.",
+    flood: "Water over the bank! The sheep are running away!",
+    dry: "The fish need more water!",
+    current: "The current swept your rock away! What could hold it in place?",
+    gap: "Look for a place where water could get through.",
+    split: "Which branch carries more water? How could you change that?",
+    balance: "Watch how the river gate changes both streams.",
+    ready: "The tank is full! The boat is waiting.",
+    win: "Well done! You did it!",
+    riverWin: "The wheel is turning and the bank is dry!",
+    pairWin: "Both boats made it. Well done!"
+  }
+};
+
+let audioCtx = null;
+function playSfx(kind) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    if (kind === "bubble" || kind === "bleat") {
+      const bleat = kind === "bleat";
+      osc.type = bleat ? "triangle" : "sine";
+      for (let j=0;j<14;j++) {
+        const f = bleat ? 385+49*Math.sin(j*1.6)-j*6 : 240+j*32;
+        osc.frequency.linearRampToValueAtTime(f,t+j*(bleat ? .03 : .008));
+      }
+      g.gain.setValueAtTime(bleat ? .14 : .045,t);
+      g.gain.exponentialRampToValueAtTime(.001,t+(bleat ? .44 : .105));
+    } else if (kind === "valve") {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(260, t);
+      osc.frequency.exponentialRampToValueAtTime(520, t + 0.16);
+      g.gain.setValueAtTime(0.13, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+    } else if (kind === "gate") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(190, t);
+      osc.frequency.exponentialRampToValueAtTime(310, t + 0.22);
+      g.gain.setValueAtTime(0.15, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+    } else if (kind === "thud") {
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(125, t);
+      osc.frequency.exponentialRampToValueAtTime(75, t + 0.16);
+      g.gain.setValueAtTime(0.11, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+    } else if (kind === "horn") {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(293.66, t);
+      osc.frequency.setValueAtTime(369.99, t + 0.12);
+      g.gain.setValueAtTime(0.15, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+    } else if (kind === "splash") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(560, t);
+      osc.frequency.exponentialRampToValueAtTime(240, t + 0.12);
+      g.gain.setValueAtTime(0.13, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+    } else {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(523, t);
+      osc.frequency.setValueAtTime(659, t + 0.11);
+      osc.frequency.setValueAtTime(784, t + 0.22);
+      g.gain.setValueAtTime(0.17, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+    }
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(t); osc.stop(t + 0.45);
+  } catch (e) {}
+}
+
+const $ = id => document.getElementById(id);
+const canvas = $("scene"), ctx = canvas.getContext("2d");
+const help = $("helpOverlay"), picker = $("pickerOverlay");
+const saved = KB.load() || {};
+const store = {
+  lang: saved.lang === "en" ? "en" : "pl", hints: {...saved.hints}, hintsAtWin: {...saved.hintsAtWin},
+  missionIdx: Math.min(15, Math.max(0, saved.missionIdx | 0)),
+  done: Array.isArray(saved.done) ? saved.done.filter(n => n >= 1 && n <= 15) : []
+};
+let W, H, level, phase, lock, river, drag, gesture, won, startTime, moves, mistakes, pulse, lastTime;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const words = key => LINES[store.lang][key];
+const save = () => KB.save(store);
+const paused = () => help.open || picker.open || document.hidden;
+const hints = () => clamp(store.hints[level] | 0, 0, 2);
+function speak(key, cheer = false) {
+  KB.speak(words(key), window.KIDS_STUDIO_CFG.lang, cheer);
+}
+function warn(key) {
+  mistakes++;
+  KB.logAction("mistake", {level, reason:key});
+  speak(key);
+}
+function highlight(kind, index = 0, line) {
+  pulse = {kind, index, line, left:3};
+}
+function sync() {
+  const en = store.lang === "en";
+  window.KIDS_STUDIO_CFG.lang = en ? "en-US" : "pl-PL";
+  document.documentElement.lang = store.lang;
+  $("btnLevels").textContent = level === 16 ? "🛠️" : level + "/15";
+  $("btnLang").textContent = en ? "EN" : "PL";
+  $("btnHint").hidden = level === 16 || won;
+  $("btnHint").textContent = "💡" + (2 - hints());
+  $("btnHint").classList.toggle("empty", hints() === 2);
+  $("btnMode").hidden = level !== 16;
+  $("btnMode").textContent = phase === "river" ? "🚢" : "🌊";
+  $("btnNext").hidden = !won;
+  $("goal").textContent = won ? "⭐ " + words("win") : words("m" + level);
+  $("btnHelpPlay").textContent = en ? "▶ PLAY!" : "▶ GRAJ!";
+  $("helpTitle").textContent = en ? "How to play" : "Jak grać?";
+  $("pickerTitle").textContent = en ? "Choose a level" : "Wybierz poziom";
+}
+function load(n, mode = n >= 9 && n < 16 ? "river" : "lock") {
+  gesture?.cancel();
+  level = n;
+  phase = mode;
+  store.missionIdx = level - 1;
+  save();
+  won = false;
+  moves = mistakes = 0;
+  startTime = Date.now();
+  pulse = null;
+  river = phase === "river" ? makeRiver() : null;
+  if (river) { hydraulics(); river.q = river.k.map(k => k*Math.sqrt(river.upstreamLevel)); }
+  lock = phase === "lock" ? makeLock() : null;
+  KB.logAction("level_start", {level, mode:level === 16 ? "sandbox" : "puzzle", scored:level !== 16, activity:phase});
+  sync();
+  speak("m" + level);
+}
+function finish() {
+  if (won || level === 16) return;
+  won = true;
+  if (!store.done.includes(level)) store.done.push(level);
+  const used = KidsHints.finish(store, level, hints(), true);
+  save();
+  KB.logLevel(level, true, mistakes, used, moves, (Date.now() - startTime) / 1000);
+  KB.report(store.done.length, store.done.length >= 15);
+  sync();
+  playSfx("win");
+  speak(phase === "river" ? "riverWin" : lock.ships.length > 1 ? "pairWin" : "win", true);
+}
+function hint() {
+  if (won || level === 16 || lock?.ships.some(s => s.travel)) return;
+  if (hints() >= 2) {
+    KB.logAction("hint_blocked", {level, hintsUsed:hints()});
+    speak("hint_done");
+    return;
+  }
+  store.hints[level] = hints() + 1;
+  save();
+  sync();
+  KB.logAction("hint", {level, hintsUsed:hints()});
+  if (phase === "river") {
+    if (river.flood || river.dry) return speak("gap");
+    if (level === 10) return speak("current");
+    if ([12,13,15].includes(level)) { highlight("shutter"); return speak("balance"); }
+    highlight("stone");
+    return speak("split");
+  }
+  if (lock.empty) return speak("empty");
+  const {kind,index,line} = lockCue();
+  highlight(kind,index,line);
+  speak(line);
+}
+// Pierwsze dwa zadania i żarówka prowadzą do tego samego elementu.
+// Gotowa brama za statkiem nie jest wskazówką, którędy płynąć.
+function lockCue() {
+  const boat = lock.ships.find(s => !s.arrived && s.zone > 0 && s.zone <= lock.n)
+    || lock.ships.find(s => !s.arrived);
+  const i = crossing(boat);
+  const other = lock.walls.findIndex((w,j) => i !== j && w.open);
+  if (other >= 0) return {kind:"gate",index:other,line:"isolate"};
+  const drain = lock.walls.findIndex((w,j) => j !== i && w.valve);
+  if (drain>=0) return {kind:"valve",index:drain,line:"leak"};
+  if (lock.walls[i].open) return {kind:"boat",index:boat.id,line:"boat"};
+  if (matched(i)) return {kind:"gate",index:i,line:"passage"};
+  return {kind:"valve",index:i,line:"lift"};
+}
+
+// A chamber holds one unit between the two approach levels. The middle
+// connection transfers the same volume out of one chamber and into the other.
+function makeLock(supply) {
+  const n = [7,8,15,16].includes(level) ? 2 : 1;
+  const capacity = ({5:1.10,8:.58,14:1.12,15:.62})[level] ?? Infinity;
+  const inside = [1,2,3,4,7,14].includes(level);
+  const start = [1,3,5].includes(level) ? 1 : level === 4 ? .5 : 0;
+  const walls = Array.from({length:n+1}, () => ({
+    open:false, valve:level === 4, lift:0, shake:0, angle:0, q:0
+  }));
+  function ship(dir) {
+    const zone = inside ? 1 : dir === 1 ? 0 : n + 1;
+    return {id:dir === 1 ? "red" : "yellow", zone, dir, travel:0, arrived:false,
+      color:dir === 1 ? "#ed523c" : "#ffd131", funnel:"#384b5a"};
+  }
+  const ships = [ship(level === 3 ? -1 : 1)];
+  if ([6,15].includes(level)) ships.push(ship(-1));
+  return {n, walls, ships, heights:n === 1 ? [0,start,1] : [0,0,1,1],
+    capacity, tank:supply ?? capacity, empty:false, bubble:0, spill:0};
+}
+const crossing = ship => ship.zone - (ship.dir < 0 ? 1 : 0);
+const matched = i => Math.abs(lock.heights[i+1] - lock.heights[i]) < .012;
+function lockAction(kind, index) {
+  const {walls, ships, n} = lock;
+  if (ships.some(s => s.travel)) return;
+  moves++;
+  pulse = null;
+  KB.logAction(kind, {level,index});
+  if (kind === "boat") {
+    const s = ships.find(s => s.id === index);
+    const i = crossing(s);
+    if (!walls[i].open) {
+      if (matched(i) && !walls.some(w => w.open)) highlight("gate",i);
+      else walls[i].shake = .55;
+      playSfx("thud");
+      return;
+    }
+    // Do not start a crossing while a bypass can empty its approach mid-trip.
+    const bypass = walls.findIndex((w,j) => i!==j && w.valve);
+    if (bypass>=0) {
+      highlight("valve",bypass);
+      warn("leak");
+      return;
+    }
+    if (ships.some(o => o !== s && !o.arrived && o.zone > 0 && o.zone <= n)) {
+      warn("pier");
+      return;
+    }
+    s.travel = .001;
+    playSfx("horn");
+    return;
+  }
+  const w = walls[index];
+  if (kind === "valve") {
+    const other = walls.findIndex(o => o !== w && o.valve);
+    if (!w.valve && n===2 && Number.isFinite(lock.capacity) && other>=0) {
+      // On the small tank the distributor can feed just one pipe at a time.
+      highlight("valve",other);
+      playSfx("thud");
+      warn("distributor");
+      return;
+    }
+    w.valve = !w.valve;
+    playSfx("valve");
+    return;
+  }
+  const other = walls.findIndex(o => o !== w && o.open);
+  if (!w.open && (!matched(index) || other !== -1)) {
+    w.shake = .55;
+    playSfx("splash");
+    if (other !== -1) { highlight("gate",other); warn("isolate"); }
+    else { highlight("valve",index,"lift"); warn("pressure"); }
+    return;
+  }
+  w.open = !w.open;
+  playSfx("gate");
+}
+function stepLock(dt) {
+  const {walls, heights:h, n, ships} = lock;
+  // Orifice law Q = Cd A sqrt(2g |dh|). One chamber is 2.24 m deep.
+  // Limit each transfer to equalisation. Open gates pin their connected levels.
+  for (let i=0; i<=n; i++) {
+    const w = walls[i];
+    w.lift = clamp(w.lift + (w.open ? 1 : -1)*dt*3);
+    w.shake = Math.max(0,w.shake-dt);
+    if (w.valve) w.angle += dt * (2 + 3*Math.abs(w.q));
+    const delta = h[i+1]-h[i];
+    const middle = i > 0 && i < n;
+    const rate = .62*.32*Math.sqrt(2*9.81*2.24*Math.abs(delta))/2.24;
+    let v = w.valve ? Math.sign(delta)*Math.min(rate*dt, Math.abs(delta)/(middle ? 2 : 1)) : 0;
+    if (i === n) {
+      v = Math.min(v,lock.tank);
+      lock.tank -= v;
+    }
+    if (middle) v = Math.min(v,h[2]-.45);
+    if (i > 0) h[i] += v;
+    if (i < n) h[i+1] -= v;
+    w.q = v/dt;
+  }
+  for (let i=0; i<=n; i++) {
+    if (!walls[i].open) continue;
+    if (i === 0) h[1] = 0;
+    else if (i === n) {
+      // A leak through an open upstream gate still draws from the tank.
+      const refill = Math.min(1-h[n],lock.tank);
+      h[n] += refill;
+      lock.tank -= refill;
+      if (!matched(i)) { walls[i].open=false; walls[i].shake=.55; }
+    }
+    else h[1] = h[2] = (h[1]+h[2])/2;
+  }
+  // Low chamber has an overflow weir. The raised upper sill retains water.
+  lock.spill = n === 2 ? Math.max(0,h[1]-.55) : 0;
+  if (n === 2) {
+    h[1] = Math.min(.55,h[1]);
+    h[2] = Math.max(.45,h[2]);
+    if (walls[1].open) {
+      // Below the sill the upper pool can no longer feed the lower one.
+      if (h[1]<.45) walls[1].open=false;
+      else h[2]=h[1];
+    }
+  }
+  if (lock.tank <= 0 && !lock.empty && !matched(n) && ships.some(s => s.dir>0 && !s.arrived)) {
+    lock.empty = true;
+    warn("empty");
+  }
+  lock.bubble -= dt;
+  if (walls.some(w => Math.abs(w.q) > .05) && lock.bubble <= 0 && audioCtx) {
+    playSfx("bubble");
+    lock.bubble = .28;
+  }
+  for (const s of ships) {
+    if (!s.travel || walls[crossing(s)].lift < .98) continue;
+    s.travel += dt*1.35;
+    if (s.travel < 1) continue;
+    s.travel = 0;
+    s.zone += s.dir;
+    s.arrived = s.zone === 0 || s.zone === n+1;
+    if (s.arrived && level === 16) { s.arrived = false; s.dir *= -1; }
+    if (ships.every(o => o.arrived)) finish();
+  }
+}
+
+// The reaches are in series within each branch. Local head losses add as
+// K Q²/A². Both branches share the same upstream head and a unit inflow.
+const reaches = 4;
+const openings = [1,.68,0];
+function makeRiver() {
+  const upper = ({12:.86,13:.84,15:.86})[level] || .55;
+  const r = {upper, budget:level <= 11 ? 3 : level < 15 ? 4 : 5,
+    rocks:[], loose:[], shutter:0, upstreamLevel:1/(1+upper)**2, flood:false, dry:false,
+    pond:0, ready:0, escape:0, angles:[0,0], particles:[], supply:0};
+  for (let b=0;b<2;b++) {
+    for (let i=0;i<54;i++) r.particles.push({b,x:i/54, lane:Math.random()});
+  }
+  return r;
+}
+function hydraulics() {
+  const r = river;
+  r.free = [Array(reaches).fill(1),Array(reaches).fill(1)];
+  for (const rock of r.rocks) r.free[rock.b][rock.col] -= rock.b ? 1/3 : .5;
+  r.lanes = r.free.map((row,b) => row.map((_,col) =>
+    (b ? [0,1,2] : [0,1]).filter(row => !r.rocks.some(s => sameCell(s,{b,col,row})))));
+  const conductance = r.free.map(widths => {
+    let resistance = 1;
+    for (const a of widths) {
+      if (a < .01) return 0;
+      resistance += .65*(1/(a*a)-1);
+    }
+    return 1/Math.sqrt(resistance);
+  });
+  conductance[0] *= r.upper*openings[r.shutter];
+  r.k = conductance;
+  r.head = Math.min(2,1/(conductance[0]+conductance[1])**2);
+  r.required = [({10:.47,12:.56,13:.56,15:.56})[level] || .54,
+    ({11:.415,12:.38,13:.34,15:.38})[level] || .22];
+}
+const sameCell = (a,b) => a.b === b.b && a.col === b.col && a.row === b.row;
+function support() {
+  // At the bend only stones touching the boulder, a supported spur, or
+  // a complete arch wedged between both banks can resist the rapids.
+  const stones = river.rocks.filter(s => s.b);
+  for (const s of stones) s.held = (s.col === 1 && s.row === 2) ||
+    stones.filter(o => o.col === s.col).length === 3;
+  for (let pass=0; pass<stones.length; pass++) {
+    for (const s of stones) {
+      if (stones.some(o => o.held && Math.abs(o.col-s.col)<=1 && Math.abs(o.row-s.row)<=1)) s.held = true;
+    }
+  }
+  for (const s of stones) if (s.held) s.unstable = 0;
+}
+function changedRiver() {
+  river.ready = 0;
+  if (level === 10) support();
+  hydraulics();
+  playSfx("splash");
+}
+function stepRiver(dt) {
+  const r = river;
+  if (level === 10) {
+    for (const s of r.rocks.slice()) {
+      if (!s.b || s.held || drag?.rock === s) continue;
+      s.unstable += dt;
+      if (s.unstable > 1.4) {
+        r.rocks.splice(r.rocks.indexOf(s),1);
+        r.loose.push({...s, drift:0});
+        changedRiver();
+        warn("current");
+      }
+    }
+    for (const s of r.loose) s.drift += dt;
+    r.loose = r.loose.filter(s => s.drift < 1);
+  }
+  // Temporary storage above the constriction; overflow drains over the bank.
+  const root = Math.sqrt(r.upstreamLevel);
+  const spill = 3*Math.max(0,r.upstreamLevel-1.30)**1.5;
+  r.upstreamLevel = clamp(r.upstreamLevel + dt*2.7*(1-(r.k[0]+r.k[1])*root-spill),0,2);
+  r.q = r.k.map(k => k*root);
+  if (level === 13) {
+    // The pond fills from the mill race above its intake lip, and drains
+    // through a small outlet. Excess water spills over its own embankment.
+    r.pond = clamp(r.pond + dt*(3*Math.max(0,r.q[0]-.418)-.62*Math.sqrt(r.pond)),0,1.12);
+  }
+  const flood = r.upstreamLevel > 1.30 || r.pond > 1;
+  // A temporary drop while the backwater fills does not dry out the fish refuge.
+  const dry = r.k[1]*Math.sqrt(r.head) < r.required[1] && r.q[1] < r.required[1];
+  if (flood && !r.flood) { playSfx("bleat"); warn("flood"); }
+  if (dry && !r.dry && level === 11) warn("dry");
+  r.flood = flood;
+  r.dry = dry;
+  r.escape = clamp(r.escape + dt*(flood ? 1.35 : -.65));
+  for (let b=0;b<2;b++) {
+    if (r.q[b] >= r.required[b]) r.angles[b] -= dt*r.q[b]*6;
+  }
+  for (const p of r.particles) {
+    const col = Math.round((p.x-.228)/.156);
+    const area = r.free[p.b][col] ?? 1;
+    p.x = (p.x + dt*r.q[p.b]*(level === 10 ? .58 : .32)/Math.max(.25,area)) % 1;
+  }
+  const safe = !flood && r.q[1] >= r.required[1] && r.head <= 1.30 && Math.abs(r.head-r.upstreamLevel) < .035;
+  const pondOK = level !== 13 || (r.pond >= .60 && r.q[0] < .636);
+  const stable = level !== 10 || r.rocks.every(s => !s.b || s.held);
+  if (!safe || !stable || !pondOK || r.q[0] < r.required[0]) {
+    r.ready = 0;
+    return;
+  }
+  if (drag || level === 16) return;
+  r.ready += dt;
+  if (level >= 14) {
+    const capacity = level === 14 ? 1.12 : .62;
+    r.supply = Math.min(capacity,r.supply + dt*r.q[0]*.63);
+    if (r.supply >= capacity && r.ready >= 1.5) {
+      lock = makeLock(r.supply);
+      phase = "lock";
+      pulse = null;
+      KB.logAction("reservoir_full", {level, volume:r.supply});
+      speak("ready");
+      playSfx("horn");
+    }
+  } else if (r.ready >= 2.4) finish();
+}
+
+function drawSkyAndHills(timeSec, hillStartX) {
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, "#ACE4F7");
+  sky.addColorStop(0.55, "#E0F5FB");
+  sky.addColorStop(1, "#CBE8F0");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+
+  // Słońce + łagodna poświata
+  const sx = W * 0.11, sy = H * 0.14, sr = Math.min(W, H) * 0.072;
+  const sg = ctx.createRadialGradient(sx, sy, sr * 0.3, sx, sy, sr * 2.1);
+  sg.addColorStop(0, "rgba(255,226,95,0.65)");
+  sg.addColorStop(1, "rgba(255,226,95,0)");
+  ctx.fillStyle = sg;
+  ctx.beginPath(); ctx.arc(sx, sy, sr * 2.1, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#FFD95A";
+  ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+
+  // Chmury
+  ctx.fillStyle = "rgba(255,255,255,0.88)";
+  const drawCloud = (cx, cy, s) => {
+    ctx.beginPath();
+    ctx.arc(cx, cy, s, 0, Math.PI * 2);
+    ctx.arc(cx + s * 0.85, cy - s * 0.22, s * 0.78, 0, Math.PI * 2);
+    ctx.arc(cx + s * 1.6, cy, s * 0.72, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  drawCloud(W * (0.28 + Math.sin(timeSec * 0.08) * 0.02), H * 0.13, 14);
+  drawCloud(W * (0.68 + Math.cos(timeSec * 0.07) * 0.02), H * 0.11, 16);
+
+  // Wznoszące się zielone wzgórze po prawej (pokazuje spadek terenu!)
+  ctx.fillStyle = "#88C78D";
+  ctx.beginPath();
+  ctx.moveTo(W * hillStartX, H);
+  ctx.quadraticCurveTo(W * (hillStartX + 0.15), H * 0.26, W, H * 0.29);
+  ctx.lineTo(W, H);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawWaterZone(x0, x1, topY, botY, c1, c2, timeSec, turbulence = 0) {
+  const grad = ctx.createLinearGradient(0, topY, 0, botY);
+  grad.addColorStop(0, c1);
+  grad.addColorStop(1, c2);
+  ctx.fillStyle = grad;
+  const amp = 2.2 + Math.min(4.5, turbulence * 3.8);
+  ctx.beginPath();
+  ctx.moveTo(x0, topY);
+  const step = Math.max(6, Math.min(12, (x1 - x0) / 8));
+  for (let x = x0; x <= x1 + 1; x += step) {
+    const cx = Math.min(x1, x);
+    const wave = Math.sin(cx * 0.06 + timeSec * (3.2 + turbulence * 2.5)) * amp;
+    ctx.lineTo(cx, topY + wave);
+  }
+  ctx.lineTo(x1, botY);
+  ctx.lineTo(x0, botY);
+  ctx.closePath();
+  ctx.fill();
+
+  // Piana na powierzchni wody
+  ctx.strokeStyle = turbulence > 0.35 ? "rgba(255,255,255,0.88)" : "rgba(255,255,255,0.62)";
+  ctx.lineWidth = turbulence > 0.35 ? 3.5 : 2.5;
+  ctx.beginPath();
+  for (let x = x0; x <= x1 + 1; x += step) {
+    const cx = Math.min(x1, x);
+    const wy = topY + Math.sin(cx * 0.06 + timeSec * (3.2 + turbulence * 2.5)) * amp;
+    if (x === x0) ctx.moveTo(cx, wy); else ctx.lineTo(cx, wy);
+  }
+  ctx.stroke();
+}
+
+function drawFlowJet(cx, cy, flowVal, timeSec) {
+  if (Math.abs(flowVal) < 0.05) return;
+  const dir = flowVal > 0 ? -1 : 1; // +flow idzie z prawej do lewej
+  const mag = Math.min(1.4, Math.abs(flowVal));
+  const len = (24 + mag * 46) * (W / 600);
+  ctx.save();
+  ctx.strokeStyle = "rgba(215, 248, 255, 0.85)";
+  ctx.lineWidth = 4 + mag * 4;
+  ctx.lineCap = "round";
+  ctx.setLineDash([10, 8]);
+  ctx.lineDashOffset = -timeSec * 65 * mag;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(cx + dir * len, cy - 3);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawTugboat(sh, timeSec, scale) {
+  const sx = sh.x * W;
+  const sy = waterLevelToY(sh.y) + Math.sin(timeSec * 3.4 + (sh.id === "yellow" ? 1.5 : 0)) * 2.2;
+  const moving = Math.abs(sh.x - sh.targetX) > 0.025;
+
+  ctx.save();
+  ctx.translate(sx, sy);
+  ctx.rotate(Math.sin(timeSec * 2.5) * 0.03);
+  ctx.scale(sh.dir * scale, scale);
+
+  // Fala dziobowa podczas płynięcia
+  if (moving) {
+    ctx.strokeStyle = "rgba(255,255,255,0.85)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(34, 6, 10 + Math.sin(timeSec * 14) * 2, Math.PI * 0.8, Math.PI * 1.45);
+    ctx.stroke();
+  }
+
+  // Puf pary z komina
+  ctx.fillStyle = "rgba(255,255,255,0.78)";
+  const puff = (timeSec * (moving ? 26 : 16)) % 24;
+  ctx.beginPath();
+  ctx.arc(-6 - puff * 0.45, -43 - puff, 4.5 + puff * 0.14, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Komin
+  ctx.fillStyle = sh.funnel;
+  ctx.strokeStyle = "#15364A";
+  ctx.lineWidth = 2.5;
+  ctx.fillRect(-10, -40, 11, 18);
+  ctx.strokeRect(-10, -40, 11, 18);
+  ctx.fillStyle = sh.color;
+  ctx.fillRect(-10, -40, 11, 6);
+
+  // Kabina
+  ctx.fillStyle = "#FFFDF8";
+  ctx.beginPath();
+  ctx.roundRect(-20, -25, 36, 20, 6);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#48B5E6";
+  ctx.fillRect(-13, -20, 9, 9);
+  ctx.fillRect(1, -20, 10, 9);
+
+  // Kadłub
+  ctx.fillStyle = sh.color;
+  ctx.beginPath();
+  ctx.moveTo(-35, -6);
+  ctx.lineTo(37, -6);
+  ctx.lineTo(27, 12);
+  ctx.lineTo(-27, 12);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#1E4968";
+  ctx.fillRect(-30, 4, 60, 6);
+
+  // Koło ratunkowe
+  ctx.strokeStyle = "#FFFDF8";
+  ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.arc(0, 1, 4.5, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+
+  // Złota gwiazdka nad statkiem po dotarciu do portu (w L6)
+  if (sh.arrived && lock.ships.length > 1) {
+    ctx.fillStyle = "#FBD000";
+    ctx.strokeStyle = "#15364A";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(sx, sy - 46 * scale, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#15364A";
+    ctx.font = "900 12px system-ui";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("✓", sx, sy - 46 * scale + 0.5);
+  }
+}
+
+function drawGoalFlag(fx, fy, color, timeSec) {
+  ctx.strokeStyle = "#15364A";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(fx, fy); ctx.lineTo(fx, fy - 42);
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(fx, fy - 42);
+  ctx.lineTo(fx + 24, fy - 33 + Math.sin(timeSec * 5) * 2);
+  ctx.lineTo(fx, fy - 24);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawTopDownWheel(w, angle, power) {
+  const cx = w.x * W;
+  const cy = w.y * H;
+  const isTop = w.channel === "U";
+  const wheelW = Math.max(30, Math.min(isTop ? 54 : 38, W * (isTop ? .105 : .078)));
+  const wheelH = Math.max(18, Math.min(30, H * 0.082));
+  const bankSign = isTop ? -1 : 1;
+
+  // Budynek młyna na brzegu.
+  const houseY = cy + bankSign * (wheelH * 0.95 + 16);
+  const houseW = wheelW * 1.15, houseH = 26;
+  ctx.fillStyle = "#D69E5C";
+  ctx.strokeStyle = "#15364A";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.roundRect(cx - houseW * 0.5, houseY - houseH * 0.5, houseW, houseH, 5);
+  ctx.fill(); ctx.stroke();
+  // Kalenica dachu widziana z góry
+  ctx.strokeStyle = "#7D4C23";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cx - houseW * 0.44, houseY);
+  ctx.lineTo(cx + houseW * 0.44, houseY);
+  ctx.stroke();
+
+  // Stalowa oś wychodząca z młyna nad koryto rzeki
+  ctx.strokeStyle = "#4A5A66";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(cx, houseY - bankSign * houseH * 0.45);
+  ctx.lineTo(cx, cy - bankSign * (wheelH * 0.55));
+  ctx.stroke();
+
+  // Bęben koła łopatkowego widziany z góry (obracające się poprzeczne łopatki w nurcie!)
+  ctx.save();
+  ctx.translate(cx, cy);
+  // Cień w wodzie pod kołem
+  ctx.fillStyle = "rgba(10, 48, 72, 0.32)";
+  ctx.beginPath();
+  ctx.roundRect(-wheelW * 0.54, -wheelH * 0.54, wheelW * 1.08, wheelH * 1.08, 6);
+  ctx.fill();
+
+  // Dwie równoległe drewniane obręcze po bokach (prostopadłe do osi, wzdłuż nurtu)
+  ctx.fillStyle = "#5C3518";
+  ctx.fillRect(-wheelW * 0.5, -wheelH * 0.5, wheelW, 4);
+  ctx.fillRect(-wheelW * 0.5, wheelH * 0.5 - 4, wheelW, 4);
+
+  // 8 poprzecznych łopatek poruszających się po górnym łuku walca (perspektywa z góry!)
+  const numBlades = 8;
+  for (let i = 0; i < numBlades; i++) {
+    const phi = (angle + (i * Math.PI * 2) / numBlades) % (Math.PI * 2);
+    const cosP = Math.cos(phi);
+    const sinP = Math.sin(phi);
+    if (sinP >= -0.15) {
+      const bx = cosP * (wheelW * 0.46);
+      const thickness = Math.max(2.5, 5.5 * (0.35 + 0.65 * Math.max(0, sinP)));
+      const shade = Math.round(135 + 55 * Math.max(0, sinP));
+      ctx.fillStyle = `rgb(${shade}, ${Math.round(shade * 0.62)}, ${Math.round(shade * 0.28)})`;
+      ctx.strokeStyle = "#3E220D";
+      ctx.lineWidth = 1.2;
+      ctx.fillRect(bx - thickness * 0.5, -wheelH * 0.48, thickness, wheelH * 0.96);
+      ctx.strokeRect(bx - thickness * 0.5, -wheelH * 0.48, thickness, wheelH * 0.96);
+    }
+  }
+  ctx.restore();
+
+  // Lampka zapala się po osiągnięciu wymaganej mocy.
+  const lx = cx + houseW * 0.72;
+  const ly = houseY;
+  if (power >= 1) {
+    const rGlow = 28;
+    const glow = ctx.createRadialGradient(lx, ly, 3, lx, ly, rGlow);
+    glow.addColorStop(0, `rgba(255, 232, 85, ${0.42 + power * 0.55})`);
+    glow.addColorStop(1, "rgba(255, 232, 85, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(lx, ly, rGlow, 0, Math.PI * 2); ctx.fill();
+
+  }
+  ctx.fillStyle = power >= w.minPower ? "#FFE24A" : (power >= 0.4 ? "#F5C445" : "#9AAEB8");
+  ctx.strokeStyle = "#15364A";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.arc(lx, ly, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  if (power >= 1) label(lx, ly, "✓", 15);
+  else label(lx, ly, "💧", 14);
+}
+
+const ink = "#163d50", gold = "#ffca48";
+function box(x,y,w,h,r,fill,edge=ink,weight=2) {
+  ctx.beginPath();
+  ctx.roundRect(x,y,w,h,r);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  if (edge) { ctx.lineWidth=weight; ctx.strokeStyle=edge; ctx.stroke(); }
+}
+function disk(x,y,r,fill,edge=ink,width=2) {
+  ctx.beginPath();
+  ctx.arc(x,y,r,0,Math.PI*2);
+  ctx.fillStyle=fill; ctx.fill();
+  if (edge) { ctx.strokeStyle=edge; ctx.lineWidth=width; ctx.stroke(); }
+}
+function label(x,y,text,size=24,color=ink) {
+  ctx.font = "900 "+size+"px system-ui";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillStyle=color;
+  ctx.fillText(text,x,y);
+}
+function ring(x,y,t) {
+  disk(x,y,31+4*Math.sin(5*t),"#fff5b233","#fffce9",5);
+  disk(x,y,28+4*Math.sin(5*t),"transparent","#ff9f19",3);
+}
+function highlighted(kind,i) { return pulse?.kind === kind && pulse.index === i; }
+function waterLevelToY(h) { return H-100 - h*(H-100-Math.max(128,H*.37)); }
+function zoneX(zone) { return level === 1 ? (zone-.5)/2 : (zone+.5)/(lock.n+2); }
+function wallX(i) { return level === 1 ? W/2 : W*(i+1)/(lock.n+2); }
+function handleY(w) { return 64 + (1-w.lift)*Math.min(32,H*.05); }
+function boatPosition(s) {
+  const x = zoneX(s.zone) + s.dir*s.travel/(level === 1 ? 2 : lock.n+2);
+  return {x:x*W,y:waterLevelToY(lock.heights[s.zone])-14};
+}
+function drawTank(x,y,value,empty) {
+  box(x-41,y-15,82,30,9,"#f1faff");
+  if (value > .01) box(x-37,y-11,74*value,22,6,"#249eda",null);
+  label(x,y,empty ? "↺" : "💧",20,empty ? "#b83223" : ink);
+}
+function drawWall(w,i,t,cue) {
+  const x = wallX(i), y = handleY(w), wheelY = H-39;
+  const dx = Math.sin(t*75)*w.shake*9;
+  const c = ["#118de1","#31bca9","#ef5244"][i===lock.n ? 2 : i];
+  const base = H-76, bottom = base - w.lift*(base-88);
+  // Steel gate slides into an overhead housing. The valve stays in the sill.
+  box(x-17+dx,8,34,bottom-8,6,"#496576");
+  for (let j=14;j<bottom-12;j+=18) box(x-13+dx,j,26,12,2,"#88a4ae","#314d5c",1);
+  box(x-24,4,48,13,4,"#526e7f");
+  if (cue?.kind === "gate" && cue.index === i) ring(x,y,t);
+  box(x-23+dx,y-23,46,46,12,"#996322");
+  box(x-23+dx,y-26,46,45,12,gold);
+  box(x-14+dx,y-14,28,21,6,"#814b1b","#fff2ac",3);
+  box(x-17+dx,y-6,34,9,4,"#ffe48a","#66431b");
+  if (w.open) label(x,101,"✓",25,"#165936");
+  if (w.shake>0) {
+    const sign = lock.heights[i+1] > lock.heights[i] ? 1 : -1;
+    const surface = waterLevelToY(Math.max(lock.heights[i],lock.heights[i+1]));
+    for (let k=0;k<15;k++) {
+      const u = (.55-w.shake)*2;
+      disk(x+sign*(18+u*(8+k*3)),surface-u*(90+k*8)+170*u*u,2+k%4,"#b6f4ff","#2798d7",1);
+    }
+  }
+  if (level === 1) return;
+  box(x-34,base,68,76,6,"#7e94a0");
+  if (cue?.kind === "valve" && cue.index === i && !(w.valve && cue.line === "lift")) ring(x,wheelY,t);
+  ctx.save();
+  ctx.translate(x,wheelY);
+  ctx.rotate(w.angle);
+  disk(0,0,25,"#284357",ink,5);
+  disk(0,0,22,"transparent",c,7);
+  for (let k=0;k<6;k++) {
+    ctx.rotate(Math.PI/3);
+    box(-3,0,6,23,2,c,null);
+  }
+  disk(0,0,9,w.valve ? "#bdf76c" : "#f2fbff");
+  disk(0,-22,5,gold);
+  ctx.restore();
+  if (Math.abs(w.q)>.015) {
+    const dir = -Math.sign(w.q);
+    drawFlowJet(x+dir*27,wheelY,w.q,t);
+    label(x+dir*(35+(t*33)%22),wheelY,dir===1 ? "➜" : "⬅",22,"white");
+    for (let j=0;j<6;j++) {
+      const f = (j/6+t*.7)%1;
+      disk(x+dir*(31+8*Math.sin(f*9)),wheelY-f*(wheelY-waterLevelToY(lock.heights[dir>0 ? i+1 : i])),3,"#ffffff66","#e8ffff",1);
+    }
+  }
+}
+function drawLock(t) {
+  drawSkyAndHills(t,.5);
+  const {n,ships,heights,walls} = lock;
+  const first = level===1 ? 1 : 0;
+  const width = W/(level===1 ? 2 : n+2);
+  for (let i=first;i<=n+1;i++) {
+    const x = zoneX(i)*W;
+    const y = waterLevelToY(heights[i]);
+    drawWaterZone(x-width/2,x+width/2,y,H,"#41cce6","#12639f",t);
+    for (let j=0;j<12;j++) {
+      const px = x-width*.38 + (j*.31+t*.025)%1*width*.76;
+      box(px,y+10+(j*.43%1)*(H-y-20),10,2,1,"#eaffff55",null);
+    }
+  }
+  if (n===2) {
+    const y = waterLevelToY(.45)+27;
+    box(wallX(1),y,W-wallX(1),H-y,3,"#647d8c");
+    for (let i=0;i<5;i++) box(wallX(1)+4,y+6+i*26,W*.5-6,20,3,"#8296a0",null);
+    // Filling conduit below the upper chamber.
+    box(wallX(1),H-52,W*.5,26,10,"#2372a6");
+    if (lock.spill) label(wallX(0)-35,waterLevelToY(.55),"💦",30);
+  }
+  for (const s of ships) {
+    const right = s.dir > 0;
+    if (!s.arrived) {
+      const occupied = ships.some(o => o!==s && !o.arrived && o.zone===(right ? n+1 : 0));
+      drawGoalFlag(right ? W-30 : 8,waterLevelToY(right ? 1 : 0)-(occupied ? 56 : 6),s.color,t);
+    }
+  }
+  const cue = !won && !ships.some(s => s.travel) && (level <= 2 ? lockCue() : pulse);
+  for (let i=first;i<=n;i++) drawWall(walls[i],i,t,cue);
+  if (Number.isFinite(lock.capacity)) drawTank(W/2,23,lock.tank/lock.capacity,lock.empty);
+  for (const s of ships) {
+    const pos = boatPosition(s);
+    if (s.arrived && ships.length>1) {
+      label(pos.x,waterLevelToY(heights[s.zone])+44,"⭐",26);
+      continue;
+    }
+    const canGo = !s.arrived && walls[crossing(s)].open;
+    if (cue?.kind === "boat" && cue.index === s.id) ring(pos.x,pos.y,t);
+    drawTugboat({...s,x:pos.x/W,y:heights[s.zone],targetX:zoneX(s.zone)},t,Math.min(1.34,width/100));
+    if (canGo && !s.travel) label(pos.x,pos.y+45+3*Math.sin(5*t),s.dir>0 ? "➜" : "⬅",29,"#fff8c4");
+  }
+}
+
+// River coordinates are shared by the brush, hit testing and the streamlines.
+// Columns follow the bend. Three lanes form the main channel and two the race.
+function center(b,x) {
+  const turn = level === 10 ? .25 : level*.63;
+  const bend = Math.sin(x*Math.PI*2+turn)*Math.min(23,H*.032);
+  return H*(b ? .685 : .263) + bend*(b ? 1 : -.72);
+}
+const pitch = () => clamp(H*.103,56,74);
+const colX = col => W*(.228+col*.156);
+function position(s) {
+  const x = colX(s.col);
+  return {x,y:center(s.b,x/W)+(s.row-(s.b ? 1 : .5))*pitch()};
+}
+function shutterPos() { return {x:Math.max(31,W*.09),y:center(0,.09)}; }
+function sourcePos() { return {x:Math.max(34,W*.09),y:H-36}; }
+function stone(x,y,r,fixed=false) {
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(1,.9);
+  const grad = ctx.createRadialGradient(-r*.36,-r*.52,1,0,0,r);
+  grad.addColorStop(0,fixed ? "#9aa7ad" : "#f8edd0");
+  grad.addColorStop(.58,fixed ? "#627988" : "#bba081");
+  grad.addColorStop(1,fixed ? "#394858" : "#76634a");
+  ctx.beginPath();
+  ctx.moveTo(-.95*r,.19*r);
+  ctx.bezierCurveTo(-1.11*r,-.4*r,-.45*r,-1.16*r,.12*r,-.98*r);
+  ctx.bezierCurveTo(.59*r,-.9*r,1.08*r,-.42*r,.97*r,.18*r);
+  ctx.bezierCurveTo(.84*r,.91*r,.39*r,.95*r,-.19*r,.96*r);
+  ctx.quadraticCurveTo(-.86*r,.9*r,-.95*r,.19*r);
+  ctx.fillStyle=grad;
+  ctx.fill();
+  ctx.strokeStyle=fixed ? "#2d4450" : "#614637";
+  ctx.lineWidth=2.5;
+  ctx.stroke();
+  disk(-r*.28,-r*.45,r*.16,"#ffffff66",null);
+  ctx.restore();
+}
+function drawReach(b,t) {
+  const r = river, span = pitch()*(b ? 1.5 : 1);
+  function bank(side,j) {
+    const x = j/50;
+    const rise = clamp((r.upstreamLevel-.45)*22,0,21)*clamp((.55-x)*3);
+    const depth = clamp(r.q[b]*4,.22,1);
+    const edge = span + rise - (1-depth)*span*clamp((x-.72)*5);
+    return [x*W,center(b,x)+side*(edge+Math.sin(j*.55+t)*1.5)];
+  }
+  ctx.beginPath();
+  for (let j=0;j<=50;j++) ctx.lineTo(...bank(-1,j));
+  for (let j=50;j>=0;j--) ctx.lineTo(...bank(1,j));
+  ctx.closePath();
+  ctx.lineWidth=14; ctx.strokeStyle="#699655"; ctx.stroke();
+  ctx.lineWidth=8; ctx.strokeStyle="#f1d294"; ctx.stroke();
+  const grad=ctx.createLinearGradient(0,0,W,0);
+  grad.addColorStop(0,"#48c4dc");
+  grad.addColorStop(.65,"#228cca");
+  grad.addColorStop(1,r.q[b] < .12 ? "#97bcb4" : "#40bad2");
+  ctx.fillStyle=grad; ctx.fill();
+  ctx.save();
+  ctx.clip();
+  for (const p of r.particles) {
+    if (p.b!==b || r.q[b]<.01) continue;
+    // Streamlines bend through the remaining lanes of a constriction.
+    const col = Math.round((p.x-.228)/.156);
+    const lanes = r.lanes[b][col];
+    let offset = (p.lane*2-1)*(span-6);
+    if (lanes?.length && lanes.length < (b ? 3 : 2)) {
+      const u=p.lane*lanes.length;
+      const gap=(lanes[Math.floor(u)] + u%1)*pitch()-span;
+      offset += (gap-offset)*clamp(1.7-Math.abs(p.x*W-colX(col))/(pitch()*.66));
+    }
+    const y = center(b,p.x) + offset;
+    box(p.x*W,y,6+12*r.q[b],2.5,2,"#d4f8ff99",null);
+  }
+  ctx.restore();
+  for (let col=0;col<reaches;col++) {
+    for (let row=0;row<(b ? 3 : 2);row++) {
+      const p=position({col,row,b});
+      if (drag?.moved) disk(p.x,p.y,22,"#ccf4ff33","#caf4ff99",2);
+      else {
+        const d = 3*Math.sin(t*3+col);
+        label(p.x+d,p.y,"›",24,"#eaffff80");
+      }
+    }
+  }
+}
+function drawRiver(t) {
+  const r=river;
+  ctx.fillStyle="#a4d47c"; ctx.fillRect(0,0,W,H);
+  for (let i=0;i<130;i++) {
+    const x = i*47%W, y = i*i*13%H;
+    disk(x,y,2+i%4,i%2 ? "#87bc64" : "#c5e790",null);
+  }
+  drawReach(0,t);
+  drawReach(1,t);
+  // Common inlet, a graduated flood staff and a low meadow on its bank.
+  box(-25,center(0,0),W*.12+25,center(1,0)-center(0,0),10,"#48c4dc",null);
+  if (r.escape>0) {
+    ctx.save(); ctx.globalAlpha=r.escape*.82;
+    const wet = W*(.16+.45*r.escape);
+    for (let j=0;j<7;j++) {
+      const x = wet*j/7;
+      const y = H*(.12-.08*r.escape)+Math.sin(t*5+j*3)*6;
+      ctx.fillStyle="#51c7ed";
+      ctx.beginPath();
+      ctx.ellipse(x,y,wet*.21,H*.11,0,0,2*Math.PI);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  const staffY = H*.456;
+  box(6,staffY-35,15,76,6,"#fff9e3");
+  const height = clamp(r.upstreamLevel/1.6)*70;
+  box(9,staffY+38-height,9,height,4,r.flood ? "#e64739" : "#125aa0",null);
+  box(3,staffY-20,22,4,1,"#e64437",null);
+  for (let j=0;j<2;j++) {
+    const x = W*(.19+j*.107+.38*r.escape);
+    label(x,24-Math.abs(Math.sin(t*12))*r.escape*6,"🐑",29);
+  }
+  if (level===15) label(W*.48,22,"🏘️",32);
+  if (r.flood) label(W*.12,24,"⚠️",25);
+  const gate=shutterPos();
+  if (highlighted("shutter",0)) ring(gate.x,gate.y,t);
+  box(gate.x-24,gate.y-26,48,52,10,"#774528");
+  for (let i=0;i<3;i++) {
+    const y=gate.y-19+14*i;
+    const open = i >= [0,1,3][r.shutter];
+    box(gate.x-20,y,40,12,3,open ? "#4abfdf" : "#d89954");
+    if (open) label(gate.x,y+4,"➜",15,"white");
+  }
+  const wx=.875;
+  for (const b of [0,1]) {
+    const y = center(b,wx);
+    if (b && ![11,12,13,16].includes(level)) continue;
+    if (b && level===11) {
+      label(W*wx,y,r.dry ? "🐟❗" : "🐟",26);
+    } else if (b && level===13) {
+      // Fish pond connected to the race by a side channel.
+      box(W*wx-8,center(0,wx)+18,16,y-center(0,wx)-50,8,"#4cbfdc","#957042");
+      disk(W*wx,y-26,36,"#ecce8b","#826544",5);
+      disk(W*wx,y-26,33*Math.sqrt(r.pond),"#56c7e9",null);
+      label(W*wx,y-26,"🐠",24);
+      if (r.pond>=.60 && r.pond<=1 && r.q[0]<.636) label(W*wx,y+26,"✓",25);
+    } else if (!b && [14,15].includes(level)) {
+      label(W*wx,y-12,"🚢",37);
+      drawTank(W*wx,y+27,r.supply/(level===14 ? 1.12 : .62),false);
+    } else {
+      const power = r.q[b] / r.required[b];
+      drawTopDownWheel({x:wx,y:y/H,channel:b ? "D" : "U",minPower:1},r.angles[b],power);
+    }
+  }
+  if (level===10) {
+    const p=position({b:1,col:1,row:2});
+    stone(p.x,Math.min(H-18,p.y+pitch()*.86),32,true);
+  }
+  for (const s of r.rocks) {
+    if (drag?.moved && drag.rock===s) continue;
+    const p=position(s);
+    stone(p.x+(s.unstable ? 5*Math.sin(t*20) : 0),p.y,pitch()*.49);
+  }
+  for (const s of r.loose) {
+    const p=position(s);
+    stone(p.x+s.drift*W,p.y,24*(1-s.drift));
+  }
+  const src=sourcePos();
+  if (highlighted("stone",0)) ring(src.x,src.y,t);
+  disk(src.x,src.y,30,"#fae2a8","#73583c");
+  if (r.rocks.length<r.budget) stone(src.x,src.y,23);
+  else label(src.x,src.y,"–",24);
+  for (let j=0;j<r.budget;j++) disk(src.x+31+j*13,H-12,5,j<r.budget-r.rocks.length ? gold : "#b7ad94");
+  if (drag?.moved) stone(drag.x,drag.y,28);
+  if (r.ready>0 && level<14) {
+    box(W*.64,6,W*.28,9,4,"#fff");
+    box(W*.64,6,W*.28*clamp(r.ready/2.4),9,4,"#208453",null);
+  }
+}
+
+function point(ev) {
+  const rect = canvas.getBoundingClientRect();
+  return {x:ev.clientX-rect.left,y:ev.clientY-rect.top};
+}
+function near(p,q,r=28) { return Math.abs(p.x-q.x)<=r && Math.abs(p.y-q.y)<=r; }
+function cellAt(p) {
+  const col=Math.round((p.x/W-.228)/.156);
+  if (col<0 || col>=reaches) return null;
+  for (const b of [1,0]) {
+    const row=Math.round((p.y-center(b,colX(col)/W))/pitch()+(b ? 1 : .5));
+    if (row>=0 && row<(b ? 3 : 2)) return {col,row,b};
+  }
+  return null;
+}
+function tapLock(p) {
+  const {walls,ships} = lock;
+  for (const s of ships) {
+    if (s.arrived) continue;
+    const pos = boatPosition(s);
+    if (Math.abs(p.x-pos.x)<=Math.max(28,Math.min(49,W/(lock.n+2)*.35)) &&
+        p.y>=pos.y-32 && p.y<=pos.y+(walls[crossing(s)].open ? 64 : 28)) {
+      return lockAction("boat",s.id);
+    }
+  }
+  for (let i=level===1 ? 1 : 0;i<walls.length;i++) {
+    if (Math.abs(p.x-wallX(i))>28) continue;
+    if (level!==1 && p.y>H-76) return lockAction("valve",i);
+    return lockAction("gate",i);
+  }
+}
+function drop(p,moved) {
+  const {rock,source} = drag;
+  drag=null;
+  const r=river;
+  const cell=near(p,sourcePos(),31) ? null : cellAt(p);
+  if (!moved && source) { highlight("stone"); speak("stone"); return; }
+  if (rock && (!moved || !cell)) {
+    r.rocks.splice(r.rocks.indexOf(rock),1);
+    KB.logAction("rock_remove",{level});
+  } else {
+    if (!cell || r.rocks.some(o => sameCell(o,cell))) return;
+    if (!rock && r.rocks.length>=r.budget) { highlight("stone"); playSfx("thud"); return; }
+    if (rock) Object.assign(rock,cell,{unstable:0});
+    else r.rocks.push({...cell,unstable:0});
+    KB.logAction("rock_place",{level,...cell});
+  }
+  moves++;
+  changedRiver();
+}
+canvas.addEventListener("pointerdown",ev => {
+  if (won || paused() || gesture?.isActive() || !ev.isPrimary || ev.button!==0) return;
+  const p=point(ev);
+  const onRiver=phase==="river";
+  const shutter=onRiver && near(p,shutterPos());
+  if (onRiver && !shutter) {
+    const source=near(p,sourcePos(),31);
+    const cell=cellAt(p);
+    const rock=!source && cell && river.rocks.find(s=>sameCell(s,cell));
+    if (!source && !cell) return;
+    drag={source,rock,...p,moved:false};
+  }
+  gesture=window.KidsSafeDrag.begin(ev,{
+    onMove(e,{moved}) { if (drag) Object.assign(drag,point(e),{moved}); },
+    onCancel() { drag=null; },
+    onEnd(e,{moved}) {
+      if (drag) return drop(point(e),moved);
+      if (moved || won || paused() || onRiver !== (phase==="river")) return;
+      if (!onRiver) return tapLock(p);
+      if (shutter) {
+        river.shutter=(river.shutter+1)%openings.length;
+        moves++;
+        KB.logAction("shutter",{level,opening:openings[river.shutter]});
+        changedRiver();
+      }
+    }
+  });
+});
+// Match the silhouette and colours of the actual controls in the spoken key.
+const symbols = {
+  gate: '<rect x="4" y="3" width="24" height="26" rx="6" fill="#ffca48"/><rect x="9" y="9" width="14" height="14" rx="4" fill="#814b1b"/><rect x="6" y="14" width="20" height="5" rx="2" fill="#ffe48a"/>',
+  valve: '<circle cx="16" cy="16" r="15" fill="#284357"/><g stroke="#ef5244" stroke-width="3"><circle cx="16" cy="16" r="12" fill="none"/><path d="M16 4v24 M6 10l20 12 M6 22l20-12"/></g><circle cx="16" cy="16" r="5" fill="#fff"/>',
+  shutter: '<rect x="3" y="1" width="26" height="30" rx="5" fill="#774528"/><path stroke="#4abfdf" stroke-width="6" d="M6 8h20 M6 16h20 M6 24h20"/><path stroke="white" fill="none" d="M10 8h12l-3 -2m3 2l-3 2 M10 16h12l-3 -2m3 2l-3 2 M10 24h12l-3 -2m3 2l-3 2"/>'
+};
+function showHelp() {
+  gesture?.cancel();
+  const en=store.lang==="en";
+  const items=[
+    ["🔐","gate","Brama","Gate"],["🛞","valve","Zawór","Valve"],["🚢","boat","Statek","Boat"],
+    ["🪨","stone","Kamień","Rock"],["🚧","shutter","Zastawka","River gate"],["1/15","level","Poziomy","Levels"],
+    ["PL / EN","language","Język","Language"],["💡","hint","Podpowiedź","Hint"],["↺","reset","Od nowa","Restart"],
+    ["?","help","Pomoc","Help"],["🔊","repeat","Powtórz","Repeat"],["▶ 🌊","next","Dalej","Next"],["▶","play","Graj","Play"]
+  ];
+  $("legend").replaceChildren(...items.map(([icon,key,pl,english])=>{
+    const button=document.createElement("button"), symbol=document.createElement("span");
+    if (symbols[key]) symbol.innerHTML='<svg viewBox="0 0 32 32" stroke="#163d50" stroke-width="2">'+symbols[key]+'</svg>';
+    else symbol.textContent=icon;
+    button.append(symbol,en ? english : pl);
+    button.onclick=()=>speak(key);
+    return button;
+  }));
+  help.showModal();
+  speak("intro");
+}
+$("btnHelp").onclick=showHelp;
+$("btnHelpListen").onclick=()=>speak("intro");
+$("btnHelpPlay").onclick=()=>help.close();
+help.onclose=()=>{
+  KB.stopSpeak();
+};
+$("btnLevels").onclick=()=>{
+  gesture?.cancel();
+  $("levels").replaceChildren(...Array.from({length:16},(_,i)=>{
+    const n=i+1, button=document.createElement("button");
+    button.textContent=n===16 ? "🛠️" : (n<=8 ? "🚢 " : "🌊 ")+n;
+    if (store.done.includes(n)) button.classList.add("passed");
+    if (n===level) button.classList.add("here");
+    button.onclick=()=>{picker.close();load(n);};
+    return button;
+  }));
+  picker.showModal();
+};
+$("btnPickerClose").onclick=()=>picker.close();
+$("btnLang").onclick=()=>{
+  store.lang=store.lang==="pl" ? "en" : "pl";
+  save(); sync();
+  KB.logAction("lang_toggle",{lang:store.lang});
+  speak("m"+level);
+};
+$("btnReset").onclick=()=>{KB.logAction("reset",{level});load(level,level===16 ? phase : undefined);};
+$("btnNext").onclick=()=>load(level+1);
+$("btnReplaySay").onclick=()=>speak("m"+level);
+$("btnHint").onclick=hint;
+$("btnMode").onclick=()=>load(16,phase==="river" ? "lock" : "river");
+function resize() {
+  gesture?.cancel();
+  const dpr=Math.min(2,window.devicePixelRatio || 1);
+  W=canvas.clientWidth;
+  H=canvas.clientHeight;
+  canvas.width=Math.round(W*dpr);
+  canvas.height=Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+function frame(now) {
+  let dt=clamp((now-lastTime)/1000 || 0,0,.1);
+  lastTime=now;
+  if (!paused() && !won) {
+    if (pulse && (pulse.left-=dt)<=0) pulse=null;
+    while (dt>0) {
+      const step=Math.min(dt,1/90);
+      if (phase==="lock") stepLock(step);
+      else stepRiver(step);
+      dt-=step;
+      if (won) break;
+    }
+  }
+  if (phase==="lock") drawLock(now/1000);
+  else drawRiver(now/1000);
+  requestAnimationFrame(frame);
+}
+new ResizeObserver(resize).observe(canvas);
+resize();
+load(store.missionIdx+1);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

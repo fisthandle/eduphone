@@ -1,0 +1,1523 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Mosty i Kratownice</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🌉 🚗"></script>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: radial-gradient(circle at 50% 12%, #FFF9EE 0%, #F4E9D4 65%, #E7D6B8 100%);
+    color: #2B2418; font-family: system-ui, -apple-system, sans-serif; overflow: hidden;
+  }
+  .app {
+    display: flex; flex-direction: column; align-items: stretch;
+    width: 100%; height: 100%; padding: 8px; gap: 7px;
+  }
+  .hud {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-left: 64px; min-height: 42px; gap: 5px; flex-shrink: 0;
+  }
+  .hud-left { display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1; }
+  .lvl-pill {
+    border: 2px solid #D6C3A1; border-radius: 13px; background: #FFFDF8;
+    padding: 5px 9px; font-size: 14px; font-weight: 900; color: #2B2418;
+    white-space: nowrap; flex-shrink: 0; cursor: pointer;
+    box-shadow: 0 3px 0 #C7B698; touch-action: manipulation;
+  }
+  .lvl-pill:active { transform: translateY(2px) scale(0.96); }
+  .hud-title {
+    font-size: 12px; font-weight: 900; color: #4A3820; min-width: 0; line-height: 1.05;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .hud-pills { display: flex; gap: 4px; align-items: center; flex-shrink: 0; }
+  .pill {
+    border: none; border-radius: 12px; min-width: 38px; height: 38px; padding: 0 7px;
+    font-size: 15px; font-weight: 900; background: #FFFDF8; color: #2B2418;
+    box-shadow: inset 0 2px 2px rgba(255,255,255,0.85), 0 3px 0 #C7B698;
+    display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+    cursor: pointer; touch-action: manipulation; white-space: nowrap;
+  }
+  .pill:active { transform: translateY(2px) scale(0.96); }
+  .pill.sandbox { background: #FFFDF8; color: #2B2418; box-shadow: 0 3px 0 #C7B698; }
+  .pill.sandbox.active { background: #2E8B32; color: #fff; box-shadow: 0 3px 0 #1B5A1E; }
+  .pill.lang { background: #167369; color: #fff; box-shadow: 0 3px 0 #0C4741; font-size: 12.5px; }
+  .pill.hint { background: #FBD000; color: #3E2A14; box-shadow: 0 3px 0 #C49B00; }
+  .pill.reset { background: #EAD9B7; color: #3E2A14; box-shadow: 0 3px 0 #C6AF82; }
+  .pill.help { background: #2D88D8; color: #fff; box-shadow: 0 3px 0 #1B5A94; }
+
+  .main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+  .scene-wrap {
+    flex: 1.55; min-height: 0; background: #FBF4E4; border: 4px solid #4A3820;
+    border-radius: 24px; overflow: hidden; position: relative;
+    display: flex; align-items: stretch; justify-content: stretch;
+    box-shadow: 0 6px 16px rgba(74,56,32,0.18);
+  }
+  #scene { width: 100%; height: 100%; display: block; touch-action: none; }
+  .status-chip {
+    position: absolute; top: 9px; right: 9px; padding: 5px 11px; border-radius: 999px;
+    font-size: 13.5px; font-weight: 900;
+    background: rgba(255,255,255,0.94); color: #2B2418;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.14); pointer-events: none;
+  }
+  .status-chip.ok { background: #DDF5E6; color: #13673D; }
+  .status-chip.jam { background: #FFE4DC; color: #B53314; }
+  .controls { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+  .say-bar {
+    background: #FFFDF8; border: 3px solid #D9C9AA; border-radius: 18px;
+    padding: 6px 10px; display: flex; align-items: center; gap: 8px; min-height: 76px;
+  }
+  #say { flex: 1; font-size: 14px; font-weight: 800; color: #2B2418; line-height: 1.24; }
+  .say-btn {
+    border: none; border-radius: 13px; width: 38px; height: 38px; flex-shrink: 0;
+    background: #2D88D8; color: #fff; font-size: 18px; box-shadow: 0 3px 0 #1B5A94;
+    cursor: pointer; touch-action: manipulation;
+  }
+  .say-btn:active { transform: translateY(2px); }
+
+  .palette {
+    display: grid; grid-template-columns: repeat(var(--count,3), minmax(0, 1fr)); gap: 6px;
+  }
+  .tool-btn {
+    min-width: 0; min-height: 74px; border: 3px solid #D3C2A3; border-radius: 18px;
+    background: #FFFFFF; padding: 3px 1px; cursor: pointer; touch-action: manipulation;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    box-shadow: inset 0 3px 3px rgba(255,255,255,0.75), 0 4px 0 #C0AE8E;
+    transition: transform 0.1s, background 0.15s, border-color 0.15s;
+  }
+  .tool-btn:active { transform: translateY(2px) scale(0.96); }
+  .tool-btn.sel {
+    background: #FFF2C9; border-color: #D98218;
+    box-shadow: 0 0 0 3px rgba(217,130,24,0.32), 0 4px 0 #A55D0A;
+  }
+  .g-art { height: 36px; font-size: 28px; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  .g-lbl { font-size: 11px; font-weight: 900; color: #3A2E1E; text-align: center; line-height: 1.1; }
+
+  .foot { display: flex; align-items: center; gap: 8px; }
+  .next-btn {
+    flex: 1; height: 44px; border: none; border-radius: 16px;
+    background: linear-gradient(180deg, #43B047 0%, #2E8B32 100%);
+    color: #fff; font-size: 18px; font-weight: 900;
+    box-shadow: 0 4px 0 #1E6421; display: flex; align-items: center; justify-content: center; gap: 8px;
+    cursor: pointer; touch-action: manipulation;
+  }
+  .next-btn:active { transform: translateY(2px); }
+
+  .overlay {
+    position: fixed; inset: 0; background: rgba(249,242,226,0.97);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    padding: 50px 12px 14px; z-index: 80;
+  }
+  .overlay.show { display: flex; }
+  .modal-card {
+    background: #fff; border: 4px solid #D6C3A1; border-radius: 26px;
+    padding: 10px; width: 96%; max-width: 520px; max-height: 100%;
+    display: flex; flex-direction: column; gap: 10px;
+    box-shadow: 0 7px 0 #BDA883; text-align: center;
+  }
+  .modal-head {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    background: #FCF6E8; border: 3px dashed #D6C3A1; border-radius: 18px; padding: 8px 12px;
+  }
+  .modal-title { font-size: 19px; font-weight: 900; color: #2B2418; }
+  .v-legend { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; width: 100%; }
+  .v-item {
+    border: 2px solid #DFD0B5; border-radius: 16px; background: #FFFDF8;
+    padding: 4px 1px; display: flex; flex-direction: column; align-items: center; gap: 1px;
+    cursor: pointer; box-shadow: 0 3px 0 #C8B698;
+  }
+  .v-item.speaking { border-color: #2D88D8; background: #EAF4FF; transform: scale(0.97); }
+  .v-chip {
+    min-width: 42px; height: 27px; padding: 0 9px; border-radius: 11px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 900;
+  }
+  .v-lbl { font-size: 11px; font-weight: 800; color: #3B2E1E; }
+  .v-actions { display: flex; gap: 8px; width: 100%; justify-content: center; }
+  .btn-close {
+    flex: 1; max-width: 240px; border: none; border-radius: 18px; padding: 11px 16px;
+    font-size: 19px; font-weight: 900; background: #43B047; color: #fff; box-shadow: 0 4px 0 #267829; white-space: nowrap;
+  }
+  .btn-listen {
+    border: none; border-radius: 18px; padding: 11px 14px; font-size: 17px; font-weight: 900;
+    background: #2D88D8; color: #fff; box-shadow: 0 4px 0 #1B5A94; white-space: nowrap;
+  }
+  .picker-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; width: 100%;
+  }
+  .p-btn {
+    border: 3px solid #DFD0B5; border-radius: 14px; background: #FFFDF8;
+    padding: 9px 4px; font-size: 17px; font-weight: 900; color: #2B2418;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
+  }
+  .p-btn.done { background: #DDF5E6; border-color: #43B047; }
+  .p-btn.cur { border-color: #D98218; outline: 3px solid #FBD000; }
+  .p-btn.sandbox-row {
+    grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 8px;
+    background: #EAF7EC; border-color: #2E8B32; color: #1B5A1E; font-size: 16px; padding: 10px;
+  }
+
+  @media (max-width: 380px) and (orientation: portrait) {
+    .app { padding: 6px; gap: 5px; }
+    .hud { min-height: 38px; gap: 4px; }
+    .lvl-pill { padding: 4px 7px; font-size: 13px; }
+    .pill { min-width: 33px; height: 35px; padding: 0 5px; font-size: 13.5px; border-radius: 10px; }
+    .pill.lang { font-size: 11.5px; }
+    .tool-btn { min-height: 68px; }
+    #say { font-size: 13px; }
+    .next-btn { height: 40px; font-size: 16.5px; }
+  }
+
+  @media (orientation: landscape) {
+    .app { flex-direction: row; padding: 6px 8px; gap: 8px; }
+    .hud {
+      flex-direction: column; justify-content: flex-start; align-items: center;
+      padding-left: 0; padding-top: 52px; width: 68px; gap: 5px;
+    }
+    .hud-left { flex-direction: column; flex: 0; width: 100%; }
+    .lvl-pill { width: 100%; text-align: center; padding: 5px 2px; font-size: 12.5px; }
+    .hud-title { display: none; }
+    .hud-pills { flex-direction: column; width: 100%; gap: 4px; }
+    .pill { width: 100%; height: 35px; padding: 0 3px; font-size: 14px; }
+    .main { flex-direction: row; min-width: 0; }
+    .scene-wrap { flex: 1.55; min-width: 0; }
+    .controls { width: 222px; justify-content: space-between; min-height: 0; }
+    .say-bar { padding: 5px 8px; min-height: 78px; }
+    #say { font-size: 12px; line-height: 1.18; }
+    .say-btn { width: 34px; height: 34px; font-size: 16px; }
+    .palette { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .next-btn { height: 38px; font-size: 16px; }
+    .overlay { padding: 10px 14px 10px 72px; }
+    .modal-card { max-width: 680px; padding: 10px 14px; gap: 7px; }
+  }
+
+  [hidden] { display: none !important; }
+  button { font-family: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+  .hud-left { gap: 6px; }
+  .tool-btn:disabled { opacity: .58; }
+  #scene { position: absolute; inset: 0; }
+  #load { position: absolute; left: 9px; top: 9px; border-radius: 13px; padding: 4px 9px;
+    background: #193D50; color: white; font-size: 15px; line-height: 18px; pointer-events: none;
+    display: grid; grid-template-columns: auto 74px; gap: 1px 5px; align-items: center; text-align: center; }
+  #load .track { height: 8px; border-radius: 4px; background: #365C72; overflow: hidden; }
+  #load .track span { display: block; height: 100%; background: #FFCC56; }
+  #load #bridgeLoad { background: #89E6EC; }
+  #vehicles { display: flex; gap: 6px; }
+  #vehicles button { flex: 1; height: 44px; font-size: 24px; }
+  #vehicles [aria-pressed=true] { background: #FFE299; outline: 2px solid #D98218; }
+  .foot { padding-bottom: 4px; }
+  .foot button { min-width: 0; height: 48px; }
+  #drive.edit { background: linear-gradient(#58A7E6,#2166A4) !important; box-shadow: 0 4px #164879 !important; }
+  .v-actions button { padding: 10px 8px; }
+  @media (max-width: 520px) {
+    .hud-title { display: none; }
+  }
+  @media (max-width: 400px) and (orientation: portrait) {
+    .hud-pills { gap: 5px; }
+    .pill { min-width: 37px; }
+    .g-lbl { font-size: 10px; }
+  }
+  @media (orientation: landscape) {
+    .tool-btn { min-height: 47px; height: 50px; }
+    .g-art { height: 25px; font-size: 21px; }
+    .foot button { height: 42px; }
+    .v-legend { grid-template-columns: repeat(6,minmax(0,1fr)); }
+    .modal-head { padding: 3px; }
+    .picker-grid { grid-template-columns: repeat(7,minmax(0,1fr)); }
+    .p-btn { padding: 5px 2px; }
+    .p-btn.sandbox-row { grid-column: auto; font-size: 18px; padding: 5px; }
+  }
+  button, .v-item { min-height: 44px; }
+  .hud button, .say-btn { min-width: 44px; flex-shrink: 0; }
+  @media (orientation: portrait) and (max-width: 390px) {
+    .hud, .hud-pills { gap: 3px; }
+    .hud button { padding-inline: 3px; }
+  }
+  .hud button { height: 44px; }
+  @media (orientation: landscape) {
+    .picker-grid { grid-template-columns: repeat(6,minmax(0,1fr)); }
+    .controls { gap: 5px; }
+    .say-bar { flex: 1; min-height: 0; }
+    .tool-btn:last-child:nth-child(odd) { grid-column: span 2; }
+  }
+  button[aria-disabled="true"] { opacity: .45; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hud">
+    <div class="hud-left">
+      <button class="lvl-pill" id="btnLevels" aria-label="Wybierz poziom">1/17</button>
+      <div class="hud-title" id="hudTitle">Mosty</div>
+    </div>
+    <div class="hud-pills">
+      <button class="pill sandbox" id="btnSandbox" data-tool="sandbox" aria-label="Swobodna budowa">🛠️</button>
+      <button class="pill lang" id="btnLang" data-tool="lang" aria-label="Język">PL</button>
+      <button class="pill hint" id="btnHint" data-tool="hint" aria-label="Podpowiedź">💡2</button>
+      <button class="pill reset" id="btnReset" data-tool="reset" aria-label="Od nowa">↺</button>
+      <button class="pill help" id="btnHelp" data-tool="help" aria-label="Jak grać?">?</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="scene-wrap" id="sceneWrap">
+      <canvas id="scene"></canvas>
+
+      <div id="load" role="img">
+        <span id="trafficIcon"></span><span class="track"><span id="trafficLoad"></span></span>
+        <span>🌉</span><span class="track"><span id="bridgeLoad"></span></span>
+      </div>
+      <div class="status-chip" id="statusChip"></div>
+    </div>
+    <div class="controls">
+      <div class="say-bar">
+        <div id="say" aria-live="polite"></div>
+        <button class="say-btn" id="btnReplaySay" data-tool="say">🔊</button>
+      </div>
+      <div id="vehicles" hidden></div>
+      <div class="palette" id="tools"></div>
+      <div class="foot">
+        <button class="next-btn" id="drive"></button>
+        <button class="next-btn" id="btnNext" hidden></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="helpOverlay">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span style="font-size:30px">🌉</span>
+      <span class="modal-title" id="helpTitle">Jak zbudować most?</span>
+    </div>
+    <div class="v-legend" id="helpLegend"></div>
+    <div class="v-actions">
+      <button class="btn-listen" id="btnHelpListen">🔊 Posłuchaj</button>
+      <button class="btn-close" id="btnHelpPlay">▶ GRAJ!</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="pickerOverlay">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span style="font-size:26px">🌉</span>
+      <span class="modal-title" id="pickerTitle">Wybierz zadanie (1–17)</span>
+    </div>
+    <div class="picker-grid" id="pickerGrid"></div>
+    <div class="v-actions">
+      <button class="btn-close" id="btnPickerClose">✕ Zamknij</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// STEM Objective Tag: Structural engineering · stability, axial force, buckling and load paths · ages 5–8
+const KB = {
+  load() {
+    try { if (window.KidsBridge && window.KidsBridge.loadState) return JSON.parse(window.KidsBridge.loadState() || "{}"); } catch (e) {}
+    return {};
+  },
+  save(obj) {
+    try { if (window.KidsBridge && window.KidsBridge.saveState) window.KidsBridge.saveState(JSON.stringify(obj)); } catch (e) {}
+  },
+  logLevel(level, success, mistakes, hints, moves, timeSec) {
+    try { if (window.KidsBridge && window.KidsBridge.logLevel) window.KidsBridge.logLevel(level | 0, !!success, mistakes | 0, hints | 0, moves | 0, Math.max(1, Math.round(timeSec))); } catch (e) {}
+  },
+  logAction(action, detail) {
+    try { if (window.KidsBridge && window.KidsBridge.logAction) window.KidsBridge.logAction(String(action), detail ? JSON.stringify(detail) : ""); } catch (e) {}
+  },
+  report(score, done) {
+    try { if (window.KidsBridge && window.KidsBridge.reportProgress) window.KidsBridge.reportProgress(score | 0, !!done); } catch (e) {}
+  },
+  speak(txt, lang = "pl-PL") {
+    KidsStart.goal(txt, lang);
+    try {
+      if (window.KidsBridge) {
+        if (lang !== "pl-PL" && window.KidsBridge.speakLang) { window.KidsBridge.speakLang(String(txt), lang); return; }
+        if (window.KidsBridge.speak) { window.KidsBridge.speak(String(txt)); return; }
+      }
+    } catch (e) {}
+    try {
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(String(txt));
+        u.lang = lang; u.rate = lang.startsWith("en") ? 0.86 : 0.93;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e) {}
+  },
+  stopSpeak() {
+    try { if (window.KidsBridge && window.KidsBridge.stopSpeak) window.KidsBridge.stopSpeak(); } catch (e) {}
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+};
+
+window.KIDS_STUDIO_CFG = { gameId: "mosty-i-kratownice", quickRound: false, lang: "pl-PL", quietPerTap: true, quietWinCheer: true, ownHintLimitVoice: true };
+
+const LINES = {
+  pl: {
+    hint_done: "To już obie podpowiedzi. Teraz Twoja kolej!",
+    title: "Mosty i Kratownice",
+    intro: "Zbuduj most! Wybierz materiał. Przeciągnij palec między kółkami albo dotknij ich po kolei. Złote śruby są przytwierdzone na stałe. Połącz brzegi jezdnią, dodaj trójkąty i naciśnij Jedź! Na kratce dotknij kropki, żeby postawić węzeł. Zostaw co najmniej jedną piątą monet, żeby zdobyć gwiazdkę!",
+    m1_intro: "Czy most utrzyma auto?",
+    m2_intro: "Dokończ budowę mostu.",
+    m3_intro: "Czy most utrzyma ciężarówkę?",
+    m4_intro: "Zbuduj tani, mocny most.",
+    m5_intro: "Czy liny utrzymają drogę?",
+    m6_intro: "Połącz brzegi mostem.",
+    m7_intro: "Zbuduj most dla autobusu.",
+    m8_intro: "Połącz brzegi przez wyspę.",
+    m9_intro: "Czy łuk utrzyma jezdnię?",
+    m10_intro: "Zbuduj most linowy dla ciężarówki.",
+    m11_intro: "Czy most utrzyma pociąg?",
+    m12_intro: "Zostaw miejsce dla żaglówki.",
+    m13_intro: "Podeprzyj most tylko z lewej.",
+    m14_intro: "Górą auto, dołem rower.",
+    m15_intro: "Zbuduj tani, mocny most.",
+    m16_intro: "Przeprowadź pociąg nad statkiem.",
+    m17_intro: "Wypróbuj własne pomysły!",
+    star: "Znakomicie! Most wytrzymał i zostały monety. Zdobywasz gwiazdkę!",
+    hang: "Zawieś drogę na linach od wieży. Niech liny naprawdę niosą ciężar.",
+    square: "Kwadrat się złożył! Dodaj przekątną, żeby zrobić sztywny trójkąt!",
+    loose: "Most się chwieje. Połącz luźne końce i zbuduj trójkąty przy podporach.",
+    slack: "Ta lina zwiotczała. Lina ciągnie, ale nie pcha. Spróbuj belki albo pociągnij linę z góry.",
+    gap: "Tu brakuje jezdni. Połącz kółka na przerywanej drodze.",
+    roadOnly: "Jezdnia biegnie wzdłuż przerywanej linii. Na skos użyj belki.",
+    braceOnly: "Tutaj potrzebna jest jezdnia. Spróbuj połączyć kółka na różnej wysokości.",
+    budget: "Za mało monet. Zamień mniej obciążoną stal na drewno albo usuń belkę.",
+    pull: "Belka pękła od rozciągania! Dodaj trójkąt, żeby rozdzielić ciężar.",
+    buckle: "Ściskana belka się wygięła! Wzmocnij most krótszymi belkami.",
+    snap: "Lina pękła! Poprowadź drugą z przeciwnej wieży.",
+    go: "Patrz na kolory. Zielone belki mają zapas, czerwone są blisko pęknięcia.",
+    win: "Most wytrzymał przejazd!",
+    freeWin: "Udało się! Wypróbuj inny pojazd albo zmień konstrukcję.",
+    edit: "Most czeka na twój pomysł. Połącz kółka albo zamień materiał.",
+    hintRoad: "Połącz świecące kółka jezdnią.",
+    hintWood: "Połącz świecące kółka drewnianą belką.",
+    hintSteel: "Tu spróbuj stalowej belki. Połącz świecące kółka.",
+    hintCable: "Zawieś linę między świecącymi kółkami.",
+    hintRemove: "Spróbuj usunąć zaznaczoną belkę.",
+    legRoad: "Jezdnia niesie koła pojazdu. Przeciągnij ją od brzegu do brzegu.",
+    legWood: "Belka drewniana jest lekka. Kosztuje dwie monety za krok. Krótka belka trudniej się wygina.",
+    legSteel: "Stal jest mocna, ale ciężka. Krok stalowej belki kosztuje sześć monet. Długie belki kosztują więcej.",
+    legCable: "Lina może tylko ciągnąć. Jest lekka i kosztuje monetę za krok.",
+    legRemove: "Dotknij środka belki, żeby ją usunąć. Możesz też wybrać jej dwa końce.",
+    legLevels: "Dotknij numeru i wybierz most do zbudowania.",
+    legFree: "Otwórz warsztat bez ograniczeń. Dotknij ponownie, żeby wrócić.",
+    legLang: "Przełącz język między polskim i angielskim.",
+    legHint: "Żarówka pokazuje, gdzie spróbować. Masz dwie podpowiedzi na poziom.",
+    legReset: "Wróć do początkowej budowy tego mostu.",
+    legHelp: KidsStart.pl.help,
+    legSay: "Mały głośnik powtarza ostatnią wskazówkę.",
+    legDrive: "Wyślij pojazd na most i obserwuj zginanie mostu w powiększeniu.",
+    legEdit: "Wróć do budowania. Wszystkie twoje belki zostaną na miejscu.",
+    legNext: "Po udanej próbie wybierz następny most.",
+    legVehicle: "W warsztacie wybierz auto, autobus, ciężarówkę lub pociąg. Każdy waży inaczej.",
+    legForce: "Na górze widać ciężar pojazdu i samego mostu. Niebieskie strzałki pokazują rozciąganie. Czerwone pokazują ściskanie. Kolor belki mówi, ile siły jeszcze wytrzyma.",
+    legPlay: "Zielony przycisk zamyka pomoc i wyłącza głos."
+  },
+  en: {
+    hint_done: "You’ve used both hints. Now it’s your turn!",
+    title: "Bridges and Trusses",
+    intro: "Build a bridge! Pick a material. Drag between two circles or tap them one at a time. Gold bolts stay fixed. Join the banks with a road, add triangles and press Go! Tap a grid dot to make a joint. Save at least one fifth of the coins to earn a star!",
+    m1_intro: "Can the bridge carry a car?",
+    m2_intro: "Finish the bridge.",
+    m3_intro: "Can the bridge carry a truck?",
+    m4_intro: "Build a strong, cheap bridge.",
+    m5_intro: "Can cables hold the road?",
+    m6_intro: "Bridge the river.",
+    m7_intro: "Build a bridge for the bus.",
+    m8_intro: "Bridge the river via the island.",
+    m9_intro: "Can an arch support the road?",
+    m10_intro: "Build a cable bridge for trucks.",
+    m11_intro: "Can the bridge carry a train?",
+    m12_intro: "Leave room for a sailboat.",
+    m13_intro: "Support the bridge from the left.",
+    m14_intro: "Cars above, bikes below.",
+    m15_intro: "Build a strong, cheap bridge.",
+    m16_intro: "Carry the train above the ship.",
+    m17_intro: "Test your own ideas!",
+    star: "Well done! Your bridge held and you saved coins. You earned a star!",
+    hang: "Hang the deck from tower cables. Make the cables carry weight.",
+    square: "The square folded! Add a diagonal to make a rigid triangle!",
+    loose: "The bridge wobbles. Join loose ends and make triangles by the supports.",
+    slack: "That cable went slack. Cables pull but cannot push. Try a beam or hang a cable from above.",
+    gap: "Part of the road is missing. Join the circles on the dotted road.",
+    roadOnly: "The road follows the dotted line. Use a beam for a diagonal.",
+    braceOnly: "The road goes here. Try joining circles at different heights.",
+    budget: "Not enough coins. Swap lightly loaded steel for wood or remove a beam.",
+    pull: "The beam snapped in tension! Add a triangle to share the load.",
+    buckle: "A compressed beam buckled! Strengthen the bridge with shorter beams.",
+    snap: "The cable snapped! Run another cable from the other tower.",
+    go: "Watch the colours. Green beams have strength to spare. Red ones are close to breaking.",
+    win: "The bridge held!",
+    freeWin: "It worked! Try another vehicle or change the design.",
+    edit: "Your bridge is ready for your ideas. Join circles or change a material.",
+    hintRoad: "Join the glowing circles with a road.",
+    hintWood: "Join the glowing circles with a wooden beam.",
+    hintSteel: "Try a steel beam here. Join the glowing circles.",
+    hintCable: "Hang a cable between the glowing circles.",
+    hintRemove: "Try removing the highlighted beam.",
+    legRoad: "The road carries the wheels. Drag it from bank to bank.",
+    legWood: "Wood is light. It costs two coins per step. Short beams are harder to buckle.",
+    legSteel: "Steel is strong but heavy. One step of steel costs six coins. Long beams cost more.",
+    legCable: "A cable can only pull. It is light and costs one coin per step.",
+    legRemove: "Tap the middle of a beam to remove it. You can also pick its two ends.",
+    legLevels: "Tap the number and pick a bridge to build.",
+    legFree: "Open the unlimited workshop. Tap again to return.",
+    legLang: "Switch between Polish and English.",
+    legHint: "The bulb shows where to try. You have two hints per level.",
+    legReset: "Restore the starting design for this bridge.",
+    legHelp: KidsStart.en.help,
+    legSay: "The little speaker repeats the last message.",
+    legDrive: "Send the vehicle across and watch the magnified movement of the bridge.",
+    legEdit: "Go back to building. All your beams stay in place.",
+    legNext: "After a successful test, go to the next bridge.",
+    legVehicle: "Choose a car, bus, truck or train in the workshop. Each has a different weight.",
+    legForce: "The top shows the weight of the vehicle and the bridge itself. Blue arrows mean stretching. Red arrows mean squeezing. The beam colour shows how much strength is left.",
+    legPlay: "The green button closes help and stops the voice."
+  }
+};
+
+// Direct stiffness method. Units: m, kN, kN/m². Positive y points down.
+// A grid interval is three metres. I is the weak-axis second moment of area.
+// Line masses in kg/m, including fittings. Convert weight to kN.
+const g = 9.81 / 1000;
+const materials = {
+  road:  { density: 76, E: 14e6,  A: .052, I: .00015, T: 390, C: 380 },
+  wood:  { density: 5, E: 10e6,  A: .009, I: .0000068, T: 100, C: 72 },
+  steel: { density: 32, E: 200e6, A: .004, I: .000009, T: 440, C: 390 },
+  cable: { density: 2, E: 160e6, A: .00025, I: 0, T: 180, C: 0 }
+};
+const vehicles = [
+  { icon: "🚗", weight: 15, wheels: [-.30,.30] },
+  { icon: "🚚", weight: 98, wheels: [-.43,-.20,.40] },
+  { icon: "🚂", weight: 120, wheels: [-.45,-.15,.15,.45] },
+  { icon: "🚌", weight: 55, wheels: [-.4,.4] },
+  { icon: "🚲", weight: 1, wheels: [-.28,.28] },
+  { icon: "🚃", weight: 105, wheels: [-.37,.37] }
+];
+
+function prepare(nodes, edges) {
+  // Unused snap targets are not physical joints. Eliminate both DOFs of every pin.
+  const dof = nodes.map(() => -1);
+  let size = 0;
+  for (const {a,b} of edges) {
+    for (const i of [a,b]) if (!nodes[i].pin && dof[i] < 0) {
+      dof[i] = size;
+      size += 2;
+    }
+  }
+  const dead = new Float64Array(nodes.length);
+  const members = edges.map(({a,b,type}) => {
+    const dx = (nodes[b].x - nodes[a].x) * 3, dy = (nodes[b].y - nodes[a].y) * 3;
+    const L = Math.hypot(dx,dy), m = materials[type];
+    dead[a] += .5*m.density*L*g;
+    dead[b] += .5*m.density*L*g;
+    const ids = [], dir = [];
+    for (const [i,sign] of [[a,-1],[b,1]]) if (dof[i] >= 0) {
+      ids.push(dof[i],dof[i]+1);
+      dir.push(sign*dx/L,sign*dy/L);
+    }
+    return { type, ids, dir, k: m.E*m.A/L, tension: m.T,
+      compression: Math.min(m.C, Math.PI**2*m.E*m.I/(L*L)) };
+  });
+  return { members, dof, size, dead };
+}
+
+// With the supports eliminated K must be positive definite. A zero pivot
+// in Cholesky exposes a mechanism, without adding fictitious spring forces.
+function solve(model, loads) {
+  const {members,dof,size:n} = model;
+  const K = new Float64Array(n*n), u = new Float64Array(n);
+  const inactive = new Set();
+  for (let pass = 0; pass <= members.length*2; pass++) {
+    K.fill(0);
+    u.fill(0);
+    model.dead.forEach((f,i) => { if (dof[i] >= 0) u[dof[i]+1] = f + loads[i]; });
+    for (const m of members) {
+      if (inactive.has(m)) continue;
+      const {ids,dir,k} = m;
+      for (let a=0; a<ids.length; a++) for (let b=0; b<ids.length; b++)
+        K[ids[a]*n+ids[b]] += k*dir[a]*dir[b];
+    }
+    for (let i=0; i<n; i++) {
+      for (let j=0; j<=i; j++) {
+        let v = K[i*n+j];
+        for (let k=0; k<j; k++) v -= K[i*n+k]*K[j*n+k];
+        if (i===j && v < 1e-7) return { error: inactive.size ? "slack" : "loose" };
+        K[i*n+j] = i===j ? Math.sqrt(v) : v/K[j*n+j];
+      }
+      for (let j=0; j<i; j++) u[i] -= K[i*n+j]*u[j];
+      u[i] /= K[i*n+i];
+    }
+    for (let i=n-1; i>=0; i--) {
+      for (let j=i+1; j<n; j++) u[i] -= K[j*n+i]*u[j];
+      u[i] /= K[i*n+i];
+    }
+    // Unilateral members: release compressed cables, restore any extended
+    // slack cable, then reassemble and equilibrate before reporting forces.
+    let change = null;
+    const forces = members.map(m => {
+      let f = 0;
+      for (let j=0; j<m.ids.length; j++) f += m.dir[j]*u[m.ids[j]]*m.k;
+      if (m.type === "cable") {
+        if (inactive.has(m) ? f > 1e-7 : f < -1e-7) change = m;
+        f = inactive.has(m) ? 0 : Math.max(0,f);
+      }
+      return { f, ratio: Math.abs(f)/(f < 0 ? m.compression : m.tension), slack: inactive.has(m) };
+    });
+    if (!change) return { forces, motion: dof.map(i => i<0 ? [0,0] : [u[i]/3,u[i+1]/3]) };
+    if (inactive.has(change)) inactive.delete(change);
+    else inactive.add(change);
+  }
+  return { error: "slack" };
+}
+
+// The same axle positions drive the animation and the nodal loads.
+function convoy(m, vehicle) {
+  const cars = [{kind:vehicle, offset:0, row:0}];
+  if (vehicle===2) for (const offset of [1.22,2.44]) cars.push({kind:5,offset,row:0});
+  if (m.lower) cars.push({kind:4,offset:0,row:m.lower});
+  return cars;
+}
+function wheelLoads(m, cars, x) {
+  const loads = new Float64Array(m.nodes.length);
+  for (const {kind,offset,row} of cars) {
+    const v=vehicles[kind];
+    for (const wheel of v.wheels) {
+      const p=x-offset+wheel;
+      if (p<0 || p>m.n) continue;
+      const i=Math.min(m.n-1,Math.floor(p)), load=v.weight/v.wheels.length;
+      loads[row+i] += load*(i+1-p);
+      loads[row+i+1] += load*(p-i);
+    }
+  }
+  return loads;
+}
+
+function edge(a,b,type) { return {a:Math.min(a,b), b:Math.max(a,b), type}; }
+function same(e,f) { return e.a===f.a && e.b===f.b; }
+const rates = {road:0,wood:2,steel:6,cable:1};
+function lengthInSteps(nodes,{a,b}) {
+  return Math.hypot(nodes[a].x-nodes[b].x,nodes[a].y-nodes[b].y);
+}
+function cost(nodes, edges) {
+  return edges.reduce((sum,e) => sum + Math.ceil(rates[e.type]*lengthInSteps(nodes,e)),0);
+}
+
+// Plan is used for optional hints and pricing only. The solver judges any design.
+function level(id) {
+  const n = [0,1,2,2,3,3,2,3,4,4,4,4,4,3,3,6,6,6][id];
+  const vehicle = [0,0,0,1,1,3,0,3,3,3,1,2,1,3,0,1,2,0][id];
+  const nodes=[], plan=[], initial=[], pier=id===8, lower=id===14 ? n+1 : 0;
+  const ship=id===12 || id===16;
+  const open=id>=6;
+  function node(x,y,pin=false) {
+    const old=nodes.findIndex(p=>p.x===x && p.y===y);
+    if (old!==-1) return old;
+    return nodes.push({x,y,pin})-1;
+  }
+  function add(a,b,type,starter=false) {
+    plan.push(edge(a,b,type));
+    if (starter) initial.push(edge(a,b,starter===true ? type : starter));
+  }
+  for (const y of lower ? [0,1] : [0]) {
+    const row=nodes.length;
+    for (let x=0;x<=n;x++) node(x,y,id!==1 && (x===0 || (x===n && id!==13) || (pier && x===n/2)));
+    for (let i=0;i<n;i++) add(row+i,row+i+1,"road",id<=5 && (id!==2 || i===0));
+  }
+  if (id===1) {
+    const a=node(0,1,true), b=node(1,1,true);
+    add(0,a,"wood",true); add(1,b,"wood",true); add(a,b,"wood",true);
+    add(0,b,"wood");
+  } else if (id<=3) {
+    const a=node(0,1,true);
+    node(n,1,true);
+    add(a,1,id===3 ? "steel" : "wood",id===3 && "wood");
+  } else if (id===5 || id===10 || id===16) {
+    const left=node(0,-2,true), right=node(n,-2,true);
+    if (id===5) node(0,1,true);
+    const saddle=id===16 && node(n/2,-1);
+    if (saddle) {
+      add(left,saddle,"cable"); add(right,saddle,"cable");
+    }
+    for (let i=1;i<n;i++) add(saddle && i===n/2 ? saddle : i<=n/2 ? left : right,i,"cable");
+  } else if (id===9) {
+    for (const side of [0,n]) {
+      const near=side===0 ? 1 : n-1, haunch=node(near,1);
+      add(node(side,2,true),haunch,"steel");
+      add(haunch,near,"wood"); add(haunch,2,"steel"); add(haunch,side,"wood");
+    }
+  } else if (id===13) {
+    const rock=node(0,-2,true);
+    for (let i=1;i<=n;i++) add(rock,i,"wood");
+  } else if (id===17) {
+    node(0,-2,true); node(n,-2,true);
+  } else if (lower) {
+    for (let i=1;i<n;i++) {
+      add(i,lower+i,"wood");
+      if (i===1) add(0,lower+i,"wood");
+      add(i,lower+i+1,"wood");
+    }
+  } else if (id===11 || id===12 || id===15) {
+    for (let i=1;i<n;i++) {
+      const top=node(i,-1);
+      add(i,top,i===1 || i===n-1 ? "cable" : i===n/2 ? "wood" : "steel");
+      if (i>1) add(node(i-1,-1),top,"steel");
+      if (i!==n/2) add(top,i<n/2 ? i+1 : i-1,"wood");
+    }
+    add(0,node(1,-1),"steel"); add(n,node(n-1,-1),"steel");
+  } else {
+    for (const start of pier ? [0,2] : [0]) {
+      const end=pier ? start+2 : n;
+      const tip=node(id===4 ? 1.5 : start+1,start===2 ? -2 : -1);
+      for (let i=start;i<=end;i++) add(i,tip,i===start || i===end ? (id===6 ? "wood" : "steel") : "wood");
+    }
+    if (id===4) { node(1,-1.7); node(2,-1.7); }
+  }
+  // Empty holes have no mass or degrees of freedom until the child joins them.
+  if (open) {
+    const top=id===9 ? 0 : -2, bottom=ship || id===6 ? 0 : 2;
+    for (let y=top;y<=bottom;y++) for (let x=0;x<=n;x++) node(x,y);
+  }
+  const budget=id===1 || id===17 ? Infinity :
+    Math.ceil(cost(nodes,plan)*(id===15 ? 1.20 : id===7 || id===4 ? 1.32 : 1.25));
+  return {id,n,nodes,plan,initial,vehicle,pier,lower,ship,open,budget};
+}
+
+// UI BEGIN
+const MAX_HINTS = 2;
+const $ = id => document.getElementById(id);
+const saved = KB.load() || {};
+const hintsByLevel = {...saved.hints};
+let lang = saved.lang==="en" ? "en" : "pl";
+const tr = (pl,en) => lang==="pl" ? pl : en;
+const names = [
+  ["Kwadrat czy trójkąt?","Square or triangle?"],
+  ["Nad strumykiem","Over the brook"],
+  ["Próba drewna","Testing timber"],
+  ["Ciężka stal","Heavy steel"],
+  ["Lina tylko ciągnie","Cables only pull"],
+  ["Pierwszy węzeł","First joint"],
+  ["Autobus","Bus route"],
+  ["Wyspa","Island pier"],
+  ["Kamienny wąwóz","Arch bridge"],
+  ["Wysokie pylony","Tall towers"],
+  ["Pociąg towarowy","Freight train"],
+  ["Droga dla żagli","Room for sails"],
+  ["Skalna półka","Rock ledge"],
+  ["Dwa piętra","Two decks"],
+  ["Oszczędny most","Thrifty bridge"],
+  ["Wielki kanion","Grand canyon"],
+  ["Wolna budowa","Free build"]
+];
+const tools = {
+  road:["🛣️","Jezdnia","Road","legRoad"], wood:["🪵","Drewno","Wood","legWood"],
+  steel:["🔩","Stal","Steel","legSteel"], cable:["🧵","Lina","Cable","legCable"],
+  remove:["🖐️","Usuń","Remove","legRemove"]
+};
+const done = new Set(Array.isArray(saved.done) ? saved.done : []);
+const stars = new Set(Array.isArray(saved.stars) ? saved.stars : []);
+const drafts = {};
+let story = Number.isInteger(saved.story) && saved.story>=1 && saved.story<=16 ? saved.story : 1;
+let mission, joints, edges, vehicle, tool, phase, message, hints, moves, mistakes, started, solvedBuild;
+let selected = null, drag = null, preview = null, hint = null, modal = null;
+let model, cars, result, failed, progress, peak, fall, easy = false, returnTo = 0;
+const canvas = $("scene"), ctx = canvas.getContext("2d");
+const language = () => tr("pl-PL","en-US");
+function persist() { KB.save({hints:hintsByLevel,hintsAtWin:saved.hintsAtWin,lang,story,done:[...done],stars:[...stars]}); }
+function log(action,detail={}) { KB.logAction(action,{level:mission.id,...detail}); }
+function voice(key) { KB.speak(LINES[lang][key],language()); }
+function tell(key,speak=true) {
+  message = key;
+  $("say").textContent = LINES[lang][key];
+  if (speak) voice(key);
+}
+function cancelGesture() {
+  if (drag) drag.cancel();
+  drag = preview = selected = null;
+}
+function edit() {
+  cancelGesture();
+  hint = result = model = null;
+  phase = "build";
+  failed = -1;
+  fall = peak = 0;
+  progress = -.57;
+}
+function enter(id,reset=false) {
+  // Po sukcesie można dalej badać tę samą konstrukcję. Nowa próba wymaga budowy.
+  if (mission) {
+    if (solvedBuild) delete drafts[mission.id];
+    else drafts[mission.id] = {edges,joints,vehicle,moves,mistakes,tool,started};
+  }
+  solvedBuild = false;
+  mission = level(id);
+  if (id!==17) story = id;
+  const draft = drafts[id];
+  const keep = !reset && draft;
+  edges = keep ? draft.edges : mission.initial.slice();
+  joints = keep ? draft.joints : new Set();
+  vehicle = keep ? draft.vehicle : mission.vehicle;
+  tool = keep ? draft.tool : id===2 || mission.open ? "road" : id===5 ? "cable" : "wood";
+  hints = Math.min(MAX_HINTS, Math.max(0, hintsByLevel[id] | 0));
+  moves = keep ? draft.moves : 0;
+  mistakes = keep ? draft.mistakes : 0;
+  started = keep ? draft.started : Date.now();
+  easy = false;
+  guard?.reset();
+  edit();
+  resize();
+  persist();
+  sync();
+  log("level_start",{reset,mode:id===17?"sandbox":"puzzle",scored:id!==17});
+  tell("m"+id+"_intro",!modal);
+}
+
+function button(parent,cls,icon,label,action) {
+  const b = document.createElement("button");
+  b.className = cls;
+  if (label) {
+    const art = document.createElement("span"), text = document.createElement("span");
+    art.className = cls==="v-item" ? "v-chip" : "g-art";
+    text.className = cls==="v-item" ? "v-lbl" : "g-lbl";
+    art.textContent = icon;
+    text.textContent = label;
+    b.append(art,text);
+  } else b.textContent = icon;
+  b.onclick = action;
+  parent.appendChild(b);
+  return b;
+}
+function available(type) {
+  return type==="steel" ? mission.id>=3 : type==="cable" ? mission.id>=5 : true;
+}
+function suggestion() {
+  if (mission.id===17) return null;
+  // A single sweep fills a road. Reserve the next hint for the structure.
+  const missing = mission.plan.find(p => p.type!=="road" && !edges.some(e => same(e,p) && e.type===p.type));
+  const gap = mission.plan.find(p => p.type==="road" && !edges.some(e => same(e,p)));
+  if (gap && (!hints || !missing)) {
+    const row=gap.a>=mission.n ? mission.lower : 0;
+    return edge(row,row+mission.n,"road");
+  }
+  const extra = edges.find(e => !mission.plan.some(p => same(e,p)));
+  if (missing && cost(mission.nodes,edges.filter(e => !same(e,missing)).concat(missing))<=mission.budget) return missing;
+  if (extra) return {...extra,type:"remove"};
+  return null;
+}
+function economical() {
+  return Number.isFinite(mission.budget) && cost(mission.nodes,edges)<=.8*mission.budget;
+}
+function status() {
+  const testing = phase!=="build", free = mission.id===17;
+  const chip = $("statusChip");
+  if (!testing) {
+    chip.textContent = isFinite(mission.budget) ? "🪙 "+cost(mission.nodes,edges)+" / "+mission.budget :
+      free ? "🛠️ ∞" : mission.id+" · "+tr(...names[mission.id-1]);
+  } else {
+    const label = phase==="won" ? (economical() ? "⭐ " : "✓ ") : phase==="fail" ? "⚠ " : "";
+    const text = label+(result?.error ? tr("Brak równowagi","Unstable") : tr("Maks. ","Peak ")+Math.round(100*peak)+"%");
+    if (chip.textContent!==text) chip.textContent = text;
+  }
+}
+function sync() {
+  const id = mission.id, free = id===17, building = phase==="build";
+  const traffic=convoy(mission,vehicle).reduce((sum,c)=>sum+vehicles[c.kind].weight,0);
+  const weight=edges.reduce((sum,e)=>sum+materials[e.type].density*lengthInSteps(mission.nodes,e)*3*g,0);
+  // Oba paski mają tę samą skalę. W modelu i opisie dostępnym pozostają kN.
+  const scale = 100 / Math.max(traffic,weight);
+  $("trafficIcon").textContent = vehicles[vehicle].icon+(mission.lower ? "🚲" : "");
+  $("trafficLoad").style.width = (traffic*scale)+"%";
+  $("bridgeLoad").style.width = (weight*scale)+"%";
+  $("load").setAttribute("aria-label",tr("Pojazdy ","Vehicles ")+traffic+" kN, "
+    +tr("most ","bridge ")+weight.toLocaleString(lang,{maximumFractionDigits:2})+" kN");
+  document.documentElement.lang = lang;
+  document.title = LINES[lang].title;
+  window.KIDS_STUDIO_CFG.lang = language();
+  $("btnLevels").textContent = id+"/17";
+  $("hudTitle").textContent = tr(...names[id-1]);
+  $("btnSandbox").classList.toggle("active",free);
+  $("btnLang").textContent = lang.toUpperCase();
+  $("btnHint").hidden = free || solvedBuild || !building || (hints<MAX_HINTS && !suggestion());
+  $("btnHint").setAttribute("aria-disabled",String(hints>=MAX_HINTS));
+  $("btnHint").textContent = "💡"+(MAX_HINTS-hints);
+  const labels = {btnLevels:["Poziomy","Levels"],btnSandbox:["Warsztat","Workshop"],btnHint:["Podpowiedź","Hint"],
+    btnLang:["Język","Language"],btnReset:["Od nowa","Reset"],btnHelp:["Pomoc","Help"],btnReplaySay:["Powtórz","Repeat"]};
+  for (const [id,label] of Object.entries(labels)) $(id).setAttribute("aria-label",tr(...label));
+  $("tools").replaceChildren();
+  const unlocked = Object.keys(tools).filter(available);
+  $("tools").style.setProperty("--count",unlocked.length);
+  for (const type of unlocked) {
+    const [icon,pl,en] = tools[type];
+    const b = button($("tools"),"tool-btn",icon,tr(pl,en)+(isFinite(mission.budget) && rates[type] ? " · "+rates[type] : ""),() => {
+      cancelGesture(); tool = type; sync(); log("tool",{type});
+    });
+    b.classList.toggle("sel",tool===type);
+    b.dataset.tool = type;
+    b.disabled = !building;
+    b.setAttribute("aria-pressed",tool===type);
+  }
+  $("vehicles").hidden = !free;
+  $("vehicles").replaceChildren();
+  if (free) vehicles.slice(0,4).forEach((v,i) => {
+    const b = button($("vehicles"),"pill",v.icon,"",() => { vehicle=i; edit(); sync(); tell("m17_intro",false); log("vehicle",{vehicle}); });
+    b.setAttribute("aria-pressed",i===vehicle);
+    b.setAttribute("aria-label",tr(["Auto","Ciężarówka","Pociąg","Autobus"][i],["Car","Truck","Train","Bus"][i]));
+  });
+  $("drive").textContent = building ? vehicles[vehicle].icon+" "+tr("Jedź!","Go!") : "🔧 "+tr("Popraw","Edit");
+  $("drive").classList.toggle("edit",!building);
+  $("btnNext").hidden = free || (phase!=="won" && !easy);
+  $("btnNext").textContent = easy ? tr("Łatwiej","Easier") : tr("Dalej ▶","Next ▶");
+  $("statusChip").className = "status-chip"+(phase==="won" ? " ok" : phase==="fail" ? " jam" : "");
+  status();
+}
+
+function showModal(id) {
+  cancelGesture();
+  if (modal) {
+    // Release focus before hiding a modal. A delayed blur would cancel
+    // the first drag via the shared capture-phase drag controller.
+    document.activeElement?.blur();
+    $(modal).classList.remove("show");
+  }
+  modal = id;
+  if (id) $(id).classList.add("show");
+  KB.stopSpeak();
+}
+function help() {
+  showModal("helpOverlay");
+  $("helpTitle").textContent = tr("Jak zbudować most?","How do I build a bridge?");
+  $("btnHelpListen").textContent = tr("🔊 Posłuchaj","🔊 Listen");
+  $("btnHelpPlay").textContent = tr("▶ GRAJ!","▶ PLAY!");
+  const host = $("helpLegend");
+  host.replaceChildren();
+  const items = [...Object.values(tools),["1/17","Poziomy","Levels","legLevels"],["🛠️","Warsztat","Workshop","legFree"],
+    ["PL","Język","Language","legLang"],["💡","Podpowiedź","Hint","legHint"],["↺","Od nowa","Reset","legReset"],
+    ["?","Pomoc","Help","legHelp"],["🔈","Powtórz","Replay","legSay"],["🚂","Jedź","Go","legDrive"],
+    ["🔧","Popraw","Edit","legEdit"],["▶","Dalej","Next","legNext"],["🚗 🚚","Pojazd","Vehicle","legVehicle"],
+    ["↔ →←","Siły","Forces","legForce"],["▶","Graj","Play","legPlay"]];
+  for (const [icon,pl,en,key] of items) {
+    const b = button(host,"v-item",icon,tr(pl,en),() => {
+      for (const item of host.children) item.classList.toggle("speaking",item===b);
+      voice(key);
+    });
+  }
+  voice("intro");
+}
+$("btnHelp").onclick = help;
+$("btnHelpListen").onclick = () => voice("intro");
+$("btnHelpPlay").onclick = () => {
+  showModal(null);
+  log("help_close");
+};
+$("btnLevels").onclick = () => {
+  showModal("pickerOverlay");
+  $("pickerTitle").textContent = tr("Wybierz most","Pick a bridge");
+  $("btnPickerClose").textContent = tr("✕ Zamknij","✕ Close");
+  $("pickerGrid").replaceChildren();
+  names.forEach((name,i) => {
+    const id = i+1;
+    const b = button($("pickerGrid"),"p-btn",id===17 ? "🛠️ 17" : id+(stars.has(id) ? " ⭐" : done.has(id) ? " ✓" : ""),"",() => {
+      showModal(null); returnTo=0; enter(id); log("level_pick");
+    });
+    b.setAttribute("aria-label",id+" "+tr(...name));
+    if (id===17) b.classList.add("sandbox-row");
+    if (id===mission.id) b.classList.add("cur");
+    if (done.has(id)) b.classList.add("done");
+  });
+};
+$("btnPickerClose").onclick = () => showModal(null);
+$("btnSandbox").onclick = () => { returnTo=0; enter(mission.id===17 ? story : 17); };
+$("btnReset").onclick = () => { log("reset"); enter(mission.id,true); };
+$("btnReplaySay").onclick = () => voice(message);
+$("btnLang").onclick = () => {
+  lang = tr("en","pl"); persist(); sync(); tell(message); log("lang_toggle",{lang});
+};
+$("btnHint").onclick = () => {
+  if (mission.id===17 || phase!=="build") return;
+  if (hints>=MAX_HINTS) { log("hint_blocked"); tell("hint_done"); return; }
+  const next = suggestion();
+  if (!next) return;
+  cancelGesture(); hint=next; hintsByLevel[mission.id]=++hints;
+  persist();
+  tell({road:"hintRoad",wood:"hintWood",steel:"hintSteel",cable:"hintCable",remove:"hintRemove"}[hint.type]);
+  log("hint",{hints,type:hint.type}); sync();
+};
+
+function modify(a,b) {
+  if (a===b) return;
+  const item = edge(a,b,tool);
+  const deck = mission.nodes[a].y===mission.nodes[b].y &&
+    (mission.nodes[a].y===0 || (mission.lower && mission.nodes[a].y===1));
+  if (tool==="road" && !deck) return tell("roadOnly");
+  if (deck && tool!=="road" && tool!=="remove") return tell("braceOnly");
+  const parts = [];
+  if (deck) {
+    for (let i=item.a;i<item.b;i++) parts.push(edge(i,i+1,tool));
+  } else parts.push(item);
+  const next = edges.filter(e => !parts.some(p => same(e,p)));
+  if (tool==="remove" && next.length===edges.length) return;
+  if (tool!=="remove") next.push(...parts);
+  if (cost(mission.nodes,next)>mission.budget) return tell("budget");
+  edges = next;
+  moves++;
+  hint = null;
+  log("member",{a,b,tool,moves});
+  if (tool==="road" && edges.filter(e=>e.type==="road").length===mission.n*(mission.lower ? 2 : 1))
+    tool = [5,10,16].includes(mission.id) ? "cable" : "wood";
+  tell(mission.id===1 ? "edit" : "m"+mission.id+"_intro",false);
+  sync();
+}
+
+function point(ev) {
+  const rect = canvas.getBoundingClientRect();
+  return {x:ev.clientX-rect.left,y:ev.clientY-rect.top};
+}
+function nearest(p) {
+  let best = null, radius = Math.max(26,Math.min(44,S*.63));
+  positions.forEach(({x,y},i) => {
+    if (tool==="road" && i>mission.n+mission.lower) return;
+    const d = Math.hypot(x-p.x,y-p.y);
+    if (d<=radius) { radius=d; best=i; }
+  });
+  return best;
+}
+function hitBeam(p) {
+  let hit = null, best = 19;
+  for (const e of edges) {
+    const a=positions[e.a], b=positions[e.b], dx=b.x-a.x, dy=b.y-a.y;
+    const t=((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy);
+    if (t<.14 || t>.86) continue;
+    const dist=Math.hypot(a.x+dx*t-p.x,a.y+dy*t-p.y);
+    if (dist<best) { best=dist; hit=e; }
+  }
+  return hit;
+}
+// A copied HTML file can also run outside the launcher, without /_shared/.
+function localDrag(ev,handlers) {
+  const controller = new AbortController();
+  const options = {signal:controller.signal};
+  const id = ev.pointerId;
+  let moved = false;
+  function cancel() {
+    controller.abort();
+    handlers.onCancel();
+  }
+  canvas.setPointerCapture(id);
+  canvas.addEventListener("pointermove",e => {
+    if (e.pointerId!==id) return;
+    moved ||= Math.hypot(e.clientX-ev.clientX,e.clientY-ev.clientY)>=handlers.slop;
+    handlers.onMove(e,{moved});
+  },options);
+  canvas.addEventListener("pointerup",e => {
+    if (e.pointerId!==id) return;
+    controller.abort();
+    handlers.onEnd(e,{moved});
+  },options);
+  for (const name of ["pointercancel","lostpointercapture"]) {
+    canvas.addEventListener(name,e => { if (e.pointerId===id) cancel(); },options);
+  }
+  return {cancel};
+}
+function beginDrag(ev) {
+  if (phase!=="build" || modal || drag || ev.isPrimary===false) return;
+  document.activeElement?.blur();
+  const p = point(ev), start = nearest(p);
+  const beam = tool==="remove" ? hitBeam(p) : null;
+  const clear = () => { drag=preview=null; };
+  const begin = window.KidsSafeDrag?.begin || localDrag;
+  drag = begin(ev,{
+    captureEl:canvas, slop:10,
+    onMove(e,{moved}) {
+      if (moved && start!==null) {
+        const pos=point(e), end=nearest(pos);
+        preview={start,end,pos};
+      }
+    },
+    onCancel() { clear(); selected=null; },
+    onEnd(e,{moved}) {
+      clear();
+      const end=nearest(point(e)), prior=selected;
+      selected=null;
+      if (moved) {
+        if (start!==null && end!==null) modify(start,end);
+      } else if (beam && prior===null && (start===null || Math.hypot(p.x-positions[start].x,p.y-positions[start].y)>14)) {
+        modify(beam.a,beam.b);
+      } else if (start!==null) {
+        if (prior===null) {
+          if (mission.open && start>mission.n+mission.lower && !mission.nodes[start].pin) {
+            if (tool==="remove" && joints.delete(start)) return;
+            if (tool!=="remove") joints.add(start);
+          }
+          selected=start;
+        }
+        else modify(prior,start);
+      }
+    }
+  });
+}
+canvas.addEventListener("pointerdown",beginDrag);
+window.addEventListener("blur",cancelGesture);
+
+
+function fail(key,index=-1) {
+  phase="fail"; failed=index; mistakes++;
+  easy = mission.id>1 && mission.id<17 && (guard ? guard.recordMiss().bounceBack : mistakes%3===0);
+  log("bridge_failure",{key,index,peak,mistakes});
+  if (mission.id!==17 && !solvedBuild) {
+    const used=KidsHints.finish(saved,mission.id,hints,false);
+    KB.logLevel(mission.id,false,mistakes,used,moves,(Date.now()-started)/1000);
+  }
+  sync(); tell(key);
+}
+function advance(dt) {
+  progress += dt*(mission.n+1.14+cars.at(-1).offset)/6;
+  result=solve(model,wheelLoads(mission,cars,progress));
+  if (result.error) {
+    const square=mission.id===1 && mission.initial.every(p => edges.some(e => same(p,e)));
+    return fail(square ? "square" : result.error);
+  }
+  if ([5,10,16].includes(mission.id) && !edges.some(({a,b,type},i)=>
+      type==="cable" && result.forces[i].f>.1 &&
+      [a,b].some(j=>mission.nodes[j].pin && mission.nodes[j].y<0))) return fail("hang");
+  let worst = -1;
+  result.forces.forEach((f,i) => {
+    if (f.ratio>peak) peak=f.ratio;
+    if (f.ratio>1 && (worst<0 || f.ratio>result.forces[worst].ratio)) worst=i;
+  });
+  if (worst>=0) return fail(edges[worst].type==="cable" ? "snap" : result.forces[worst].f<0 ? "buckle" : "pull",worst);
+  if (progress >= mission.n+.57+cars.at(-1).offset) {
+    phase="won";
+    easy=false;
+    const id=mission.id;
+    guard?.recordWin();
+    if (id!==17 && !solvedBuild) {
+      solvedBuild=true;
+      done.add(id);
+      if (economical()) stars.add(id);
+      const used=KidsHints.finish(saved,id,hints,true);
+      persist();
+      KB.logLevel(id,true,mistakes,used,moves,(Date.now()-started)/1000);
+      KB.report(done.size,done.size===16);
+    } else window.kidsCelebrate?.(false);
+    log("bridge_crossed",{vehicle,peak,cost:cost(mission.nodes,edges),star:economical()});
+    sync(); tell(id===17 ? "freeWin" : economical() ? "star" : "win");
+  } else status();
+}
+$("drive").onclick = () => {
+  if (phase==="build") {
+    KB.stopSpeak();
+    cancelGesture();
+    easy=false;
+    hint=null;
+    const gap=mission.plan.find(p=>p.type==="road" && !edges.some(e=>same(p,e) && e.type==="road"));
+    if (gap) { hint=gap; return tell("gap"); }
+    phase="drive";
+    cars=convoy(mission,vehicle);
+    model=prepare(mission.nodes,edges);
+    log("bridge_test",{vehicle,members:edges.length});
+    sync(); tell("go",false); advance(0);
+  } else {
+    easy=false; edit(); sync(); tell("edit",false); log("edit");
+  }
+};
+$("btnNext").onclick = () => {
+  if (easy) { returnTo=mission.id; enter(mission.id-1); }
+  else if (returnTo) { const next=returnTo; returnTo=0; enter(next); }
+  else if (phase==="won" && mission.id<17) enter(mission.id+1);
+};
+
+// The static valley is painted once at display density. Only the water,
+// moving load, force diagram and touch feedback need per-frame work.
+let W,H,S,Y,X,positions=[],dpr;
+const valley = document.createElement("canvas");
+const bg = valley.getContext("2d");
+const tau = Math.PI*2;
+function rect(g,x,y,w,h,r,fill,stroke,width=1) {
+  g.beginPath(); g.roundRect(x,y,w,h,r); g.fillStyle=fill; g.fill();
+  if (stroke) { g.strokeStyle=stroke; g.lineWidth=width; g.stroke(); }
+}
+function dot(g,x,y,r,fill,stroke,width=1) {
+  g.beginPath(); g.arc(x,y,r,0,tau); g.fillStyle=fill; g.fill();
+  if (stroke) { g.strokeStyle=stroke; g.lineWidth=width; g.stroke(); }
+}
+function line(g,x,y,u,v,color,width) {
+  g.beginPath(); g.moveTo(x,y); g.lineTo(u,v);
+  g.lineCap="round"; g.lineWidth=width; g.strokeStyle=color; g.stroke();
+}
+function gradient(g,y,h,...colors) {
+  const fill=g.createLinearGradient(0,y,0,y+h);
+  colors.forEach((c,i) => fill.addColorStop(i/(colors.length-1),c));
+  return fill;
+}
+function resize() {
+  cancelGesture();
+  W=canvas.clientWidth; H=canvas.clientHeight;
+  if (!W || !H) return;
+  dpr=Math.min(window.devicePixelRatio || 1,2);
+  for (const c of [canvas,valley]) {
+    c.width=Math.round(W*dpr); c.height=Math.round(H*dpr);
+    c.getContext("2d").setTransform(dpr,0,0,dpr,0,0);
+  }
+  const up = Math.max(0,...mission.nodes.map(p => -p.y));
+  const down = Math.max(mission.ship ? 1.65 : 0,...mission.nodes.map(p => p.y));
+  S=Math.max(1,Math.min((W-70)/mission.n,(H-124)/(Math.max(.5,up)+Math.max(.35,down)),W/(mission.n+1.15)));
+  X=(W-S*mission.n)/2;
+  Y=Math.max(68+up*S,Math.min(H-59-down*S,H*.51+(up-down)*S*.33));
+  positions=mission.nodes.map(p => ({x:X+p.x*S,y:Y+p.y*S}));
+  paintValley();
+}
+function pine(g,x,y,h) {
+  g.save(); g.translate(x,y); g.scale(h/60,h/60);
+  rect(g,-2,-18,4,19,1,"#905C3C");
+  for (let j=0;j<3;j++) {
+    g.beginPath(); g.moveTo(0,-38-j*11);
+    g.quadraticCurveTo(6,-22-j*11,16-3*j,-9-j*12);
+    g.quadraticCurveTo(0,-4-j*12,-16+3*j,-9-j*12);
+    g.quadraticCurveTo(-6,-22-j*11,0,-38-j*11);
+    g.fillStyle=["#307B6A","#459779","#6BB375"][j]; g.fill();
+  }
+  g.restore();
+}
+function paintValley() {
+  const g=bg, water=H-47;
+  g.fillStyle=gradient(g,0,H,"#88D3F2","#D1F3F4","#FFF1D1");
+  g.fillRect(0,0,W,H);
+  const sx=W*.77, sy=H*.21;
+  dot(g,sx,sy,45,"#FFF9C740"); dot(g,sx,sy,31,"#FFF5B16B"); dot(g,sx,sy,23,"#FFE591");
+  for (const [x,y,s] of [[W*.19,H*.17,1],[W*.61,H*.28,.63],[W*.94,H*.33,1.15]]) {
+    g.save(); g.translate(x,y); g.scale(s,s); g.globalAlpha=.74;
+    g.beginPath(); g.moveTo(-44,5); g.bezierCurveTo(-47,-8,-34,-13,-23,-10);
+    g.bezierCurveTo(-12,-37,17,-29,22,-11); g.bezierCurveTo(37,-16,48,-3,44,5);
+    g.bezierCurveTo(38,10,-32,11,-44,5); g.fillStyle="#FFFFFF"; g.fill(); g.restore();
+  }
+  for (let j=0;j<3;j++) {
+    const y=H*(.49+j*.13);
+    g.beginPath(); g.moveTo(0,H);
+    for (let x=0;x<=W+2;x+=2) {
+      const t=x/W;
+      g.lineTo(x,y-H*(.092*Math.cos(t*7+j*2)+.048*Math.sin(t*16+j)+.009*Math.cos(t*39)));
+    }
+    g.lineTo(W,H); g.closePath();
+    g.fillStyle=gradient(g,y-60,H-y+60,["#88B9CB","#7FB5B2","#74B898"][j],"#D4E8C6");
+    g.fill();
+  }
+  g.fillStyle=gradient(g,water,47,"#88E7E1","#42BBD2","#3193BD");
+  g.fillRect(0,water,W,47);
+  line(g,0,water,W,water,"#DAFFFF",3);
+  for (const side of [0,1]) {
+    g.save();
+    if (side) {g.translate(W,0); g.scale(-1,1);}
+    const cliff=X-2;
+    g.beginPath(); g.moveTo(-2,Y); g.lineTo(cliff,Y);
+    g.bezierCurveTo(cliff+5,Y+39,cliff-20,water-40,cliff+8,water+5);
+    g.lineTo(-2,water+7); g.closePath();
+    g.fillStyle=gradient(g,Y,water-Y,"#A86B47","#DC9363","#C48152"); g.fill();
+    g.save(); g.clip();
+    for (let r=0;r<12;r++) {
+      const y=Y+17+r*28;
+      line(g,-4,y,cliff+8,y+7,"#E7B47B",6);
+      line(g,cliff*.38,y+12,cliff*.7,y+14,"#94503966",4);
+    }
+    g.restore();
+    rect(g,-8,Y-3,X+11,15,6,"#689A45");
+    rect(g,-8,Y-6,X+10,9,4,"#ABC960");
+    if (X>48) {
+      pine(g,9,Y-4,56); pine(g,30,Y-3,36);
+    } else pine(g,7,Y-5,40);
+    rect(g,-8,Y-6,X+8,12,2,"#495263");
+    line(g,0,Y-6,X,Y-6,"#F8F3DE",2);
+    g.setLineDash([9,7]); line(g,0,Y,X,Y,"#FFEAAC",2); g.setLineDash([]);
+    g.restore();
+  }
+  if (mission.pier) {
+    const x=W/2;
+    rect(g,x-13,Y+4,26,water-Y,4,gradient(g,Y,water-Y,"#7D8994","#B6C5BD"),"#586776",2);
+    for (let y=Y+22;y<water;y+=19) line(g,x-11,y,x+11,y,"#667984",2);
+    rect(g,x-22,Y+2,44,14,4,"#C3D0C9","#607687",2);
+    rect(g,x-37,water-7,74,14,7,"#937B54");
+    rect(g,x-32,water-10,64,8,4,"#A6C960");
+  }
+  positions.forEach(({x,y},i) => {
+    if (!mission.nodes[i].pin || y===Y) return;
+    if (mission.lower && y>Y) return;
+    if (mission.id===13) {
+      rect(g,0,y,X,Y-y+1,7,gradient(g,y,Y-y,"#BF8059","#A86B47"));
+      for (let t=y+14;t<Y;t+=22) line(g,0,t,x-6,t-5,"#DEAC77",4);
+      rect(g,0,y-3,x+4,7,3,"#89AF5C");
+    } else if (y<Y) {
+      rect(g,x-8,y,16,Y-y,4,"#60829D","#324B68",2);
+      for (let t=y+12;t<Y-8;t+=16) line(g,x-5,t,x+5,t+7,"#B2D3DD",3);
+      rect(g,x-13,y-6,26,15,4,"#E88736","#6E472C",2);
+    } else rect(g,x-14,y-11,28,25,5,"#AEB9BA","#536870",2);
+  });
+  if (mission.lower) {
+    for (const x of [0,W-X]) rect(g,x,Y+S-6,X,12,2,"#495263");
+    g.setLineDash([6,7]); line(g,X,Y+S,W-X,Y+S,"#FFF4C5",5); g.setLineDash([]);
+  }
+  const step = mission.open ? S : S>85 ? S/4 : S/2;
+  g.save(); g.globalAlpha=.18;
+  for (let x=X%step;x<W;x+=step) line(g,x,0,x,H,"#266F8B",1);
+  for (let y=Y%step;y<H;y+=step) line(g,0,y,W,y,"#266F8B",1);
+  g.restore();
+  g.setLineDash([6,7]); line(g,X,Y,W-X,Y,"#FFF4C5",5); g.setLineDash([]);
+}
+
+
+function drawVehicle(cx,cy,angle,time,kind) {
+  const g=ctx, v=vehicles[kind], size=S/100, dark="#27344B";
+  g.save(); g.translate(cx,cy); g.rotate(angle); g.scale(size,size);
+  const box=(x,y,w,h,r,c) => rect(g,x,y,w,h,r,c,dark,2.4);
+  const glass=gradient(g,-48,32,"#E7FFFF","#83D5EC");
+  const yellow=gradient(g,-36,25,"#FFE578","#FFA627");
+  const red=gradient(g,-33,22,"#FF7852","#D74130");
+  if (kind===4) {
+    for (const x of [-28,28]) {
+      dot(g,x,-14,13,"#DDFFFF88",dark,3);
+      line(g,x,-14,x-9,-35,"#165B89",3);
+    }
+    for (const [x,y,a,b] of [[-28,-14,0,-14],[0,-14,-12,-36],[-12,-36,-28,-14],[0,-14,20,-34],[-12,-36,20,-34]])
+      line(g,x,y,a,b,"#E34431",3);
+    line(g,-12,-36,4,-32,dark,5); line(g,4,-32,0,-15,dark,5);
+    line(g,-12,-36,-5,-55,"#FF8D23",11); line(g,-5,-55,19,-37,"#CE723C",5);
+    dot(g,-2,-65,9,"#F5BB79",dark,2); box(-13,-76,22,10,5,"#50BBC4");
+    g.restore(); return;
+  } else if (kind===5) {
+    box(-61,-19,122,8,2,dark);
+    box(-54,-52,108,36,5,gradient(g,-52,36,"#FDA944","#D45B2C"));
+    for (let x=-47;x<=47;x+=13) line(g,x,-47,x,-21,"#FFCF82",3);
+    rect(g,-18,-41,36,14,2,"#FFF0CC");
+  } else if (kind===3) {
+    box(-57,-56,114,42,10,yellow);
+    for (let x=-51;x<44;x+=21) box(x,-50,17,19,3,glass);
+    line(g,-50,-23,48,-23,"#B65C32",3);
+    box(46,-26,10,7,3,"#FFFFCD");
+  } else if (kind===0) {
+    box(-28,-48,52,32,14,yellow);
+    box(-22,-43,18,19,6,glass); box(0,-43,18,19,5,glass);
+    box(-47,-30,94,20,9,yellow);
+    rect(g,-42,-26,83,4,2,"#FFF4B8");
+    box(35,-27,11,9,4,"#FFFED3"); box(-47,-26,7,9,3,"#F24C30");
+    line(g,-4,-20,4,-20,dark,2.5);
+  } else if (kind===1) {
+    box(-58,-53,69,37,4,gradient(g,-53,37,"#FFA552","#DD5B31"));
+    for (let x=-51;x<9;x+=10) line(g,x,-46,x,-24,"#FFC979",3);
+    box(14,-46,31,34,6,"#2EA7BD"); box(20,-41,21,17,4,glass);
+    box(35,-26,22,14,4,yellow);
+    box(-59,-18,116,7,3,"#4A637B");
+    dot(g,51,-21,3,"#FFFBD3");
+  } else {
+    for (let j=0;j<3;j++) {
+      const t=(time*.65+j/3)%1;
+      dot(g,31-t*43,-57-t*31,5+t*9,"rgba(255,255,255,"+(.76*(1-t))+")");
+    }
+    box(-54,-52,33,38,3,"#DB4F40");
+    box(-48,-46,20,17,4,glass); box(-59,-57,43,7,3,dark);
+    box(-24,-39,75,25,11,"#227A8B");
+    box(24,-53,14,17,3,dark); box(20,-56,22,7,3,"#F3B742");
+    box(-10,-45,15,7,3,yellow);
+    for (const x of [-14,14,38]) line(g,x,-36,x,-20,"#FFCB59",4);
+    box(-58,-19,116,8,2,red); dot(g,50,-31,5,"#FFFFA2",dark,2);
+  }
+  if (kind!==5) {
+    const faceX=[9,30,-38,41][kind],faceY=[-35,-34,-39,-41][kind];
+    for (const x of [-4,4]) dot(g,faceX+x,faceY-2,1.7,dark);
+    g.beginPath(); g.arc(faceX,faceY,4,.15,Math.PI-.15); g.strokeStyle=dark; g.lineWidth=1.7; g.stroke();
+  }
+  const turn=phase==="build" ? 0 : progress*10;
+  for (const offset of v.wheels) {
+    const x=offset*100;
+    dot(g,x,-10,10,dark,"#152638",1.3);
+    dot(g,x,-10,6.5,kind===2 ? "#ED5A42" : "#DBEAF2");
+    dot(g,x,-10,2.5,"#627689");
+    dot(g,x+4*Math.cos(turn),-10+4*Math.sin(turn),1.6,"#FFFFFF");
+  }
+  if (kind===2) line(g,-45+5*Math.cos(turn),-10+5*Math.sin(turn),45+5*Math.cos(turn),-10+5*Math.sin(turn),"#FCECB2",3.3);
+  g.restore();
+}
+function forceColor(ratio) {
+  return ratio<.5 ? "#23B86A" : ratio<=.8 ? "#FFAD14" : "#F43C35";
+}
+function beam(a,b,type,stress,broken) {
+  const g=ctx, d=Math.hypot(b.x-a.x,b.y-a.y), road=type==="road", rope=type==="cable";
+  const w=road ? 12 : rope ? 4 : type==="steel" ? 9 : 8;
+  const color=stress ? forceColor(stress.ratio) : {road:"#535E70",wood:"#E99949",steel:"#82B6D7",cable:"#45628A"}[type];
+  const rim=stress ? "#253F47" : type==="wood" ? "#86411E" : "#2C405B";
+  g.save(); g.translate(a.x,a.y);
+  const angle=Math.atan2(b.y-a.y,b.x-a.x);
+  g.rotate(angle);
+  const flip=Math.cos(angle)<0 ? -1 : 1;
+  function section(start,end) {
+    if (stress?.ratio>.8) line(g,start,0,end,0,"#FF534955",w+9);
+    line(g,start,0,end,0,rim,w+3);
+    line(g,start,0,end,0,color,w);
+    if (road) {
+      g.setLineDash([8,6]); line(g,start,0,end,0,"#FFF3BA",2); g.setLineDash([]);
+    } else if (!rope) {
+      line(g,start,-w*.25,end,-w*.25,"#FFFFFF77",1.7);
+      if (type==="steel" && !stress) line(g,start,2,end,2,"#427FA9",2);
+    }
+  }
+  if (broken) {
+    for (const side of [1,-1]) {
+      g.save(); g.translate(side===1 ? 0 : d,0);
+      g.rotate(side*flip*(.11+.69*fall)); section(0,side*d*.43); g.restore();
+    }
+  } else if (stress?.slack) {
+    g.beginPath(); g.moveTo(0,0); g.quadraticCurveTo(d/2,flip*15,d,0);
+    g.strokeStyle=color; g.lineWidth=w; g.stroke();
+  } else section(0,d);
+  if (!broken && stress && Math.abs(stress.f)>.04 && d>35) {
+    g.translate(d/2,0);
+    if (flip<0) g.rotate(Math.PI);
+    const pull=stress.f>0, ink=pull ? "#1267C9" : "#C03131";
+    rect(g,-11,-6,22,12,5,"#FFFFFFEC");
+    for (const side of [-1,1]) {
+      const tip=side*(pull ? 9 : 1.5), tail=side*(pull ? 1 : 9);
+      line(g,tail,0,tip,0,ink,1.8);
+      for (const sign of [-1,1]) line(g,tip,0,(tip+tail)/2,3*sign,ink,1.8);
+    }
+  }
+  g.restore();
+}
+function drawBoat(time) {
+  const g=ctx, height=H-47-Y-21;
+  g.save();
+  g.translate(W/2+Math.sin(time*.49)*W*.19,H-47+Math.sin(time*2)*2);
+  g.rotate(.025*Math.sin(time*1.6));
+  const size=Math.min(height,110);
+  g.scale(size/100,size/100);
+  g.beginPath(); g.moveTo(-44,-16); g.lineTo(45,-16); g.quadraticCurveTo(35,5,18,5);
+  g.lineTo(-27,5); g.closePath(); g.fillStyle="#194C72"; g.fill();
+  line(g,-41,-13,41,-13,"#FFB453",4);
+  if (mission.id===16) {
+    rect(g,-28,-55,44,37,4,"#FFFCED","#305476",2);
+    rect(g,-24,-71,13,16,2,"#D8523E","#305476",2);
+    rect(g,-30,-57,50,5,2,"#E86A40");
+    for (let x=-22;x<12;x+=12) rect(g,x,-49,8,11,2,"#4389A7");
+    line(g,9,-91,9,-57,"#305476",3);
+    line(g,-3,-81,20,-81,"#305476",2);
+    rect(g,-6,-93,15,7,1,"#FFB32D");
+  } else {
+    line(g,-5,-97,-5,-17,"#284667",3);
+    for (const side of [-1,1]) {
+      const x=-5+side*4;
+      g.beginPath(); g.moveTo(x,side>0 ? -94 : -76);
+      g.quadraticCurveTo(side*26,-64,side*36,-25);
+      g.lineTo(x,-23); g.closePath();
+      g.fillStyle=side>0 ? "#FFF9DF" : "#FF744B"; g.fill();
+      g.strokeStyle="#537B89"; g.lineWidth=1.5; g.stroke();
+    }
+  }
+  line(g,-42,5,36,5,"#B9F6FF",3);
+  g.restore();
+}
+function draw(time) {
+  ctx.drawImage(valley,0,0,W,H);
+  for (let j=0;j<14;j++) {
+    const x=(j*73+time*(11+j%4*3))%(W+40)-20, y=H-40+(j*19)%35;
+    line(ctx,x,y,x+8+j%5*4,y,"#DBFFFFA0",2.4);
+  }
+  if (mission.ship) drawBoat(time);
+  const build=phase==="build", wobble=result?.error, motion=result?.motion;
+  const points=positions.map((p,i) => {
+    if (mission.nodes[i].pin) return p;
+    if (wobble) {
+      if (mission.id===1) {
+        const angle=Math.min(.72,Math.asin(Math.min(1,(X-10)/S)))*fall;
+        return {x:p.x+S*Math.sin(angle),y:p.y+S*(1-Math.cos(angle))};
+      }
+      return {x:p.x+Math.sin(i*4+.3)*fall*S*.17, y:p.y+fall*S*(.24+.27*Math.sin(i*2)**2)};
+    }
+    if (!motion) return p;
+    return {x:p.x+motion[i][0]*S*32,y:p.y+motion[i][1]*S*32};
+  });
+  for (let i=0;i<edges.length;i++) {
+    const e=edges[i];
+    beam(points[e.a],points[e.b],e.type,result?.forces?.[i],i===failed);
+  }
+  const pulse=2*Math.sin(time*4);
+  if (hint || preview) {
+    const a=points[preview ? preview.start : hint.a];
+    const b=preview ? points[preview.end] || preview.pos : points[hint.b];
+    ctx.setLineDash([9,7]);
+    line(ctx,a.x,a.y,b.x,b.y,preview ? "#1961CA" : "#FFCE14",6); ctx.setLineDash([]);
+  }
+  points.forEach(({x,y},i) => {
+    const pin=mission.nodes[i].pin;
+    const highlight=hint && (hint.a===i || hint.b===i);
+    const used=edges.some(e => e.a===i || e.b===i);
+    if (!build && !pin && !used) return;
+    if (build && mission.open && !pin && i>mission.n+mission.lower && !used && !joints.has(i) &&
+        !highlight && selected!==i && preview?.start!==i && preview?.end!==i) {
+      dot(ctx,x,y,4.5,"#315A79A0","#FFFFFFB0",1.5);
+      return;
+    }
+    if (build && mission.id<=2 && !hint && !preview) dot(ctx,x,y,15+pulse,"#FFFAD540","#FFFFFFA0",2);
+    if (highlight) dot(ctx,x,y,17+pulse,"#FFFF9090","#E49008",3);
+    if (selected===i || preview?.start===i || preview?.end===i)
+      dot(ctx,x,y,17,"#BBE4FFB5","#1564C0",3);
+    const r=build ? 10 : 5;
+    dot(ctx,x,y+1.5,r+1,"#213E5850");
+    dot(ctx,x,y,r,pin ? "#FFC54B" : "#FFFEF3",pin ? "#793F20" : "#225575",build ? 2.5 : 1.5);
+    dot(ctx,x,y,r*.45,pin ? "#9B571D" : "#569ECD");
+    if (pin) line(ctx,x-r*.28,y+r*.28,x+r*.28,y-r*.28,"#FFDC75",1.5);
+  });
+  for (const {kind,row,offset} of build ? convoy(mission,vehicle) : cars) {
+    if (build || wobble) {
+      if (offset) continue;
+      const width=Math.min(S,X*.79);
+      ctx.save(); ctx.translate(X*.48,points[row].y-7); ctx.scale(width/S,width/S);
+      drawVehicle(0,0,0,time,kind); ctx.restore();
+      continue;
+    }
+    const last=mission.n;
+    function contact(x) {
+      if (x<0 || x>last) return {x:X+x*S,y:positions[row].y};
+      const i=Math.min(last-1,Math.floor(x)), a=points[row+i], b=points[row+i+1];
+      return {x:a.x+(b.x-a.x)*(x-i),y:a.y+(b.y-a.y)*(x-i)};
+    }
+    const axle=vehicles[kind].wheels, center=progress-offset;
+    const a=contact(center+axle[0]), b=contact(center+axle[axle.length-1]);
+    drawVehicle(contact(center).x,(a.y+b.y)*.5-7,Math.atan2(b.y-a.y,b.x-a.x),time,kind);
+  }
+  if (!build && !wobble) {
+    const x=W/2,y=H-24;
+    rect(ctx,x-127,y-15,254,30,15,"#123847E8");
+    for (const [i,r] of [0,.5,.9].entries()) dot(ctx,x-112+i*42,y,5,forceColor(r));
+    ctx.textAlign="left"; ctx.textBaseline="middle"; ctx.font="bold 11px system-ui"; ctx.fillStyle="#FFFFFF";
+    ["0","50","80%"].forEach((label,i)=>ctx.fillText(label,x-103+i*42,y));
+    ctx.fillStyle="#88D6FF"; ctx.fillText("↔",x+22,y);
+    ctx.fillStyle="#FF9D8F"; ctx.fillText("→←",x+45,y);
+    ctx.fillStyle="#FFFFFF"; ctx.fillText("×32",x+89,y);
+  }
+}
+let previous=0;
+function frame(now) {
+  const dt=Math.min(.04,(now-previous)/1000);
+  previous=now;
+  if (!modal && !document.hidden && W && H) {
+    if (phase==="drive") advance(dt);
+    if (phase==="fail") fall=Math.min(1,fall+dt*1.45);
+    draw(now/1000);
+  }
+  requestAnimationFrame(frame);
+}
+let guard;
+window.addEventListener("DOMContentLoaded",() => {
+  guard=window.KidsAdaptive?.createConfidenceGuard({threshold:3});
+  enter(story);
+  new ResizeObserver(resize).observe($("sceneWrap"));
+  requestAnimationFrame(frame);
+});
+</script>
+<script src="/_shared/kids-studio.js"></script>
+</body>
+</html>

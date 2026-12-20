@@ -1,0 +1,1109 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Port i Sklep Przedsiębiorcy</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="⛵ 📦 🪙"></script>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;overflow:hidden;font:800 16px system-ui,sans-serif;color:#173b50}
+main{display:grid;height:100dvh;grid-template-rows:58px minmax(0,1fr) 68px;align-items:stretch}
+header,footer,.row{display:flex;align-items:center;gap:6px;padding:6px 8px 9px}
+header{padding-left:72px;justify-content:space-between}
+button{color:inherit;font:inherit;min-width:44px;min-height:44px;border:0;border-radius:15px;
+ background:#fffdf3;box-shadow:inset 0 2px #ffffff90,0 3px #ab7448;cursor:pointer;touch-action:manipulation;padding:3px 7px}
+button:active{transform:translateY(2px)}
+button:disabled{opacity:.55}
+#btnLevels{min-width:64px;background:#fffdfa}
+#btnLang{color:#fff;background:#137a80;font-size:15px}
+#btnHint{background:#ffda4b;min-width:52px}
+#btnReset,#undo{background:#ffdfaa;font-size:24px}
+#btnHelp,#listen{background:#268aec;color:white;font-size:21px}
+#board{position:relative;min-width:0;min-height:0}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#routes{display:flex;position:absolute;gap:8px}
+#routes button{flex:1;background:#d8f1ff;color:#144d82;min-height:52px}
+#routes button+button{background:#ffdf91;color:#7a3113}
+#routes button[aria-pressed=true]{background:#196346;color:white;outline:3px solid #fff}
+#slots{position:absolute;display:grid;grid-template-columns:repeat(4,1fr)}
+#slots button{background:transparent;box-shadow:none;border-radius:12px;touch-action:none;cursor:grab}
+#slots button:focus-visible{outline:3px solid #fff}
+footer{background:#773e2a;gap:9px}
+footer button{height:100%;box-shadow:0 4px #422117}
+#undo{width:20%;max-width:94px}
+#build{background:#ffce59;font-size:20px;min-width:60px}
+.green{background:linear-gradient(#52c862,#198642);box-shadow:inset 0 2px #aff3a5,0 4px #0f552a;
+ color:white;font-size:19px;text-shadow:0 1px 2px #18522b;flex:1}
+[hidden]{display:none!important}
+.overlay{position:fixed;inset:0;display:grid;place-items:center;z-index:101;padding:58px 10px 12px;background:#12314da8}
+section{padding:14px;border:3px solid #fff;border-radius:24px;background:#fff3d8;box-shadow:0 6px #ad7140;
+ width:min(100%,520px);max-height:100%;min-height:0;overflow:auto;text-align:center}
+h2{font-size:21px;margin:0 0 10px}
+#options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#options button{min-height:50px}
+#options .done{background:#bceca9}
+#options .current{outline:3px solid #f5972b}
+#options.levels button:last-child{grid-column:1/-1}
+#options.help,#options.shop{grid-template-columns:repeat(3,minmax(0,1fr))}
+#options.help button,#options.shop button{font-size:12px;padding:4px 1px}
+#options b{display:block;font-size:20px}
+#options .playing{background:#b6e4ff}
+.row{margin-top:10px;padding:4px 0}
+@media (orientation:landscape){
+ main{grid-template-columns:68px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 60px}
+ header{grid-area:1/1/3/2;flex-direction:column;padding:60px 5px 8px;justify-content:space-evenly}
+ header button,#btnLevels{min-width:54px;padding:2px;font-size:15px}
+ .overlay{padding:8px 12px 12px 74px}
+ section{width:min(100%,680px);padding:10px}
+ #options{grid-template-columns:repeat(8,minmax(0,1fr))}
+ #options.help{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+</style>
+</head>
+<body>
+<main>
+ <header>
+  <button id="btnLevels" class="pill"></button>
+  <button id="btnLang" class="pill"></button>
+  <button id="btnHint" class="pill"></button>
+  <button id="btnReset" class="pill">↺</button>
+  <button id="btnHelp" class="pill" aria-label="Jak grać?">?</button>
+ </header>
+ <div id="board">
+  <canvas id="scene"></canvas>
+  <div id="routes" hidden><button></button><button></button></div>
+  <div id="slots"><button></button><button></button><button></button><button></button></div>
+ </div>
+ <footer>
+  <button id="undo">↶</button>
+  <button id="build" hidden>🛠️</button>
+  <button id="confirm" class="green"></button>
+ </footer>
+</main>
+<div class="overlay" id="overlay" hidden>
+ <section role="dialog" aria-modal="true" aria-labelledby="heading">
+  <h2 id="heading"></h2>
+  <div id="options"></div>
+  <div class="row"><button id="listen">🔊</button><button id="play" class="green"></button></div>
+ </section>
+</div>
+<script>
+"use strict";
+// STEM Objective Tag: Mathematics · money, change, budget and profit · ages 6–8.
+window.KIDS_STUDIO_CFG = {gameId:"port-przedsiebiorcy",lang:"pl-PL",quietPerTap:true,quietWinCheer:true,ownHintLimitVoice:true};
+const storageKey = "port-przedsiebiorcy";
+const KB = {
+  load() {
+    try {
+      return JSON.parse((window.KidsBridge?.loadState ? KidsBridge.loadState() : localStorage.getItem(storageKey)) || "{}") || {};
+    } catch { return {}; }
+  },
+  save(state) {
+    const data = JSON.stringify(state);
+    if (window.KidsBridge?.saveState) KidsBridge.saveState(data);
+    else localStorage.setItem(storageKey,data);
+  },
+  logAction(action,detail) { window.KidsBridge?.logAction?.(action,JSON.stringify(detail)); },
+  logLevel(level,success,mistakes,hints,moves,timeSec) {
+    window.KidsBridge?.logLevel?.(level,success,mistakes,hints,moves,timeSec);
+  },
+  report(score,done) { window.KidsBridge?.reportProgress?.(score,done); },
+  stopSpeak() { window.KidsBridge?.stopSpeak?.(); window.speechSynthesis?.cancel(); },
+  speak(text) {
+    const locale = window.KIDS_STUDIO_CFG.lang;
+    KidsStart.goal(text, locale);
+    const echo=locale==="pl-PL" && window.KidsBilingual?.maybeEcho(text);
+    if (echo && window.KidsBridge?.speakSeq) {
+      KidsBridge.speakSeq(JSON.stringify([{text,lang:locale},{text:echo,lang:"en-US"}]));
+    } else if (window.KidsBridge?.speakLang) KidsBridge.speakLang(text,locale);
+    else if (window.KidsBridge?.speak) KidsBridge.speak(text);
+    else if (window.speechSynthesis) {
+      this.stopSpeak();
+      const phrase = new SpeechSynthesisUtterance(text);
+      phrase.lang = locale;
+      phrase.rate = .9;
+      speechSynthesis.speak(phrase);
+    }
+  }
+};
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script>
+const LINES = {
+  pl: {
+    title:"Port Przedsiębiorcy", levels:"Wybierz poziom", help:"Jak grać?", play:"▶ GRAJ!", close:"Wróć",
+    intro:"Witaj w porcie! Kupiec pokazuje cenę. Dotknij pieniędzy albo przeciągnij je na ladę. Policz, potem zatwierdź. Na targu załaduj barkę i popłyń do klientów. Dotknij obrazków, żeby poznać przyciski.",
+    pay:"Zapłać dokładnie tyle, ile kosztuje towar.",
+    few:"Zapłać dokładnie. Spróbuj zmieścić się w limicie monet.",
+    change:"Klient dał więcej pieniędzy. Policz, ile trzeba mu oddać.",
+    pair:"Klient płaci za oba zakupy jednym banknotem. Ile reszty mu się należy?",
+    supplierLabel:"Wybierz dostawcę", supplier:"Który dostawca pozwoli zarobić na żagiel?",
+    cargo:"Załaduj barkę. Na górze jest koszt zakupu, niżej cena sprzedaży. Ile zarobisz po rejsie?",
+    route:"Na północy i południu płacą inaczej. Zaplanuj ładunek i wybierz port. Czy wystarczy na żagiel?",
+    voyage:"Dobierz ładunek i port, żeby zarobić na żagiel. Na miejscu wydaj klientowi resztę.",
+    free:"Wolny port! Szukaj najlepszego zysku, wydawaj resztę i rozbudowuj port.",
+    nav:"Wybierz jedną z szesnastu misji albo wolny port z narzędziami.",
+    language:"Przełącz język między polskim i angielskim. W polskiej grze liczymy złote, a w angielskiej euro.",
+    bulb:"Masz dwie podpowiedzi na każdy poziom. Podpowiedź nie przesunie za ciebie monet.",
+    reset:"Zacznij zamówienie od początku. Skarbonka i liczba podpowiedzi nie zmienią się.",
+    sound:"Otwórz pomoc. Głośnik pod obrazkami powtarza instrukcję.",
+    back:"Zwróć ostatnią monetę do kasy lub zdejmij ostatnią skrzynkę z barki.",
+    check:"Sprawdź kwotę lub wypłyń z ładunkiem. Po rejsie sprawdź zysk. Strzałka prowadzi dalej.",
+    coins:"To żetony do nauki. Jeden, dwa, pięć i dziesięć. Dziesięć złotych w sklepie zwykle zobaczysz na banknocie.",
+    tools:"Wybierz latarnię, żagiel lub chorągiewki. Kolejne zakupy zmieniają ich kolor.",
+    start:"Zielony przycisk z trójkątem zamyka pomoc i wyłącza głos.",
+    docks:"Płatek śniegu to północ, słońce to południe. Dotknij portu, do którego chcesz popłynąć.",
+    crates:"Dotknij towaru lub przenieś go na barkę. Liczba obok to zapas. Jedna paczka zajmuje jedno miejsce.",
+    ledger:"Od pieniędzy ze sprzedaży odejmij koszt zakupów. To twój zysk.",
+    tipPay:"Policz od największej monety.", tipFew:"Czy kilka drobnych zastąpi jedna moneta?",
+    tipChange:"Doliczaj od ceny do wpłaty.", tipPair:"Najpierw dodaj obie ceny.",
+    tipUnit:"Podziel koszt przez liczbę sztuk.", tipProfit:"Od sprzedaży odejmij zakup.",
+    tipPort:"Porównaj ceny w obu portach.", tipSpace:"Co zmieści się obok dużej skrzyni?",
+    low:"Brakuje", high:"Za dużo o", limit:"Za dużo monet. Zamień drobne.", empty:"Podpowiedzi już wykorzystane.",
+    over:"Zakup przekracza budżet o", full:"Barka pełna. Możesz cofnąć wybór.", noLoad:"Najpierw załaduj barkę.",
+    noPort:"Dokąd płyniemy?", sailing:"Płyniemy!", retry:"Powtórz dzień", short:"Zysk poniżej celu. Spróbuj innego planu.",
+    freeWin:"Najlepszy zysk! Możesz rozbudować port.", win:"Zgadza się! Dobra robota!", gain:"Udało się zarobić na żagiel!", built:"Popatrz, jak zmienił się port!",
+    poor:"Zarób jeszcze trochę w porcie.", price:"Cena", paid:"Wpłata", rest:"Reszta", budget:"Budżet",
+    cost:"Zakup", spent:"Wydano", sold:"Sprzedano za", order:"Ładunek", profit:"Zysk", sale:"Sprzedaż", thanks:"Dziękuję!", bank:"Skarbonka",
+    put:"Ułóż kwotę", give:"Wydaj resztę", choose:"Załaduj barkę", payBtn:"Zapłać", sailBtn:"Wypłyń", next:"Dalej", more:"Nowy rejs",
+    lang:"Język", tips:"Podpowiedź", again:"Od nowa", undo:"Cofnij", ok:"Sprawdź", cash:"Żetony", max:"Maks. monet",
+    harbor:"Mój port", lighthouse:"Latarnia", sail:"Żagiel", flags:"Flagi", listen:"Powtórz", freeName:"Wolny Port Przedsiębiorcy",
+    north:"Północ", south:"Południe", ports:"Porty", needed:"Cel", space:"Miejsca", unit:"za szt.", day:"Bilans dnia",
+    apple:"Jabłko", bread:"Chleb", fish:"Ryba", honey:"Miód", wood:"Drewno", rope:"Lina", lamp:"Lampa", milk:"Mleko", ice:"Lód"
+  },
+  en: {
+    title:"Entrepreneur’s Harbour", levels:"Choose a level", help:"How to play", play:"▶ PLAY!", close:"Back",
+    intro:"Welcome to the harbour! The trader shows the price. Tap money or drag it to the counter. Count it, then check. At the market, load the barge and sail to your customers. Tap the pictures to learn about the buttons.",
+    pay:"Pay the exact price in coins.",
+    few:"Pay exactly. Can you do it within the coin limit?",
+    change:"The customer paid more than the price. How much should you give back?",
+    pair:"The customer pays for both items with one note. How much change do they need?",
+    supplierLabel:"Choose a supplier", supplier:"Which supplier will help you earn a sail?",
+    cargo:"Cost on top, selling price below. How much can you earn?",
+    route:"Which cargo and port will earn you a sail?",
+    voyage:"Earn a sail, then give your customer change.",
+    free:"Free harbour! Find the best profit, give change and build your harbour.",
+    nav:"Choose one of sixteen missions or the free harbour with the tools.",
+    language:"Switch between Polish and English. We count zlotys in Polish and euros in English.",
+    bulb:"You have two hints for each level. A hint will leave your coins in place.",
+    reset:"Start this order again. Your savings and the number of hints stay the same.",
+    sound:"Open help. The speaker below the pictures repeats the instructions.",
+    back:"Return the last coin to the till or take the last crate off the barge.",
+    check:"Check the coins or sail with your cargo. Check your profit after sailing. The arrow takes you forward.",
+    coins:"These are practice tokens. One, two, five and ten. In a shop you usually see ten euros on a banknote.",
+    tools:"Pick a lighthouse, a sail or flags. Buy them again to change their colour.",
+    start:"The green button with a triangle closes help and stops the voice.",
+    docks:"Snow means north and sun means south. Tap the port you want to sail to.",
+    crates:"Tap an item or drag it onto the barge. The number beside it shows stock. Each pack takes one space.",
+    ledger:"Subtract the cost of buying from the money you get for selling. That is your profit.",
+    tipPay:"Start counting with the largest coin.", tipFew:"Can one coin replace several small ones?",
+    tipChange:"Count up from the price to the payment.", tipPair:"Add the two prices first.",
+    tipUnit:"Divide cost by the number of items.", tipProfit:"Subtract cost from sales.",
+    tipPort:"Compare prices in both ports.", tipSpace:"What fits next to the big crate?",
+    low:"Still missing", high:"Too much by", limit:"Too many coins. Swap smaller ones.", empty:"No hints left.",
+    over:"Over budget by", full:"Barge full. You can undo.", noLoad:"Load the barge first.",
+    noPort:"Where are we sailing?", sailing:"All aboard!", retry:"Try the day again", short:"Below target. Try another plan.",
+    freeWin:"Best profit! You can build up your harbour.", win:"That adds up! Great work!", gain:"You earned enough for a sail!", built:"Look at your new harbour!",
+    poor:"Earn a little more in the harbour.", price:"Price", paid:"Paid", rest:"Change", budget:"Budget",
+    cost:"Buy", spent:"Spent", sold:"Sold for", order:"Cargo", profit:"Profit", sale:"Sell", thanks:"Thank you!", bank:"Savings",
+    put:"Make the price", give:"Give change", choose:"Load the barge", payBtn:"Pay", sailBtn:"Set sail", next:"Next", more:"New voyage",
+    lang:"Language", tips:"Hint", again:"Restart", undo:"Undo", ok:"Check", cash:"Tokens", max:"Max coins",
+    harbor:"My harbour", lighthouse:"Lighthouse", sail:"Sail", flags:"Flags", listen:"Repeat", freeName:"Free Trading Harbour",
+    north:"North", south:"South", ports:"Ports", needed:"Goal", space:"Spaces", unit:"each", day:"Day’s balance",
+    apple:"Apple", bread:"Bread", fish:"Fish", honey:"Honey", wood:"Timber", rope:"Rope", lamp:"Lamp", milk:"Milk", ice:"Ice"
+  }
+};
+const MAX_HINTS = 2;
+const VALUES = [1,2,5,10], STOCK = [3,2,2,1];
+const pack = (name,cost,north,south=north,stock=2,units=1) => ({name,cost,prices:[north,south],stock,units});
+const missions = [
+  null,
+  {item:"apple",price:3},
+  {item:"bread",price:7},
+  {item:"fish",price:9},
+  {item:"honey",price:17},
+  {item:"wood",price:13,limit:3},
+  {item:"lamp",price:18,limit:4},
+  {item:"milk",price:6,paid:10},
+  {item:"fish",price:7,second:"bread",extra:5,paid:20},
+  {budget:12,capacity:1,target:5,offers:[pack("rope",8,13),pack("rope",12,13)]},
+  {budget:12,capacity:1,target:6,offers:[pack("lamp",10,6,6,1,2),pack("lamp",12,6,6,1,3)]},
+  {budget:10,capacity:2,target:9,offers:[pack("apple",2,4,4,1),pack("wood",5,10,10,1),pack("honey",4,8,8,1)]},
+  {budget:10,capacity:3,target:12,offers:[pack("fish",4,8),pack("lamp",5,11),pack("bread",2,3)]},
+  {budget:12,capacity:3,target:9,offers:[pack("apple",2,4,3),pack("wood",5,8,9),pack("honey",4,8,5)]},
+  {budget:12,capacity:3,target:11,offers:[pack("wood",5,10,6),pack("fish",4,6,8),pack("bread",3,5,6)]},
+  {budget:13,capacity:3,target:12,offers:[pack("wood",6,12,7),pack("ice",4,5,9),pack("milk",3,4,5)]},
+  {budget:15,capacity:3,target:16,offers:[pack("lamp",7,14,8),pack("honey",5,6,9),pack("ice",4,5,10)]}
+];
+const $ = id => document.getElementById(id);
+const canvas = $("scene"), ctx = canvas.getContext("2d");
+const slots = [...$("slots").children], routes = [...$("routes").children];
+const state = {level:1,lang:"pl",done:[],hints:{},bank:0,port:[0,0,0],...KB.load()};
+const t = key => LINES[state.lang][key];
+const money = n => state.lang==="pl" ? n+" zł" : "€"+n;
+const free = () => state.level===17;
+const used = () => state.hints[state.level] || 0;
+const flow = KidsFlow.create({min:1,max:8,kind:"practice",state:state.flow});
+const guard = KidsAdaptive.createConfidenceGuard({onBounceBack() {
+  assist=true;
+  log("adapt",{reason:"three_misses",from:state.level});
+}});
+let order, kind, phase, visitor, basket, cargo, route, started, moves, mistakes, assist, message, difference, earned, changedAt;
+let port,desk,drawer,boatBox,drag,held,audio;
+const trading = () => phase==="market";
+const picking = () => trading() || phase==="coins";
+const hasPorts = () => state.level>=13;
+const suppliers = () => state.level===9 || state.level===10;
+const offer = i => order.offers[i];
+const sum = (items,amount) => items.reduce((total,i)=>total+amount(i),0);
+const cost = () => sum(cargo,i=>offer(i).cost);
+const sale = () => sum(cargo,i=>offer(i).prices[route]*offer(i).units);
+const profit = () => sale()-cost();
+const total = () => sum(basket,i=>VALUES[i]);
+const price = () => order.offers?sale():order.price+(order.extra||0);
+const payment = () => order.offers?10*(Math.floor(sale()/10)+1):order.paid;
+const goal = () => payment()?payment()-price():price();
+const stock = i => trading()?Math.min(order.capacity,offer(i).stock):STOCK[i];
+const selection = () => trading()?cargo:basket;
+const remaining = i => stock(i)-selection().filter(j=>j===i).length;
+const portName = i => i===0?"❄ "+t("north"):"☀ "+t("south");
+function newOrder() {
+  const rank=flow.next().level;
+  const roll = count => Math.floor(Math.random()*count);
+  const capacity=rank<4?2:3;
+  const budget=capacity===2?24+rank+roll(4):28+roll(2);
+  let offers;
+  if (capacity===2) {
+    const a=10+roll(3), b=Math.min(28,budget)-a, margin=3+roll(4);
+    offers=[pack("ice",a,a+1,a+3+roll(4)),
+      Math.random()<.5?pack("wood",b,b+margin,b+2,1):pack("honey",b,b+2,b+margin,1),
+      pack("lamp",budget,Math.min(35,budget+8),budget+2,1)];
+  } else {
+    const a=8+roll(3), b=8+roll(3), c=budget-a-b;
+    offers=[pack("ice",a,a+1,a+2+roll(3)),pack("wood",b,b+2+roll(3),b+1),
+      pack("honey",c,c+2+roll(2),c+2+roll(2),1)];
+  }
+  // Score every feasible manifest in both ports. Any plan reaching the maximum wins.
+  let target=0;
+  function compare(start,places,left,north,south) {
+    target=Math.max(target,north,south);
+    if (!places) return;
+    for (let i=start;i<offers.length;i++) {
+      const {cost,prices,stock}=offers[i];
+      for (let n=1;n<=Math.min(places,stock) && cost*n<=left;n++)
+        compare(i+1,places-n,left-cost*n,north+n*(prices[0]-cost),south+n*(prices[1]-cost));
+    }
+  }
+  compare(0,capacity,budget,0,0);
+  return {rank,budget,capacity,target,offers};
+}
+function log(action,data={}) {
+  KB.logAction(action,{level:free()?0:state.level,scored:!free(),mode:free()?"sandbox":"mission",kind,...data});
+}
+function chime(win=false) {
+  if (!window.AudioContext) return;
+  if (!audio) audio = new AudioContext();
+  if (audio.state==="suspended") audio.resume();
+  const notes = win ? [659,830,988,1318] : [1320,2160,3090];
+  notes.forEach((f,i)=>{
+    const wave=audio.createOscillator(), gain=audio.createGain(), time=audio.currentTime+i*(win ? .085 : .012);
+    wave.frequency.value=f;
+    gain.gain.setValueAtTime(.034/(i+1),time);
+    gain.gain.exponentialRampToValueAtTime(.0001,time+.26);
+    wave.connect(gain).connect(audio.destination);
+    wave.start(time);
+    wave.stop(time+.28);
+  });
+}
+function speak(key) { KB.speak(t(key)); }
+function promptKey() {
+  if (phase==="sailing") return "sailing";
+  if (phase==="retry") return "short";
+  if (phase==="done") return free()?"freeWin":order.offers?"gain":"win";
+  if (trading()) return kind;
+  return order.second?"pair":payment()?"change":order.limit?"few":"pay";
+}
+function feedbackText() {
+  return message ? t(message)+(difference?" "+money(difference):"") : "";
+}
+function sync() {
+  const hints=MAX_HINTS-used();
+  document.documentElement.lang=state.lang;
+  document.title=t("title");
+  window.KIDS_STUDIO_CFG.lang=state.lang==="pl"?"pl-PL":"en-US";
+  $("btnLevels").textContent=free()?"17 ⚓":state.level+"/16";
+  $("btnLang").textContent=state.lang.toUpperCase();
+  $("btnHint").textContent="💡"+hints;
+  $("btnHint").setAttribute("aria-disabled",String(!hints || !picking()));
+  $("btnHint").disabled=!picking();
+  $("undo").disabled=!picking() || !selection().length;
+  $("build").hidden=!free();
+  const action=trading()?"sailBtn":phase==="coins"?(payment()?"give":"payBtn"):
+    phase==="done"?(free()?"more":"next"):phase;
+  $("confirm").disabled=phase==="sailing";
+  $("confirm").textContent=(phase==="done"?"➜ ":phase==="retry"?"↺ ":"✓ ")+t(action);
+  for (const [id,key] of Object.entries({btnLevels:"levels",btnLang:"lang",btnHint:"tips",btnReset:"again",
+      btnHelp:"help",undo:"undo",build:"harbor",listen:"listen"})) $(id).setAttribute("aria-label",t(key));
+  $("routes").hidden=!(trading() && hasPorts());
+  routes.forEach((button,i)=>{
+    button.textContent=portName(i);
+    button.setAttribute("aria-pressed",String(route===i));
+  });
+  $("slots").hidden=!picking();
+  const count=trading()?order.offers.length:VALUES.length;
+  $("slots").style.gridTemplateColumns="repeat("+count+",1fr)";
+  slots.forEach((button,i)=>{
+    button.hidden=i>=count;
+    if (!picking() || button.hidden) return;
+    let description=money(VALUES[i]);
+    if (trading()) {
+      const o=offer(i);
+      description=t(o.name)+" ×"+o.units+", "+t("cost")+" "+money(o.cost)+", "+t("sale")+" "+
+        (hasPorts()?o.prices.map((v,j)=>portName(j)+" "+money(v)).join(", "):money(o.prices[0])+" "+t("unit"));
+    }
+    button.setAttribute("aria-label",description+" · ×"+remaining(i));
+    button.disabled=remaining(i)===0;
+  });
+  const task=trading()?[t("budget"),money(order.budget),t("space"),order.capacity,t("needed"),money(order.target)]:
+    phase==="sailing"?[t("sailing")]:order.offers && !picking()?balanceLines():
+    [t("price"),order.second?money(order.price)+" + "+money(order.extra):money(price()),payment()?t("paid")+" "+money(payment()):"",
+      order.limit?t("max")+" "+order.limit:"",...basket.map(i=>money(VALUES[i]))];
+  canvas.setAttribute("aria-label",[...task,feedbackText()].join(" "));
+}
+function begin(level,reset=false) {
+  drag?.cancel();
+  state.level=level;
+  visitor=(level+state.bank)%3;
+  if (!reset || (free() && phase==="done")) {
+    order=free()?newOrder():{...missions[level]};
+    if (order.offers) {
+      order.offers=order.offers.slice();
+      for (let i=order.offers.length-1;i>0;i--) {
+        const j=Math.floor(Math.random()*(i+1));
+        [order.offers[i],order.offers[j]]=[order.offers[j],order.offers[i]];
+      }
+    }
+  }
+  kind=free()?"free":level>=15?"voyage":hasPorts()?"route":suppliers()?"supplier":order.offers?"cargo":order.paid?"change":"pay";
+  basket=[];
+  cargo=[];
+  route=hasPorts()?null:0;
+  phase=order.offers?"market":"coins";
+  started=changedAt=performance.now();
+  moves=mistakes=earned=0;
+  assist=false;
+  message="";
+  guard.reset();
+  KB.save(state);
+  sync();
+  if (reset) log("reset");
+  log("level_start",{reset,price:order.price,paid:order.paid,budget:order.budget,hintsUsed:used()});
+  speak(promptKey());
+}
+function feedback(key,amount=0) {
+  message=key;
+  difference=amount;
+  sync();
+  KB.speak(feedbackText());
+}
+function miss(key,amount=0) {
+  mistakes++;
+  guard.recordMiss();
+  log("mistake",{result:key,difference:amount,mistakes});
+  feedback(key,amount);
+}
+function pick(i) {
+  if (!picking() || !remaining(i)) return;
+  if (trading() && cargo.length===order.capacity) {
+    if (!suppliers()) return feedback("full");
+    cargo.pop();
+  }
+  message="";
+  selection().push(i);
+  moves++;
+  log("add",{i,phase,value:trading()?offer(i).cost:VALUES[i]});
+  chime();
+  sync();
+}
+function undo() {
+  drag?.cancel();
+  if (!picking() || !selection().length) return;
+  const i=selection().pop();
+  moves++;
+  message="";
+  log("undo",{i,phase});
+  sync();
+}
+routes.forEach((button,i)=>button.onclick=()=>{
+  if (!trading() || !hasPorts()) return;
+  drag?.cancel();
+  route=i;
+  moves++;
+  message="";
+  log("route",{route});
+  sync();
+  speak(i?"south":"north");
+});
+function hint() {
+  if (!picking()) return;
+  if (used()>=MAX_HINTS) {
+    log("hint_blocked",{hintsUsed:used()});
+    return feedback("empty");
+  }
+  const first=!used();
+  state.hints[state.level]=used()+1;
+  KB.save(state);
+  const key=trading()?(first?(suppliers()?"tipUnit":hasPorts()?"tipPort":"tipProfit"):(suppliers()?"tipProfit":"tipSpace")):
+    payment()?(order.second && first?"tipPair":"tipChange"):(order.limit || !first?"tipFew":"tipPay");
+  log("hint",{hintsUsed:used(),key});
+  feedback(key);
+}
+function settle() {
+  changedAt=performance.now();
+  const level=state.level,timeSec=Math.max(1,Math.round((changedAt-started)/1000));
+  const gain=order.offers?profit():1;
+  const success=!order.offers || gain>=order.target;
+  const hints=KidsHints.finish(state,level,used(),success);
+  phase=success?"done":"retry";
+  message="";
+  if (success) {
+    guard.recordWin();
+    if (free() || !state.done.includes(level)) {
+      earned=gain;
+      state.bank+=earned;
+      if (!free()) {
+        state.done.push(level);
+        if (level>=15) state.port[1]++;
+      }
+    }
+    chime(true);
+  } else {
+    mistakes++;
+    guard.recordMiss();
+  }
+  if (free()) state.flow=flow.record({level:order.rank,success,mistakes,hints,timeSec}).state;
+  else {
+    KB.logLevel(level,success,mistakes,hints,moves,timeSec);
+    if (success) KB.report(state.done.length,state.done.length===16);
+  }
+  KB.save(state);
+  log(success?"order_complete":"shortfall",{earned,moves,mistakes,hints,timeSec,
+    ...(order.offers?{cost:cost(),sale:sale(),profit:gain,target:order.target,route}:{total:total()})});
+  sync();
+  speak(promptKey());
+}
+function confirmOrder() {
+  drag?.cancel();
+  if (phase==="done" || phase==="retry") {
+    if (performance.now()-changedAt<400) return;
+    if (phase==="done") return begin(Math.min(17,state.level+1));
+    cargo=[];
+    basket=[];
+    phase="market";
+    message="";
+    sync();
+    log("retry");
+    speak(kind);
+    return;
+  }
+  if (!picking()) return;
+  moves++;
+  if (trading()) {
+    if (!cargo.length) return miss("noLoad");
+    if (route===null) return miss("noPort");
+    if (cost()>order.budget) return miss("over",cost()-order.budget);
+    phase="sailing";
+    changedAt=performance.now();
+    message="";
+    log("depart",{cost:cost(),route,cargo:cargo.map(i=>offer(i).name)});
+    sync();
+    chime();
+    return;
+  }
+  const delta=goal()-total();
+  if (delta) return miss(delta>0?"low":"high",Math.abs(delta));
+  if (order.limit && basket.length>order.limit) return miss("limit");
+  settle();
+}
+const legend=[
+  ["1/16","levels","nav"],["PL/EN","lang","language"],["💡2","tips","bulb"],["↺","again","reset"],
+  ["?","help","sound"],["↶","undo","back"],["✓ ➜","ok","check"],["1  2  5  10","cash","coins"],
+  ["🛠️","harbor","tools"],["▶","play","start"],["⚓","order","crates"],["❄ ☀","ports","docks"],
+  ["🛒","put","pay"],["↔","rest","change"],["＋","profit","ledger"]
+];
+function closeMenu() {
+  KB.stopSpeak();
+  $("overlay").hidden=true;
+  $("board").parentElement.inert=false;
+}
+function menu(mode) {
+  drag?.cancel();
+  KB.stopSpeak();
+  const options=$("options");
+  $("overlay").hidden=false;
+  $("board").parentElement.inert=true;
+  $("listen").hidden=mode!=="help";
+  $("heading").textContent=t(mode==="shop"?"harbor":mode)+(mode==="shop"?" · "+money(state.bank):"");
+  $("play").textContent=t(mode==="help"?"play":"close");
+  options.className=mode;
+  options.replaceChildren();
+  function add(label,icon,click) {
+    const b=document.createElement("button");
+    if (icon) {
+      const symbol=document.createElement("b");
+      symbol.textContent=icon;
+      b.append(symbol);
+    }
+    b.append(label);
+    b.onclick=click;
+    options.append(b);
+    return b;
+  }
+  if (mode==="levels") {
+    for (let n=1;n<=17;n++) {
+      const b=add(n===17?"17 · 🛠️ "+t("freeName"):n+(state.done.includes(n)?" ✓":""),"",()=>{closeMenu();begin(n);});
+      b.classList.toggle("done",state.done.includes(n));
+      b.classList.toggle("current",state.level===n);
+      b.setAttribute("aria-label",n===17?t("freeName"):String(n));
+    }
+  } else if (mode==="help") {
+    for (const [icon,label,key] of legend) {
+      const b=add(t(label),icon,()=>{
+        options.querySelector(".playing")?.classList.remove("playing");
+        b.classList.add("playing");
+        speak(key);
+        log("help_item",{key});
+      });
+    }
+    speak("intro");
+  } else {
+    ["lighthouse","sail","flags"].forEach((name,i)=>add(t(name)+" · "+money(10),["🗼","⛵","🚩"][i],()=>{
+      if (state.bank<10) {
+        $("heading").textContent=t("poor");
+        speak("poor");
+        return;
+      }
+      state.bank-=10;
+      state.port[i]++;
+      earned=0;
+      KB.save(state);
+      log("build",{name,stage:state.port[i],bank:state.bank});
+      closeMenu();
+      chime(true);
+      sync();
+      speak("built");
+    }));
+    speak("tools");
+  }
+  log("menu",{modeName:mode});
+}
+$("btnLevels").onclick=()=>menu("levels");
+$("btnHelp").onclick=()=>menu("help");
+$("build").onclick=()=>menu("shop");
+$("listen").onclick=()=>speak("intro");
+$("play").onclick=closeMenu;
+$("btnLang").onclick=()=>{
+  state.lang=state.lang==="pl"?"en":"pl";
+  KB.save(state);
+  sync();
+  log("language",{lang:state.lang});
+  speak(promptKey());
+};
+$("btnHint").onclick=hint;
+$("btnReset").onclick=()=>begin(state.level,true);
+$("undo").onclick=undo;
+$("confirm").onclick=confirmOrder;
+document.addEventListener("keydown",ev=>{ if (ev.key==="Escape" && !$("overlay").hidden) closeMenu(); });
+// Canvas coordinates are CSS pixels. Each illustration has its own local scale.
+const navy="#173d52", cream="#fff9df", gold="#ffcf4c";
+function gradient(x,y,X,Y,...colors) {
+  const g=ctx.createLinearGradient(x,y,X,Y);
+  colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c));
+  return g;
+}
+function paint(fill,stroke,line=1) {
+  if (fill) { ctx.fillStyle=fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle=stroke; ctx.lineWidth=line; ctx.stroke(); }
+}
+function rect(x,y,w,h,r,fill,stroke,line) {
+  ctx.beginPath();
+  ctx.roundRect(x,y,w,h,r);
+  paint(fill,stroke,line);
+}
+function oval(x,y,rx,ry,fill,stroke,line) {
+  ctx.beginPath();
+  ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);
+  paint(fill,stroke,line);
+}
+function path(d,fill,stroke,line=1) {
+  const p=new Path2D(d);
+  if (fill) { ctx.fillStyle=fill;ctx.fill(p); }
+  if (stroke) { ctx.strokeStyle=stroke;ctx.lineWidth=line;ctx.stroke(p); }
+}
+function line(x,y,X,Y,color,w=1) {
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(X,Y);paint(null,color,w);
+}
+function label(text,x,y,size,color=navy,max=500,align="center") {
+  ctx.fillStyle=color;
+  ctx.font="900 "+size+"px system-ui,sans-serif";
+  ctx.textAlign=align;
+  ctx.textBaseline="middle";
+  ctx.fillText(text,x,y,max);
+}
+function at(x,y,s=1) { ctx.save();ctx.translate(x,y);ctx.scale(s,s); }
+function coin(n,x,y,r) {
+  at(x,y,r/30);
+  const silver=["#99a5b2","#f9feff","#bcc8d0","#f9ffff","#778899"];
+  const brass=["#cc7923","#fff0a1","#f4b545","#ffe089","#b36019"];
+  const metal=colors=>gradient(-23,-24,24,24,...colors);
+  oval(0,3,29,29,"#79502b","#54371e",1.3);
+  oval(0,0,29,29,metal(n===2||n===10?brass:silver),"#fff5ce",1.2);
+  ctx.setLineDash([1,3]);
+  oval(0,0,26,26,null,"#69482799",1.6);
+  ctx.setLineDash([]);
+  oval(0,0,22,22,metal(n===1||n===2?silver:brass),"#856234",1.1);
+  label(n,0,-2,25,"#fff9d6");
+  label(n,0,-3,25,"#553a1f");
+  label(state.lang==="pl"?"zł":"€",0,13,11,"#553a1f");
+  ctx.restore();
+}
+function note(n,x,y,s) {
+  at(x,y,s);
+  const color=n===20?"#28779e":n===10?"#ac4b43":"#506d64";
+  rect(-31,-17,62,34,4,n===20?"#b1e6ff":n===10?"#ffc4ac":"#cfe6cf",color,2);
+  rect(-27,-13,54,26,2,null,color);
+  oval(-17,0,6,9,null,color,2);
+  label(n,7,0,22,color);
+  ctx.restore();
+}
+function good(name,x,y,size) {
+  at(x,y,size/60);
+  const edge="#77391f", pastry=gradient(0,-19,0,21,"#fff0a4","#ed9d35","#ae4b22");
+  if (name==="apple") {
+    path("M0 -16 C-22 -32 -35 0 -15 21 Q-10 26 0 22 Q12 27 18 17 C34 -12 17 -29 0 -16Z",
+      gradient(-16,-20,17,20,"#ff9b5b","#ee3736","#ac1723"),"#9c2423",1.8);
+    path("M0 -12 Q-1 -22 -6 -27",null,"#5b4023",4);
+    path("M0 -19 Q5 -33 20 -27 Q16 -16 0 -19","#65ac39","#34722a",1.4);
+    oval(-12,-7,4,7,"#ffdbb9aa");
+  } else if (name==="fish") {
+    path("M-12 0 L-29 -14 Q-25 0 -29 14 Z","#e68445",edge,1.5);
+    path("M-10 -10 Q-4 -24 9 -15 L6 -9 M-2 10 L8 21 L12 10","#e68445",edge,1.5);
+    oval(4,0,22,14,gradient(0,-14,0,14,"#1870a0","#67c8d6","#fff4c9"),navy,1.6);
+    path("M10 -10 Q3 0 10 11 M-1 -5 L-10 4 L1 5",null,navy,1.5);
+    oval(16,-3,4,4,"white");
+    oval(17,-3,2.4,2.4,navy);
+  } else if (name==="wood") {
+    for (const [a,b] of [[-5,10],[1,-10],[5,7]]) {
+      at(a,b);
+      ctx.rotate(-.27);
+      rect(-24,-8,45,16,5,gradient(0,-8,0,8,"#efa958","#8d4523"),edge,1.5);
+      line(-20,-3,10,-3,"#ffe7a2",1.4);
+      oval(19,0,6,8,"#ffda86",edge,1.5);
+      oval(19,0,3,5,null,"#c4813b");
+      ctx.restore();
+    }
+  } else if (name==="rope") {
+    ctx.rotate(-.5);
+    for (let k=0;k<3;k++) {
+      const curve="M"+(k*5-5)+" 21 C-39 24 -19 -30 3 -23 C27 -20 26 19 6 22";
+      ctx.translate(k*3,0);
+      path(curve,null,edge,8);
+      path(curve,null,"#ffca69",5);
+      ctx.setLineDash([1,5]);
+      path(curve,null,"#a66226",4);
+      ctx.setLineDash([]);
+    }
+    rect(-18,-5,37,11,4,"#ce7731",edge,2);
+    for (let i=-14;i<18;i+=5) line(i,-4,i-3,4,"#ffdf87",2.5);
+  } else if (name==="lamp") {
+    oval(0,-17,11,11,null,navy,3);
+    rect(-15,-12,30,33,8,"#ffde6e",navy,3);
+    oval(0,6,7,12,"#fffbd3");
+    for (const y of [-14,20]) rect(-19,y-4,38,9,3,"#dc553b",edge,2);
+    line(-12,-9,12,15,navy,2);
+    line(12,-9,-12,15,navy,2);
+  } else if (name==="milk" || name==="honey") {
+    const milk=name==="milk", w=milk?14:21;
+    rect(-10,-23,20,20,4,cream,navy,2);
+    rect(-w,-13,2*w,37,8,milk?"#f6fcff":"#f6a125",navy,2);
+    rect(milk?-12:-20,milk?-26:-21,milk?24:40,9,3,milk?"#368ace":"#b44226",navy,1.5);
+    rect(-w+1,-4,2*w-2,18,3,milk?"#88cfe4":"#ffe68a");
+    if (milk) path("M0 -3 Q-12 10 0 12 Q12 10 0 -3","white");
+    else {
+      oval(0,5,10,6,"#efab16","#573524",2);
+      line(-4,0,-4,10,edge,3);line(2,0,2,10,edge,3);
+    }
+  } else if (name==="ice") {
+    path("M-25 -14 L4 -26 L25 -12 L-3 1Z","#e8ffff","#22779b",2);
+    path("M-25 -14 L-3 1 L-3 26 L-24 13Z","#86d7f0","#22779b",2);
+    path("M-3 1 L25 -12 L24 14 L-3 26Z","#43acdd","#22779b",2);
+    path("M-17 -12 L3 -20 M-19 -3 L-19 8 M5 5 L15 0",null,"white",3);
+  } else {
+    ctx.rotate(-.35);
+    oval(0,0,29,15,pastry,edge,2);
+    for (const dx of [-13,0,13]) line(dx+3,-9,dx-3,2,"#fff1c1",4);
+  }
+  ctx.restore();
+}
+function customer(x,y,s,time) {
+  at(x,y+Math.sin(time*2.7)*1.6,s);
+  const cat=visitor===2;
+  const fur=["#cb8249","#f6aa40","#96a9b5"][visitor], edge="#57372c";
+  oval(0,57,51,43,"#1b7090",navy,3);
+  for (const dir of [-1,1]) {
+    at(dir*34,-25);
+    ctx.scale(dir,1);
+    if (cat) {
+      path("M-22 0 L10 -25 Q19 -7 15 18Z",fur,edge,3);
+      path("M-8 -2 L7 -16 L10 8Z","#ed9b94");
+    } else {
+      oval(0,0,18,18,fur,edge,3);oval(0,0,10,10,"#f69e87");
+    }
+    ctx.restore();
+  }
+  oval(0,4,53,45,gradient(0,-35,0,58,fur,fur,"#fff1d2"),edge,3);
+  for (const d of [-1,1]) {
+    oval(d*33,16,9,5,"#f58876aa");
+    if (phase==="done" || time%4.6<.12) {
+      at(d*21,4);
+      path("M-7 0 Q0 -10 7 0",null,edge,4);
+      ctx.restore();
+    } else {
+      oval(d*21,1,6,8,"#302a2a");
+      oval(d*21-1,-2,2.5,2.5,"white");
+    }
+  }
+  oval(0,21,23,17,"#fff3d8");
+  oval(0,13,8,5,edge);
+  path("M0 16 L0 21 Q-6 30 -12 22 M0 21 Q6 30 12 22",null,edge,2.8);
+  at(0,-36);
+  ctx.rotate(-.12);
+  path("M-29 1 Q-53 -26 -2 -32 Q47 -29 29 1Z","#fffaf0",navy,2.5);
+  rect(-31,-7,62,12,5,"#12476a",navy,2);
+  oval(0,-12,10,10,navy);
+  label("⚓",0,-12,12,gold);
+  ctx.restore();
+  path("M-33 42 L0 53 L33 42 L20 61 L0 57 L-20 61Z","#f3563d",edge,2);
+  for (const d of [-1,1]) oval(d*40,65,16,12,fur,edge,2);
+  ctx.restore();
+}
+const decor = i => ["#ef593c","#138698","#aa5393","#f3ab2c"][(state.port[i]-1)%4];
+function barge(x,y,s,time) {
+  at(x,y,s);
+  ctx.rotate(Math.sin(time*1.6)*.014);
+  oval(1,17,105,6,"#005f7888");
+  for (let i=0;i<4;i++) {
+    const a=(time*.4+i/4)%1;
+    oval(57+24*a,-49-26*a,3+6*a,3+5*a,"rgba(255,255,255,"+(.65*(1-a))+")");
+  }
+  rect(50,-49,14,30,2,navy);
+  rect(48,-51,18,7,2,"#e55030");
+  rect(21,-40,34,36,3,"#fff6d8",navy,2);
+  rect(17,-43,42,6,2,"#c94927",navy,1.5);
+  for (const dx of [26,39]) rect(dx,-33,10,12,2,"#25839b",navy,1.6);
+  if (state.port[1]) {
+    line(-19,-8,-19,-83,navy,3);
+    path("M-22 -80 Q-53 -70 -70 -29 L-22 -32Z",decor(1),cream,2);
+    path("M-15 -74 Q24 -40 10 -30 L-15 -33Z",cream,navy,1);
+  }
+  cargo.forEach((i,j)=>{
+    const X=-74+j*30;
+    rect(X,-24,28,21,2,["#dd7541","#f6bc4a","#27968d"][j],navy,1.4);
+    for (let k=5;k<28;k+=6) line(X+k,-21,X+k,-8,"#4f351e66",1.6);
+    good(offer(i).name,X+14,-35,27);
+  });
+  path("M-103 -10 L92 -10 L83 10 Q79 18 64 18 L-72 18 Q-93 17 -103 -10Z",navy,"#0e3344",2);
+  line(-101,-9,91,-9,"#f3edc5",3);
+  line(-81,12,80,12,"#e8633d",5);
+  for (const X of [-73,0,72]) oval(X,1,8,8,null,"#071f2c",4);
+  for (let j=0;j<4;j++) {
+    const a=(time*.9+j/4)%1;
+    line(85+a*25,12+j*2,102+a*37,12+j*2,"#c7fcfa",2);
+  }
+  ctx.restore();
+}
+function harbour(time) {
+  const {w,h}=port, sea=h*.37, unit=Math.min(w/375,h/300);
+  const arrived=hasPorts() && !trading() && phase!=="sailing";
+  const north=arrived && route===0;
+  ctx.save();
+  ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();
+  rect(0,0,w,h,0,gradient(0,0,0,sea,north?"#6493d7":"#69cbef","#b4edfa",north?"#f5fcff":"#fff2c8"));
+  oval(w*.77,sea*.46,36*unit,36*unit,"#fff9c852");
+  oval(w*.77,sea*.46,25*unit,25*unit,"#fff3a4");
+  for (let i=0;i<5;i++) {
+    at((i*w*.29+time*3)%(w+160)-80,sea*(.26+(i%3)*.17),unit*(.65+i%2*.36));
+    oval(0,0,45,9,"#ffffffce");
+    oval(-9,-7,19,15,"#ffffffce");
+    oval(13,-6,16,12,"#ffffffce");
+    ctx.restore();
+  }
+  for (let i=0;i<10;i++) oval(i*w/9,sea+8,w*.17,(22+12*Math.sin(i*2))*unit,"#78b3ac");
+  if (north) {
+    for (let i=0;i<10;i++) oval(i*w/9,sea+5,w*.15,(18+12*Math.sin(i*2))*unit,"#e1f7ff");
+  }
+  for (let i=0;i<13;i++) {
+    if (i===9 || i===10) continue;
+    const X=i*w/12, H=(15+(i*13)%22)*unit;
+    at(X,sea-H,unit);
+    rect(-14,0,28,H/unit,0,["#feb86e","#fff1d2","#ed9974","#f7dfb3"][i%4]);
+    path("M-17 1 L0 -11 L17 1Z",north?"#f5fbff":i%2?"#b55a42":"#556980");
+    for (const x of [-9,2]) rect(x,5,6,9,1,"#356175");
+    ctx.restore();
+  }
+  if (state.port[0]) {
+    at(w*.81,sea,unit);
+    oval(0,-1,35,7,"#4f756a");
+    path("M-16 0 L-9 -58 L9 -58 L16 0Z",cream,navy,1.3);
+    for (const y of [-44,-18]) rect(-10+y/10+4,y,20-y/5-8,10,0,decor(0));
+    rect(-9,-74,18,16,2,"#fffaaa",navy,2);
+    rect(-15,-60,30,5,2,navy);
+    path("M-14 -74 L0 -88 L14 -74Z",decor(0),navy,1.5);
+    oval(0,-67,16+4*Math.sin(time*2),14,"#fff9b178");
+    ctx.restore();
+  }
+  rect(0,sea,w,h-sea,0,gradient(0,sea,0,h,"#53c7cc","#138fae","#065b79"));
+  for (let i=0;i<58;i++) {
+    const X=((i*71+time*8)%(w+50))-30, Y=sea+((i*37)%(h-sea))+Math.sin(time+i)*1.8;
+    line(X,Y,X+6+i%23,Y,i%3?"#c8ffff61":"#07668855",1+i%3);
+  }
+  for (let i=0;i<3;i++) {
+    at(w*.43+Math.cos(time*.24+i)*32+i*28,sea*.35+9*Math.sin(time*.7+i),unit*(.7+i*.1));
+    ctx.scale(1,.7+Math.sin(time*3+i)*.3);
+    path("M-11 -4 Q-4 -5 0 2 Q4 -5 11 -4",null,"#31667c",2.4);
+    ctx.restore();
+  }
+  if (state.port[2]) {
+    for (let i=0;i<8;i++) {
+      const X=w*(.35+i*.09), Y=5+16*Math.sin(i*.45);
+      line(X,Y,X+w*.09,5+16*Math.sin((i+1)*.45),navy,1.4);
+      at(X,Y);
+      ctx.rotate(Math.sin(i+time*3)*.1);
+      path("M0 0 L17 1 L8 18Z",i%2?gold:decor(2));
+      ctx.restore();
+    }
+  }
+  if (arrived) {
+    rect(w-137,10,126,37,18,north?"#14578c":"#a54f16","#fff",2);
+    label(portName(route),w-74,28,17,cream,108);
+  }
+  const distance=phase==="sailing"?(performance.now()-changedAt)/1000:0;
+  const boatX=w*(.56+.08*Math.sin(time*.36)-distance*.92), boatY=h*.54+Math.sin(time*2)*2+cargo.length*1.6;
+  boatBox={x:boatX-112*unit,y:boatY-66*unit,w:224*unit,h:96*unit};
+  barge(boatX,boatY,unit,time);
+  // Savings badge and a brass slot on the piggy bank.
+  at(11,10,unit);
+  rect(0,2,115,40,20,"#0b4054b0");
+  rect(0,0,115,40,20,"#fff7dd","#fff",2);
+  oval(25,21,17,12,"#f39591","#a95257",1.3);
+  path("M12 14 L13 5 L21 10","#f39591","#a95257",1.4);
+  rect(5,18,9,9,3,"#ffb8ac","#a95257",1);
+  oval(17,17,2,2,navy);
+  line(23,12,31,12,"#a95257",2);
+  for (const x of [18,32]) line(x,31,x,34,"#a95257",3);
+  const a=Math.min(1,(performance.now()-changedAt)/700);
+  label(money(state.bank-earned+Math.round(earned*a)),76,21,19,navy,63);
+  ctx.restore();
+  const c=Math.min(w/365,h/350);
+  customer(w*.165,h-65*c,c,time);
+  const x=w*.326, y=h*.645, bw=w-x-10, bh=h-y-9;
+  rect(x,y+4,bw,bh,20,"#05334d65");
+  rect(x,y,bw,bh,20,"#fffff8",cream,3);
+  path("M"+(x+2)+" "+(y+bh*.47)+" l-18 17 l24 3Z","#fffff8");
+  const cx=x+bw/2, fs=Math.min(18,bh*.18);
+  if (phase==="done" || phase==="retry") {
+    label(t(order.offers?"day":"thanks"),cx,y+bh*.27,fs+3,navy,bw-15);
+    const result=order.offers?t(free()?"needed":"sail")+" · "+money(order.target):earned?t("bank")+"  +"+money(earned):"✓";
+    label(result,cx,y+bh*.68,fs+3,phase==="done"?"#147344":"#a04519",bw-16);
+  } else if (trading() || phase==="sailing") {
+    label(t("budget")+"  "+money(order.budget),cx,y+bh*.21,fs+2,navy,bw-15);
+    label(t("space")+"  "+cargo.length+" / "+order.capacity,cx,y+bh*.5,fs,"#287284",bw-15);
+    label(t("needed")+" · "+t("profit")+" ≥ "+money(order.target),cx,y+bh*.79,fs,"#147344",bw-15);
+  } else if (order.second) {
+    for (const [i,name] of [order.item,order.second].entries()) {
+      const px=cx+(i-.5)*bw*.5;
+      good(name,px,y+bh*.33,bh*.48);
+      label(money(i?order.extra:order.price),px,y+bh*.75,fs+3,navy,bw*.42);
+    }
+    label("+",cx,y+bh*.5,fs+6);
+  } else {
+    if (order.offers) {
+      const paid=payment();
+      if (paid===30 || paid===40) {
+        note(20,x+bw*.21,y+bh*.24,.86);
+        note(paid-20,x+bw*.21,y+bh*.54,.86);
+      } else note(paid,x+bw*.21,y+bh*.42,Math.min(1.2,bw/200));
+    }
+    else good(order.item,x+bw*.21,y+bh*.46,Math.min(bh*.57,bw*.36));
+    label(t(order.offers?"paid":order.item),x+bw*.21,y+bh*.83,fs*.86,navy,bw*.35);
+    const px=x+bw*.67;
+    label(t("price"),px,y+bh*.22,fs,"#287284",bw*.51);
+    label(money(price()),px,y+bh*.53,fs*1.82,navy,bw*.52);
+    label(order.limit?t("max")+" · "+order.limit:t(payment()?"give":"put"),px,y+bh*.82,fs*.9,"#26745b",bw*.56);
+  }
+  ctx.restore();
+}
+function balanceLines() {
+  return [t("spent")+"  "+money(cost()),t("sold")+"  "+money(sale()),
+    t("profit")+"  "+money(profit()),t("needed")+"  "+money(order.target)];
+}
+function receipt(w,h) {
+  const x=w*.09, width=w-2*x;
+  rect(x,10,width,h-20,14,"#fff8df","#884222",2);
+  label(t("day")+(hasPorts()?" · "+portName(route):""),w/2,h*.14,21,navy,width-20);
+  line(x+15,h*.215,w-x-15,h*.215,"#c79e70",2);
+  balanceLines().forEach((text,i)=>{
+    const y=h*(.31+i*.144);
+    if (i===2) rect(x+10,y-h*.068,width-20,h*.136,8,phase==="done"?"#c5edb6":"#ffe2a5");
+    label(text,w/2,y,i===2?24:19,navy,width-28);
+  });
+  label(t(promptKey()),w/2,h*.885,16,phase==="done"?"#106839":"#984520",width-25);
+}
+function market(w,top) {
+  const cell=drawer.w/order.offers.length, dh=drawer.h;
+  const room=top-(hasPorts()?57:0);
+  label(feedbackText() || t(suppliers()?"supplierLabel":"choose"),w/2,16+room*.14,17,message?gold:cream,w-46);
+  const step=Math.min(90,(w-54)/order.capacity), side=Math.min(57,room*.415);
+  for (let j=0;j<order.capacity;j++) {
+    const px=w/2+step*(j-(order.capacity-1)/2), y=room*.635;
+    rect(px-side/2,y-side/2,side,side,9,"#08334288","#8dc4b8",1.5);
+    if (j<cargo.length) {
+      const o=offer(cargo[j]);
+      good(o.name,px,y,side*.83);
+      if (suppliers()) label(money(o.cost),px,y+side*.71,16,cream);
+    }
+  }
+  order.offers.forEach((o,i)=>{
+    const x=11+i*cell;
+    const available=remaining(i), chosen=cargo.includes(i);
+    at(x,top);
+    rect(2,0,cell-4,dh,12,chosen?"#e1f4d0":"#fff4d5",chosen?"#38805a":"#713719",2);
+    good(o.name,cell*.36,dh*.21,Math.min(dh*.36,cell*.43));
+    label("×"+(suppliers()?o.units:available),cell*.73,dh*.2,17,navy,cell*.36);
+    label(t("cost")+" "+money(o.cost),cell/2,dh*.47,16,"#853d18",cell-13);
+    line(10,dh*.58,cell-10,dh*.58,"#c89b68",1.2);
+    if (hasPorts()) {
+      label("❄  "+money(o.prices[0]),cell/2,dh*.695,17,"#175d95",cell-14);
+      label("☀  "+money(o.prices[1]),cell/2,dh*.89,17,"#a34718",cell-14);
+    } else {
+      label(t("sale")+" "+money(o.prices[0]),cell/2,dh*.735,16,"#12614a",cell-12);
+      if (suppliers()) label(t("unit"),cell/2,dh*.9,13,"#12614a",cell-12);
+    }
+    ctx.restore();
+  });
+}
+function cash(w,top,time) {
+  const guide=state.level<=2;
+  const task=feedbackText() || (phase==="done"?t("win"):payment()?t("paid")+" "+money(payment())+"   ·   "+t("rest")+" ?":
+    order.limit?t("max")+"  "+order.limit:t("put"));
+  label(task,w/2,top*.235,18,message?gold:cream,w-43);
+  if (guide) {
+    const amount=total(), step=Math.min(38,(w-60)/price());
+    for (let j=0;j<price();j++)
+      rect(w/2+(j-price()/2)*step+2,top*.37,step-4,top*.12,5,j<amount?gold:"#397778","#a7d6c6",1.4);
+  }
+  const coins=assist?basket.slice().sort((a,b)=>b-a):basket;
+  const step=Math.min(65,(w-48)/Math.max(coins.length,1));
+  coins.forEach((i,j)=>coin(VALUES[i],w/2+(j-(coins.length-1)/2)*step,top*(guide ? .7 : .6),Math.min(step*.46,top*(guide ? .153 : .202))));
+  if (phase==="done") return;
+  const cell=drawer.w/4, dh=drawer.h;
+  VALUES.forEach((v,i)=>{
+    const x=11+i*cell, cx=x+cell/2;
+    const count=remaining(i), pulse=guide && !basket.length?Math.sin(time*3)*.06:0;
+    rect(x+2,top,cell-4,dh,12,gradient(0,top,0,top+dh,"#573223","#985939"),"#ffe0a2",1.6);
+    if (count) coin(v,cx,top+dh*.38,Math.min(cell*.395,dh*.303)*(1+pulse));
+    else oval(cx,top+dh*.38,cell*.25,cell*.25,"#42231488","#c48353",2);
+    label("×"+count,cx,top+dh*.828,18,cream);
+  });
+}
+function counter(time) {
+  const {x,y,w,h}=desk;
+  at(x,y);
+  rect(0,0,w,h,0,gradient(0,0,0,h,"#ffcf80","#d88449","#a45730"));
+  for (let i=0;i<6;i++) {
+    const Y=h*i/6;
+    line(0,Y,w,Y,"#813d24",2);
+    line(0,Y+3,w,Y+3,"#ffd595",1.6);
+    for (let j=0;j<7;j++) {
+      const X=(j*83+i*67)%w, yy=Y+7+j*h/60;
+      line(X,yy,Math.min(w,X+24+j*4),yy,"#71351b30",1.6);
+    }
+  }
+  const top=drawer.y-y;
+  if (order.offers && !picking() && phase!=="sailing") receipt(w,h);
+  else {
+    rect(9,8,w-18,top-15,17,"#6e3826","#ffe2a5",2);
+    rect(14,13,w-28,top-25,13,gradient(0,15,0,top,"#164957","#206864"),"#442c23",2);
+    if (phase==="sailing") label(t("sailing"),w/2,top/2,24,cream);
+    else if (trading()) market(w,top);
+    else cash(w,top,time);
+  }
+  ctx.restore();
+}
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!$("overlay").hidden) return;
+  if (phase==="sailing" && now-changedAt>=1000) {
+    if (state.level>=15) {
+      phase="coins";
+      sync();
+      speak("change");
+    } else settle();
+  }
+  harbour(now/1000);
+  counter(now/1000);
+  if (held) {
+    const {x,y,i}=held;
+    if (trading()) good(offer(i).name,x,y-16,60);
+    else coin(VALUES[i],x,y-15,29);
+  }
+}
+function resize() {
+  drag?.cancel();
+  const r=canvas.getBoundingClientRect(), dpr=Math.min(2,window.devicePixelRatio||1);
+  const {width,height}=r;
+  canvas.width=Math.round(width*dpr);
+  canvas.height=Math.round(height*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.lineJoin=ctx.lineCap="round";
+  const wide=matchMedia("(orientation:landscape)").matches;
+  port={w:wide?Math.round(width*.48):width,h:wide?height:Math.round(height*.53)};
+  desk={x:wide?port.w:0,y:wide?0:port.h,w:wide?width-port.w:width,h:wide?height:height-port.h};
+  const dh=Math.round(desk.h*.405);
+  drawer={x:desk.x+11,y:desk.y+desk.h-dh-10,w:desk.w-22,h:dh};
+  Object.assign($("routes").style,{left:drawer.x+7+"px",top:drawer.y-63+"px",width:drawer.w-14+"px"});
+  Object.assign($("slots").style,{left:drawer.x+"px",top:drawer.y+"px",width:drawer.w+"px",height:drawer.h+"px"});
+}
+function point(ev) {
+  const r=canvas.getBoundingClientRect();
+  return {x:ev.clientX-r.left,y:ev.clientY-r.top};
+}
+function inside(p,box) {
+  return p.x>=box.x && p.x<=box.x+box.w && p.y>=box.y && p.y<=box.y+box.h;
+}
+slots.forEach((button,i)=>{
+  button.onclick=ev=>{ if (ev.detail===0) pick(i); };
+  button.onpointerdown=ev=>{
+    if (drag?.isActive() || !picking() || button.disabled) return;
+    drag=window.KidsSafeDrag.begin(ev,{
+      onMove(e,{moved}) { if (moved) held={...point(e),i}; },
+      onCancel() { held=null; },
+      onEnd(e,{moved,dx,dy}) {
+        held=null;
+        const p=point(e);
+        const tap=!moved && Math.hypot(dx,dy)<10;
+        if (tap || (inside(p,desk) && p.y<drawer.y) || (trading() && inside(p,boatBox))) pick(i);
+      }
+    });
+  };
+});
+resize();
+new ResizeObserver(resize).observe(canvas);
+begin(Number.isInteger(state.level) && state.level>=1 && state.level<=17?state.level:1);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

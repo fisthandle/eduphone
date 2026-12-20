@@ -1,0 +1,1274 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Pomóż robotowi</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🤖 ⭐ 🏁"></script>
+<style>
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none }
+[hidden] { display:none !important }
+html, body { height:100%; margin:0; color:#273f47; font:800 16px system-ui,sans-serif }
+button {
+  background:#fffdf6; border:0; border-radius:15px; color:inherit; font:900 20px system-ui;
+  min-width:48px; min-height:48px; padding:0 6px; cursor:pointer; touch-action:manipulation;
+  box-shadow:inset 0 2px 1px #ffffff70, 0 4px 0 #65421138, 0 5px 8px #65421118;
+}
+button:active:enabled { transform:translateY(2px) scale(.97) }
+button:disabled { cursor:default }
+.app { display:grid; height:100%; padding:8px 8px 12px; gap:10px; grid-template-rows:auto minmax(0,1fr) auto }
+header, .row { display:flex; align-items:stretch; gap:7px; min-width:0 }
+header { padding-left:60px; justify-content:space-between; gap:4px }
+#lvlBadge { font-size:14px; padding:0 2px; border:2px solid #d6bd8b; min-width:65px; font-variant-numeric:tabular-nums }
+#buildBtn { background:#7852b9; color:white }
+#buildBtn.on, .green { background:linear-gradient(#47ba62,#19834a); box-shadow:0 4px #156339; color:white }
+#hintBtn { background:#ffda4b; font-size:17px }
+#hintBtn:disabled, #goBtn:disabled, #undoBtn:disabled, #call:disabled { opacity:.55 }
+#clearBtn, #undoBtn { background:#eddbb6 }
+#clearBtn { font-size:27px }
+.blue { background:#2787db; color:white; box-shadow:0 4px #165c9a }
+.scene { min-height:0; min-width:0; display:grid; grid-template-rows:auto minmax(0,1fr);
+  border-radius:24px; overflow:hidden; background:#164f47; border:3px solid #164f47; box-shadow:0 5px 0 #174b4138 }
+.caption { display:flex; gap:5px; align-items:center; justify-content:space-between; padding:6px 10px 8px;
+  color:#fff9da; font-size:clamp(14px,3.8vw,18px); line-height:1.2; min-height:40px }
+#count { color:#ffe372; white-space:nowrap; font-variant-numeric:tabular-nums }
+canvas { display:block; width:100%; height:100%; min-height:0; min-width:0; border-radius:19px; touch-action:manipulation }
+.panel { display:grid; gap:10px; min-width:0; align-content:center }
+.shelf { padding:5px; background:#fff9e8; border:2px solid #dcc292; border-radius:19px; gap:5px }
+.shelf.selected { border-color:#288a79; background:#e2f5e9 }
+#function.selected { border-color:#8052c0; background:#f4ebff }
+.tab { font-size:14px; background:#227369; color:white; box-shadow:none; width:68px; flex:none }
+#function .tab { background:#794bb1; color:white }
+.tab[aria-pressed=false] { background:#e8dfcb; color:#624e3a }
+.slots { display:flex; gap:5px; flex:1; min-width:0; align-items:center; overflow-x:auto; scrollbar-width:none }
+.slot { flex:0 0 48px; height:48px; border:2px dashed #cdbfa3; border-radius:13px;
+  display:grid; place-content:center; font-size:16px; color:#88795e; background:#fff9 }
+button.slot { position:relative; border:none; color:white; font-size:25px; padding:0; box-shadow:inset 0 -4px #132c4945 }
+.slot b { position:absolute; right:0; bottom:0; border-radius:8px 0 11px 0; background:#ffe795; color:#513909; font-size:14px; padding:0 3px }
+.slot.loop { padding:0 8px 11px 0; font-size:21px }
+.slot.active { animation:flash .36s ease-in-out infinite alternate; outline:4px solid #fff753; outline-offset:-4px }
+.slot.err { outline:4px solid #fa453d; outline-offset:-4px; background:#ab2938 }
+@keyframes flash { from { box-shadow:inset 0 0 10px 2px #ffd94c } to { box-shadow:inset 0 0 17px 5px #fff; filter:brightness(1.25) } }
+.suggest { animation:pulse .75s 4 alternate; outline:4px solid #ffc300; outline-offset:-4px }
+@keyframes pulse { to { filter:brightness(1.26) } }
+.row:not(.shelf) button { flex:1 }
+#loops button { color:#4e3777; background:#eee2ff; font-size:19px }
+#loops button:disabled { opacity:.45 }
+#loops button.on, #tools button.on { background:#7448b4; color:white; outline:3px solid #ffcc32 }
+.dir::before {
+  content:""; display:block; margin:auto; height:1em; width:1em; background:white;
+  clip-path:polygon(0 37%,53% 37%,53% 4%,100% 50%,53% 96%,53% 63%,0 63%);
+}
+.L::before { transform:rotate(180deg) }
+.U::before { transform:rotate(-90deg) }
+.D::before { transform:rotate(90deg) }
+.pad button { color:white; font-size:32px; height:clamp(52px,8vh,72px); text-shadow:0 2px #102d563d }
+.L { background:linear-gradient(#569cf9,#2563bd) }
+.U { background:linear-gradient(#a37aef,#7042b8) }
+.D { background:linear-gradient(#f79646,#ce5a0e) }
+.R { background:linear-gradient(#22b8a7,#057b74) }
+.F { background:linear-gradient(#884aba,#542e8b); color:#ffde53 !important }
+#call { font-size:19px }
+#undoBtn { font-size:24px }
+#otherBtn, #easyBtn { background:#fff9e8; font-size:23px }
+#goBtn { flex:2.4; white-space:nowrap; padding-inline:2px; font-size:20px }
+#fn .fixed { box-shadow:inset 0 0 0 3px #ffd26b }
+.pad.repeat button { position:relative }
+.pad.repeat button::after {
+  content:attr(data-times); position:absolute; bottom:0; right:0; background:#ffe795; color:#513909;
+  line-height:1.2; border-radius:7px; padding:1px 5px; font-size:15px; text-shadow:none
+}
+#returnBtn { background:#e5edf8; color:#255785 }
+#tools { gap:5px }
+#tools button { padding:0 }
+.overlay { position:fixed; inset:0; z-index:50; background:#153d42a6; display:grid; grid-template-rows:minmax(0,1fr); place-items:center; padding:56px 9px 12px }
+.sheet { width:min(100%,520px); max-height:100%; background:#fff8e8; border-radius:24px;
+  padding:12px; box-shadow:0 6px #b89a6b; display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:12px }
+h2 { text-align:center; font-size:20px; margin:0 }
+.tiles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; overflow:auto; padding:4px 2px 7px }
+.tiles button { font-size:12px; border:1px solid #e1cc9e; padding:3px 1px }
+.tiles strong { display:block; font-size:21px }
+.tiles .on, .done { background:#d4f4d8 }
+#pickerGrid { grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px 4px }
+#pickerGrid button { min-width:44px; font-size:16px; position:relative }
+#pickerGrid button:disabled { color:#998b74; background:#ebe2d3 }
+#pickerGrid .cur { outline:3px solid #ec9c19; outline-offset:-3px }
+#pickerGrid .done:after { content:"✓"; position:absolute; top:0; right:3px; color:#227d43; font-size:12px }
+#pickerGrid span { grid-column:1/-1; font-size:14px; padding-top:2px }
+#win { background:#153d424d }
+#win .sheet { width:min(300px,95%); grid-template-rows:auto auto; padding:22px }
+@media (orientation:landscape) {
+  .app { grid-template-columns:66px minmax(0,1fr) min(42vw,380px); grid-template-rows:minmax(0,1fr); gap:8px; padding:6px 8px 10px }
+  header { flex-direction:column; padding:50px 0 0; justify-content:flex-start; gap:10px }
+  .panel { gap:9px }
+  .pad button { height:54px }
+  .overlay { padding:9px 10px 14px 74px }
+  .sheet { width:min(100%,740px); gap:6px; padding:9px }
+  .tiles { grid-template-columns:repeat(6,minmax(0,1fr)) }
+  #lvlBadge { font-size:13px }
+}
+@media (max-width:380px) and (orientation:portrait) {
+  .slots { gap:4px }
+  .sheet { padding:9px }
+  .row button { padding-inline:3px }
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <button id="lvlBadge" aria-label="Wybierz poziom">1</button>
+    <button id="buildBtn" aria-label="Własna plansza">🛠️</button>
+    <button id="hintBtn" aria-label="Podpowiedź">💡2</button>
+    <button id="clearBtn" aria-label="Od nowa">↺</button>
+    <button id="helpBtn" class="blue" aria-label="Jak grać?">?</button>
+  </header>
+  <section class="scene">
+    <div class="caption"><span id="say" aria-live="polite"></span><span id="count"></span></div>
+    <canvas id="scene" aria-label="Ogród robota"></canvas>
+  </section>
+  <section class="panel" id="controls">
+    <div class="row shelf" id="main">
+      <button class="tab">Trasa</button><div class="slots" id="prog"></div>
+    </div>
+    <div class="row shelf" id="function">
+      <button class="tab">⭐ F1</button><div class="slots" id="fn"></div>
+    </div>
+    <div class="row" id="loops">
+      <button data-n="2">🔁 ×2</button><button data-n="3">🔁 ×3</button><button data-n="4">🔁 ×4</button>
+    </div>
+    <div class="row pad">
+      <button class="dir L" data-d="L" aria-label="W lewo"></button>
+      <button class="dir U" data-d="U" aria-label="W górę"></button>
+      <button class="dir D" data-d="D" aria-label="W dół"></button>
+      <button class="dir R" data-d="R" aria-label="W prawo"></button>
+      <button class="F" data-d="F" id="call">★ F1</button>
+    </div>
+    <div class="row">
+      <button id="undoBtn" aria-label="Cofnij">↶</button>
+      <button id="easyBtn" aria-label="Łatwiejsze ćwiczenie">🐢</button>
+      <button id="otherBtn" aria-label="Inna trasa z tej samej grupy">🔀</button>
+      <button class="green" id="goBtn">▶ START</button>
+    </div>
+  </section>
+  <section class="panel" id="buildBar" hidden>
+    <div class="row" id="tools">
+      <button data-tool="#" aria-label="Mur">🧱</button><button data-tool="*" aria-label="Gwiazdka">⭐</button>
+      <button data-tool="S" aria-label="Robot">🤖</button><button data-tool="G" aria-label="Flaga">🏁</button>
+      <button data-tool="." aria-label="Gumka">◻</button>
+    </div>
+    <button class="green" id="playCustomBtn">▶ GRAJ!</button>
+  </section>
+</main>
+<section class="overlay" id="helpOverlay" hidden>
+  <div class="sheet">
+    <h2>🤖 Jak grać?</h2>
+    <div class="tiles" id="helpLegend"></div>
+    <div class="row"><button id="listen" class="blue">🔊 Posłuchaj</button><button id="play" class="green">▶ GRAJ!</button></div>
+  </div>
+</section>
+<section class="overlay" id="pickerOverlay" hidden>
+  <div class="sheet">
+    <h2>Wybierz trasę</h2>
+    <div class="tiles" id="pickerGrid"></div>
+    <button id="closePicker">✕ Zamknij</button>
+  </div>
+</section>
+<section class="overlay" id="win" hidden>
+  <div class="sheet"><h2 id="success"></h2><button class="green" id="nextBtn"></button><button id="returnBtn" hidden></button></div>
+</section>
+<script>
+"use strict";
+window.KIDS_STUDIO_CFG = { gameId: "pomoz-robotowi", quickRound: false, lang: "pl-PL", quietPerTap: true, quietWinCheer: true };
+const KB = {
+  load() {
+    try {
+      if (window.KidsBridge && window.KidsBridge.loadState) {
+        return JSON.parse(window.KidsBridge.loadState() || "{}");
+      }
+    } catch (e) {}
+    return {};
+  },
+  save(obj) {
+    try {
+      if (window.KidsBridge && window.KidsBridge.saveState) {
+        window.KidsBridge.saveState(JSON.stringify(obj));
+      }
+    } catch (e) {}
+  },
+  logLevel(level, success, mistakes, hints, moves, timeSec) {
+    try {
+      if (window.KidsBridge && window.KidsBridge.logLevel) {
+        window.KidsBridge.logLevel(level, !!success, mistakes|0, hints|0, moves|0, Math.max(1, Math.round(timeSec)));
+      }
+    } catch (e) {}
+  },
+  logAction(action, detail) {
+    try {
+      if (window.KidsBridge && window.KidsBridge.logAction) {
+        window.KidsBridge.logAction(String(action), detail ? JSON.stringify(detail) : "");
+      }
+    } catch (e) {}
+  },
+  report(score, done) {
+    try {
+      if (window.KidsBridge && window.KidsBridge.reportProgress) {
+        window.KidsBridge.reportProgress(score|0, !!done);
+      }
+    } catch (e) {}
+  }
+};
+
+function beep(freqs, dur = 0.1) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    let t = audioCtx.currentTime;
+    freqs.forEach((f) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "triangle"; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t + dur); t += dur * 0.85;
+    });
+  } catch (e) {}
+}
+
+function kbSpeak(txt) {
+  KidsStart.goal(txt);
+  try {
+    if (window.KidsBridge && window.KidsBridge.speak) {
+      window.KidsBridge.speak(String(txt || ""));
+      return;
+    }
+  } catch (e) {}
+  try {
+    if (window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(String(txt || ""));
+      u.lang = "pl-PL"; u.rate = 0.92;
+      window.speechSynthesis.speak(u);
+    }
+  } catch (e) {}
+}
+function kbStop() {
+  try {
+    if (window.KidsBridge && window.KidsBridge.stopSpeak) window.KidsBridge.stopSpeak();
+  } catch (e) {}
+  try {
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+  } catch (e) {}
+}
+
+// Każdy znak mapy to jedno pole. Cyfra po instrukcji powtarza cały klocek.
+// Wynik i pomoc wynikają z przebiegu programu po mapie.
+const MAX_HINTS = 2;
+// Statyczne kwestie dla generatora nagrań w kids/voice_pack.py.
+const LINES = {
+  pl: {
+    intro: "Pomóż robotowi! Dotknij kolorowych strzałek, żeby ułożyć trasę. Zbierz wszystkie gwiazdki i dojedź do flagi. Naciśnij start. Jeśli robot się potknie, wróci na początek. Dotknij klocka, żeby go usunąć.",
+    easier: "Żółw prowadzi do prostszego ćwiczenia. Po nim możesz wrócić i spróbować jeszcze raz.",
+    other: "Dwie strzałki zmieniają planszę. Spróbujesz tego samego na innej trasie.",
+    back: "Wróć do odłożonego zadania.",
+    pair: "Połącz dwa kroki w jednym klocku",
+    four: "Cztery kroki w jednym klocku",
+    sample: "Sprawdź, co robi fioletowy klocek",
+    twice: "Użyj gotowego wzoru dwa razy",
+    complete: "Uzupełnij brakującą strzałkę",
+    build: "Zbuduj parę z dwóch strzałek",
+    repeat: "Powtórz gotowy wzór w pętli",
+    pattern: "Fioletowy klocek wykonuje obie strzałki po kolei. Dodaj go do trasy.",
+    loopHelp: "Mało miejsca? Wybierz, ile razy powtórzyć krok, a potem dotknij strzałki. Cała pętla zajmie jedno miejsce. Dotknij liczby drugi raz, żeby odwołać wybór.",
+    fnHelp: "Na półce F jeden ułóż mały wzór. Wybierz Trasę i dotknij fioletowego klocka z gwiazdką, żeby robot wykonał cały wzór. Możesz powtórzyć go w pętli!",
+    levels: "Wybierz otwartą trasę. Ptaszek oznacza, że już ją znasz. Krzyżyk zamyka listę.",
+    creator: "Zbuduj własną planszę. Wybierz narzędzie i dotknij pola. Graj uruchamia próbę. Krzyżyk w edytorze wraca do zadań.",
+    hint: "Żarówka pokazuje, dokąd prowadzą twoje strzałki. Możesz jej użyć dwa razy na trasie.",
+    reset: "Czyści obie półki. Zaczynasz od początku.",
+    move: "Każda strzałka przesuwa robota o jedno pole, tak jak pokazuje.",
+    goal: "Przed flagą zbierz wszystkie złote gwiazdki. Omiń murki, wodę i czerwone lasery.",
+    key: "Najpierw pojedź po złoty klucz. Otworzy zamek w bramie.",
+    button: "Stań na niebieskim guziku. Drewniany most rozłoży się nad wodą i zostanie otwarty.",
+    undo: "Cofnij usuwa ostatni klocek z wybranej półki. Możesz też dotknąć dowolnego klocka, żeby go zdjąć.",
+    start: "Zielony start uruchamia program. Po wygranej strzałka przenosi do kolejnego zadania.",
+    decorate: "Cegła stawia murek, a gwiazdka dodaje skarb. Biały kwadrat to gumka.",
+    place: "W edytorze robot wybiera pole startowe, a flaga ustawia metę.",
+    help: KidsStart.pl.help,
+    wall: "Bęc! Omiń przeszkodę",
+    water: "Plusk! Omiń wodę",
+    laser: "Omiń czerwony laser",
+    gate: "Najpierw weź złoty klucz",
+    bridge: "Najpierw wciśnij niebieski guzik",
+    star: "Zbierz wszystkie gwiazdki przed flagą",
+    short: "Jeszcze kawałek do flagi!",
+    full: "Brakuje miejsca. Co możesz zmienić?",
+    preview: "Dokąd prowadzi twoja trasa?",
+    level1: "Zbierz gwiazdkę i dojedź do flagi",
+    level3: "Omiń murek i zbierz gwiazdkę",
+    level4: "Uważaj na wodę",
+    level5: "Zbierz dwie gwiazdki",
+    level6: "Zajrzyj za murek",
+    level8: "Trzy kroki w jednym klocku",
+    level10: "Zaplanuj trasę z dwóch klocków",
+    level11: "Trasa z trzech odcinków",
+    level12: "Zygzak wśród lilii",
+    level13: "Jak otworzysz bramę?",
+    level14: "Wyprawa po klucz",
+    level15: "Jak rozłożysz most?",
+    level16: "Przez staw do gwiazdki",
+    level17: "Omiń czerwone lasery",
+    level18: "Klucz, guzik i most",
+    level20: "Powtórz schodki w pętli",
+    level21: "Zaprogramuj dłuższy stopień",
+    level22: "Rozdziel schodki prostą drogą",
+    level23: "Zbuduj most między schodami",
+    level24: "Wielka wyprawa po gwiazdkę"
+  }
+};
+const T = LINES.pl;
+const DIRS = {
+  L: [0,-1,"w lewo"], U: [-1,0,"w górę"],
+  D: [1,0,"w dół"], R: [0,1,"w prawo"], F: [0,0,"funkcja F jeden"]
+};
+function board(rows, title, limit, fnSize = 0) {
+  const cols = rows[0].length, cells = rows.join("");
+  const pos = cells.indexOf("S");
+  return { rows, cols, title, limit, start:[Math.floor(pos / cols), pos % cols],
+    stars:cells.split("*").length - 1, fnSize };
+}
+const LEVELS = [
+  board(["...", "S*G", "..."], T.level1, 4),
+  board(["..G", ".*.", ".S."], T.level1, 4),
+  board(["G*.", ".#.", "..S"], T.level3, 5),
+  board(["S.#.", "~*~.", "...G"], T.level4, 5),
+  board(["#.*S", ".*~.", ".#~.", "G..."], T.level5, 6),
+  board(["..*G", ".*#.", "S~..", "...."], T.level6, 6),
+
+  board([".#.", "S*G", "~.."], T.pair, 1),
+  board([".G.", ".*~", "#..", ".S."], T.level8, 1),
+  board(["#..~.", "G.*.S", ".~.#."], T.four, 1),
+  board([".~.G", "##.*", "S*.."], T.level10, 2),
+  board(["..*.S", ".##~~", "*..G."], T.level11, 3),
+  board(["..*.G", ".#~~~", "*..#.", "~~.##", "S*..."], T.level12, 5),
+
+  board(["k..#", ".~~.", "Sg*G"], T.level13, 3),
+  board(["G.g..", "~~#.*", "k...S"], T.level14, 4),
+  board(["p.~..", ".#~#.", "S.b*G"], T.level15, 3),
+  board(["..~.G", "p.~#.", ".#~.*", "S.b.."], T.level16, 4),
+  board(["..*..", ".!#..", "S.!*G", "#.~.."], T.level17, 5),
+  board(["k..~..", ".!#~.!", "S.gb*G", ".!p~.."], T.level18, 6),
+
+  board(["~.G", "#*.", "S.#"], T.level20, 2, 2),
+  board([".#.S", "~.*#", ".*#.", "G#.."], T.level20, 1, 2),
+  board([".~~.#.G", ".#.!.*.", "#.*..~~", "S..#..."], T.level21, 1, 2),
+  board([".#.~.!G", "~~.#.*.", "..kg..#", "#..!#.~", "S.#...~"], T.level22, 3, 2),
+  board(["G.#~.", ".*#~.", "~.b~~", "#..#.", ".!p.#", "#~.*.", ".~..S"], T.level23, 3, 2),
+  board([".#.~~.*.", "~.!~pb..", "..#~.#!.", "##.~g#!G", "~~...~..", "S.k#.~.."], T.level24, 5, 2)
+];
+
+// Pozycja na ścieżce nie jest identyfikatorem w zapisie. Zachowujemy 24
+// pierwotne identyfikatory, łącznie z wykorzystanymi na danej trasie żarówkami.
+const path = [], lessons = [];
+const GROUP = 6;
+function route(rows, title, limit, fixed) {
+  return {...board(rows.split("/"), title, limit, fixed ? 2 : 0), fixed};
+}
+function lesson(label, repeat, ...cards) {
+  const index = lessons.length;
+  lessons.push(label);
+  // Sześć przejść na jeden temat. Zmieniamy orientację i układ przeszkód,
+  // żeby nie dało się przejść serii przez odtwarzanie tych samych strzałek.
+  for (let k=0; k<GROUP; k++) {
+    const card = cards[k % cards.length];
+    const base = typeof card === "number" ? LEVELS[card-1] : card;
+    const turn = Math.floor(k / cards.length);
+    let rows = base.rows;
+    let fixed = base.fixed;
+    for (let j=0; j<turn; j++) {
+      rows = Array.from({length:rows[0].length}, (_,i) => rows.map(row => row[i]).reverse().join(""));
+      fixed = fixed?.map(block => "RDLU"["URDL".indexOf(block[0])] + block.slice(1));
+    }
+    const id = typeof card === "number" && !turn ? card-1 : LEVELS.length;
+    LEVELS[id] = {...board(rows,base.title,base.limit,base.fnSize), fixed, lesson:index, step:path.length+1,
+      repeat, fnRepeat:base.fnRepeat || (typeof card === "number" && card >= 21 ? 4 : 1)};
+    path.push(id);
+  }
+  return index;
+}
+lesson("👣 Do flagi", 1, 1, 2, route("S.#/.*G/...",T.level1,4));
+lesson("🧱 Jeden zakręt", 1, 3, route("S*../.#.G/....",T.level3,5));
+lesson("💧 Dwa zakręty", 1, 4, route("S..~/~#*G/....",T.level4,5));
+lesson("⭐ Dwie gwiazdki", 1, 6, 5, route("S.*./##.~/..*G",T.level5,6));
+const pairLesson = lesson("🔁 Para", 2, 7, route(".G~/.*./.S#",T.pair,1));
+lesson("🔁 Trójka", 3, 8, route(".##./S.*G/~...",T.level8,1));
+lesson("🔁 Czwórka", 4, 9, route("#S./~../.*./..#/.G.",T.four,1));
+// Najpierw pętla tylko na jednym odcinku, następnie na obu.
+const turnLesson = lesson("↱ Pierwszy zakręt", 2, route("S*./##G/...",T.level10,2), route("S##/*../.G.",T.level10,2));
+const segmentsLesson = lesson("↱ Dwa odcinki", 3, route("S*./.#./~.G",T.level10,2), 10);
+lesson("↔ Trzy odcinki", 3, route("S*#/..G/..~",T.level11,3), route("S*#/#../~.G",T.level11,3));
+lesson("↔ Dłuższy objazd", 4, route("S*../~##./.G..",T.level11,3), 11);
+lesson("🪷 Wokół stawu", 4, route("S../##./.*./G##",T.level12,4), route("S../##./.*./.~~/G..",T.level12,4));
+lesson("🪷 Długi zygzak", 4, route("S../##./.*./.##/..G",T.level12,5), 12);
+const keyLesson = lesson("🔑 Najpierw klucz", 2, route("Sk./~g#/.*G",T.level13,3), route("S.k/#~g/G*.",T.level14,3));
+lesson("🔑 Wróć z kluczem", 3, route("k.~./Sg*G/..##",T.level13,3), 13);
+lesson("🔑 Za bramą", 4, route("G.g./###*/.k.S",T.level14,4), 14);
+const buttonLesson = lesson("🔵 Naciśnij guzik", 3, route("S.p/#~b/G*.",T.level15,3), route("p~##/S.bG/~#..",T.level15,4));
+lesson("🔵 Most nad wodą", 4, 15, 16);
+const laserLesson = lesson("🔴 Omiń laser", 4, route("..*./.!#./S!.G",T.level17,3), 17);
+const combinedLesson = lesson("🔑🔵 Dwa przejścia", 4, route("k.~../.#~../SgpbG",T.level18,5), route("k#.~../S.g.bG/##p~..",T.level18,6));
+lesson("🔑🔵 Dwa powroty", 4, route("k#..~./.#..~./S.gb*G/.!p~..",T.level18,6), 18);
+
+// F1 najpierw jest gotowy. Potem uzupełniamy drugą strzałkę, następnie
+// układamy parę samodzielnie. Pętle wewnątrz F1 pojawiają się na końcu.
+const firstPatternLesson = lesson("★ Gotowy wzór", 1, route("S*#/..G/~..",T.sample,2,["R","D"]), route("~S./*.#/G..",T.sample,2,["D","L"]));
+const twiceLesson = lesson("★ Dwa wywołania", 1, route("S.#/#*./~.G",T.twice,2,["R","D"]), route("~.G/#*./S.~",T.twice,2,["R","U"]));
+lesson("★ Dokończ parę", 1, route("S*~/..G/#..",T.complete,2,["R"]), route("S#./..~/.*G",T.complete,2,["D"]));
+lesson("★ Ułóż parę", 1, route("..G/.*~/S.#",T.build,2,[]), route("S~./.*./#.G",T.build,2,[]));
+const repeatPatternLesson = lesson("🔁★ Wzór w pętli", 2, route("S.#/#*./#.G",T.repeat,1,["R","D"]), route("..S/.*./G.~",T.repeat,1,["L","D"]));
+lesson("🔁★ Twój wzór", 2, route("S.#/.*./~.G",T.level20,1,["R"]), route("~.G/.*./S.~",T.level20,1,[]),19);
+lesson("🔁★ Trzy schodki", 3, 20, route("S.##/..*~/~.../...G",T.level20,1,[]));
+function longPattern(rows, title, limit, fixed) {
+  return {...route(rows,title,limit,fixed), fnRepeat:4};
+}
+lesson("★ Dłuższy stopień", 3,
+  longPattern("S..#./~#*../...#G",T.level21,1,["R2"]), longPattern("S.~/#*./#../#~./..G",T.level21,1,["R"]));
+lesson("★ Duże schodki", 3, 21, longPattern("S.~./#*../#..~/#.*~/~.../.##./...G",T.level21,1,[]));
+lesson("★ Przez staw", 4, longPattern("S.p#./~#b*./.~.#G",T.level15,1,[]), 23);
+lesson("★ Prosty odcinek", 4, longPattern("S.####/#*..##/###..#/####.G",T.level22,3,[]), 22);
+lesson("★ Wielka wyprawa", 4, longPattern("S..#####/##*..###/####.###/####.###/####...#/######.G",T.level24,4,[]), 24);
+
+// Przy zmianie pojęcia wracamy do prostego przykładu, a nie do finału
+// poprzedniego rozdziału (np. z pierwszego F1 do samych strzałek).
+function easierLesson(index) {
+  if (index === firstPatternLesson || index === pairLesson) return 0;
+  if (index === turnLesson) return pairLesson;
+  if ([keyLesson, buttonLesson, laserLesson].includes(index)) return segmentsLesson;
+  if (index === combinedLesson) return buttonLesson;
+  if (index === repeatPatternLesson) return twiceLesson;
+  return Math.max(0,index - 1);
+}
+
+function initial(L) {
+  return { r:L.start[0], c:L.start[1], stars:new Set(), key:false, bridge:false };
+}
+
+// Zapisujemy pozycję obu półek, żeby w czasie kroku świeciło też wywołanie F1.
+function* instructions(main, fn) {
+  for (const [i, block] of main.entries()) {
+    for (let n = 0; n < Number(block[1] || 1); n++) {
+      if (block[0] !== "F") yield { i, j:-1, d:block[0] };
+      else for (const [j, part] of fn.entries()) {
+        for (let k = 0; k < Number(part[1] || 1); k++) yield { i, j, d:part[0] };
+      }
+    }
+  }
+}
+
+function simulate(L, main, fn) {
+  let bot = initial(L);
+  const frames = [];
+  for (const op of instructions(main, fn)) {
+    const [dr, dc] = DIRS[op.d], r = bot.r + dr, c = bot.c + dc;
+    const tile = L.rows[r]?.[c];
+    const reason = !tile || tile === "#" ? "wall" : tile === "~" ? "water" :
+      tile === "!" ? "laser" : tile === "g" && !bot.key ? "gate" :
+      tile === "b" && !bot.bridge ? "bridge" : "";
+    const frame = { ...op, from:bot, to:bot, tile, reason };
+    frames.push(frame);
+    if (reason) return { frames, reason };
+    bot = { ...bot, r, c };
+    if (tile === "*") bot.stars = new Set(bot.stars).add(r * L.cols + c);
+    if (tile === "k") bot.key = true;
+    if (tile === "p") bot.bridge = true;
+    frame.to = bot;
+    if (tile === "G") return { frames, reason:bot.stars.size === L.stars ? "" : "star" };
+  }
+  return { frames, reason:"short" };
+}
+
+const COURSE_SIG = KidsCourse.signature(path);
+const $ = id => document.getElementById(id);
+const state = KB.load() || {};
+if (!Array.isArray(state.solved)) state.solved = [];
+// Pełna mapa jest dostępna również wtedy, gdy któraś zagadka jest za trudna.
+// solved, curLevel i hintsUsed przechowują niezmienne indeksy plansz.
+state.hintsUsed ||= {};
+let lvl = Math.min(LEVELS.length - 1, Math.max(0, (state.curLevel ?? state.maxUnlocked) | 0));
+if (state.courseSig !== COURSE_SIG) {
+  state.courseSig = COURSE_SIG;
+  delete state.course;
+  delete state.returnTo;
+  lvl = KidsCourse.firstUnsolved(path, state.solved);
+  state.maxUnlocked = LEVELS[lvl].step - 1;
+} else {
+  state.maxUnlocked = Math.min(LEVELS.length - 1, Math.max(0, state.maxUnlocked | 0));
+}
+const custom = state.customLevel || {
+  rows:5, cols:5, start:[4,0], goal:[0,4], rocks:[[2,1],[2,2]], stars:[[2,3]], minSteps:4
+};
+let audioCtx, L, bot, run, guard, startedAt, mistakes, mode, error, hint;
+let tool = "#", slow = false, shelf = "main", repeat = 1, code = { main:[], fn:[] };
+const trays = { main:$("prog"), fn:$("fn") };
+function customBoard() {
+  const rows = Array.from({length:custom.rows}, () => Array(custom.cols).fill("."));
+  for (const [r,c] of custom.rocks) rows[r][c] = "#";
+  for (const [r,c] of custom.stars) rows[r][c] = "*";
+  rows[custom.start[0]][custom.start[1]] = "S";
+  rows[custom.goal[0]][custom.goal[1]] = "G";
+  return board(rows.map(row => row.join("")), mode === "edit" ? "Wybierz narzędzie i dotknij pola" : "Twoja trasa", 24);
+}
+function enter(i, nextMode = "story") {
+  lvl = i;
+  mode = nextMode;
+  L = mode === "story" ? LEVELS[lvl] : customBoard();
+  if (mode === "story") {
+    state.curLevel = lvl;
+    KB.save(state);
+    const scored = !L.fixed?.length && (L.limit > 1 || L.fnSize > 0);
+    KB.logAction("level_start", { level:lvl + 1, step:L.step, lesson:lessons[L.lesson], scored });
+  } else {
+    KB.logAction("level_start", { level:0, mode:"creator", scored:false });
+    KB.logAction(mode === "edit" ? "creator_open" : "creator_play", { rocks:custom.rocks.length, stars:custom.stars.length });
+  }
+  mistakes = 0;
+  startedAt = Date.now();
+  guard?.reset();
+  slow = false;
+  $("win").hidden = true;
+  resetCode();
+  resize();
+}
+function resetCode() {
+  code = { main:[], fn:[...(L.fixed || [])] };
+  shelf = code.fn.length < L.fnSize ? "fn" : "main";
+  bot = initial(L);
+  run = null;
+  changed();
+}
+function changed(message = "") {
+  error = hint = null;
+  repeat = 1;
+  sync(message);
+}
+function capacity(name) { return name === "main" ? L.limit : L.fnSize; }
+function select(name) {
+  if (run || shelf === name || (name === "fn" && L.fixed?.length === L.fnSize)) return;
+  shelf = name;
+  changed();
+}
+function remove(name, idx) {
+  if (run || idx < 0 || (name === "fn" && idx < L.fixed?.length)) return;
+  shelf = name;
+  code[name].splice(idx, 1);
+  beep([370], .06);
+  changed();
+}
+function append(d) {
+  if (run || (d === "F" && (!code.fn.length || shelf === "fn"))) return;
+  const list = code[shelf];
+  if (list.length >= capacity(shelf)) {
+    sync(L.repeat > 1 ? "Pełna półka! Użyj pętli lub cofnij" : "Pełna półka! Cofnij krok");
+    return;
+  }
+  list.push(d + (repeat > 1 ? repeat : ""));
+  beep([530], .06);
+  if (shelf === "fn" && list.length === L.fnSize) {
+    shelf = "main";
+    changed("Teraz dodaj ★ F1 do trasy");
+  } else changed();
+  if (mode === "custom") trays.main.scrollLeft = trays.main.scrollWidth;
+}
+function drawShelf(name) {
+  const tray = trays[name], isFn = name === "fn";
+  const tab = tray.previousElementSibling;
+  tab.hidden = !L.fnSize;
+  tab.disabled = !!run || (isFn && L.fixed?.length === L.fnSize);
+  tab.setAttribute("aria-pressed", shelf === name);
+  tray.parentElement.classList.toggle("selected", shelf === name);
+  tray.replaceChildren();
+  const slots = mode === "custom" ? Math.min(24, Math.max(6, code.main.length + 1)) : capacity(name);
+  for (let i = 0; i < slots; i++) {
+    const block = code[name][i];
+    const el = document.createElement(block ? "button" : "span");
+    el.className = "slot";
+    if (block) {
+      const [d,n] = block;
+      el.classList.add(d);
+      if (d === "F") el.textContent = "★";
+      else el.classList.add("dir");
+      if (n) {
+        const times = document.createElement("b");
+        times.textContent = "×" + n;
+        el.classList.add("loop");
+        el.append(times);
+      }
+      const locked = isFn && i < L.fixed?.length;
+      el.classList.toggle("fixed", locked);
+      el.ariaLabel = (locked ? "Gotowy krok " : "Usuń ") + DIRS[d][2] + (n ? " razy " + n : "");
+      el.disabled = !!run || locked;
+      el.onclick = () => remove(name, i);
+      if (error && (isFn ? error.j : error.i) === i) el.classList.add("err");
+    } else {
+      el.textContent = i + 1;
+      el.onclick = () => select(name);
+    }
+    tray.append(el);
+  }
+}
+function countStars() {
+  $("count").textContent = L.stars ? "★ " + bot.stars.size + "/" + L.stars : "";
+}
+function sync(message = "") {
+  const story = mode === "story", editing = mode === "edit", busy = !!run;
+  $("buildBar").hidden = !editing;
+  $("controls").hidden = editing;
+  $("lvlBadge").textContent = story ? L.step + "/" + path.length : "🗺️";
+  $("buildBtn").classList.toggle("on", !story);
+  $("buildBtn").textContent = editing ? "✕" : "🛠️";
+  $("hintBtn").hidden = !story;
+  $("clearBtn").hidden = editing;
+  for (const b of document.querySelectorAll("header button, #controls button")) b.disabled = busy;
+  const left = MAX_HINTS - (state.hintsUsed[lvl] || 0);
+  $("hintBtn").disabled = busy || left <= 0;
+  $("hintBtn").textContent = "💡" + left;
+  $("easyBtn").hidden = !story || L.lesson === 0;
+  $("easyBtn").classList.toggle("suggest", mistakes >= 2 && !busy);
+  $("otherBtn").hidden = !story;
+  const maxRepeat = !story ? 4 : shelf === "fn" ? L.fnRepeat : L.repeat;
+  const groupRepeat = story ? Math.max(L.repeat,L.fnRepeat) : 4;
+  $("loops").hidden = groupRepeat === 1;
+  for (const b of document.querySelectorAll("[data-n]")) {
+    b.hidden = +b.dataset.n > groupRepeat;
+    b.disabled = busy || +b.dataset.n > maxRepeat;
+    b.classList.toggle("on", Number(b.dataset.n) === repeat);
+    b.classList.toggle("suggest", !busy && maxRepeat > 1 && !code.main.length && !L.fnSize && L.limit === 1 && repeat === 1);
+  }
+  document.querySelector(".pad").classList.toggle("repeat", repeat > 1);
+  for (const b of document.querySelectorAll("[data-d]")) b.dataset.times = "×" + repeat;
+  $("function").hidden = $("call").hidden = !L.fnSize;
+  $("call").disabled = busy || !code.fn.length || shelf === "fn";
+  $("goBtn").disabled = busy || !code.main.length || (!code.fn.length && code.main.some(b => b[0] === "F"));
+  $("undoBtn").disabled = busy || code[shelf].length <= (shelf === "fn" ? L.fixed?.length || 0 : 0);
+  $("say").textContent = message || (repeat > 1 ? "×" + repeat + " · Wybierz klocek" : L.title);
+  countStars();
+  for (const b of document.querySelectorAll("[data-tool]")) b.classList.toggle("on", b.dataset.tool === tool);
+  if (editing) return;
+  drawShelf("main");
+  if (L.fnSize) drawShelf("fn");
+  // Pierwsze trasy uczą obsługi, dlatego sygnalizujemy grupę przycisków, bez wskazywania kierunku.
+  const firstStep = story && lvl < 2 && !code.main.length;
+  for (const b of document.querySelectorAll(".pad .dir")) b.classList.toggle("suggest", firstStep);
+  $("call").classList.toggle("suggest", (!!hint || !!L.fixed?.length) && !!L.fnSize && !code.main.length && !!code.fn.length && shelf === "main");
+}
+function giveHint() {
+  if (run || mode !== "story" || state.hintsUsed[lvl] >= MAX_HINTS) return;
+  const missingFn = !code.fn.length && code.main.some(b => b[0] === "F");
+  hint = simulate(L, missingFn ? [] : code.main, code.fn);
+  const last = hint.frames.at(-1);
+  error = last?.reason ? last : null;
+  let message = T[hint.reason] || T.preview;
+  if (missingFn || !code.main.length) {
+    message = L.fnSize ? instruction() : L.repeat > 1 ? T.loopHelp : T.goal;
+  } else if (hint.reason === "short" && code.main.length === L.limit) {
+    message = T.full;
+  }
+  state.hintsUsed[lvl] = (state.hintsUsed[lvl] || 0) + 1;
+  KB.save(state);
+  KB.logAction("hint", { level:lvl + 1, reason:hint.reason, hintsUsed:state.hintsUsed[lvl] });
+  sync(message);
+  kbSpeak(message);
+}
+
+function highlight(frame) {
+  for (const el of document.querySelectorAll(".slot.active")) el.classList.remove("active");
+  const main = trays.main.children[frame.i];
+  main.classList.add("active");
+  if (mode === "custom") main.scrollIntoView({block:"nearest",inline:"nearest"});
+  if (frame.j >= 0) trays.fn.children[frame.j].classList.add("active");
+}
+function runProgram() {
+  if (run || $("goBtn").disabled) return;
+  kbStop();
+  bot = initial(L);
+  error = hint = null;
+  repeat = 1;
+  run = { ...simulate(L, code.main, code.fn), index:0, phase:"step", since:performance.now() };
+  KB.logAction("run", { level:mode === "story" ? lvl+1 : 0, blocks:code.main.length, fn:code.fn.length });
+  sync("Jedziemy!");
+  highlight(run.frames[0]);
+}
+function finish() {
+  const sec = (Date.now() - startedAt) / 1000;
+  let allSolved = false;
+  if (mode === "story") {
+    if (!state.solved.includes(lvl)) state.solved.push(lvl);
+    allSolved = path.every(id => state.solved.includes(id));
+    const nextId = KidsCourse.nextUnsolved(path, L.step - 1, state.solved);
+    state.curLevel = nextId;
+    state.maxUnlocked = Math.max(state.maxUnlocked, LEVELS[nextId].step - 1);
+    const hints = KidsHints.finish(state, lvl, state.hintsUsed[lvl], true);
+    KB.save(state);
+    guard?.recordWin();
+    KB.logLevel(lvl + 1, true, mistakes, hints, code.main.length + code.fn.length - (L.fixed?.length || 0), sec);
+    KB.report(state.solved.length, state.solved.length >= LEVELS.length);
+  } else KB.logAction("custom_level_win", { steps:run.frames.length, sec:Math.round(sec) });
+  run = null;
+  beep([523,659,784,1046], .13);
+  const returnId = state.returnTo;
+  $("returnBtn").hidden = mode !== "story" || !LEVELS[returnId] || returnId === lvl;
+  if (!$("returnBtn").hidden) $("returnBtn").textContent = "↩ Wróć · " + LEVELS[returnId].step;
+  const finalLevel = mode === "story" && allSolved && L.step === path.length;
+  $("success").textContent = mode === "story" && allSolved ? "🏆 Wszystkie trasy!" : "⭐ Brawo!";
+  $("nextBtn").textContent = mode === "custom" ? "🛠️ Buduj dalej" : finalLevel ? "↺ Zagraj od początku" : "Dalej ▶";
+  $("win").hidden = false;
+}
+
+// Wspólny zegar dla kroku, potknięcia i płynnego powrotu. Bez wiszących timeoutów.
+function advance(now) {
+  if (!run) return;
+  const frame = run.frames[run.index];
+  const elapsed = now - run.since;
+  if (run.phase === "step") {
+    if (elapsed < (frame.reason ? 160 : stepTime())) return;
+    bot = frame.to;
+    countStars();
+    if (bot.key !== frame.from.key || bot.bridge !== frame.from.bridge || bot.stars.size !== frame.from.stars.size) {
+      beep([659,880], .09);
+      if (bot.key !== frame.from.key) gateAt = now;
+      if (bot.bridge !== frame.from.bridge) bridgeAt = now;
+    } else if (!frame.reason) beep([410], .05);
+    run.since = now;
+    if (run.index + 1 < run.frames.length) {
+      highlight(run.frames[++run.index]);
+      return;
+    }
+    if (!run.reason) { finish(); return; }
+    mistakes++;
+    if (mode === "story" && guard?.recordMiss().bounceBack && !slow) {
+      slow = true;
+      KB.logAction("adapt", { level:lvl+1, reason:"slow_steps" });
+    }
+    error = run.reason === "short" ? null : frame;
+    run.phase = "bump";
+    const msg = T[run.reason];
+    KB.logAction("mistake", { level:mode === "story" ? lvl + 1 : 0, reason:run.reason, step:frame.i });
+    beep([260,180], .14);
+    sync(msg);
+  } else if (run.phase === "bump" && elapsed >= 470) {
+    run.phase = "return";
+    run.since = now;
+  } else if (run.phase === "return" && elapsed >= 680) {
+    const msg = T[run.reason];
+    bot = initial(L);
+    hint = run;
+    run = null;
+    sync(msg);
+  }
+}
+
+// Ogród. Warstwę trawy, kamieni i kostki malujemy przy zmianie planszy lub rozmiaru.
+const canvas = $("scene"), ctx = canvas.getContext("2d", { alpha:false });
+const garden = document.createElement("canvas");
+let g = ctx, w, h, cell, ox, oy, dpr, gateAt = 0, bridgeAt = 0;
+const TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos;
+function ramp(y, end, ...colors) {
+  const gradient = g.createLinearGradient(0,y,0,end);
+  colors.forEach((color,i) => gradient.addColorStop(i / (colors.length - 1), color));
+  return gradient;
+}
+function fill(color, edge, thickness = 2) {
+  g.fillStyle = color;
+  g.fill();
+  if (edge) { g.lineWidth = thickness; g.strokeStyle = edge; g.stroke(); }
+}
+function box(x,y,width,height,r,color,edge,thickness) {
+  g.beginPath();
+  g.roundRect(x,y,width,height,r);
+  fill(color,edge,thickness);
+}
+function oval(x,y,rx,ry,color,edge,thickness) {
+  g.beginPath();
+  g.ellipse(x,y,rx,ry,0,0,TAU);
+  fill(color,edge,thickness);
+}
+function stroke(x,y,x2,y2,width,color) {
+  g.beginPath(); g.moveTo(x,y); g.lineTo(x2,y2);
+  g.lineWidth = width; g.strokeStyle = color; g.stroke();
+}
+function glow(x,y,r,color) {
+  const light = g.createRadialGradient(x,y,0,x,y,r);
+  light.addColorStop(0,color);
+  light.addColorStop(1,color.slice(0,7) + "00");
+  oval(x,y,r,r,light);
+}
+function blossom(x,y,r,color) {
+  for (let i=0; i<5; i++) {
+    const a = i * TAU / 5;
+    oval(x + cos(a)*r,y + sin(a)*r,r*.81,r*.81,color);
+  }
+  oval(x,y,r*.8,r*.8,"#ffb823");
+}
+function meadow() {
+  g.fillStyle = ramp(0,h,"#73bb59","#b1d85d","#56ae59");
+  g.fillRect(0,0,w,h);
+  let seed = 63;
+  function rand() { seed = seed * 16807 % 2147483647; return seed / 2147483647; }
+  for (let i=0; i<w*h/220; i++) {
+    const x = rand()*w, y = rand()*h;
+    if (x>ox && x<w-ox && y>oy && y<h-oy) continue;
+    stroke(x,y,x+2,y-3,2,rand()>.5 ? "#35783944" : "#fcff9c77");
+    stroke(x-1,y,x-3,y-2,1.5,"#457f3f55");
+    if (rand()<.08) blossom(x,y,1.5 + rand()*2,rand()>.5 ? "#fffadc" : "#ffb8a9");
+  }
+  for (let side=0; side<4; side++) {
+    const horizontal = side < 2;
+    const length = horizontal ? w : h, depth = horizontal ? oy : ox;
+    for (let x=0; x<length+12; x+=12 + rand()*18) {
+      const r = Math.min(depth*.8,13 + rand()*24);
+      const y = side%2 ? (horizontal ? h : w) : 0;
+      g.save();
+      g.translate(horizontal ? x : y, horizontal ? y : x);
+      oval(0,3,r,r,"#276a46");
+      oval(0,0,r,r,ramp(-r,r,"#a4dd56","#439c4e","#20794d"));
+      for (let j=0; j<5; j++) {
+        const a = rand()*TAU;
+        oval(.6*r*cos(a),.6*r*sin(a),r*.24,r*.15,"#e2ff824f");
+      }
+      if (rand()<.48) blossom(0,0,r*.2,"#fff9e2");
+      g.restore();
+    }
+  }
+  box(ox-5,oy-3,w-2*ox+10,h-2*oy+12,cell*.18,"#1b654ad9");
+}
+function tileBase(tile,r,c) {
+  if (tile === "~" || tile === "b") {
+    box(-49,-49,98,98,14,ramp(-49,49,"#117da9","#23c4d6","#61e2d1"),"#126480",2);
+    return;
+  }
+  const goal = tile === "G", start = tile === "S";
+  box(-48,-44,96,94,15,goal ? "#be7a25" : "#b59865","#776944",2);
+  box(-48,-49,96,92,15,goal ? "#ffe894" : "#fffbed");
+  box(-46,-45,92,86,13,goal ? ramp(-40,44,"#fff8ae","#ffc948") :
+    start ? ramp(-45,40,"#dbfff9","#94e6ce") : ramp(-45,40,"#fff4d6","#f5e1b5"));
+  for (let i=0; i<4; i++) {
+    const x = ((c*41+r*7+i*19)%72)-36, y = ((r*53+c*17+i*29)%65)-33;
+    oval(x,y,2,1.4,"#9162351a");
+  }
+  if (start) {
+    g.setLineDash([6,6]);
+    oval(0,0,32,31,"#64bcad1c","#3fae9a",3);
+    g.setLineDash([]);
+  }
+  if (tile === "#") {
+    oval(0,29,44,12,"#4b382e40");
+    for (let row=0; row<3; row++) {
+      const y = 12 - row*21, widths = row%2 ? [20,43,20] : [42,42];
+      let x = -43;
+      for (const width of widths) {
+        box(x,y,width,22,4,ramp(y,y+22,"#acb8b9","#637680"),"#425562",2);
+        box(x+1,y-4,width-2,10,4,"#d7e1d7","#738897",1);
+        x += width+2;
+      }
+    }
+    for (let i=0; i<4; i++) oval(-32+i*8,-32+sin(i)*3,8,5,"#6ea744");
+  }
+}
+function at(r,c) {
+  g.save();
+  g.translate(ox+(c+.5)*cell,oy+(r+.5)*cell);
+  g.scale(cell/100,cell/100);
+}
+function resize() {
+  w = canvas.clientWidth; h = canvas.clientHeight;
+  if (!w || !h) return;
+  dpr = Math.min(2,window.devicePixelRatio || 1);
+  canvas.width = garden.width = Math.round(w*dpr);
+  canvas.height = garden.height = Math.round(h*dpr);
+  cell = Math.min(w/(L.cols+.39),h/(L.rows.length+.39));
+  ox = (w-L.cols*cell)/2; oy = (h-L.rows.length*cell)/2;
+  g = garden.getContext("2d");
+  g.scale(dpr,dpr);
+  g.lineCap = "round";
+  meadow();
+  L.rows.forEach((row,r) => [...row].forEach((tile,c) => {
+    at(r,c);
+    tileBase(tile,r,c);
+    g.restore();
+  }));
+  g = ctx;
+  g.scale(dpr,dpr);
+  g.lineCap = g.lineJoin = "round";
+}
+function water(t, lily) {
+  for (let i=0; i<4; i++) {
+    const x = -26 + 12*sin(t*1.7+i*7), y = -29+i*19;
+    g.beginPath(); g.moveTo(x,y);
+    g.bezierCurveTo(x+12,y-9,x+27,y+9,x+51,y);
+    g.lineWidth = 2.8;
+    g.strokeStyle = "#ddffff99";
+    g.stroke();
+  }
+  if (!lily) return;
+  g.save();
+  g.translate(10+4*cos(t),7+3*sin(2*t));
+  oval(0,4,22,17,"#17546366");
+  g.beginPath(); g.moveTo(0,0); g.ellipse(0,0,22,17,-.2,.3,TAU-.35); g.closePath();
+  fill(ramp(-18,17,"#c0f252","#52ba55"),"#2a8b56");
+  blossom(-6,-8,6,"#ffdfef");
+  g.restore();
+}
+function bridge(p) {
+  for (const sign of [-1,1]) {
+    const x = sign*41;
+    box(x-6,-37,12,74,5,"#254f77","#123857");
+    oval(x,-30,6,6,"#64e0ff");
+    for (let i=0; i<3; i++) {
+      const width = 4+10*p, cx = sign*(39-(i+.5)*width);
+      box(cx-width/2,-27,width,55,2,ramp(-26,27,"#ffdd9b","#c9823e"),"#734429",1.6);
+      if (p>.6) for (const y of [-20,20]) oval(cx,y,1.7,1.7,"#754327");
+    }
+  }
+}
+function sparkle(x,y,t) {
+  const r = 5+4*sin(4*t);
+  stroke(x-r,y,x+r,y,3,"#fff");
+  stroke(x,y-r,x,y+r,3,"#fff");
+}
+function star(t) {
+  oval(0,27,22,5,"#9d69233b");
+  g.translate(0,-4+4*sin(t*3));
+  glow(0,0,47,"#ffde56ed");
+  g.scale(.38+.62*Math.abs(cos(t*1.45)),1);
+  g.rotate(.11*sin(t*2));
+  g.beginPath();
+  for (let i=0; i<10; i++) {
+    const a = i*TAU/10, r = i%2 ? 17 : 34;
+    g.lineTo(sin(a)*r,-cos(a)*r);
+  }
+  g.closePath();
+  fill(ramp(-33,33,"#fff798","#ffcf13","#ff8c09"),"#be6705",4);
+  g.strokeStyle = "#fff391"; g.lineWidth = 1.4; g.stroke();
+  sparkle(-12,-9,t);
+}
+function keyIcon(t) {
+  oval(0,28,30,6,"#9d69232b");
+  g.translate(0,4*sin(3*t));
+  g.rotate(-.74);
+  const gold = ramp(-14,14,"#fff385","#ffc410","#dd8106");
+  box(-12,-6,48,13,4,gold,"#8b4e17",3);
+  for (const x of [18,29]) box(x,2,9,14,2,gold,"#8b4e17");
+  oval(-17,0,19,19,gold,"#945615",3);
+  oval(-17,0,8,8,"#fff1c8","#b66c11",3);
+  sparkle(-24,-12,t);
+}
+function gate(p) {
+  for (const sign of [-1,1]) {
+    box(sign*37-6,-35,12,70,4,"#38516a","#273a4e");
+    oval(sign*37,-34,8,7,"#fbae1c","#905700");
+  }
+  if (p >= 1) return;
+  g.scale(1-p,1);
+  for (let i=-2; i<=2; i++) box(i*13-4,-28,8,58,4,"#697c8d","#23384e");
+  for (const y of [-19,17]) box(-33,y,66,7,3,"#98a9af","#23384e");
+  box(-12,-24,24,30,11,"#efcc6b","#7c4611",4);
+  box(-20,-8,40,31,7,ramp(-8,24,"#ffdf49","#ed8b0d"),"#834611",3);
+  oval(0,4,5,5,"#5a361b");
+  stroke(0,5,0,14,5,"#5a361b");
+}
+function laser(t) {
+  for (const x of [-36,36]) {
+    box(x-8,-22,16,44,6,"#363b51","#192239");
+    box(x-5,-17,10,34,4,"#e14440");
+  }
+  for (let i=-1; i<=1; i++) {
+    const y = i*12+sin(5*t)*3;
+    stroke(-31,y,31,y,10,"#fb253753");
+    stroke(-31,y,31,y,6,"#fb1426");
+    stroke(-31,y,31,y,2,"#fff1de");
+  }
+}
+function flag(t) {
+  oval(-6,29,28,7,"#99612761");
+  box(-28,22,34,9,4,"#655343");
+  stroke(-14,-33,-14,23,6,"#404453");
+  oval(-14,-34,5,5,"#f23c40","#93283a");
+  for (let i=0; i<5; i++) for (let j=0; j<4; j++) {
+    g.fillStyle = (i+j)%2 ? "#242e43" : "#fff";
+    g.fillRect(-12+i*9,-29+j*8+3*sin(i*1.2-t*4),9.4,8.5);
+  }
+}
+function robot(t, stride, lean, hurt) {
+  const ink = "#163955", metal = ramp(-35,14,"#ffffff","#e9f8ff","#77afd2");
+  oval(0,37,35,7,"#35475540");
+  g.translate(0,-Math.abs(stride)*6+1.6*sin(3*t));
+  g.rotate(lean);
+  for (const sign of [-1,1]) {
+    const x = 13*sign, y = 22+stride*sign*6;
+    box(x-9,y,18,16,6,ramp(y,y+16,"#689ad7","#224b7b"),ink,3);
+    stroke(x-4,y+11,x+4,y+11,3,"#a3edff");
+    box(sign*25-6,9-stride*sign*4,13,20,6,metal,ink,3);
+  }
+  box(-20,4,40,24,11,ramp(5,28,"#68c4ff","#1764b9"),ink,3);
+  box(-10,14,20,7,3,"#18467b");
+  for (let i=-1; i<=1; i++) box(6*i-2,15,4,5,1,"#65f7cc");
+  g.translate(0,1.4*sin(4*t));
+  stroke(0,-27,3*sin(t*3),-40,4,ink);
+  const lamp = run ? "#ffef3d" : "#ff7543";
+  if (run) glow(0,-39,18+sin(t*17)*5,"#fff84a");
+  oval(3*sin(t*3),-40,6,6,lamp,"#a03e24",2);
+  oval(3*sin(t*3)-2,-42,2,2,"#fff");
+  for (const sign of [-1,1]) box(sign*32-6,-17,12,23,6,ramp(-17,6,"#ffd869","#fa672e"),ink,3);
+  box(-32,-31,64,45,17,metal,ink,3);
+  box(-26,-23,52,30,13,ramp(-23,7,"#142039","#174965"),"#42627d",2);
+  for (const sign of [-1,1]) {
+    const x = sign*12 + 2*sin(2*t);
+    if (hurt) {
+      stroke(x-4,-13,x+4,-5,3,"#ff9974");
+      stroke(x+4,-13,x-4,-5,3,"#ff9974");
+    } else {
+      const ry = sin(t*2.15)>.992 ? 1 : 7;
+      oval(x,-10,4.7,ry,"#5eeaff");
+      if (ry>1) oval(x-1,-13,2.1,2.3,"white");
+    }
+  }
+  g.beginPath(); g.arc(0,-6,6,.22*Math.PI,.78*Math.PI); g.strokeStyle="#8ffaff"; g.lineWidth=2; g.stroke();
+}
+
+function smooth(p) { return p*p*(3-2*p); }
+function draw(now) {
+  advance(now);
+  const t = now/1000;
+  g.drawImage(garden,0,0,w,h);
+  L.rows.forEach((row,r) => {
+    for (let c=0; c<L.cols; c++) {
+      const tile = row[c];
+      if (".#S".includes(tile)) continue;
+      at(r,c);
+      const time = t + .7*r + .4*c;
+      if (tile === "*" && !bot.stars.has(r*L.cols+c)) star(time);
+      if (tile === "G") flag(t);
+      if (tile === "k" && !bot.key) keyIcon(t);
+      if (tile === "g") gate(bot.key ? Math.min(1,(now-gateAt)/280) : 0);
+      if (tile === "~" || tile === "b") water(time,tile === "~");
+      if (tile === "b") bridge(bot.bridge ? Math.min(1,(now-bridgeAt)/320) : 0);
+      if (tile === "p") {
+        oval(0,8,33,23,"#25445c","#123857");
+        oval(0,bot.bridge ? 5 : -3,29,20,ramp(-22,19,"#71e6ff","#166fe2"),"#134792",3);
+        oval(0,bot.bridge ? 4 : -5,18,11,bot.bridge ? "#b3ffdc" : "#1d86ed","#bdefff",3);
+      }
+      if (tile === "!") laser(t);
+      g.restore();
+    }
+  });
+  // Ślad pokazuje wyłącznie kroki dziecka, bez proponowania dalszej trasy.
+  if (hint?.frames.length) {
+    g.save();
+    g.translate(ox + cell/2, oy + cell/2);
+    g.scale(cell,cell);
+    g.lineJoin = "round";
+    g.beginPath();
+    g.moveTo(bot.c,bot.r);
+    for (const {to} of hint.frames) g.lineTo(to.c,to.r);
+    g.strokeStyle = "#183e54";
+    g.lineWidth = .105;
+    g.stroke();
+    g.strokeStyle = "#ffef7a";
+    g.lineWidth = .055;
+    g.stroke();
+    const last = hint.frames.at(-1);
+    const [dr,dc] = DIRS[last.d];
+    const shift = last.reason ? .45 : 0;
+    g.translate(last.to.c + shift*dc, last.to.r + shift*dr);
+    g.beginPath();
+    g.arc(0,0,.17 + .025*sin(4*t),0,TAU);
+    g.strokeStyle = last.reason ? "#ad1e30" : "#183e54";
+    g.lineWidth = .085;
+    g.stroke();
+    g.strokeStyle = last.reason ? "#ff9476" : "#ffef7a";
+    g.lineWidth = .04;
+    g.stroke();
+    g.restore();
+  }
+  let {r,c} = bot, lean = 0, stride = 0;
+  if (run) {
+    const frame = run.frames[run.index], dt = now-run.since;
+    const [dr,dc] = DIRS[frame.d];
+    if (run.phase === "step") {
+      const p = Math.max(0,dt/(frame.reason ? 160 : stepTime()));
+      const dist = smooth(p) * (frame.reason ? .26 : 1);
+      r += dr*dist;
+      c += dc*dist;
+      stride = sin(TAU*p);
+      lean = dc*.1*sin(p*Math.PI);
+    } else if (run.phase === "bump") {
+      const recoil = frame.reason ? .26*Math.max(0,1-dt/180) : 0;
+      r += dr*recoil;
+      c += dc*recoil + .045*sin(dt*.053);
+      lean = .26*sin(dt*.031);
+      at(r,c);
+      glow(0,0,69,"#ff4430ee");
+      g.restore();
+    } else {
+      const p = smooth(dt/680);
+      r += (L.start[0]-r)*p - Math.min(.38,r*.3)*sin(Math.PI*p);
+      c += (L.start[1]-c)*p;
+      lean = .14*sin(TAU*p);
+    }
+  }
+  at(r,c);
+  robot(t,stride,lean,run?.phase === "bump");
+  g.restore();
+  requestAnimationFrame(draw);
+}
+
+canvas.onclick = e => {
+  if (mode !== "edit") return;
+  const rect = canvas.getBoundingClientRect();
+  const r = Math.floor((e.clientY-rect.top-oy)/cell), c = Math.floor((e.clientX-rect.left-ox)/cell);
+  const old = L.rows[r]?.[c];
+  if (!old || old === "S" || old === "G") return;
+  for (const key of ["rocks","stars"]) custom[key] = custom[key].filter(([y,x]) => y !== r || x !== c);
+  if (tool === "S") custom.start = [r,c];
+  if (tool === "G") custom.goal = [r,c];
+  if (old !== tool && tool === "#") custom.rocks.push([r,c]);
+  if (old !== tool && tool === "*") custom.stars.push([r,c]);
+  state.customLevel = custom;
+  KB.save(state);
+  L = customBoard();
+  bot = initial(L);
+  beep([540],.05);
+  countStars();
+  resize();
+};
+
+const legend = [
+  ["1/" + path.length,"Poziomy",T.levels],
+  ["🐢","Łatwiej",T.easier],
+  ["🔀","Inna trasa",T.other],
+  ["↩","Powrót",T.back],
+  ["🛠️","Buduj",T.creator],
+  ["💡","Podpowiedź",T.hint],
+  ["↺","Od nowa",T.reset],
+  ["⬅ ↑ ↓ ➡","Kroki",T.move],
+  ["⭐ 🏁","Cel",T.goal],
+  ["🔁 ×2","Pętla",T.loopHelp],
+  ["★ F1","Funkcja",T.fnHelp],
+  ["🔑","Brama",T.key],
+  ["🔵","Most",T.button],
+  ["↶","Cofnij",T.undo],
+  ["▶","Start",T.start],
+  ["🧱 ⭐","Dekoruj",T.decorate],
+  ["🤖 🏁","Ustaw",T.place],
+  ["?","Pomoc",T.help]
+];
+function instruction() {
+  if (mode !== "story") return T.creator;
+  if (L.fnSize) return L.fixed?.length === 2 ? T.pattern : T.fnHelp;
+  return L.repeat > 1 && L.lesson < keyLesson ? T.loopHelp : T.intro;
+}
+function openHelp() {
+  $("helpOverlay").hidden = false;
+  KB.logAction("help_open", {});
+  kbSpeak(instruction());
+}
+for (const [icon,label,speech] of legend) {
+  const b = document.createElement("button");
+  b.innerHTML = "<strong>" + icon + "</strong>" + label;
+  b.onclick = () => {
+    $("helpLegend").querySelector(".on")?.classList.remove("on");
+    b.classList.add("on");
+    KB.logAction("help_item", { item:label });
+    kbSpeak(speech);
+  };
+  $("helpLegend").append(b);
+}
+function pick() {
+  kbStop();
+  const grid = $("pickerGrid");
+  grid.replaceChildren();
+  path.forEach((i,pos) => {
+    const level = LEVELS[i];
+    if (pos%GROUP === 0) {
+      const chapter = document.createElement("span");
+      chapter.textContent = lessons[level.lesson];
+      grid.append(chapter);
+    }
+    const b = document.createElement("button");
+    b.textContent = level.step;
+    b.ariaLabel = level.step + " · " + level.title;
+    b.classList.toggle("cur",i === lvl && mode === "story");
+    b.classList.toggle("done",state.solved.includes(i));
+    b.onclick = () => {
+      $("pickerOverlay").hidden = true;
+      KB.logAction("level_pick", { level:i+1 });
+      if (i !== lvl || mode !== "story") { delete state.returnTo; startStory(i); }
+    };
+    grid.append(b);
+  });
+  $("pickerOverlay").hidden = false;
+  grid.querySelector(".cur")?.scrollIntoView({block:"center"});
+}
+function startStory(i) {
+  kbStop();
+  enter(i);
+  kbSpeak(L.title);
+}
+$("lvlBadge").onclick = pick;
+$("closePicker").onclick = () => $("pickerOverlay").hidden = true;
+$("helpBtn").onclick = openHelp;
+$("listen").onclick = () => kbSpeak(instruction());
+$("play").onclick = () => {
+  kbStop();
+  $("helpOverlay").hidden = true;
+  KB.logAction("intro_close", {});
+};
+$("hintBtn").onclick = giveHint;
+$("clearBtn").onclick = () => {
+  resetCode();
+  KB.logAction("reset", { level:mode === "story" ? lvl+1 : 0 });
+};
+$("undoBtn").onclick = () => remove(shelf,code[shelf].length-1);
+$("goBtn").onclick = runProgram;
+$("nextBtn").onclick = () => {
+  if (mode === "custom") enter(lvl,"edit");
+  else { delete state.returnTo; startStory(state.curLevel); }
+};
+$("returnBtn").onclick = () => {
+  const target = state.returnTo;
+  delete state.returnTo;
+  startStory(target);
+};
+$("easyBtn").onclick = () => {
+  state.returnTo ??= lvl;
+  startStory(path[easierLesson(L.lesson)*GROUP]);
+};
+$("otherBtn").onclick = () => {
+  startStory(path[L.lesson*GROUP + L.step%GROUP]);
+};
+$("buildBtn").onclick = () => {
+  kbStop();
+  if (mode === "edit") startStory(lvl);
+  else { enter(lvl,"edit"); kbSpeak(T.creator); }
+};
+$("playCustomBtn").onclick = () => { kbStop(); enter(lvl,"custom"); };
+for (const b of document.querySelectorAll("[data-tool]")) b.onclick = () => { tool = b.dataset.tool; sync(); };
+for (const b of document.querySelectorAll("[data-d]")) b.onclick = () => append(b.dataset.d);
+for (const b of document.querySelectorAll("[data-n]")) b.onclick = () => {
+  const n = Number(b.dataset.n);
+  repeat = repeat === n ? 1 : n;
+  hint = null;
+  sync();
+};
+for (const name of ["main","fn"]) trays[name].previousElementSibling.onclick = () => select(name);
+
+function stepTime() { return slow ? 540 : 360; }
+enter(lvl);
+new ResizeObserver(resize).observe(canvas);
+requestAnimationFrame(draw);
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script>
+guard = window.KidsAdaptive?.createConfidenceGuard();
+kbSpeak(L.title);
+</script>
+</body>
+</html>

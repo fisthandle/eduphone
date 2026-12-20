@@ -1,0 +1,918 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Akademia Detektywa</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🔎 🐾"></script>
+<style>
+*{box-sizing:border-box;min-width:0;min-height:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;color:#233c47;font:700 16px system-ui,sans-serif;user-select:none;touch-action:manipulation}
+button{min-width:44px;min-height:44px;font:inherit;cursor:pointer;border:none;color:inherit;padding:0;border-radius:14px;background:#fff9eb;box-shadow:0 3px 0 #14273348;display:flex;align-items:center;justify-content:center;gap:5px}
+button:active{transform:translateY(2px)}
+button:focus-visible{outline:3px solid #ec8c2f;outline-offset:1px}
+svg{display:block;width:100%;height:100%;pointer-events:none}
+.icon{width:26px;height:26px;flex:none}
+#desk{height:100dvh;padding:6px 9px 10px;display:grid;gap:9px;grid-template-areas:"hud" "title" "clues" "board" "note" "tools";grid-template-rows:46px 48px clamp(90px,15dvh,145px) minmax(0,1fr) 42px 54px;background:radial-gradient(ellipse at 42% 0,#32716b,transparent 70%),repeating-linear-gradient(45deg,#00000008 0 1px,transparent 1px 4px),#113d42}
+#hud{grid-area:hud;display:flex;justify-content:center;gap:6px;margin-left:62px}
+#hud button{background:linear-gradient(white,#f6ead1);padding:0 7px;font-size:18px}
+#lvlLabel{gap:4px}
+#lvlLabel .icon{width:20px}
+#hud #hintBtn{background:linear-gradient(#fff496,#ffbd41)}
+#hud #hintBtn[aria-disabled=true]{filter:saturate(.45)}
+#hud #resetBtn{background:#f8dfb5;font-size:29px}
+#hud #helpBtn{background:linear-gradient(#79cdfc,#409be8);color:#082c54;font-size:22px}
+#question{grid-area:title;gap:9px;box-shadow:none;background:none;color:#fff4d1;font-size:clamp(16px,4.7vw,23px);line-height:1.13;text-shadow:0 2px 2px #09282b}
+#question svg{width:44px;flex:none}
+#clues{grid-area:clues;display:flex;gap:8px;padding:3px 2px}
+.clue{flex:1;position:relative;padding:23px 4px 3px;background:repeating-linear-gradient(0deg,#d9bc7a21 0 1px,transparent 1px 14px),linear-gradient(145deg,#fffef0,#ffedc5);border-radius:8px;box-shadow:0 4px 5px #061a2273}
+.clue:before{content:"";position:absolute;top:-3px;left:calc(50% - 6px);width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 22%,#fff5b4,#e99725 45%,#984324);box-shadow:1px 3px 2px #5e371369}
+.clue .icon{position:absolute;right:5px;top:3px;width:21px;height:21px;color:#226c9f}
+.num{position:absolute;left:6px;top:4px;color:#755033;font:900 15px system-ui}
+#board{grid-area:board;display:grid;gap:9px;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);align-items:stretch}
+.photo{position:relative;background:linear-gradient(160deg,#fffdf1,#f3d9a8);padding:5px;border-radius:15px;box-shadow:0 4px 5px #001c2194}
+.photo>svg:first-child{border-radius:11px;background:radial-gradient(ellipse at 50% 65%,#fffcd9,#ecdcba 72%,#ccad88);box-shadow:inset 0 1px 5px #56391f36}
+.photo .num{background:#fffae5de;color:#623f23;padding:0 4px;border-radius:6px;left:8px;top:8px;font-size:13px}
+.photo.out>svg:first-child{opacity:.5;filter:grayscale(.7)}
+.stamp{position:absolute;inset:10%;width:80%;height:80%;opacity:.89}
+.lit{outline:4px solid #ffce37;outline-offset:-1px;z-index:1}
+.error{outline-color:#ff8069}
+.stamp use{transform:rotate(-13deg);transform-origin:center}
+[hidden]{display:none!important}
+.invite .photo:after{content:"";position:absolute;inset:0;border-radius:inherit;border:3px solid #ffc338;pointer-events:none;animation:pulse 1.4s ease-in-out infinite alternate}
+@keyframes pulse{from{opacity:0}to{opacity:1}}
+#board.treasure{grid-template-columns:repeat(var(--count),minmax(0,1fr));grid-template-rows:1.35fr 1fr;gap:8px;touch-action:none}
+.slot{position:relative;min-width:52px;min-height:52px;background:linear-gradient(#fff5d5,#eec388);border:2px solid #ffe6aa}
+.slot.tray{background:#0b373b80;border:2px dashed #88c2ae;box-shadow:inset 0 3px 6px #06273099}
+.slot.tray.filled{background:radial-gradient(#fffbe4,#ffdf94);border:2px solid #ffedc7}
+.slot.filled{cursor:grab}
+.slot.selected{outline:4px solid #ffce37;outline-offset:-1px}
+.slot.lifted .jewel{opacity:.2}
+.slot.target{box-shadow:inset 0 0 0 4px #31a8d7}
+#floating{position:fixed;left:0;top:0;width:68px;height:68px;pointer-events:none;z-index:5;will-change:transform}
+#tools #check{background:linear-gradient(#acfa9e,#68cf8c)}
+#tools #check:disabled{background:#abc6bb}
+#note{grid-area:note;text-align:center;align-self:center;font-size:clamp(13px,3.6vw,16px);color:#fff7de;line-height:1.18}
+#tools{grid-area:tools;display:flex;gap:10px;justify-content:center}
+#tools button{flex:1;max-width:260px;gap:8px;font-size:19px;color:#304352;background:#e4efea}
+#tools [aria-pressed=true],.play{background:linear-gradient(#a0ed92,#55c478);box-shadow:inset 0 0 0 2px #ceffb9,0 3px #1c6b46;color:#143f2c}
+#tools #cross[aria-pressed=true]{background:linear-gradient(#ffd68b,#ffae57);box-shadow:inset 0 0 0 2px #ffedac,0 3px #a3592f}
+dialog{border:none;background:#fff3ce;color:#253f48;border-radius:22px;padding:14px;width:min(94vw,480px);max-width:100%;max-height:calc(100dvh - 65px);margin:auto;top:54px;box-shadow:0 8px 26px #0005}
+dialog::backdrop{background:#092033bf}
+h2{text-align:center;font-size:20px;margin:0 0 10px}
+.play{width:100%;font-size:20px;min-height:48px;margin-top:12px}
+#legend,#levels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#legend button{font-size:14px}
+#levels button{font-size:20px;min-height:52px}
+#levels button.done{background:#a9e3b2}
+#levels button.current{outline:3px solid #3095d5}
+#levels{grid-template-columns:repeat(3,1fr);padding:0}
+#folder[open]{background:linear-gradient(#f6ba50 9px,#ffe9aa 10px,#fff6db);animation:open .38s ease-out;transform-origin:bottom}
+@keyframes open{from{opacity:0;transform:perspective(500px) rotateX(60deg)}}
+#folder h2{color:#1e7249;font-size:19px}
+#proof{display:grid;gap:7px}
+#proof button{font-size:14px;line-height:1.12;text-align:left;justify-content:flex-start;padding:2px 8px}
+#proof svg{width:62px;height:47px;flex:none}
+#proof b{flex:none;color:#006143;margin-left:auto;white-space:nowrap}
+#answer{display:flex;justify-content:center;height:min(19dvh,150px);margin:0 auto 6px}
+.example{position:relative;flex:1}.example~svg{flex:1}
+@media (orientation:portrait){
+ #board.three .photo:last-child{grid-column:span 2;width:calc(50% - 4.5px);justify-self:center}
+}
+@media (orientation:landscape){
+ #desk{grid-template-areas:"hud title title" "hud clues board" "hud note tools";grid-template-columns:61px minmax(180px,28%) minmax(0,1fr);grid-template-rows:44px minmax(0,1fr) 49px}
+ #hud{flex-direction:column;margin:52px 0 0;gap:6px}
+ #hud button{flex:1;max-height:58px;padding:0 2px;font-size:16px}
+ #question{font-size:21px}
+ #clues{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:10px}
+ #clues .clue:nth-child(3):last-child{grid-column:span 2}
+ #clues .clue:first-child:nth-last-child(2),#clues .clue:first-child:nth-last-child(2)+button{grid-column:span 2}
+ #board:is(.three,.six){grid-template-columns:repeat(3,minmax(0,1fr))}
+ #levels{grid-template-columns:repeat(6,1fr)}
+ #note{font-size:12px}
+ #proof b{font-size:12px}
+ #legend{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #proof button{font-size:13px}
+ dialog{width:min(88vw,690px);padding:10px}
+ h2{margin-bottom:6px}
+ #levels button{min-height:45px}
+ #folder[open]{display:grid;grid-template-columns:31% 1fr;gap:5px}
+ #folder h2,#folder .play{grid-column:span 2}
+ #answer{height:100%;max-height:190px}
+ #proof{gap:4px}
+ #proof svg{height:40px}
+ .play{margin-top:5px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true">
+<defs>
+ <linearGradient id="gold" x2=".35" y2="1"><stop stop-color="#fff5a2"/><stop offset=".48" stop-color="#ffc425"/><stop offset="1" stop-color="#ee8115"/></linearGradient>
+ <linearGradient id="metal" x2=".8" y2="1"><stop stop-color="#fff"/><stop offset=".4" stop-color="#cadce0"/><stop offset="1" stop-color="#628394"/></linearGradient>
+ <linearGradient id="wool" x2=".28" y2="1"><stop stop-color="#6bd5ff"/><stop offset=".65" stop-color="#2176eb"/><stop offset="1" stop-color="#144aa3"/></linearGradient>
+ <linearGradient id="shade" x2=".2" y2="1"><stop stop-color="#fff" stop-opacity=".35"/><stop offset=".57" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#561d08" stop-opacity=".23"/></linearGradient>
+ <radialGradient id="fur" cx=".35" cy=".2" r=".78"><stop stop-color="#fff" stop-opacity=".32"/><stop offset=".62" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#672507" stop-opacity=".25"/></radialGradient>
+ <g id="grid" fill="#215864"><rect x="3" y="3" width="19" height="19" rx="4"/><rect x="26" y="3" width="19" height="19" rx="4"/><rect x="3" y="26" width="19" height="19" rx="4"/><rect x="26" y="26" width="19" height="19" rx="4"/></g>
+ <g id="sound" fill="currentColor"><path d="M3 16H13L26 5V43L13 32H3Z"/><path d="M32 15Q40 24 32 33M38 8Q53 24 38 40" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></g>
+ <g id="lens" stroke="#154058" stroke-width="4"><path d="M30 30L43 43" stroke-width="10" stroke-linecap="round"/><circle cx="19" cy="19" r="16" fill="#88dcf6"/><path d="M9 19Q9 11 18 9" stroke="#fff" stroke-linecap="round" fill="none"/></g>
+ <g id="x" stroke="#bb372e" fill="none"><circle cx="24" cy="24" r="21" stroke-width="3"/><path d="M14 14L34 34M34 14L14 34" stroke-width="7" stroke-linecap="round"/></g>
+ <g id="yes"><circle cx="24" cy="24" r="23" fill="#16835a"/><path d="M11 24L20 33L37 15" fill="none" stroke="white" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/></g>
+ <g id="s" stroke="#994b10" stroke-width="3" stroke-linejoin="round"><path fill="url(#gold)" d="M25 2L32 16L48 19L36 30L39 46L25 39L10 46L13 30L2 19L18 16Z"/><path d="M9 21L20 19L25 9" stroke="#ffffbd" fill="none"/></g>
+ <g id="o" stroke="#312432" fill="none" stroke-width="5">
+  <path d="M0 13L10 17M47 19Q55 13 63 19M100 17L110 13"/>
+  <g fill="#c7ecff" fill-opacity=".26"><circle cx="28" cy="22" r="19"/><circle cx="82" cy="22" r="19"/></g>
+  <path d="M16 20Q16 13 24 10M70 20Q71 13 78 10" stroke="#fff" stroke-linecap="round" stroke-width="3"/>
+ </g>
+ <g id="h" stroke="#143f78" stroke-width="3">
+  <circle cx="55" cy="10" r="10" fill="#a2e3ff"/>
+  <path d="M7 51Q12 14 55 14T103 51Z" fill="url(#wool)"/>
+  <path d="M29 43Q29 24 48 16M55 15V44M62 16Q81 22 82 44" fill="none" stroke="#91dfff" stroke-width="2"/>
+  <rect x="2" y="42" width="106" height="19" rx="8" fill="url(#wool)"/>
+  <path d="M10 48H104" stroke="#93eaff" stroke-width="2" stroke-dasharray="4 3"/>
+  <rect x="74" y="42" width="17" height="18" rx="3" fill="#ffe5ab" stroke="#83593a" stroke-width="2"/>
+ </g>
+ <g id="scarf" stroke="#452722" stroke-width="2.8" stroke-linejoin="round">
+  <path d="M69 18Q82 22 96 53L72 58L54 20Z" fill="currentColor"/>
+  <path d="M73 49L91 44" stroke="#fff" stroke-opacity=".7" stroke-width="4"/>
+  <path id="wrap" d="M5 4Q50 15 95 4Q105 8 98 23Q57 40 4 25Q-4 12 5 4Z" fill="currentColor"/>
+  <use href="#wrap" fill="url(#shade)" style="fill:url(#shade);opacity:.16"/>
+  <path d="M9 12Q48 24 91 12" stroke="white" stroke-opacity=".35" fill="none"/>
+ </g>
+ <g id="K" stroke="#8c4914" stroke-width="3" fill="url(#gold)" transform="rotate(42 32 32)">
+  <path fill-rule="evenodd" d="M26 29A15 15 0 1 1 38 29V44H47V54H38V61H26ZM25 16A7 7 0 1 0 39 16A7 7 0 1 0 25 16"/>
+  <path d="M31 33V56" stroke="#fff5b5"/>
+ </g>
+ <g id="D" stroke="#472087" stroke-width="3" stroke-linejoin="round">
+  <path fill="#9e62fa" d="M3 23L15 7H49L61 23L32 58Z"/>
+  <path fill="#dfbaff" d="M3 23H61L49 7H15Z"/>
+  <path fill="#c994ff" d="M18 23L32 7L46 23L32 58Z"/>
+  <path d="M9 20L17 11H28" stroke="white" fill="none"/>
+ </g>
+ <g id="C" fill="url(#gold)" stroke="#834219" stroke-width="3">
+  <path d="M5 16L20 30L32 9L44 30L59 16L54 51H10Z"/>
+  <rect x="9" y="45" width="46" height="10" rx="4"/><circle cx="32" cy="34" r="6" fill="#ed4757"/>
+  <circle cx="5" cy="16" r="4"/><circle cx="32" cy="9" r="4"/><circle cx="59" cy="16" r="4"/>
+ </g>
+ <g id="P" stroke="#24658a" stroke-width="3">
+  <circle cx="32" cy="32" r="27" fill="#9dd7ed"/>
+  <circle cx="32" cy="32" r="25" fill="url(#pearl)" stroke="none"/>
+  <path d="M14 30Q15 16 30 13" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+ </g>
+ <radialGradient id="pearl" cx=".35" cy=".29" r=".75"><stop stop-color="#fff"/><stop offset=".45" stop-color="#e4faff"/><stop offset=".8" stop-color="#94bde6"/><stop offset="1" stop-color="#ce99d9"/></radialGradient>
+ <g id="chest" stroke="#51352a" stroke-width="3">
+  <path fill="currentColor" d="M3 27V18Q3 4 16 4H58Q71 4 71 18V27Z"/>
+  <path d="M4 27H70V52H4Z" fill="currentColor"/>
+  <rect x="4" y="7" width="66" height="44" rx="7" fill="url(#shade)" stroke="none"/>
+  <path d="M16 5V51M58 5V51" stroke="#ffda77" stroke-width="6"/>
+  <path d="M3 27H71"/><rect x="29" y="21" width="16" height="17" rx="4" fill="url(#gold)"/><circle cx="37" cy="29" r="3" fill="#422729"/>
+ </g>
+ <g id="cookie" stroke="#793b20" stroke-width="3">
+  <circle cx="32" cy="32" r="28" fill="#d18435"/><circle cx="32" cy="29" r="26" fill="#ffce73"/>
+  <path fill="#cf2052" d="M32 46Q8 31 19 21Q26 15 32 23Q39 15 46 22Q55 32 32 46"/>
+  <path d="M22 27L25 24" stroke="pink" stroke-linecap="round"/><circle cx="14" cy="38" r="1"/><circle cx="48" cy="43" r="1"/><circle cx="34" cy="11" r="1"/>
+ </g>
+ <g id="letter" stroke="#774732" stroke-width="3" transform="rotate(-12 32 32)">
+  <rect x="4" y="11" width="56" height="42" rx="5" fill="#fff1ba"/><path fill="#eacf95" d="M5 51L32 29L59 51"/><path d="M5 14L32 36L59 14" fill="#fff7d9"/><circle cx="32" cy="35" r="8" fill="#ed524e"/>
+ </g>
+ <g id="rocket" transform="rotate(37 32 32)" stroke="#23394e" stroke-width="2.5">
+  <path fill="#ef614b" d="M24 28Q10 30 12 51L25 44H39L52 51Q55 30 40 28Z"/>
+  <path fill="url(#metal)" d="M22 44Q14 15 32 2Q50 15 42 44Z"/><path d="M22 15Q25 7 32 2Q39 7 42 15Z" fill="#ef614b"/>
+  <circle cx="32" cy="26" r="7" fill="#309ed6"/><path fill="url(#gold)" d="M25 45L32 62L39 45Z"/>
+ </g>
+</defs>
+</svg>
+<main id="desk">
+ <nav id="hud">
+  <button id="lvlLabel"></button><button id="langBtn"></button><button id="hintBtn"></button>
+  <button id="resetBtn">↺</button><button id="helpBtn" aria-label="Jak grać?">?</button>
+ </nav>
+ <button id="question"></button>
+ <section id="clues"></section>
+ <section id="board"></section>
+ <div id="note" role="status"></div>
+ <div id="tools"><button id="cross"></button><button id="point"></button><button id="check" hidden></button></div>
+</main>
+<div id="floating" hidden></div>
+<dialog id="picker"><h2></h2><div id="levels"></div><button class="play"></button></dialog>
+<dialog id="help"><h2></h2><div id="legend"></div><button class="play"></button></dialog>
+<dialog id="folder"><h2></h2><div id="answer"></div><div id="proof"></div><button class="play"></button></dialog>
+<script>
+"use strict";
+const gameId = "akademia-detektywa";
+window.KIDS_STUDIO_CFG = { gameId, quietWinCheer:true, lang:"pl-PL" };
+const KB = {
+  load() {
+    try { return JSON.parse((window.KidsBridge?.loadState ? KidsBridge.loadState() : localStorage.getItem(gameId)) || "{}") || {}; }
+    catch { return {}; }
+  },
+  save(state) {
+    const json = JSON.stringify(state);
+    if (window.KidsBridge?.saveState) KidsBridge.saveState(json);
+    else try { localStorage.setItem(gameId,json); } catch {}
+  },
+  logLevel(level, success, mistakes, hints, moves, timeSec) {
+    window.KidsBridge?.logLevel?.(level, success, mistakes, hints, moves, Math.max(1,Math.round(timeSec)));
+  },
+  logAction(action, detail) { window.KidsBridge?.logAction?.(action,JSON.stringify(detail)); },
+  report(score, done) { window.KidsBridge?.reportProgress?.(score,done); },
+  stopSpeak() { window.KidsBridge?.stopSpeak?.(); window.speechSynthesis?.cancel(); },
+  speak(...texts) {
+    const lang = KIDS_STUDIO_CFG.lang;
+    KidsStart.goal(texts.join(" "), lang);
+    const queue = texts.map(text => ({text,lang}));
+    if (lang === "pl-PL" && texts.length === 1) {
+      const echo = KidsBilingual.maybeEcho(texts[0]);
+      if (echo) queue.push({text:echo,lang:"en-US"});
+    }
+    const bridge = window.KidsBridge;
+    if (queue.length > 1 && bridge?.speakSeq) return bridge.speakSeq(JSON.stringify(queue));
+    if (bridge?.speakLang) return bridge.speakLang(texts.join(" "),lang);
+    if (bridge?.speak) return bridge.speak(texts.join(" "));
+    if (window.speechSynthesis) {
+      speechSynthesis.cancel();
+      for (const item of queue) {
+        const u = new SpeechSynthesisUtterance(item.text);
+        u.lang = item.lang;
+        u.rate = .9;
+        speechSynthesis.speak(u);
+      }
+    }
+  }
+};
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script>
+const LINES = {
+  pl: {
+    title: "Akademia Detektywa",
+    cookie: "Kto zjadł malinowe ciastko?",
+    letter: "Kto przyniósł list?",
+    rocket: "Kto naprawił rakietę?",
+    treasure: "Jak ukryto skarby?",
+    intro: "Detektywie, dotknij karteczki i posłuchaj. Zielony znaczek mówi tak, a czerwony mówi nie. Skreśl tych, którzy nie pasują. Lupą wskaż rozwiązanie!",
+    rows: "W każdej skrzyni ukryj jeden skarb. Przeciągaj skarby albo dotknij skarbu i skrzyni. Możesz zamieniać skarby miejscami. Gdy wszystkie poszlaki pasują, sprawdź układ.",
+    fill: "Włóż po jednym skarbie do każdej skrzyni.",
+    check: "Sprawdź",
+    hCheck: "Zielony znaczek sprawdza cały układ. Po pomyłce posłuchaj wyróżnionej poszlaki.",
+    hTreasureHint: "Żarówka przypomina poszlakę. Masz dwie podpowiedzi na sprawę.",
+    box: "Skrzynia",
+    tray: "Miejsce na skarb",
+    K: "Klucz",
+    D: "Klejnot",
+    C: "Korona",
+    P: "Perła",
+    levels: "Sprawy",
+    help: "Jak grać?",
+    language: "Język",
+    hint: "Podpowiedź",
+    reset: "Od nowa",
+    clue: "Poszlaka",
+    ask: "Pytanie",
+    cross: "Skreśl",
+    point: "Wskaż",
+    play: "GRAJ!",
+    next: "Następna sprawa",
+    won: "SPRAWA ROZWIĄZANA!",
+    proof: "Świetna dedukcja! Popatrz, jak każda poszlaka zmniejsza liczbę możliwości.",
+    tip: "Porównaj tę parę.",
+    try: "Sprawdź tę poszlakę.",
+    start: "Posłuchaj poszlak i skreśl, co nie pasuje.",
+    pick: "Dotknij rozwiązania.",
+    hHelp: KidsStart.pl.help,
+    hLevels: "Wybierz sprawę. Zielone są już rozwiązane.",
+    hLanguage: "Zmień język między polskim a angielskim.",
+    hHint: "Żarówka pokazuje poszlakę i obrazek do porównania. Masz dwie podpowiedzi na sprawę.",
+    hReset: "Zacznij sprawę od początku. Liczba podpowiedzi się nie zmieni.",
+    hAsk: "Dotknij pytania nad planszą, żeby usłyszeć je jeszcze raz.",
+    hClue: "Dotknij poszlaki, żeby jej posłuchać. Po rozwiązaniu sprawy dotknij kroku, żeby zobaczyć, co odpada.",
+    hCross: "Wybierz stempel, potem dotknij obrazka, który nie pasuje. Dotknij ponownie, żeby cofnąć.",
+    hPoint: "Wybierz lupę i dotknij obrazka pasującego do wszystkich poszlak. Możesz wskazać nawet skreślony obrazek.",
+    hNext: "Po wygranej otwórz następną sprawę.",
+    hPlay: "Zielony przycisk wyłącza głos i wraca do gry.",
+    red: "Ma czerwony szalik.",
+    green: "Ma zielony szalik.",
+    yellow: "Ma żółty szalik.",
+    hat: "Ma niebieską czapkę.",
+    noHat: "Nie ma czapki.",
+    glasses: "Ma okulary.",
+    noGlasses: "Nie ma okularów.",
+    star: "Ma złotą gwiazdkę.",
+    noStar: "Nie ma gwiazdki.",
+    keyRed: "Klucza nie ma w czerwonej skrzyni.",
+    gemBlue: "Klejnotu nie ma w niebieskiej skrzyni.",
+    crownRed: "Korony nie ma w czerwonej skrzyni.",
+    crownBlue: "Korony nie ma w niebieskiej skrzyni.",
+    nearCG: "Korona jest obok klejnotu.",
+    nearGK: "Klejnot jest obok klucza.",
+    nearCK: "Korona jest obok klucza.",
+    leftKG: "Klucz jest na lewo od klejnotu.",
+    leftCG: "Korona jest na lewo od klejnotu.",
+    nearPK: "Perła jest obok klucza.",
+    eitherP: "Perła jest albo w czerwonej, albo w niebieskiej skrzyni.",
+    edgeC: "Korona jest na skraju.",
+    edgeD: "Klejnot jest na skraju.",
+    betweenK: "Klucz jest między koroną a perłą.",
+    eitherKC: "Tylko jedno jest prawdą. Albo klucz w zielonej skrzyni, albo korona w czerwonej."
+  },
+  en: {
+    title: "Detective Academy",
+    cookie: "Who ate the raspberry cookie?",
+    letter: "Who delivered the letter?",
+    rocket: "Who fixed the rocket?",
+    treasure: "Where are the treasures?",
+    intro: "Detective, tap a card to listen. Green means yes and red means no. Cross out the ones that do not fit. Use the magnifier to point to the answer!",
+    rows: "Hide one treasure in each chest. Drag a treasure or tap it and then a chest. You can swap treasures. When every clue fits, check your arrangement.",
+    fill: "Put one treasure in each chest.",
+    check: "Check",
+    hCheck: "The green check tests the whole arrangement. If you miss, listen to the highlighted clue.",
+    hTreasureHint: "The light bulb repeats a clue. You have two hints per case.",
+    box: "Chest",
+    tray: "Treasure spot",
+    K: "Key",
+    D: "Gem",
+    C: "Crown",
+    P: "Pearl",
+    levels: "Cases",
+    help: "How to play",
+    language: "Language",
+    hint: "Hint",
+    reset: "Restart",
+    clue: "Clue",
+    ask: "Question",
+    cross: "Cross out",
+    point: "Point",
+    play: "PLAY!",
+    next: "Next case",
+    won: "CASE SOLVED!",
+    proof: "Great detective work! Look how each clue cuts down the number of possibilities.",
+    tip: "Compare these two.",
+    try: "Check this clue.",
+    start: "Listen to the clues and cross out what does not fit.",
+    pick: "Tap the answer.",
+    hHelp: KidsStart.en.help,
+    hLevels: "Pick a case. Green ones are solved.",
+    hLanguage: "Switch between Polish and English.",
+    hHint: "The light bulb shows a clue and a picture to compare. You have two hints per case.",
+    hReset: "Start this case again. The number of hints stays the same.",
+    hAsk: "Tap the question above the board to hear it again.",
+    hClue: "Tap a clue to hear it. After solving the case tap a step to see what it rules out.",
+    hCross: "Choose the stamp and tap a picture that does not fit. Tap again to undo.",
+    hPoint: "Choose the magnifier and tap the picture that fits all the clues. You can even pick a crossed out picture.",
+    hNext: "After a win, open the next case.",
+    hPlay: "The green button stops the voice and takes you back to the game.",
+    red: "Wears a red scarf.",
+    green: "Wears a green scarf.",
+    yellow: "Wears a yellow scarf.",
+    hat: "Wears a blue hat.",
+    noHat: "Does not wear a hat.",
+    glasses: "Wears glasses.",
+    noGlasses: "Does not wear glasses.",
+    star: "Has a gold star.",
+    noStar: "Has no star.",
+    keyRed: "The key is not in the red chest.",
+    gemBlue: "The gem is not in the blue chest.",
+    crownRed: "The crown is not in the red chest.",
+    crownBlue: "The crown is not in the blue chest.",
+    nearCG: "The crown is next to the gem.",
+    nearGK: "The gem is next to the key.",
+    nearCK: "The crown is next to the key.",
+    leftKG: "The key is to the left of the gem.",
+    leftCG: "The crown is to the left of the gem.",
+    nearPK: "The pearl is next to the key.",
+    eitherP: "The pearl is in either the red or the blue chest.",
+    edgeC: "The crown is at one end.",
+    edgeD: "The gem is at one end.",
+    betweenK: "The key is between the crown and the pearl.",
+    eitherKC: "Only one is true. Either the key is in the green chest or the crown is in the red chest."
+  }
+};
+
+// Każda cecha ma jeden symbol. W skrzyniach K = klucz, D = diament, C = korona, P = perła.
+const traits = {red:"r",green:"g",yellow:"y",hat:"h",noHat:"!h",glasses:"o",noGlasses:"!o",star:"s",noStar:"!s"};
+const relations = {keyRed:"K!0",gemBlue:"D!1",crownRed:"C!0",crownBlue:"C!1",
+  nearCG:"C~D",nearGK:"D~K",nearCK:"C~K",leftKG:"K<D",leftCG:"C<D",nearPK:"P~K",
+  edgeC:"C|",edgeD:"D|",eitherP:"P?01",betweenK:"K:CP",eitherKC:"K^2C0"};
+function fits(candidate, clue) {
+  const trait = traits[clue];
+  if (trait) return trait.startsWith("!") ? !candidate.includes(trait[1]) : candidate.includes(trait);
+  const [a,op,b,c,d] = relations[clue];
+  if (op === "|") return candidate[0] === a || candidate.at(-1) === a;
+  if (op === "?") return candidate[b] === a || candidate[c] === a;
+  if (op === "^") return (candidate[b] === a) !== (candidate[d] === c);
+  if (op === ":") {
+    const pos = candidate.indexOf(a);
+    return (pos - candidate.indexOf(b)) * (pos - candidate.indexOf(c)) < 0;
+  }
+  if (op === "!") return candidate[b] !== a;
+  const distance = candidate.indexOf(a) - candidate.indexOf(b);
+  return op === "~" ? Math.abs(distance) === 1 : distance < 0;
+}
+function permutations(items) {
+  if (!items) return [""];
+  return [...items].flatMap(id => permutations(items.replace(id,"")).map(rest => id+rest));
+}
+function mission(theme, clues, candidates) {
+  return {theme, clues:clues.split(" "), candidates};
+}
+function treasure(items, clues) {
+  // Pełna lista układów służy wyłącznie do wyjaśnienia dedukcji po wygranej.
+  return {...mission("treasure",clues,permutations(items)),items};
+}
+function shuffle(items) {
+  const result = [...items];
+  for (let i=result.length-1;i>0;i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [result[i],result[j]] = [result[j],result[i]];
+  }
+  return result;
+}
+const LEVELS = [
+  mission("cookie", "red noHat", ["rh","r","g"]),
+  mission("letter", "glasses noStar", ["yo","g","ros"]),
+  mission("rocket", "hat noGlasses", ["gho","r","yh"]),
+  mission("cookie", "star noHat", ["y","rs","ghs"]),
+
+  mission("letter", "green hat noGlasses", ["gho","rh","g","gh"]),
+  mission("rocket", "glasses yellow noStar", ["ro","yo","y","yos"]),
+  mission("cookie", "star red noHat", ["rs","rhs","gs","r"]),
+  mission("letter", "hat noStar glasses", ["gh","yhos","rho","yo"]),
+
+  mission("rocket", "yellow glasses noHat", ["yho","ros","y","gh","yo","go"]),
+  mission("cookie", "star noGlasses green hat", ["ghos","ghs","gs","yhs","gh","ros"]),
+  mission("letter", "noStar red noHat glasses", ["rh","go","ro","r","ros","rho"]),
+  mission("rocket", "hat noGlasses star yellow", ["yhos","ghs","yho","ys","yh","yhs"]),
+
+  treasure("KDC", "keyRed gemBlue nearCG"),
+  treasure("KDC", "nearGK crownRed nearCG"),
+  treasure("KDC", "leftKG crownBlue nearCK"),
+  treasure("KDCP", "eitherP edgeC nearCK nearPK"),
+  treasure("KDCP", "betweenK leftKG nearCG nearCK"),
+  treasure("KDCP", "eitherKC edgeD betweenK leftCG")
+];
+
+const svg = (box, content, cls="") => `<svg class="${cls}" viewBox="${box}" aria-hidden="true">${content}</svg>`;
+const use = (id,x=0,y=0,scale=1,color="") =>
+  `<use href="#${id}" transform="translate(${x} ${y}) scale(${scale})" color="${color || "inherit"}"/>`;
+const icon = id => svg("0 0 48 48",use(id),"icon");
+const wool = {r:"#ed3340",g:"#11ac65",y:"#ffcf1e"};
+const boxes = ["#ed4e4b","#318efa","#46ad60","#e7a41d"];
+
+function clueArt(clue) {
+  const trait = traits[clue];
+  if (trait) {
+    const id = trait.at(-1);
+    const feature = wool[id] ? use("scarf",39,6,.94,wool[id])
+      : id === "o" ? use(id,37,13,.9) : id === "s" ? use(id,54,2,1.3) : use(id,35,7,.91);
+    return svg("0 0 138 70",use(trait[0] === "!" ? "x" : "yes",0,17,.75) + feature);
+  }
+  const [a,op,b,c,d] = relations[clue];
+  if (op === "|") {
+    const row = boxes.map((color,i) => use("chest",i*40,65,.51,color));
+    return svg("0 0 160 96",use(a,0,2,.8)+use(a,109,2,.8)+
+      '<path d="M22 51V64M138 51V64" stroke="#146765" stroke-width="5"/>'+row.join(""));
+  }
+  if (op === ":") {
+    const order = (l,r,y) => use(l,0,y,.76)+use(a,55,y,.76)+use(r,110,y,.76);
+    return svg("0 0 160 112",order(b,c,0)+order(c,b,63));
+  }
+  if (op === "?" || op === "^") {
+    const pair = (id,i,x) => use(id,x+3,0,.92)+use("chest",x,60,.9,boxes[i]);
+    return svg("0 0 160 112",pair(a,b,0)+pair(op === "?" ? a : c,d ?? c,93)+
+      '<path d="M72 92L88 18" stroke="#146765" stroke-width="5" stroke-linecap="round"/>');
+  }
+  const sign = op === "!" ? use("x",59,12,.78) :
+    `<path d="M58 31H98M86 20L98 31L86 42${op === "~" ? "M70 20L58 31L70 42" : ""}"
+    fill="none" stroke="#146765" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>`;
+  return svg("0 0 160 64",use(a,0,4,.86) + sign +
+    (op === "!" ? use("chest",103,11,.75,boxes[b]) : use(b,104,4,.86)));
+}
+
+function animal(kind,fur) {
+  const cat = kind % 2 === 0;
+  const ears = cat ?
+    '<path d="M30 75Q18 20 30 23Q50 29 62 47" fill="currentColor"/><path d="M35 55L32 35L51 48" fill="#ec9284" stroke="none"/>' :
+    '<circle cx="36" cy="50" r="22" fill="currentColor"/><circle cx="36" cy="50" r="13" fill="#d38471" stroke="none"/>';
+  const head = "M23 92Q21 39 80 38Q139 39 137 92Q144 140 80 143Q16 140 23 92";
+  return `<g color="${fur}" stroke="#4a2d24" stroke-width="3">
+    ${ears}<g transform="translate(160) scale(-1 1)">${ears}</g>
+    <path d="${head}" fill="currentColor"/><path d="${head}" fill="url(#fur)"/>
+    ${cat ? '<path d="M62 43L68 62L72 42L80 65L87 42L93 62L98 44" fill="#693b26" opacity=".34" stroke="none"/>' : ""}
+    <ellipse cx="80" cy="117" rx="31" ry="20" fill="#fff1d2" stroke="none"/>
+    <path d="M70 110Q80 105 90 110Q80 126 70 110" fill="#513334"/>
+    <path d="M80 118Q73 129 65 121M80 118Q87 129 95 121" fill="none" stroke-linecap="round"/>
+    ${cat ? '<path d="M50 114L15 108M48 120L18 124M110 114L145 108M112 120L142 124" stroke-width="2"/>' : ""}
+    </g>`;
+}
+
+function robot(kind,paint) {
+  const radius = [18,32,12][kind%3];
+  return `<g stroke="#293843" stroke-width="3">
+    <rect x="10" y="74" width="140" height="37" rx="12" fill="url(#metal)"/>
+    <rect x="21" y="39" width="118" height="102" rx="${radius}" fill="${paint}"/>
+    <rect x="23" y="41" width="114" height="96" rx="${radius}" fill="url(#shade)" stroke="none"/>
+    <rect x="30" y="66" width="100" height="49" rx="21" fill="#e1f6ed"/>
+    <path d="M65 124Q80 134 95 124" fill="none" stroke-linecap="round" stroke-width="5"/>
+    <circle cx="40" cy="125" r="4" fill="url(#metal)"/><circle cx="120" cy="125" r="4" fill="url(#metal)"/>
+    </g>`;
+}
+
+function portrait(person,i) {
+  if (current.items) {
+    const row = Array.from(person,(id,j) => use(id,8+80*j,0) + use("chest",3+80*j,67,1,boxes[j]));
+    return svg(`0 -2 ${person.length*80} 126`,row.join(""));
+  }
+  const kind = (level+i-1)%6;
+  const paint = ["#ee984b","#ae7054","#b5b4b1","#e7ad6d","#fff2cb","#cf9575"][kind];
+  const eye = '<ellipse cx="53" cy="91" rx="8" ry="11" fill="#292530"/><circle cx="50" cy="87" r="3" fill="white"/><ellipse cx="43" cy="107" rx="9" ry="4" fill="#e86464" opacity=".55"/>';
+  const isRobot = current.theme === "rocket";
+  return svg("0 0 160 194",`
+    <ellipse cx="80" cy="185" rx="64" ry="7" fill="#674320" opacity=".22"/>
+    <path d="M18 185Q23 125 80 127Q137 125 142 185Q80 194 18 185" fill="${isRobot ? "url(#metal)" : "#315c70"}" stroke="#263445" stroke-width="3"/>
+    <path d="M35 183L40 168M125 183L120 168" stroke="#183640" stroke-width="3"/>
+    ${isRobot ? robot(kind,["#88bddd","#c3a6e8","#7bccc3","#839bc0","#e7a975","#b1c6d6"][kind]) : animal(kind,paint)}
+    ${eye}<g transform="translate(160) scale(-1 1)">${eye}</g>
+    ${person.includes("o") ? use("o",25,69) : ""}
+    ${person.includes("h") ? use("h",25,4) : ""}
+    ${use("scarf",30,131,1,wool[person[0]])}
+    ${person.includes("s") ? use("s",40,143,.87) : ""}`);
+}
+
+const $ = selector => document.querySelector(selector);
+const MAX_HINTS = 2;
+const state = {level:1,lang:"pl",solved:[],hints:{},...KB.load()};
+const flow = KidsFlow.create({kind:"mission",max:LEVELS.length,state:state.flow});
+const t = key => LINES[state.lang][key];
+let level, current, mode, mistakes, moves, started, used, nextLevel;
+const crossed = new Set();
+let slots, selected, drag;
+const guard = KidsAdaptive.createConfidenceGuard({
+  onBounceBack() {
+    KB.logAction("adapt",{level,reason:"repeat_instructions"});
+  }
+});
+
+function themeIcon() {
+  return svg("0 0 64 64",use(current.theme === "treasure" ? "K" : current.theme));
+}
+function button(parent, html, label, action) {
+  const b = document.createElement("button");
+  b.innerHTML = html;
+  b.setAttribute("aria-label",label);
+  b.onclick = action;
+  $(parent).append(b);
+  return b;
+}
+function say(...keys) { KB.speak(...keys.map(t)); }
+function ask() {
+  KB.logAction("question",{level});
+  say(current.items ? "fill" : current.theme);
+}
+function syncHints() {
+  $("#hintBtn").textContent = "💡" + (MAX_HINTS-used);
+  $("#hintBtn").setAttribute("aria-disabled",String(used >= MAX_HINTS));
+  $("#hintBtn").setAttribute("aria-label",t("hint")+" "+(MAX_HINTS-used));
+}
+function clearFocus() {
+  document.querySelectorAll(".lit").forEach(el => el.classList.remove("lit","error"));
+}
+function spotlight(clueIndex, personIndex, error=false, repeat=false) {
+  clearFocus();
+  const clue = current.clues[clueIndex];
+  const mark = el => {
+    el.classList.add("lit");
+    if (error) el.classList.add("error");
+  };
+  mark($("#clues").children[clueIndex]);
+  if (personIndex !== undefined) mark($("#board").children[personIndex]);
+  $("#note").textContent = (clueIndex+1) + ". " + t(clue);
+  if (repeat) say(current.items ? "fill" : "start",clue);
+  else if (error) say("try",clue);
+  else if (personIndex === undefined) say(clue);
+  else say("tip",clue);
+}
+function choose(tool) {
+  clearFocus();
+  mode = tool;
+  for (const id of ["cross","point"]) $("#"+id).setAttribute("aria-pressed",String(id === tool));
+  $("#note").textContent = t(tool === "cross" ? "start" : "pick");
+}
+function drawStamps() {
+  Array.from($("#board").children).forEach((el,i) => {
+    const out = crossed.has(i);
+    el.classList.toggle("out",out);
+    el.setAttribute("aria-pressed",String(out));
+    el.querySelector(".stamp")?.remove();
+    if (out) el.insertAdjacentHTML("beforeend",svg("0 0 48 48",use("x"),"stamp"));
+  });
+}
+function drawSlots() {
+  const count = current.items.length;
+  Array.from($("#board").children).forEach((el,i) => {
+    const id = slots[i], chest = i < count;
+    const jewel = id ? `<g class="jewel">${use(id,8,4)}</g>` : "";
+    const art = chest ? use("chest",3,71,1,boxes[i]) : "";
+    el.innerHTML = svg(chest ? "0 0 80 128" : "0 0 80 72",jewel+art);
+    el.classList.toggle("filled",!!id);
+    el.classList.toggle("selected",selected === i);
+    el.setAttribute("aria-pressed",String(selected === i));
+    el.setAttribute("aria-label",t(chest ? "box" : "tray")+" "+(i%count+1)+(id ? ", "+t(id) : ""));
+  });
+  $("#check").disabled = slots.slice(0,count).includes(null);
+}
+function move(from,to) {
+  if (from === to) return;
+  [slots[from],slots[to]] = [slots[to],slots[from]];
+  selected = null;
+  clearFocus();
+  KB.logAction("move",{level,from,to,moves:++moves});
+  drawSlots();
+  $("#note").textContent = t($("#check").disabled ? "fill" : "check");
+}
+function tapSlot(i) {
+  if (selected !== null && selected !== i) return move(selected,i);
+  selected = slots[i] && selected !== i ? i : null;
+  drawSlots();
+}
+function pickup(event,i) {
+  if (drag || !slots[i] || !event.isPrimary || event.button !== 0) return;
+  const source = event.currentTarget;
+  // Zamknij zmianę fokusu po poprzednim dialogu, zanim blur zacznie anulować gest.
+  source.focus({preventScroll:true});
+  const ghost = $("#floating");
+  const targetAt = e => document.elementFromPoint(e.clientX,e.clientY)?.closest(".slot");
+  let target;
+  function release() {
+    source.classList.remove("lifted");
+    target?.classList.remove("target");
+    ghost.hidden = true;
+    drag = null;
+  }
+  drag = window.KidsSafeDrag.begin(event,{
+    onMove(e,{moved}) {
+      if (!moved) return;
+      if (ghost.hidden) {
+        source.classList.add("lifted");
+        ghost.innerHTML = svg("0 0 68 68",use(slots[i],2,2));
+        ghost.hidden = false;
+      }
+      ghost.style.transform = `translate3d(${e.clientX-34}px,${e.clientY-45}px,0)`;
+      const over = targetAt(e);
+      if (target !== over) {
+        target?.classList.remove("target");
+        target = over;
+        target?.classList.add("target");
+      }
+    },
+    onCancel:release,
+    onEnd(e,{moved}) {
+      const over = targetAt(e);
+      release();
+      if (!moved && over === source) tapSlot(i);
+      else if (over) move(i,Number(over.dataset.index));
+    }
+  });
+}
+function renderTreasures() {
+  $("#board").style.setProperty("--count",current.items.length);
+  slots.forEach((_,i) => {
+    const b = button("#board","","",e => {
+      // Zajęte pola obsługuje KidsSafeDrag. Klik z klawiatury nie ma pointerdown.
+      if (!drag && (!slots[i] || e.detail === 0)) tapSlot(i);
+    });
+    b.className = i < current.items.length ? "slot chest" : "slot tray";
+    b.dataset.index = i;
+    b.onpointerdown = e => pickup(e,i);
+  });
+  drawSlots();
+  $("#note").textContent = t("fill");
+}
+new ResizeObserver(() => drag?.cancel()).observe($("#board"));
+
+function render() {
+  drag?.cancel();
+  document.documentElement.lang = state.lang;
+  KIDS_STUDIO_CFG.lang = state.lang === "en" ? "en-US" : "pl-PL";
+  document.title = t("title");
+  $("#lvlLabel").innerHTML = icon("grid")+level;
+  $("#langBtn").textContent = state.lang.toUpperCase();
+  for (const [id,label] of [["lvlLabel","levels"],["langBtn","language"],["resetBtn","reset"],["helpBtn","help"]])
+    $("#"+id).setAttribute("aria-label",t(label));
+  syncHints();
+  $("#question").innerHTML = themeIcon()+t(current.theme);
+  $("#cross").innerHTML = icon("x")+t("cross");
+  $("#point").innerHTML = icon("lens")+t("point");
+  $("#check").innerHTML = icon("yes")+t("check");
+  $("#check").hidden = !current.items;
+  $("#point").hidden = $("#cross").hidden = !!current.items;
+  $("#clues").replaceChildren();
+  current.clues.forEach((clue,i) => {
+    button("#clues",`<span class="num">${i+1}</span>`+icon("sound")+clueArt(clue),t(clue),() => {
+      KB.logAction("clue",{level,clue:i+1});
+      spotlight(i);
+    }).className = "clue";
+  });
+  const board = $("#board");
+  board.replaceChildren();
+  board.className = current.items ? "treasure" : level <= 4 ? "three" : level <= 8 ? "four" : "six";
+  if (current.items) return renderTreasures();
+  board.classList.toggle("invite",level <= 2 && !moves);
+  current.candidates.forEach((person,i) => {
+    const label = String.fromCharCode(65+i);
+    button("#board",portrait(person,i)+`<span class="num">${label}</span>`,label,() => select(i)).className = "photo";
+  });
+  choose(mode);
+  drawStamps();
+}
+function report(success) {
+  const timeSec = (Date.now()-started)/1000;
+  const hints = KidsHints.finish(state,level,used,success);
+  KB.logLevel(level,success,mistakes,hints,moves,timeSec);
+  const result = flow.record({level,success,mistakes,hints,timeSec});
+  state.flow = result.state;
+  return result.level;
+}
+function start(n) {
+  KB.stopSpeak();
+  for (const dlg of document.querySelectorAll("dialog[open]")) dlg.close();
+  level = state.level = n;
+  current = {...LEVELS[level-1]};
+  if (current.items) {
+    selected = null;
+    slots = [...Array(current.items.length).fill(null),...shuffle(current.items)];
+  } else current.candidates = shuffle(current.candidates);
+  crossed.clear();
+  guard.reset();
+  mode = "cross";
+  mistakes = moves = 0;
+  used = state.hints[level] || 0;
+  started = Date.now();
+  render();
+  KB.save(state);
+  KB.logAction("level_start",{level});
+  ask();
+}
+
+function hint() {
+  if (used >= MAX_HINTS) {
+    KB.logAction("hint_blocked",{level,max:MAX_HINTS});
+    syncHints();
+    return;
+  }
+  const j = used;
+  // Porównanie jest niezależne od notatek i aktualnego rozmieszczenia skarbów.
+  const i = current.items ? undefined : current.candidates.findIndex(person => !fits(person,current.clues[j]));
+  state.hints[level] = ++used;
+  KB.save(state);
+  syncHints();
+  KB.logAction("hint",{level,used,candidate:i,clue:j+1});
+  spotlight(j,i);
+}
+function select(i) {
+  if ($("#folder").open) return;
+  $("#board").classList.remove("invite");
+  moves++;
+  if (mode === "point") return submit(current.candidates[i],i);
+  clearFocus();
+  const undo = crossed.delete(i);
+  if (!undo) crossed.add(i);
+  KB.logAction(undo ? "undo" : "eliminate",{level,candidate:i,moves});
+  $("#note").textContent = t("start");
+  drawStamps();
+}
+function submit(answer,index) {
+  const broken = current.clues.findIndex(key => !fits(answer,key));
+  if (broken < 0) return win(answer,index);
+  mistakes++;
+  if (!current.items) choose("cross");
+  KB.logAction("mistake",{level,candidate:index,clue:broken+1,mistakes});
+  spotlight(broken,index,true,guard.recordMiss().bounceBack);
+}
+
+let audio;
+function fanfare() {
+  if (!window.AudioContext) return;
+  audio ??= new AudioContext();
+  audio.resume();
+  [523.25,659.25,783.99,1046.5].forEach((hz,i) => {
+    const at = audio.currentTime+.105*i;
+    const oscillator = audio.createOscillator(), volume = audio.createGain();
+    oscillator.frequency.value = hz;
+    volume.gain.setValueAtTime(0,at);
+    volume.gain.linearRampToValueAtTime(.09,at+.018);
+    volume.gain.exponentialRampToValueAtTime(.001,at+.32);
+    oscillator.connect(volume).connect(audio.destination);
+    oscillator.start(at);
+    oscillator.stop(at+.34);
+  });
+}
+function win(solution,index) {
+  KB.logAction("solve",{level,candidate:index,moves});
+  if (!state.solved.includes(level)) state.solved.push(level);
+  nextLevel = report(true);
+  if (level === LEVELS.length) nextLevel = LEVELS.findIndex((_,i) => !state.solved.includes(i+1))+1;
+  state.level = nextLevel || 1;
+  KB.save(state);
+  KB.report(state.solved.length,state.solved.length === LEVELS.length);
+  const answer = portrait(solution,index);
+  $("#answer").innerHTML = answer;
+  $("#folder h2").textContent = t("won");
+  $("#proof").replaceChildren();
+  let possible = current.candidates.map((_,i) => i);
+  current.clues.forEach((key,j) => {
+    const before = possible.length;
+    const excluded = possible.filter(i => !fits(current.candidates[i],key));
+    possible = possible.filter(i => !excluded.includes(i));
+    const contents = clueArt(key) + `<span>${t(key)}</span><b>${before} → ${possible.length}</b>`;
+    button("#proof",contents,t(key),() => {
+      // Przy czterech skrzyniach pierwszy krok może wykluczać 16 układów.
+      $("#answer").innerHTML = (current.items ? excluded.slice(0,1) : excluded).map(i =>
+        `<div class="example">${portrait(current.candidates[i],i)}${svg("0 0 48 48",use("x"),"stamp")}</div>`
+      ).join("")+answer;
+      KB.logAction("proof",{level,step:j+1});
+      say(key);
+    });
+  });
+  $("#folder .play").textContent = nextLevel ? t("next")+" →" : t("levels");
+  $("#folder").showModal();
+  fanfare();
+  say("proof");
+}
+function levels() {
+  KB.stopSpeak();
+  $("#picker h2").textContent = t("levels")+" · "+state.solved.length+"/"+LEVELS.length;
+  $("#levels").replaceChildren();
+  LEVELS.forEach((_,i) => {
+    const n = i+1;
+    const b = button("#levels",n,n,() => {
+      KB.logAction("level_pick",{level:n});
+      start(n);
+    });
+    b.classList.toggle("current",n === level);
+    b.classList.toggle("done",state.solved.includes(n));
+  });
+  $("#picker .play").textContent = "▶ "+t("play");
+  $("#picker").showModal();
+  say("hLevels");
+}
+function help() {
+  KB.logAction("help",{level});
+  $("#help h2").textContent = t("help");
+  $("#legend").replaceChildren();
+  KidsStart.replay($("#legend"), state.lang, () => say(current.items ? "rows" : "intro"));
+  const entries = [
+    [icon("grid"),"levels","hLevels"],["PL/EN","language","hLanguage"],["💡","hint",current.items ? "hTreasureHint" : "hHint"],
+    ["↺","reset","hReset"],["?","help","hHelp"],[themeIcon(),"ask","hAsk"],
+    [icon("sound"),"clue","hClue"],[icon("x"),"cross","hCross"],[icon("lens"),"point","hPoint"],
+    [icon("yes"),"check","hCheck"],
+    ["→","next","hNext"],["▶","play","hPlay"],[svg("0 0 64 64",use("K"),"icon"),"treasure","rows"]
+  ];
+  for (const [symbol,label,key] of entries)
+    button("#legend",symbol+" "+t(label),t(label),() => {
+      KB.logAction("legend",{level,key});
+      say(key);
+    });
+  $("#help .play").textContent = "▶ "+t("play");
+  $("#help").showModal();
+  say(current.items ? "rows" : "intro");
+}
+$("#lvlLabel").onclick = levels;
+$("#langBtn").onclick = () => {
+  state.lang = state.lang === "pl" ? "en" : "pl";
+  KB.save(state);
+  KB.logAction("language",{level,lang:state.lang});
+  render();
+  ask();
+};
+$("#question").onclick = ask;
+$("#hintBtn").onclick = hint;
+$("#resetBtn").onclick = () => {
+  KB.logAction("reset",{level});
+  if (!$("#folder").open && moves) report(false);
+  start(level);
+};
+$("#helpBtn").onclick = help;
+for (const dlg of [$("#help"),$("#picker")]) {
+  dlg.oncancel = () => KB.stopSpeak();
+  dlg.querySelector(".play").onclick = () => {
+    KB.stopSpeak();
+    dlg.close();
+    if ($("#folder").open) start(1);
+  };
+}
+$("#cross").onclick = () => choose("cross");
+$("#point").onclick = () => choose("point");
+$("#check").onclick = () => {
+  if (drag || $("#check").disabled || $("#folder").open) return;
+  moves++;
+  submit(slots.slice(0,current.items.length).join(""));
+};
+$("#folder").oncancel = event => event.preventDefault();
+$("#folder .play").onclick = () => nextLevel ? start(nextLevel) : levels();
+start(state.level);
+</script>
+</body>
+</html>

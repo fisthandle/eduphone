@@ -1,0 +1,1367 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Latarka, Lustra i Peryskop</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🔦 🪞 💎"></script>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: radial-gradient(circle at 50% 12%, #FFF9EE 0%, #F4E9D4 65%, #E7D6B8 100%);
+    color: #2B2418; font-family: system-ui, -apple-system, sans-serif; overflow: hidden;
+  }
+  .app {
+    display: flex; flex-direction: column; align-items: stretch;
+    width: 100%; height: 100%; padding: 8px; gap: 7px;
+  }
+  .hud {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-left: 64px; min-height: 46px; gap: 5px; flex-shrink: 0;
+  }
+  .hud-left { display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1; }
+  .lvl-pill {
+    border: 2px solid #D6C3A1; border-radius: 13px; background: #FFFDF8;
+    padding: 5px 9px; font-size: 14px; font-weight: 900; color: #2B2418;
+    white-space: nowrap; flex-shrink: 0; cursor: pointer;
+    box-shadow: 0 3px 0 #C7B698; touch-action: manipulation;
+  }
+  .hud-title {
+    font-size: 14.5px; font-weight: 900; color: #4A3820;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+  }
+  .hud-pills { display: flex; gap: 4px; align-items: center; flex-shrink: 0; }
+  .pill {
+    border: none; border-radius: 12px; min-width: 44px; height: 44px; padding: 0 7px;
+    font-size: 15px; font-weight: 900; background: #FFFDF8; color: #2B2418;
+    box-shadow: inset 0 2px 2px rgba(255,255,255,0.85), 0 3px 0 #C7B698;
+    display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+    cursor: pointer; touch-action: manipulation; white-space: nowrap;
+  }
+  .hud button:active { transform: translateY(2px); }
+  .pill.sandbox { background: #FFFDF8; color: #2B2418; box-shadow: 0 3px 0 #C7B698; }
+  .pill.sandbox.active { background: #2E8B32; color: #fff; box-shadow: 0 3px 0 #1B5A1E; }
+  .pill.lang { background: #167369; color: #fff; box-shadow: 0 3px 0 #0C4741; font-size: 12.5px; }
+  .pill.hint { background: #FBD000; color: #3E2A14; box-shadow: 0 3px 0 #C49B00; }
+  .pill.reset { background: #EAD9B7; color: #3E2A14; box-shadow: 0 3px 0 #C6AF82; }
+  .pill.help { background: #2D88D8; color: #fff; box-shadow: 0 3px 0 #1B5A94; }
+
+  .main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+  .scene-wrap {
+    flex: 1.55; min-height: 0; background: #10243F; border: 4px solid #4A3820;
+    border-radius: 24px; overflow: hidden; position: relative;
+    display: flex; align-items: stretch; justify-content: stretch;
+    box-shadow: 0 6px 16px rgba(74,56,32,0.18);
+  }
+  #scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .controls { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+  .say-bar {
+    background: #FFFDF8; border: 3px solid #D9C9AA; border-radius: 18px;
+    padding: 6px 10px; display: flex; align-items: center; gap: 8px; min-height: 46px;
+  }
+  #say { flex: 1; font-size: 14px; font-weight: 800; color: #2B2418; line-height: 1.24; }
+  .say-btn {
+    border: none; border-radius: 13px; width: 44px; height: 44px; flex-shrink: 0;
+    background: #2D88D8; color: #fff; font-size: 18px; box-shadow: 0 3px 0 #1B5A94;
+    cursor: pointer; touch-action: manipulation;
+  }
+  .say-btn:active { transform: translateY(2px); }
+
+  .foot { display: flex; align-items: center; gap: 8px; }
+  .next-btn {
+    flex: 1; height: 44px; border: none; border-radius: 16px;
+    background: linear-gradient(180deg, #43B047 0%, #2E8B32 100%);
+    color: #fff; font-size: 18px; font-weight: 900;
+    box-shadow: 0 4px 0 #1E6421; display: flex; align-items: center; justify-content: center; gap: 8px;
+    cursor: pointer; touch-action: manipulation;
+  }
+  .next-btn:active { transform: translateY(2px); }
+
+  .overlay {
+    position: fixed; inset: 0; background: rgba(249,242,226,0.97);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    padding: 58px 12px 14px; z-index: 80;
+  }
+  .overlay.show { display: flex; }
+  .modal-card {
+    background: #fff; border: 4px solid #D6C3A1; border-radius: 26px;
+    padding: 14px 16px; width: 96%; max-width: 520px; max-height: 100%;
+    display: flex; flex-direction: column; gap: 10px;
+    box-shadow: 0 7px 0 #BDA883; text-align: center; overflow-y: auto;
+  }
+  .modal-head {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    background: #FCF6E8; border: 3px dashed #D6C3A1; border-radius: 18px; padding: 8px 12px;
+  }
+  .modal-title { font-size: 19px; font-weight: 900; color: #2B2418; }
+  .v-legend { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; width: 100%; }
+  .v-item {
+    border: 2px solid #DFD0B5; border-radius: 16px; background: #FFFDF8;
+    padding: 7px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    cursor: pointer; box-shadow: 0 3px 0 #C8B698;
+  }
+  .v-item.speaking { border-color: #2D88D8; background: #EAF4FF; transform: scale(0.97); }
+  .v-chip {
+    min-width: 44px; height: 34px; padding: 0 9px; border-radius: 11px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 900;
+  }
+  .v-lbl { font-size: 11.5px; font-weight: 800; color: #3B2E1E; }
+  .v-actions { display: flex; gap: 8px; width: 100%; justify-content: center; }
+  .btn-close {
+    flex: 1; max-width: 240px; border: none; border-radius: 18px; padding: 11px 16px;
+    font-size: 19px; font-weight: 900; background: #43B047; color: #fff; box-shadow: 0 4px 0 #267829; white-space: nowrap;
+  }
+  .btn-listen {
+    border: none; border-radius: 18px; padding: 11px 14px; font-size: 17px; font-weight: 900;
+    background: #2D88D8; color: #fff; box-shadow: 0 4px 0 #1B5A94; white-space: nowrap;
+  }
+  .picker-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; width: 100%;
+  }
+  .p-btn {
+    border: 3px solid #DFD0B5; border-radius: 14px; background: #FFFDF8;
+    padding: 9px 4px; font-size: 17px; font-weight: 900; color: #2B2418;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
+  }
+  .p-btn.done { background: #DDF5E6; border-color: #43B047; }
+  .p-btn.cur { border-color: #D98218; outline: 3px solid #FBD000; }
+  .p-btn.sandbox-row {
+    grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 8px;
+    background: #EAF7EC; border-color: #2E8B32; color: #1B5A1E; font-size: 16px; padding: 10px;
+  }
+
+
+  button { font: inherit; font-weight: 900; cursor: pointer; touch-action: manipulation; }
+  button:disabled { cursor: default; opacity: .58; }
+  .lvl-pill { min-width: 44px; height: 44px; }
+  .say-bar { height: 84px; }
+  .controls { padding-bottom: 5px; }
+  .dial { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 6px; align-items: stretch; }
+  .dial button, #piece {
+    border: 2px solid #D3C2A3; border-radius: 16px; height: 57px; background: #FFFDF8;
+    font-weight: 900; color: #4A3820; font-size: 17px; box-shadow: 0 3px 0 #C0AE8E;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+  }
+  .dial button:active { transform: translateY(2px); background: #FFF2C9; }
+  #piece { background: #FFF2C9; border-color: #D98218; font-size: 13px; }
+  #angle { font-size: 18px; color: #914B0D; }
+  [hidden] { display: none !important; }
+  .foot { height: 46px; justify-content: center; }
+  #progress { font-size: 15px; text-align:center; font-weight: 900; color: #5D4A2C; }
+  .v-chip { background: #EAF4FF; }
+  .v-item { justify-content: center; align-items: center; }
+  .p-btn { min-height: 46px; }
+  .v-lbl { line-height: 1.1; }
+  @media (max-width: 480px) {
+    .hud-title { display: none; }
+    .hud-left { flex: 0 0 auto; }
+    .hud-pills { flex: 1; justify-content: space-between; }
+  }
+  @media (max-width: 380px) {
+    .app { padding: 6px; gap: 5px; }
+    .hud { gap: 3px; }
+    .pill { padding: 0 4px; min-width: 44px; }
+    .lvl-pill { padding: 4px 6px; font-size: 13px; }
+    #say { font-size: 13px; }
+    .modal-card { width: 100%; padding: 12px; }
+    .btn-listen, .btn-close { padding: 11px 8px; font-size: 16px; }
+  }
+  @media (orientation: landscape) {
+    .app { flex-direction: row; padding: 6px 8px; gap: 8px; }
+    .hud {
+      flex-direction: column; justify-content: flex-start; align-items: center;
+      padding-left: 0; padding-top: 52px; width: 68px; gap: 5px;
+    }
+    .hud-left { flex-direction: column; flex: 0; width: 100%; }
+    .lvl-pill { width: 100%; text-align: center; padding: 5px 2px; font-size: 12.5px; }
+    .hud-title { display: none; }
+    .hud-pills { flex-direction: column; width: 100%; gap: 4px; }
+    .pill { width: 100%; height: 44px; padding: 0 3px; font-size: 14px; }
+    .main { flex-direction: row; min-width: 0; }
+    .scene-wrap { flex: 1.55; min-width: 0; }
+
+    .controls { width: 234px; justify-content: center; gap: 10px; }
+    .say-bar { padding: 5px 7px; height: 116px; }
+    #say { font-size: 13px; line-height: 1.18; }
+    .dial { grid-template-columns: 1fr 1fr; }
+    #piece { grid-column: 1 / -1; grid-row: 1; height: 44px; flex-direction: row; gap: 8px; }
+    .dial button { height: 48px; }
+    .overlay { padding: 8px 14px 12px 76px; }
+    .modal-card { max-width: 680px; padding: 8px 12px; gap: 6px; }
+    .modal-head { padding: 2px 6px; }
+    .v-legend { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+    .v-item { padding: 3px; gap: 2px; }
+    .v-chip { height: 26px; }
+    .picker-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+    .p-btn { padding: 5px; }
+    .btn-listen, .btn-close { padding: 8px 15px; }
+  }
+  button, .v-item { min-height: 44px; }
+  .hud button, .say-btn { min-width: 44px; flex-shrink: 0; }
+  @media (orientation: portrait) and (max-width: 390px) {
+    .hud-title { display: none; }
+    .hud, .hud-pills { gap: 3px; }
+    .hud button { padding-inline: 3px; }
+  }
+  button[aria-disabled="true"] { opacity: .45; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hud">
+    <div class="hud-left">
+      <button class="lvl-pill" id="btnLevels" aria-label="Wybierz poziom">1/16</button>
+      <div class="hud-title" id="hudTitle">Lustro</div>
+    </div>
+    <div class="hud-pills">
+      <button class="pill sandbox" id="btnSandbox" data-tool="sandbox" aria-label="Swobodny warsztat">🛠️</button>
+      <button class="pill lang" id="btnLang" data-tool="lang" aria-label="Język">PL</button>
+      <button class="pill hint" id="btnHint" data-tool="hint" aria-label="Podpowiedź">💡2</button>
+      <button class="pill reset" id="btnReset" data-tool="reset" aria-label="Od nowa">↺</button>
+      <button class="pill help" id="btnHelp" data-tool="help" aria-label="Jak grać?">?</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="scene-wrap" id="sceneWrap">
+      <canvas id="scene"></canvas>
+    </div>
+    <div class="controls">
+      <div class="say-bar">
+        <div id="say" aria-live="polite"></div>
+        <button class="say-btn" id="btnReplaySay" data-tool="say">🔊</button>
+      </div>
+      <div class="dial">
+        <button id="minus" data-tool="left">⟲ −15°</button>
+        <div id="piece"><span id="pieceName"></span><span id="angle"></span></div>
+        <button id="plus" data-tool="right">⟳ +15°</button>
+      </div>
+      <div class="foot">
+        <div id="progress"></div>
+        <button class="next-btn" id="btnNext" data-tool="next" hidden></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="helpOverlay">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span style="font-size:30px">🔭</span>
+      <span class="modal-title" id="helpTitle">Jak grać?</span>
+    </div>
+    <div class="v-legend" id="helpLegend"></div>
+    <div class="v-actions">
+      <button class="btn-listen" id="btnHelpListen">🔊 Posłuchaj</button>
+      <button class="btn-close" id="btnHelpPlay">▶ GRAJ!</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="pickerOverlay">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span style="font-size:26px">🔭</span>
+      <span class="modal-title" id="pickerTitle">Wybierz zadanie (1–16)</span>
+    </div>
+    <div class="picker-grid" id="pickerGrid"></div>
+    <div class="v-actions">
+      <button class="btn-close" id="btnPickerClose">✕ Zamknij</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// STEM Objective Tag: Physical science · Geometrical optics · Ages 5–8
+const KB = {
+  load() {
+    try { if (window.KidsBridge && window.KidsBridge.loadState) return JSON.parse(window.KidsBridge.loadState() || "{}"); } catch (e) {}
+    return {};
+  },
+  save(obj) {
+    try { if (window.KidsBridge && window.KidsBridge.saveState) window.KidsBridge.saveState(JSON.stringify(obj)); } catch (e) {}
+  },
+  logLevel(level, success, mistakes, hints, moves, timeSec) {
+    try { if (window.KidsBridge && window.KidsBridge.logLevel) window.KidsBridge.logLevel(level | 0, !!success, mistakes | 0, hints | 0, moves | 0, Math.max(1, Math.round(timeSec))); } catch (e) {}
+  },
+  logAction(action, detail) {
+    try { if (window.KidsBridge && window.KidsBridge.logAction) window.KidsBridge.logAction(String(action), detail ? JSON.stringify(detail) : ""); } catch (e) {}
+  },
+  report(score, done) {
+    try { if (window.KidsBridge && window.KidsBridge.reportProgress) window.KidsBridge.reportProgress(score | 0, !!done); } catch (e) {}
+  },
+  speak(txt, lang = "pl-PL") {
+    KidsStart.goal(txt, lang);
+    try {
+      if (window.KidsBridge) {
+        if (lang !== "pl-PL" && window.KidsBridge.speakLang) { window.KidsBridge.speakLang(String(txt), lang); return; }
+        if (window.KidsBridge.speak) { window.KidsBridge.speak(String(txt)); return; }
+      }
+    } catch (e) {}
+    try {
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(String(txt));
+        u.lang = lang; u.rate = lang.startsWith("en") ? 0.86 : 0.93;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e) {}
+  },
+  stopSpeak() {
+    try { if (window.KidsBridge && window.KidsBridge.stopSpeak) window.KidsBridge.stopSpeak(); } catch (e) {}
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+};
+
+window.KIDS_STUDIO_CFG = { gameId: "lustra-i-peryskop", quickRound: false, lang: "pl-PL", quietPerTap: true, quietWinCheer: true, ownHintLimitVoice: true };
+
+const LINES = {
+  pl: {
+    intro: "Zakręć kółkiem lustra. W dwóch pierwszych zadaniach światło świeci cały czas. Potem ułóż drogę i dotknij latarki. Przesuwaj przyrządy za środek.",
+    m1_intro: "Niech kryształ zaświeci!",
+    m2_intro: "Oświetl ukryty skarb.",
+    m3_intro: "Niech kryształ zaświeci!",
+    m4_intro: "Wyślij sygnał do statku.",
+    m5_intro: "Znajdź drogi nad wyspą i pod nią.",
+    m6_intro: "Pokonaj labirynt dwoma lustrami.",
+    m7_intro: "Zapal kryształ trzema odbiciami.",
+    m8_intro: "Skup promienie na czujniku.",
+    m9_intro: "Skup światło na ukrytym krysztale.",
+    m10_intro: "Zapal oba kryształy naraz!",
+    m11_intro: "Oświetl czerwony klejnot trzema lustrami.",
+    m12_intro: "Dopasuj kolory do klejnotów.",
+    m13_intro: "Oświetl kryształ przez rurkę.",
+    m14_intro: "Wyślij do statku równoległe promienie.",
+    m15_intro: "Zapal oba klejnoty wszystkimi przyrządami.",
+    m16_intro: "Wypróbuj własne pomysły!",
+    win_mirror: "Brawo! Światło odbija się pod takim samym kątem, pod jakim pada.",
+    win_ship: "Sygnał dotarł do statku! Dwa lustra peryskopu pomogły zajrzeć za mur.",
+    win_lens: "Promienie spotkały się w ognisku soczewki!",
+    win_prism: "Tęcza! Szkło załamuje niebieskie światło mocniej niż czerwone.",
+    win_paths: "Obie drogi znalezione! Skarb jest twój.",
+    win_split: "Dwie wiązki z jednej! Oba kryształy świecą.",
+    win_filter: "Przez czerwony filtr przeszło czerwone światło!",
+    win_fiber: "Światło zostało w środku dzięki całkowitemu wewnętrznemu odbiciu!",
+    win_beacon: "Statek widzi latarnię! Promienie biegną równolegle.",
+    win_vault: "Brawo! Oba kryształy świecą. Skarbiec otwarty!",
+    above: "Teraz droga nad wyspą!",
+    below: "Teraz droga pod wyspą!",
+    again: "Spójrz na przerywany ślad. Popraw drogę i znów dotknij latarki.",
+    dark: "Kurtyna pochłonęła światło! Spróbuj ją ominąć.",
+    limit: "Na planszy mieszczą się dwa lustra. Odłóż jedno do skrzynki.",
+    hint_done: "To już obie podpowiedzi. Teraz Twoja kolej!",
+    h1: "Obserwuj, jak promień skręca, gdy kręcisz kółkiem.",
+    h2: "Spróbuj ustawić lustro ukośnie, jak zjeżdżalnię.",
+    h3: "Najpierw połącz światłem oba lustra.",
+    h4: "Dwa równoległe lustra skierują światło tak, jak biegło na początku.",
+    h5: "Wyobraź sobie linię od lustra do kryształu.",
+    h6: "Promień obraca się dwa razy szybciej niż lustro.",
+    h7: "Jak wysłać światło w górę przez rurę?",
+    h8: "Spróbuj tak samo pochylić oba lustra.",
+    h9: "Pomyśl, gdzie promień ma skręcić pierwszy raz.",
+    h10: "Ustaw ostatnie lustro prosto nad skarbem albo pod nim.",
+    h11: "Znajdź prześwit między murami.",
+    h12: "Ustaw lustra jedno nad drugim w prześwicie.",
+    h13: "Szukaj przejścia pod kurtyną.",
+    h14: "Ostatnie lustro może posłać światło do góry.",
+    h15: "Gdzie spotykają się promienie? Popatrz na ślad.",
+    h16: "Gdy spotykają się przed czujnikiem, przesuń lupę bliżej niego.",
+    h17: "Najpierw skieruj światło przez szczelinę.",
+    h18: "Ustaw lupę w poprzek nowej drogi światła.",
+    h19: "Część światła poleci prosto.",
+    h20: "Gdzie musi skręcić druga połowa?",
+    h21: "Niebieski filtr zatrzyma czerwone światło.",
+    h22: "Pomyśl o drodze od czerwonego klejnotu do filtra.",
+    h23: "Postaw pryzmat w świetle. Szukaj szerokiej tęczy.",
+    h24: "Gdy tęcza pada za daleko w prawo, przesuń pryzmat w lewo.",
+    h25: "Promień musi wejść przez lewy koniec rurki.",
+    h26: "Spróbuj małego nachylenia lustra tuż przy latarce.",
+    h27: "Ustaw lupę w poprzek światła.",
+    h28: "Gdy promienie zbiegają się, zbliż lupę do żarówki.",
+    h29: "Rozdziel światło blisko latarki. Jedna wiązka biegnie do góry.",
+    h30: "Górna wiązka potrzebuje pryzmatu. Drugą prześlij przez filtr.",
+    levels: "Dotknij numeru i wybierz zadanie.",
+    sandbox: "Klucz otwiera laboratorium. Dotknij go ponownie, żeby wrócić.",
+    language: "Tu zmieniasz język między polskim i angielskim.",
+    hint: "Masz dwie podpowiedzi na zadanie.",
+    reset: "Zacznij to zadanie od początku.",
+    help: KidsStart.pl.help,
+    repeat: KidsStart.pl.repeat,
+    left: "Obróć w lewo o piętnaście stopni.",
+    right: "Obróć w prawo o piętnaście stopni.",
+    slide: "Przeciągnij przyrząd za środek. Odłóż go do skrzynki, żeby go zdjąć.",
+    flash: "Od trzeciego zadania dotknij włącznika na latarce, żeby sprawdzić drogę.",
+    next: "Zielona strzałka prowadzi dalej. Z laboratorium wrócisz do zadania.",
+    play: "Dotknij Graj, żeby zakończyć słuchanie i zacząć zabawę."
+  },
+  en: {
+    intro: "Twist the mirror ring. The light stays on for the first two puzzles. Then plan a path and tap the flashlight. Drag tools by the middle.",
+    m1_intro: "Light up the crystal.",
+    m2_intro: "Light the hidden treasure.",
+    m3_intro: "Light up the crystal.",
+    m4_intro: "Signal the ship.",
+    m5_intro: "Find paths above and below the island.",
+    m6_intro: "Solve the maze with two mirrors.",
+    m7_intro: "Light the crystal with three reflections.",
+    m8_intro: "Focus every ray on the sensor.",
+    m9_intro: "Focus light on the hidden crystal.",
+    m10_intro: "Light both crystals at once!",
+    m11_intro: "Light the red gem with three mirrors.",
+    m12_intro: "Match colours to gems.",
+    m13_intro: "Light the crystal through the glass tube.",
+    m14_intro: "Send parallel rays to the ship.",
+    m15_intro: "Light both gems using every tool.",
+    m16_intro: "Test your own ideas!",
+    win_mirror: "Well done! The angle of reflection equals the angle of incidence.",
+    win_ship: "The ship got your signal! Two periscope mirrors let us see over the wall.",
+    win_lens: "The rays meet at the focus of the lens!",
+    win_prism: "A rainbow! Glass bends blue light more than red.",
+    win_paths: "You found both paths! The treasure is yours.",
+    win_split: "Two beams from one! Both crystals shine.",
+    win_filter: "Red light came through the red filter!",
+    win_fiber: "Total internal reflection kept the light inside!",
+    win_beacon: "The ship sees the lighthouse! The rays are parallel.",
+    win_vault: "Well done! Both gems are shining. The vault is open!",
+    above: "Now above the island!",
+    below: "Now below the island!",
+    again: "Look at the dashed trail. Change the path and tap the flashlight again.",
+    dark: "The curtain absorbed the light! Try going around it.",
+    limit: "Only two mirrors fit. Return one to the tray.",
+    hint_done: "You’ve used both hints. Now it’s your turn!",
+    h1: "Watch how the beam turns as you twist the ring.",
+    h2: "Try a sloping mirror, like a slide.",
+    h3: "First connect the mirrors with light.",
+    h4: "Two parallel mirrors send light in its original direction.",
+    h5: "Imagine a line from the mirror to the gem.",
+    h6: "The beam turns twice as fast as the mirror.",
+    h7: "How can you send light up the tube?",
+    h8: "Try tilting the mirrors the same way.",
+    h9: "Where should the beam make its first turn?",
+    h10: "Place the last mirror directly above or below the treasure.",
+    h11: "Find the gap between the walls.",
+    h12: "Stack the mirrors above each other in the gap.",
+    h13: "Look for a way under the curtain.",
+    h14: "The last mirror can send light up.",
+    h15: "Where do the rays meet? Look at the trail.",
+    h16: "If they meet before the sensor, move the lens closer to it.",
+    h17: "First aim the light through the gap.",
+    h18: "Place the lens across the new path of light.",
+    h19: "Some light goes straight ahead.",
+    h20: "Where does the other half need to turn?",
+    h21: "A blue filter stops red light.",
+    h22: "Think backwards from the red gem to the filter.",
+    h23: "Put the prism in the light. Look for a wide rainbow.",
+    h24: "If the rainbow lands too far right, move the prism left.",
+    h25: "The beam must enter the left end of the tube.",
+    h26: "Try a gentle tilt close to the flashlight.",
+    h27: "Put the lens across the light.",
+    h28: "If the rays come together, move the lens closer to the bulb.",
+    h29: "Split the light near the flashlight. One beam goes up.",
+    h30: "The upper beam needs the prism. Send the other one through the filter.",
+    levels: "Tap a number to choose a challenge.",
+    sandbox: "The tools open the free lab. Tap again to go back.",
+    language: "Switch between Polish and English here.",
+    hint: "You have two hints per challenge.",
+    reset: "Start this challenge again.",
+    help: KidsStart.en.help,
+    repeat: KidsStart.en.repeat,
+    left: "Turn left by fifteen degrees.",
+    right: "Turn right by fifteen degrees.",
+    slide: "Drag a tool by the middle. Return it to the tray to remove it.",
+    flash: "From puzzle three, tap the switch on the flashlight to test your path.",
+    next: "The green arrow takes you forward or back from the lab.",
+    play: "Tap Play to stop listening and start exploring."
+  }
+};
+
+const MAX_HINTS = 2;
+const LAB = 16;
+const DEG = Math.PI / 180, EPS = 1e-6;
+const wavelengths = [700, 610, 580, 530, 460, 405];
+const colors = ["#FF404F", "#FF902C", "#FFE44A", "#53F789", "#43ADFF", "#B075FF"];
+const point = (x, y) => ({x, y});
+const add = (p, v, t = 1) => point(p.x + t*v.x, p.y + t*v.y);
+const sub = (p, q) => add(p, q, -1);
+const dot = (p, q) => p.x*q.x + p.y*q.y;
+const cross = (p, q) => p.x*q.y - p.y*q.x;
+const lengthOf = p => Math.hypot(p.x, p.y);
+const distance = (p, q) => lengthOf(sub(p, q));
+const unit = p => point(p.x/lengthOf(p), p.y/lengthOf(p));
+const dir = a => point(Math.cos(a*DEG), Math.sin(a*DEG));
+const normal = p => point(-p.y, p.x);
+const wrap = a => (a % 360 + 360) % 360;
+const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+
+function segment(p, d, a, b) {
+  const edge = sub(b, a), denom = cross(d, edge);
+  if (Math.abs(denom) < EPS) return null;
+  const delta = sub(a, p);
+  const t = cross(delta, edge)/denom, u = cross(delta, d)/denom;
+  return t > EPS && u >= -EPS && u <= 1+EPS ? {t, n: unit(normal(edge))} : null;
+}
+
+// Unit directions. Both roots matter for the far surface of a thick lens.
+function circle(p, d, center, r, inside) {
+  const v = sub(p, center), b = dot(d, v);
+  const disc = b*b - dot(v, v) + r*r;
+  if (disc < 0) return null;
+  const root = Math.sqrt(disc);
+  for (const t of [-b-root, -b+root]) {
+    if (t <= EPS) continue;
+    const q = add(p, d, t);
+    if (!inside || inside(q)) return {t, n: unit(sub(q, center))};
+  }
+  return null;
+}
+
+function reflect(d, n) {
+  return add(d, n, -2*dot(d, n));
+}
+
+function refract(d, n, n1, n2) {
+  if (dot(d, n) > 0) n = point(-n.x, -n.y);
+  const c = -dot(d, n), ratio = n1/n2;
+  const k = 1 - ratio*ratio*(1-c*c);
+  if (k < 0) return {d: reflect(d, n), tir: true};
+  return {d: unit(add(point(d.x*ratio, d.y*ratio), n, ratio*c - Math.sqrt(k))), tir: false};
+}
+
+// Sellmeier, SCHOTT Zemax 2017-01-20, N-SF11, wavelength in micrometres.
+function flint(nm) {
+  const s = (nm/1000)**2;
+  return Math.sqrt(1 + 1.73759695*s/(s-.013188707) + .313747346*s/(s-.0623068142)
+    + 1.89878101*s/(s-155.23629));
+}
+
+const TRAY = 405;
+const gridX = [100,160,220,280,340], gridY = [80,140,200,260,320];
+const target = (x,y,r=23,color=-1,type="gem") => ({type,x,y,r,color});
+const wall = (x,y,w,h,type="wall") => ({type,x,y,w,h});
+const filter = (x,y,band) => ({type:"filter",x,y,band});
+function mission(id) {
+  const parts=[], walls=[], filters=[], goals=[];
+  const source=point(64,200);
+  function put(type,a,x,y) {
+    parts.push({type,a,x,y,r:type==="mirror" || type==="split"?25:26,radius:125});
+  }
+  const mirror=(a,x,y)=>put("mirror",a,x,y);
+  switch(id) {
+    case 1:
+      source.y=300;
+      mirror(-15,270,300);
+      goals.push(target(270,82,29));
+      break;
+    case 2:
+      source.y=84;
+      mirror(15,154,84); mirror(-30,154,286);
+      walls.push(wall(212,0,49,222));
+      goals.push(target(333,286,26,-1,"chest"));
+      break;
+    case 3:
+      source.y=80;
+      mirror(75,160,80);
+      goals.push(target(300,322,24));
+      walls.push(wall(241,42,45,116),wall(55,240,125,36));
+      break;
+    case 4:
+      source.y=306;
+      mirror(30,196,306); mirror(75,196,94);
+      walls.push(wall(120,30,18,204),wall(254,160,18,240),wall(272,160,128,240));
+      goals.push(target(342,94,30,-1,"ship"));
+      break;
+    case 5:
+      mirror(0,160,200); mirror(90); mirror(0);
+      walls.push(wall(188,148,64,104));
+      goals.push(target(340,200,25,-1,"chest"));
+      break;
+    case 6:
+      source.y=320;
+      mirror(15,280,320); mirror(60,100,140); mirror(0);
+      walls.push(wall(0,182,117,35),wall(201,124,39,276),wall(280,124,120,40));
+      goals.push(target(340,80));
+      break;
+    case 7:
+      source.y=80;
+      mirror(90); mirror(-15); mirror(15);
+      walls.push(wall(195,38,48,160,"dark"),wall(60,224,55,47),wall(185,221,61,51));
+      goals.push(target(280,140));
+      break;
+    case 8:
+      put("lens",0);
+      goals.push(target(340,200,4,-1,"sensor"));
+      break;
+    case 9:
+      source.y=320;
+      mirror(0); put("lens",0);
+      walls.push(wall(0,137,175,45),wall(268,137,132,45));
+      goals.push(target(220,80,4));
+      break;
+    case 10:
+      source.y=260;
+      put("split",0);
+      goals.push(target(340,260),target(220,80));
+      break;
+    case 11:
+      mirror(15); mirror(90); mirror(0);
+      filters.push(filter(220,140,0),filter(220,260,4));
+      walls.push(wall(200,177,40,46));
+      goals.push(target(280,200,20,0));
+      break;
+    case 12:
+      source.y=80;
+      put("prism",0);
+      goals.push(target(274,320,12,0),target(244,320,12,4));
+      break;
+    case 13:
+      source.y=320;
+      mirror(30);
+      walls.push(wall(160,269,160,32,"fiber"));
+      goals.push(target(360,254,19));
+      break;
+    case 14:
+      source.x=100;
+      put("lens",30);
+      goals.push(target(355,200,26,-1,"ship"));
+      break;
+    case 15:
+      put("split",0); put("prism",0); mirror(0); mirror(90); mirror(0);
+      filters.push(filter(160,320,0));
+      goals.push(target(100,320,20,0),target(304,320,13,4));
+      break;
+    case LAB:
+      mirror(45); mirror(-45); put("lens",0); put("split",45); put("prism",0);
+      break;
+  }
+  parts.forEach((o,i)=>{
+    o.home=point(200+80*(i-(parts.length-1)/2),TRAY);
+    if(o.x===undefined) Object.assign(o,o.home);
+  });
+  return {id,source,parts,goals,walls,filters,live:id<=2,free:id>=5,
+    spectrum:[11,12,15,LAB].includes(id),focus:id===8 || id===9};
+}
+
+// The beam must enter a face, not the apex. The prism sits off-axis in its mount.
+function vertices(o) {
+  const center=add(o,dir(o.a+90),8);
+  return [-90,30,150].map(a=>add(center,dir(a+o.a),o.r));
+}
+
+function lensGeometry(o) {
+  const r = o.radius, h = Math.sqrt(r*r-o.r*o.r);
+  return {r, h, arc: Math.asin(o.r/r), centers: [-h, h].map(x => add(o, dir(o.a), x))};
+}
+
+function surfaces(m) {
+  const list = [];
+  function edge(a, b, obj) {
+    list.push({obj, hit: (p,d) => segment(p,d,a,b)});
+  }
+  function polygon(poly, obj) {
+    poly.forEach((v,i) => edge(v, poly[(i+1)%poly.length], obj));
+  }
+  for (const w of m.walls) {
+    const {x,y,w:width,h} = w;
+    polygon([w,point(x+width,y),point(x+width,y+h),point(x,y+h)], w);
+  }
+  for(const f of m.filters) edge(point(f.x,f.y-26),point(f.x,f.y+26),f);
+  polygon([point(0,0),point(400,0),point(400,370),point(0,370)],{type:"wall"});
+  for (const obj of m.goals) {
+    list.push({obj, hit: (p,d) => circle(p,d,obj,obj.r)});
+  }
+  for (const o of m.parts) {
+    if (o.y === TRAY) continue;
+    if (o.type === "lens") {
+      const {r, centers} = lensGeometry(o);
+      centers.forEach((c,i) => list.push({obj:o, hit:(p,d) =>
+        circle(p,d,c,r,q => distance(q, centers[1-i]) <= r + EPS)}));
+    } else if (o.type === "prism") polygon(vertices(o), o);
+    else edge(add(o,dir(o.a),-o.r), add(o,dir(o.a),o.r), o);
+  }
+  return list;
+}
+
+// Each child of a splitter inherits the distance and history up to the split.
+function trace(list,p,d,color,paths,path=[],power=1,inside=null,travel=0) {
+  while(path.length<48 && power>.025) {
+    let best={t:1200}, obj=null;
+    for(const s of list) {
+      const h=s.hit(p,d);
+      if(h && h.t<best.t) {best=h;obj=s.obj;}
+    }
+    const q=add(p,d,best.t);
+    const step={p,q,d,obj,power,color,travel,len:best.t};
+    path.push(step);
+    travel+=best.t;
+    if(!obj || obj.type==="wall" || obj.type==="dark" || obj.color!==undefined) break;
+    if(obj.type==="filter") {
+      if(obj.band!==color) break;
+    } else if(obj.type==="mirror" || obj.type==="split") {
+      if(obj.type==="split") {
+        power/=2;
+        trace(list,q,d,color,paths,path.slice(),power,inside,travel);
+      }
+      d=reflect(d,best.n);
+    } else {
+      const index=obj.type==="prism"?flint(wavelengths[color]):1.5168;
+      const out=inside===obj;
+      const bend=refract(d,best.n,out?index:1,out?1:index);
+      d=bend.d;
+      step.tir=bend.tir;
+      if(!bend.tir) inside=out?null:obj;
+    }
+    p=q;
+  }
+  paths.push(path);
+}
+
+function solve(m) {
+  const list=surfaces(m), paths=[];
+  const samples=m.focus || m.id===14?[-2,-1,0,1,2]:[0];
+  const bands=m.spectrum?[0,1,2,3,4,5]:[-1];
+  for(const sample of samples) for(const band of bands) {
+    const p=point(m.source.x,m.source.y+sample*(m.id===8?10:m.focus?7:0));
+    trace(list,p,dir(m.id===14?sample*4:0),band,paths);
+  }
+  const touched=(path,type)=>path.filter(s=>s.obj?.type===type);
+  const successful=[];
+  const lit=m.goals.map(g=>{
+    const hits=paths.filter(path=>{
+      const end=path.at(-1);
+      if(end.obj!==g || (g.color>=0 && end.color!==g.color)) return false;
+      if(m.focus || m.id===14) {
+        if(touched(path,"lens").filter(s=>!s.tir).length!==2) return false;
+        if(m.id===14 && end.d.x<Math.cos(.25*DEG)) return false;
+      }
+      if(m.id===13) {
+        const glass=touched(path,"fiber"), tube=m.walls[0];
+        if(!glass.some(s=>s.tir) || Math.abs(glass[0].q.x-tube.x)>EPS ||
+           Math.abs(glass.at(-1).q.x-tube.x-tube.w)>EPS) return false;
+      }
+      if(g.color===4 && touched(path,"prism").filter(s=>!s.tir).length!==2) return false;
+      if(g.color===0 && !touched(path,m.id===12?"prism":"filter").length) return false;
+      if((m.id===10 || m.id===15) && !touched(path,"split").length) return false;
+      return true;
+    });
+    successful.push(...hits);
+    return hits.length>=samples.length;
+  });
+  const mirrors=new Set(successful.flatMap(path=>touched(path,"mirror").map(s=>s.obj)));
+  const required=m.id===6?2:m.parts.filter(o=>o.type==="mirror").length;
+  const dark=paths.some(path=>touched(path,"dark").length);
+  let route=0;
+  if(m.id===5 && successful.length) {
+    const crossing=successful[0].find(s=>s.p.x<=220 && s.q.x>220);
+    if(crossing) route=crossing.p.y+(220-crossing.p.x)*crossing.d.y/crossing.d.x<200?1:2;
+  }
+  // Draw coincident wavelengths once as white, retaining the actual split power.
+  const strokes=new Map();
+  for(const path of paths) for(const s of path) {
+    const key=[s.p.x,s.p.y,s.q.x,s.q.y].join(",");
+    const prev=strokes.get(key);
+    if(!prev) {
+      const {p,q,d,power,color,travel,len}=s;
+      strokes.set(key,{p,q,d,power,color,travel,len});
+    }
+    else if(prev.color!==s.color) prev.white=true;
+  }
+  // Level 5 asks for two paths around the island, not a particular mirror count.
+  const pathOK=m.id===5 ? route!==0 : mirrors.size===required;
+  const won=lit.length>0 && lit.every(Boolean) && pathOK && !dark;
+  return {strokes:[...strokes.values()],lit,won,route,dark};
+}
+
+// Interface
+const $ = id => document.getElementById(id);
+const canvas = $("scene"), ctx = canvas.getContext("2d");
+const saved = KB.load() || {};
+const store = {
+  lang: saved.lang === "en" ? "en" : "pl",
+  route: [1,2].includes(saved.route)?saved.route:0,
+  done: Array.from({length:LAB-1},(_,i)=>i+1).filter(id => Array.isArray(saved.done) && saved.done.includes(id)),
+  hintsAtWin: {...saved.hintsAtWin},
+  hints: Object.fromEntries(Array.from({length: LAB-1}, (_, i) => {
+    const used = saved.hints?.[Array.isArray(saved.hints) ? i : i + 1];
+    return [i + 1, clamp(used | 0, 0, MAX_HINTS)];
+  }))
+};
+const tr = (pl, en) => store.lang === "pl" ? pl : en;
+const names = {
+  mirror:["Lustro","Mirror"], prism:["Pryzmat","Prism"], lens:["Lupa","Lens"],
+  split:["Rozdzielacz","Splitter"]
+};
+const titles = [
+  ["Jedno lustro","One mirror"],["Za murem","Behind the wall"],["Pierwszy błysk","First flash"],
+  ["Peryskop","Periscope"],["Dwie różne drogi!","Two paths!"],["Własny zakręt","Build a bend"],
+  ["Czarna kurtyna","Black curtain"],["Ognisko lupy","Lens focus"],["Lupa i lustro","Lens and mirror"],
+  ["Pół na pół","Half and half"],["Kolorowe filtry","Colour filters"],["Pryzmat i tęcza","Prism and rainbow"],
+  ["Światłowód","Optical fibre"],["Latarnia morska","Lighthouse"],["Skarbiec światła","Vault of light"],
+  ["Laboratorium optyki","Optics lab"]
+];
+let m, result, chosen, drag, spoken, won, start, moves, misses, guard;
+let flight=null, frame=0, drop=null, lastStory=1;
+let scale=1, viewX=0, viewY=0, edgeX=400, edgeY=400;
+const TAU = Math.PI*2;
+function fillStroke(fill, stroke, width) {
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.stroke(); }
+}
+function disk(x,y,r,fill,stroke,width=2) {
+  ctx.beginPath(); ctx.arc(x,y,r,0,TAU); fillStroke(fill,stroke,width);
+}
+function box(x,y,w,h,r,fill,stroke,width=2) {
+  ctx.beginPath(); ctx.roundRect(x,y,w,h,r); fillStroke(fill,stroke,width);
+}
+function path(points,fill,stroke,width=2) {
+  ctx.beginPath();
+  points.forEach(([x,y],i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+  if (fill) ctx.closePath();
+  fillStroke(fill,stroke,width);
+}
+function line(a,b,color,width=2) {
+  path([[a.x,a.y],[b.x,b.y]],null,color,width);
+}
+function label(text,x,y,size,color) {
+  ctx.fillStyle=color; ctx.font="900 "+size+"px system-ui";
+  ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(text,x,y);
+}
+function gradient(y,h,...stops) {
+  const g=ctx.createLinearGradient(0,y,0,y+h);
+  stops.forEach((c,i)=>g.addColorStop(i/(stops.length-1),c));
+  return g;
+}
+function glow(x,y,r,color) {
+  const a=ctx.createRadialGradient(x,y,0,x,y,r);
+  a.addColorStop(0,color); a.addColorStop(1,"transparent");
+  disk(x,y,r,a);
+}
+function star(x,y,r,fill) {
+  const pts=[];
+  for(let i=0;i<10;i++) {
+    const v=dir(i*36-90), s=i%2 ? .46*r : r;
+    pts.push([x+s*v.x,y+s*v.y]);
+  }
+  path(pts,fill,"#FFF9D1",1.5);
+}
+function brick(x,y,w,h) {
+  ctx.save();
+  box(x,y,w,h,5,gradient(y,h,"#C1775D","#944454"),"#642F46",3);
+  ctx.clip();
+  for(let row=0; row*18<h; row++) {
+    const yy=y+row*18;
+    path([[x,yy],[x+w,yy]],null,"#FFD4A9",2);
+    for(let xx=x+(row%2?18:0);xx<x+w;xx+=36)
+      path([[xx,yy],[xx,yy+18]],null,"#FFC59F",2);
+  }
+  ctx.restore();
+}
+function canPlace(p) {
+  if(m.id===14 && p.x===100 && p.y>200) return false;
+  return distance(m.source,p)>30 && m.goals.every(g=>distance(g,p)>g.r+26)
+    && m.walls.every(w=>distance(p,point(clamp(p.x,w.x,w.x+w.w),clamp(p.y,w.y,w.y+w.h)))>26)
+    && m.filters.every(f=>distance(f,p)>55);
+}
+function background() {
+  const h=edgeY-viewY, w=edgeX-viewX;
+  ctx.fillStyle=gradient(viewY,h,"#0C1C37","#1C4268","#0B2039");
+  ctx.fillRect(viewX,viewY,w,h);
+  if(viewY < -20) label(tr(...titles[m.id-1]),200,viewY/2,19,"#E1F7FF");
+  if(m.free) {
+    for(const x of gridX) for(const y of gridY) {
+      if(!canPlace(point(x,y))) continue;
+      const hot=drop?.x===x && drop?.y===y;
+      box(x-28,y-28,56,56,11,hot?"#62F8AE54":"#96D3FF0B",hot?"#76FFD3":"#ACDCF531",1.5);
+      disk(x,y,2.4,"#9BDCF477");
+    }
+    box(2,TRAY-39,396,78,16,gradient(TRAY-39,78,"#152A42","#091B30"),"#577892",2);
+    for(const o of m.parts) {
+      disk(o.home.x,TRAY,31,"#08182D","#314E69",2);
+      label("↓",o.home.x,TRAY,25,"#7896AD");
+    }
+  } else {
+    for(let x=0;x<=400;x+=25) for(let y=0;y<=400;y+=25) disk(x,y,1.3,"#BCDFFF33");
+  }
+  for(const w of m.walls) {
+    if(w.type==="fiber") {
+      box(w.x,w.y,w.w,w.h,3,gradient(w.y,w.h,"#BFFAFF99","#4FAEFF42","#97FBFF99"),"#BDFBFF",2);
+      for(const x of [w.x,w.x+w.w]) box(x-3,w.y-3,6,w.h+6,3,"#ACF9FF99","#FFF",1);
+    } else if(w.type==="dark") {
+      box(w.x,w.y,w.w,w.h,5,"#080919","#A86B95",2);
+      for(let x=w.x+6;x<w.x+w.w;x+=11) box(x,w.y+4,4,w.h-8,2,"#362440");
+      label("✕",w.x+w.w/2,w.y+w.h/2,24,"#FF8295");
+    } else if(m.id===5) {
+      box(w.x,w.y,w.w,w.h,9,"#F1C16C","#70DEFA",3);
+      box(w.x+5,w.y+6,w.w-10,w.h-12,9,gradient(w.y,w.h,"#98D971","#23987A"),"#FFF1A9",2);
+      for(const [x,y] of [[212,177],[231,196],[210,222]]) {
+        disk(x,y+5,12,"#186758");
+        disk(x,y,12,"#2AA568","#196755",2);
+        disk(x-3,y-4,6,"#7BDD73");
+      }
+    } else if(m.id===4 && w.w===18) {
+      box(w.x,w.y,w.w,w.h,3,"#86A8C6","#314D68",3);
+      box(w.x+4,w.y+2,4,w.h-4,2,"#D8E9F4");
+      for(const y of [w.y+10,w.y+w.h-10]) disk(w.x+9,y,3,"#254665");
+    } else brick(w.x,w.y,w.w,w.h);
+  }
+  for(const f of m.filters) {
+    box(f.x-6,f.y-26,12,52,4,colors[f.band],"#FFF",2);
+    box(f.x-4,f.y-23,3,40,1,"#FFFFFF88");
+  }
+}
+function shipArt() {
+  path([[-30,4],[31,4],[17,19],[-21,19]],"#CB3B43","#512C47",2.5);
+  box(-17,-9,32,14,2,"#FFFADE","#244768",2);
+  box(-11,-17,13,8,2,"#E85F43","#244768",2);
+  for(let x=-12;x<=9;x+=10) disk(x,-2,2.8,"#175B80");
+  path([[6,-10],[6,-29]],null,"#233D60",2.5);
+  path([[7,-29],[23,-24],[7,-20]],"#FFDA49","#94552B",1);
+  path([[-24,11],[21,11]],null,"#FFF2CE",2.4);
+  for(let x=-30;x<29;x+=14) {
+    ctx.beginPath();ctx.arc(x+7,16,8,.35,Math.PI-.35);fillStroke(null,"#B9FFFF",3);
+  }
+}
+function objectArt(type,color) {
+  if(type==="ship") shipArt();
+  else if(type==="gem") {
+    const c=colors[color]||"#5CE9FF";
+    const g=gradient(-21,48,"#F5FFFF",c,"#372CAA");
+    path([[-27,-6],[-15,-21],[15,-21],[27,-6],[0,26]],g,"#EEFCFF",3);
+    path([[-27,-6],[27,-6],[0,26],[-11,-6],[0,-21],[11,-6],[0,26]],null,"#FFFFFFC2",2);
+    path([[-15,-21],[-11,-6],[-27,-6]],"#FFFFFF94");
+  } else if(type==="sensor") {
+    box(-6,-24,23,48,7,"#875529","#FFD963",3);
+    for(let y=-15;y<=15;y+=10) box(5,y,7,3,1,"#FFC835");
+    disk(0,0,6,"#FFFFA7","#FFF",1);
+  } else if(type==="chest") {
+    box(-28,-20,56,42,9,gradient(-20,42,"#F9A450","#99401B"),"#FFD765",3);
+    box(-29,-4,58,6,1,"#FFD45D");
+    for(let x of [-21,15]) box(x,-19,6,39,2,"#FFCE53");
+    box(-7,-6,14,16,3,"#FFEF94","#834A14");
+    disk(0,1,3,"#6B391B");
+  }
+}
+function drawGoal(g,i) {
+  ctx.save(); ctx.translate(g.x,g.y);
+  const lit=!flight && result?.lit[i], r=Math.max(15,g.r);
+  glow(0,0,r*2.15,lit?"#FFFD97":"#58D6F581");
+  if(g.type==="gem") ctx.scale(r/26,r/26);
+  objectArt(g.type,g.color);
+  ctx.restore();
+  if(g.r===4) disk(g.x,g.y,g.r,"#FFFEAF","#FFF",1.5);
+  if(lit) {
+    disk(g.x,g.y,r+6,null,"#FFE85F",3);
+    star(g.x+r*.83,g.y-r,9,"#FFD441");
+    star(g.x-r,g.y+r*.56,6,"#FFF");
+  }
+}
+
+function powerButton() { return point(m.source.x-31,m.source.y); }
+function sourceArt() {
+  const s=m.source;
+  ctx.save();ctx.translate(s.x,s.y);
+  box(-58,-16,48,32,8,gradient(-16,32,"#FFEFA8","#ED9013","#B7560C"),"#381F19",2);
+  path([[-20,-13],[-6,-22],[0,-22],[0,22],[-6,22],[-20,13]],"#3E6388","#9AAEBF",2);
+  box(-3,-19,5,38,2,"#FFFFC2");
+  if(m.id===14) {
+    path([[-17,20],[-33,125],[16,125],[0,20]],"#FFF6DA","#40567D",2);
+    path([[-20,44],[4,44],[7,62],[-23,62]],"#E65353");
+    path([[-27,87],[10,87],[13,105],[-30,105]],"#E65353");
+    disk(0,0,9,"#FFE355","#FFF",2);
+  }
+  if(!m.live) {
+    const on=!!flight || won;
+    glow(-31,0,40,on?"#FFE657":"#51FDD0");
+    disk(-31,0,26,"#082D42","#073044",2);
+    disk(-31,0,23,on?"#FFE675":"#58F2CE","#F9FFFF",2);
+    ctx.beginPath();ctx.arc(-31,1,10,-Math.PI*.28,Math.PI*1.28);
+    fillStroke(null,"#123859",3.7);
+    line(point(-31,0),point(-31,-12),"#123859",4);
+  }
+  ctx.restore();
+}
+
+function drawRays(now) {
+  const trail=!m.live && !flight && !won;
+  if(trail) {
+    const p=m.source, length=.15*(400-p.x);
+    const g=ctx.createLinearGradient(p.x,0,p.x+length,0);
+    g.addColorStop(0,"#FFE86C");g.addColorStop(1,"#FFE86C00");
+    line(p,point(p.x+length,p.y),g,5);
+    ctx.setLineDash([6,7]);
+  }
+  const front=flight?(now-flight.start)/flight.duration*flight.distance:Infinity;
+  for(const s of result?.strokes||[]) {
+    if(front<=s.travel) continue;
+    const c=s.white?"#FFF":colors[s.color] || "#FFD039";
+    const end=front<s.travel+s.len?add(s.p,s.d,front-s.travel):s.q;
+    ctx.globalAlpha=Math.sqrt(s.power)*(trail ? .45 : 1);
+    if(!trail) line(s.p,end,c+"44",s.color>=0&&!s.white?5:12);
+    line(s.p,end,c,trail?2.3:s.color>=0&&!s.white?2.6:4.7);
+    if(!trail && s.color<0) line(s.p,end,"#FFFBD6",1.9);
+    if(end!==s.q) {
+      glow(end.x,end.y,19,c);
+      disk(end.x,end.y,4,"#FFF");
+    }
+  }
+  ctx.setLineDash([]);ctx.globalAlpha=1;
+}
+function ringRadius() { return m.free?Math.max(33,26/scale):46; }
+function drawPart(o) {
+  const active=o===chosen, r=ringRadius(), tint=active?"#FFCE43":"#78EDFF";
+  ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.a*DEG);
+  disk(0,0,r,"#10345830","#0B2442",6);
+  disk(0,0,r,null,tint,active?3.5:2.5);
+  for(let a=0;a<360;a+=15) {
+    const v=dir(a);
+    line(point(v.x*(r-3),v.y*(r-3)),point(v.x*(r-(a%45?6:9)),v.y*(r-(a%45?6:9))),tint,1.8);
+  }
+  if(o.type==="lens") {
+    const {h,r:radius,arc}=lensGeometry(o);
+    ctx.beginPath();
+    ctx.arc(-h,0,radius,-arc,arc);
+    ctx.arc(h,0,radius,Math.PI-arc,Math.PI+arc);
+    ctx.closePath();
+    fillStroke("#78DEFF99","#BDFBFF",3);
+    ctx.beginPath();ctx.arc(-h-3,0,radius,-arc*.72,-arc*.22);fillStroke(null,"#FFF",2);
+  } else if(o.type==="prism") {
+    const pts=vertices({...o,x:0,y:0,a:0}).map(p=>[p.x,p.y]);
+    path(pts,gradient(-54,88,"#F1FBFFC9","#65D9FE73","#ACABFFB5"),"#DAFAFF",3);
+    path([[0,-10],[-14,15],[9,15]],null,"#FFFFFFA8",2);
+  } else {
+    box(-o.r,-6,2*o.r,12,5,gradient(-6,12,"#FFF","#72E0FF","#3F77A8"),"#102942",2);
+    if(o.type==="split") {
+      box(-o.r,-6,2*o.r,12,4,"#9B8CFF","#EEE7FF",1.5);
+      for(let x=-o.r+6;x<o.r;x+=7) path([[x,-4],[x-4,4]],null,"#28215E",3);
+    } else box(-o.r+5,-4,2*o.r-10,3,1,"#FFF");
+  }
+  if(m.free) {
+    disk(0,0,11,"#0C375BBD","#D3F9FF",1.7);
+    for(let x of [-3,3]) for(let y of [-3,3]) disk(x,y,1.4,"#FFF");
+  }
+  ctx.restore();
+}
+function drawKnob(o) {
+  const p=add(o,dir(o.a),ringRadius()), active=chosen===o;
+  glow(p.x,p.y,25,active?"#FFCC38":"#54D9FF");
+  disk(p.x,p.y,m.free?9:13,"#123253","#143155",2);
+  disk(p.x,p.y,m.free?7:11,gradient(p.y-11,22,"#FFFBD2",active?"#FFB419":"#28C6ED"),"#FFF",2);
+  disk(p.x-2,p.y-3,2,"#FFFFFFD6");
+}
+
+
+function paint(now=performance.now()) {
+  ctx.lineJoin="round";ctx.lineCap="round";
+  background();
+  m.parts.forEach(drawPart);
+  drawRays(now);
+  sourceArt();
+  m.goals.forEach(drawGoal);
+  m.parts.forEach(drawKnob);
+  if(m.live && !won && !moves && !drag) {
+    const p=add(chosen,dir(chosen.a),ringRadius());
+    disk(p.x,p.y,21+4*Math.sin(now/260),null,"#FFE273",2.5);
+  }
+}
+function animate() {
+  cancelAnimationFrame(frame);
+  function tick(now) {
+    if(flight && now>=flight.start+flight.duration+180) {
+      flight=null;
+      evaluateShot();
+    }
+    paint(now);
+    if(flight || (m.live && !won && !moves)) frame=requestAnimationFrame(tick);
+  }
+  tick(performance.now());
+}
+function resize() {
+  drag?.cancel();
+  const w=canvas.clientWidth,h=canvas.clientHeight, dpr=Math.min(window.devicePixelRatio || 1,3);
+  if(!w || !h) return;
+  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+  const height=m.free?450:400;
+  scale=Math.min(w/400,h/height);
+  viewX=200-w/(2*scale);viewY=height/2-h/(2*scale);
+  edgeX=400-viewX;edgeY=height-viewY;
+  ctx.setTransform(scale*dpr,0,0,scale*dpr,-viewX*scale*dpr,-viewY*scale*dpr);
+  paint();
+}
+
+function speak(key) {
+  KB.speak(LINES[store.lang][key],window.KIDS_STUDIO_CFG.lang);
+}
+function say(key) {
+  spoken=key;
+  $("say").textContent=LINES[store.lang][key];
+  speak(key);
+}
+function opening() { return "m"+m.id+"_intro"; }
+function praise() {
+  return ({4:"win_ship",5:"win_paths",8:"win_lens",9:"win_lens",10:"win_split",
+    11:"win_filter",12:"win_prism",13:"win_fiber",14:"win_beacon",15:"win_vault"})[m.id] || "win_mirror";
+}
+const buttons = [
+  ["btnLevels","1/16","levels","Poziomy","Levels"],
+  ["btnSandbox","🛠️","sandbox","Laboratorium","Lab"],
+  ["btnLang","PL / EN","language","Język","Language"],
+  ["btnHint","💡","hint","Podpowiedź","Hint"],
+  ["btnReset","↺","reset","Od nowa","Restart"],
+  ["btnHelp","?","help","Pomoc","Help"],
+  ["btnReplaySay","🔊","repeat","Powtórz","Repeat"],
+  ["minus","⟲","left","W lewo","Turn left"],
+  ["plus","⟳","right","W prawo","Turn right"],
+  ["scene","✥","slide","Przesuń","Slide"],
+  [null,"⏻","flash","Latarka","Flashlight"],
+  ["btnNext","▶","next","Dalej","Next"],
+  ["btnHelpPlay","▶","play","Graj","Play"]
+];
+function showAngle() {
+  const angle=wrap(chosen.a);
+  $("angle").textContent=(angle>180?angle-360:angle)+"°";
+}
+function sync() {
+  const lab=m.id===LAB, avail=MAX_HINTS-(store.hints[m.id]||0);
+  document.documentElement.lang=store.lang;
+  window.KIDS_STUDIO_CFG.lang=tr("pl-PL","en-US");
+  $("btnLevels").textContent=m.id+"/16";
+  $("btnSandbox").classList.toggle("active",lab);
+  $("btnLang").textContent=store.lang.toUpperCase();
+  $("btnHint").hidden=lab || won;
+  $("btnHint").disabled=!!flight;
+  $("btnHint").setAttribute("aria-disabled", String(!avail));
+  $("btnHint").textContent="💡"+avail;
+  $("hudTitle").textContent=tr(...titles[m.id-1]);
+  $("pieceName").textContent=tr(...names[chosen.type])+(m.parts.length>1 ? " "+(m.parts.indexOf(chosen)+1) : "");
+  showAngle();
+  $("minus").disabled=$("plus").disabled=!!flight || won;
+  $("btnNext").hidden=!lab && !won;
+  $("btnNext").textContent=lab?tr("◀ Wróć","◀ Back"):tr("Dalej ▶","Next ▶");
+  $("progress").hidden=lab || won;
+  const status=m.id===5 ? (store.route===1?"↑ ✓   ↓ ○":store.route===2?"↑ ○   ↓ ✓":"↑ ○   ↓ ○")
+    : m.live?tr("↻ Obróć lustro","↻ Turn a mirror")
+    : tr("⏻ Dotknij latarki","⏻ Tap the flashlight");
+  $("progress").textContent=flight?"✦  ✦  ✦":status;
+  for(const [id,,,pl,en] of buttons) if(id) $(id).setAttribute("aria-label",tr(pl,en));
+  canvas.setAttribute("aria-label",tr(...titles[m.id-1])+" · "+status);
+}
+function loadMission(id) {
+  drag?.cancel();
+  if(id!==LAB) lastStory=id;
+  m=mission(id);chosen=m.parts[0];won=false;flight=null;
+  result=m.live?solve(m):null;
+  start=performance.now();moves=misses=0;
+  guard=window.KidsAdaptive?.createConfidenceGuard({onBounceBack:()=>{
+    KB.logAction("adapt",{level:m.id,reason:"repeat_goal"});
+    say(opening());
+  }});
+  KB.logAction("level_start",{level:id,mode:id===LAB?"sandbox":"puzzle",scored:id!==LAB});
+  sync();resize();animate();
+  spoken=id===5 && store.route?(store.route===1?"below":"above"):opening();
+  say(spoken);
+}
+function fire() {
+  if(m.live || flight || drag || won) return;
+  result=solve(m);
+  const distance=Math.max(...result.strokes.map(s=>s.travel+s.len));
+  flight={start:performance.now(),distance,duration:clamp(distance*1.25,380,1100)};
+  KB.logAction("flash",{level:m.id});
+  sync();animate();
+}
+function evaluateShot() {
+  if(m.id===LAB) {sync();return;}
+  if(result.won) {
+    if(m.id===5 && (store.route|result.route)!==3) {
+      store.route=result.route;
+      KB.save(store);
+      KB.logAction("route",{level:5,route:store.route});
+      say(store.route===1?"below":"above");
+    } else {
+      won=true;
+      guard?.recordWin();
+      if(m.id===5) store.route=0;
+      if(!store.done.includes(m.id)) store.done.push(m.id);
+      const used=KidsHints.finish(store,m.id,store.hints[m.id],true);
+      KB.save(store);
+      KB.logLevel(m.id,true,misses,used,moves,(performance.now()-start)/1000);
+      KB.report(store.done.length,store.done.length===LAB-1);
+      say(praise());
+    }
+  } else {
+    misses++;
+    if(!guard?.recordMiss().bounceBack && !m.live) say(result.dark?"dark":"again");
+  }
+  sync();
+}
+function commitMove(action) {
+  moves++;
+  KB.logAction(action,{level:m.id,tool:chosen.type,part:m.parts.indexOf(chosen),angle:chosen.a,x:chosen.x,y:chosen.y});
+  if(m.live) {
+    result=solve(m);
+    evaluateShot();
+  } else sync();
+  paint();
+}
+function hint() {
+  if(m.id===LAB || won || flight) return;
+  if(store.hints[m.id]>=MAX_HINTS) {
+    KB.logAction("hint_blocked",{level:m.id});
+    say("hint_done");
+    return;
+  }
+  drag?.cancel();
+  store.hints[m.id]++;
+  KB.save(store);
+  KB.logAction("hint",{level:m.id,hintsUsed:store.hints[m.id]});
+  say("h"+((m.id-1)*2+store.hints[m.id]));
+  sync();
+}
+function position(ev) {
+  const b=canvas.getBoundingClientRect();
+  return point(viewX+(ev.clientX-b.left)/scale,viewY+(ev.clientY-b.top)/scale);
+}
+function destination(o,q) {
+  if(q.y>=365) return o.home;
+  const p=point(100+60*Math.round((q.x-100)/60),80+60*Math.round((q.y-80)/60));
+  if(!gridX.includes(p.x) || !gridY.includes(p.y) || !canPlace(p)) return null;
+  if(m.parts.some(other=>o!==other && distance(other,p)<55)) return null;
+  return p;
+}
+function interact(ev) {
+  if(drag || flight || won || ev.isPrimary===false || !window.KidsSafeDrag) return;
+  const p=position(ev);
+  if(!m.live && distance(p,powerButton())<=Math.max(31,26/scale)) {
+    drag=window.KidsSafeDrag.begin(ev,{
+      captureEl:canvas,slop:12,
+      onEnd(e,{moved}) {drag=null;if(!moved) fire();},
+      onCancel() {drag=null;}
+    });
+    return;
+  }
+  const r=ringRadius();
+  const hits=m.parts.filter(o=>distance(p,o)<=r+15/scale);
+  if(!hits.length) return;
+  const score=o=>Math.min(distance(o,p),distance(p,add(o,dir(o.a),r))+.15*r);
+  hits.sort((a,b)=>score(a)-score(b));
+  const o=chosen=hits[0], old={...o};
+  const move=m.free && distance(o,p)<r*.62;
+  const angleOf=q=>Math.atan2(q.y-o.y,q.x-o.x)/DEG;
+  const bearing=angleOf(p);
+  function update(e) {
+    const q=position(e);
+    if(move) {
+      const dest=add(old,sub(q,p));
+      drop=destination(o,dest);
+      o.x=clamp(dest.x,32,368);o.y=clamp(dest.y,34,TRAY);
+    } else if(distance(q,o)>9) {
+      const a=angleOf(q)+(distance(p,old)<18?0:old.a-bearing);
+      o.a=wrap(15*Math.round(a/15));
+    }
+    if(m.live) result=solve(m);
+    if(!move) showAngle();
+    paint();
+  }
+  sync();paint();
+  drag=window.KidsSafeDrag.begin(ev,{
+    captureEl:canvas,slop:3,
+    onMove(e,{moved}) {if(moved) update(e);},
+    onEnd(e,{moved}) {
+      drag=null;
+      if(!moved) return;
+      update(e);
+      if(move) {
+        if(m.id===6 && drop && drop!==o.home && m.parts.filter(t=>t!==o && t.y!==TRAY).length>=2) {
+          drop=null;say("limit");
+        }
+        Object.assign(o,drop || old);
+        drop=null;
+      }
+      if(distance(o,old)>EPS || Math.abs(o.a-old.a)>EPS) commitMove(move?"slide":"turn");
+      else paint();
+    },
+    onCancel() {
+      drag=null;drop=null;Object.assign(o,old);
+      if(m.live) result=solve(m);
+      sync();paint();
+    }
+  });
+}
+function adjust(delta) {
+  if(flight || won) return;
+  drag?.cancel();
+  chosen.a=wrap(chosen.a+delta);
+  commitMove("turn");
+}
+canvas.addEventListener("pointerdown",interact);
+$("minus").onclick=()=>adjust(-15);
+$("plus").onclick=()=>adjust(15);
+$("btnHint").onclick=hint;
+$("btnReset").onclick=()=>{KB.logAction("reset",{level:m.id});loadMission(m.id);};
+$("btnSandbox").onclick=()=>loadMission(m.id===LAB?lastStory:LAB);
+$("btnNext").onclick=()=>{if(won || m.id===LAB) loadMission(m.id===LAB?lastStory:m.id+1);};
+$("btnReplaySay").onclick=()=>speak(spoken);
+$("btnLang").onclick=()=>{
+  store.lang=tr("en","pl");
+  KB.save(store);KB.logAction("lang_toggle",{lang:store.lang});
+  sync();paint();say(spoken);
+};
+function openPicker() {
+  drag?.cancel();KB.stopSpeak();
+  $("pickerTitle").textContent=tr("Wybierz zadanie","Choose a challenge");
+  $("btnPickerClose").textContent=tr("✕ Zamknij","✕ Close");
+  $("pickerGrid").replaceChildren();
+  titles.forEach((title,i)=>{
+    const id=i+1, btn=document.createElement("button");
+    btn.className="p-btn"+(store.done.includes(id)?" done":"")+(m.id===id?" cur":"")+(id===LAB?" sandbox-row":"");
+    btn.textContent=id===LAB?"🛠️ 16 · "+tr(...title):String(id)+(store.done.includes(id)?" ✓":"");
+    btn.setAttribute("aria-label",id+" "+tr(...title));
+    btn.onclick=()=>{
+      $("pickerOverlay").classList.remove("show");
+      KB.logAction("level_pick",{level:id});loadMission(id);
+    };
+    $("pickerGrid").append(btn);
+  });
+  $("pickerOverlay").classList.add("show");
+}
+function openHelp() {
+  drag?.cancel();
+  $("helpTitle").textContent=tr("Jak grać?","How to play");
+  $("btnHelpListen").textContent=tr("🔊 Posłuchaj","🔊 Listen");
+  $("btnHelpPlay").textContent=tr("▶ GRAJ!","▶ PLAY!");
+  $("helpLegend").replaceChildren();
+  for(const [id,icon,key,pl,en] of buttons) {
+    const b=document.createElement("button"), chip=document.createElement("span"), text=document.createElement("span");
+    b.className="v-item";chip.className="v-chip";text.className="v-lbl";
+    chip.textContent=icon;text.textContent=tr(pl,en);
+    if(id==="btnHelp" || id==="btnReplaySay") chip.style.background="#2D88D8";
+    if(id==="btnHint") chip.style.background="#FBD000";
+    if(id==="btnNext" || id==="btnHelpPlay") chip.style.background="#72CF79";
+    b.append(chip,text);
+    b.onclick=()=>{
+      for(const item of $("helpLegend").children) item.classList.toggle("speaking",item===b);
+      speak(key);
+    };
+    $("helpLegend").append(b);
+  }
+  $("helpOverlay").classList.add("show");
+  speak("intro");
+}
+$("btnLevels").onclick=openPicker;
+$("btnPickerClose").onclick=()=>$("pickerOverlay").classList.remove("show");
+$("btnHelp").onclick=openHelp;
+$("btnHelpListen").onclick=()=>speak("intro");
+$("btnHelpPlay").onclick=()=>{
+  KB.stopSpeak();$("helpOverlay").classList.remove("show");
+  KB.logAction("help_close",{level:m.id});
+};
+
+window.addEventListener("DOMContentLoaded",()=>{
+  loadMission(1);
+  new ResizeObserver(resize).observe(canvas);
+});
+</script>
+<script src="/_shared/kids-studio.js"></script>
+</body>
+</html>

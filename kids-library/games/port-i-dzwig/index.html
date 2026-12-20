@@ -1,0 +1,1175 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Port i Dźwig</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🏗️ 📦 🚢"></script>
+<style>
+* { box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent }
+[hidden] { display:none !important }
+body { margin:0; color:#16374a; font: bold 15px system-ui; overflow:hidden }
+main { height:100dvh; padding:7px; display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:8px }
+button { min-width:44px; min-height:44px; padding:0 6px; border:1px solid #16374a30; border-radius:14px;
+  color:inherit; background:#fffef9; font:900 20px system-ui; box-shadow:0 3px #15384a33; touch-action:manipulation; cursor:pointer }
+button:active { transform:translateY(2px) }
+.hud, .tools, #sandbox, footer { display:flex; gap:6px; align-items:center; justify-content:center }
+.hud { padding-left:62px }
+#btnLevels { margin-right:auto; font-size:16px; padding:0 9px }
+#btnLang { font-size:15px }
+#btnHint { background:#ffdf60; font-size:17px }
+#btnHint.exhausted { filter:grayscale(1) }
+#btnReset { background:#f3dfb9; font-size:26px }
+#btnHelp, #btnHelpListen { background:#9cdbfc }
+canvas { display:block; width:100%; height:100%; min-width:0; min-height:0; border-radius:20px; touch-action:none }
+.controls { display:grid; gap:7px; padding-bottom:3px }
+#say { text-align:center; font-size:14px; line-height:1.24; display:grid; align-items:center; height:3.75em; padding:0 4px }
+.tools button, #sandbox button { flex:1; height:52px; max-width:110px }
+.tools button { font-size:23px }
+#btnCw, #btnLegs, #sandbox button { font-size:17px }
+.green, #btnLift, #btnNext { background:linear-gradient(#69e39e,#3dc889); color:#073f3c; box-shadow:0 3px #1f9371 }
+#btnLift, #btnNext { flex:1.6; font-size:27px }
+#btnLift.down { background:linear-gradient(#ffce70,#ffa141); box-shadow:0 3px #bd6c23 }
+button:disabled { opacity:.58 }
+.overlay { position:fixed; inset:0; background:#102f47a6; display:grid; place-items:center; padding:58px 10px 10px; z-index:5 }
+article { width:min(100%,560px); max-height:100%; background:#fff9e9; padding:12px; border-radius:22px;
+  display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:10px; min-height:0 }
+h2 { text-align:center; font-size:20px; margin:0 }
+.grid { display:grid; grid-template-columns:repeat(5,1fr); gap:7px; overflow:auto; padding:3px 2px 6px }
+#pickerGrid button { font-size:16px; padding:0 2px }
+#helpLegend { grid-template-columns:repeat(auto-fit,minmax(92px,1fr)) }
+#helpLegend button { font-size:14px; padding:5px 2px }
+#helpLegend span { display:block; font-size:20px }
+footer button { flex:1; font-size:17px }
+.cur, .speaking { outline:3px solid #148879; outline-offset:-3px; background:#cdffdb }
+@media (orientation:landscape) {
+  main { grid-template-columns:minmax(0,1fr) 248px; grid-template-rows:1fr auto auto 1fr; column-gap:8px }
+  canvas { grid-area:1/1/5/2 }
+  .hud { grid-area:2/2; padding:0; gap:4px; margin-top:49px }
+  #btnLevels { padding:0 3px; font-size:14px }
+  #btnHint { padding:0 2px }
+  .controls { grid-area:3/2 }
+  .tools { display:grid; grid-template-columns:repeat(4,1fr) }
+  .tools button { max-width:none }
+  #btnLift, #btnNext { grid-column:1/-1 }
+  .tools:has(#btnLegs[hidden]) { grid-template-columns:repeat(2,1fr) }
+  .tools:has(#btnCw[hidden]):has(#btnLegs:not([hidden])) { grid-template-columns:repeat(3,1fr) }
+  .grid { grid-template-columns:repeat(6,1fr) }
+  #sandbox button { height:44px }
+  #say { font-size:13px }
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="hud">
+    <button id="btnLevels">1/17</button>
+    <button id="btnLang">PL</button>
+    <button id="btnHint" data-tool="hint">💡2</button>
+    <button id="btnReset" data-tool="reset">↺</button>
+    <button id="btnHelp" data-tool="help" aria-label="Jak grać?">?</button>
+  </div>
+  <canvas id="scene"></canvas>
+  <div class="controls">
+    <div id="say" aria-live="polite"></div>
+    <div id="sandbox" hidden>
+      <button id="btnMass">📦</button><button id="btnWind">🌬️</button><button id="btnSide">⇄</button>
+    </div>
+    <div class="tools">
+      <button id="btnLeft">◀</button><button id="btnRight">▶</button>
+      <button id="btnLegs"></button><button id="btnCw"></button>
+      <button id="btnLift"></button><button id="btnNext" hidden>⭐ ▶</button>
+    </div>
+  </div>
+</main>
+<div class="overlay" id="helpOverlay" hidden>
+  <article>
+    <h2 id="helpTitle"></h2>
+    <div class="grid" id="helpLegend"></div>
+    <footer><button id="btnHelpListen">🔊</button><button class="green" id="btnHelpPlay"></button></footer>
+  </article>
+</div>
+<div class="overlay" id="pickerOverlay" hidden>
+  <article>
+    <h2 id="pickerTitle"></h2>
+    <div class="grid" id="pickerGrid"></div>
+    <footer><button class="green" id="btnPickerClose">✕</button></footer>
+  </article>
+</div>
+<script>
+"use strict";
+// STEM Objective Tag:
+// Domain · Physical Science & Engineering Mechanics · Concept: Real static & dynamic torque equilibrium around outrigger pivot, center-of-mass support polygon, counterweight moments, wind overturning torque & damped vertical pendulum · Age band 5–8
+
+const KB = {
+  load() {
+    try {
+      const raw = window.KidsBridge?.loadState ? KidsBridge.loadState() : localStorage.getItem("port-i-dzwig");
+      return JSON.parse(raw || "{}");
+    } catch (e) {}
+    return {};
+  },
+  save(obj) {
+    try {
+      if (window.KidsBridge?.saveState) KidsBridge.saveState(JSON.stringify(obj));
+      else localStorage.setItem("port-i-dzwig",JSON.stringify(obj));
+    } catch (e) {}
+  },
+  logLevel(level, success, mistakes, hints, moves, timeSec) {
+    try { if (window.KidsBridge && window.KidsBridge.logLevel) window.KidsBridge.logLevel(level | 0, !!success, mistakes | 0, hints | 0, moves | 0, Math.max(1, Math.round(timeSec))); } catch (e) {}
+  },
+  logAction(action, detail) {
+    try { if (window.KidsBridge && window.KidsBridge.logAction) window.KidsBridge.logAction(String(action), detail ? JSON.stringify(detail) : ""); } catch (e) {}
+  },
+  report(score, done) {
+    try { if (window.KidsBridge && window.KidsBridge.reportProgress) window.KidsBridge.reportProgress(score | 0, !!done); } catch (e) {}
+  },
+  speak(txt, lang = "pl-PL") {
+    KidsStart.goal(txt, lang);
+    try {
+      if (window.KidsBridge) {
+        if (lang !== "pl-PL" && window.KidsBridge.speakLang) { window.KidsBridge.speakLang(String(txt), lang); return; }
+        if (window.KidsBridge.speak) { window.KidsBridge.speak(String(txt)); return; }
+      }
+    } catch (e) {}
+    try {
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(String(txt));
+        u.lang = lang; u.rate = lang.startsWith("en") ? 0.86 : 0.93;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e) {}
+  },
+  stopSpeak() {
+    try { if (window.KidsBridge && window.KidsBridge.stopSpeak) window.KidsBridge.stopSpeak(); } catch (e) {}
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+};
+
+window.KIDS_STUDIO_CFG = { gameId: "port-i-dzwig", quickRound: false, lang: "pl-PL", quietPerTap: true, quietWinCheer: true };
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script>
+"use strict";
+const LINES = {
+  "pl": {
+    "intro": "Dotknij skrzyni, by ją podnieść. Przesuń wózek po ramieniu. Dotknij skrzyni ponownie, żeby ją postawić. Obserwuj trójkąt między podporami!",
+    "m1": "Przewieź skrzynię na zaznaczone miejsce na barce.",
+    "m2": "Dotrzyj do pomarańczowej boi, potem na barkę.",
+    "m3": "Przenieś zieloną skrzynię bez przechyłu.",
+    "m4": "Dostarcz pomarańczową skrzynię na daleką barkę.",
+    "m5": "Załaduj barkę tuż przy murze.",
+    "m6": "Przenieś niebieski kontener przy torach.",
+    "m7": "Postaw ładunek na końcu pokładu.",
+    "m8": "Przenieś najcięższy kontener na barkę.",
+    "m9": "Załaduj barkę po lewej.",
+    "m10": "Załaduj barkę po lewej przy torach.",
+    "m11": "Załaduj barkę przy wietrze od brzegu.",
+    "m12": "Załaduj barkę przy wietrze od wody.",
+    "m13": "Zrównoważ dwie skrzynie na barce.",
+    "m14": "Zrównoważ dwie skrzynie na lewej barce.",
+    "m15": "Postaw kontener i odczep hak.",
+    "m16": "Utrzymaj równowagę przy zmiennym wietrze.",
+    "m17": "Jak ciężar i wiatr przechylają dźwig?",
+    "lift": "Dotknij skrzyni lub zielonej strzałki, żeby podnieść ładunek.",
+    "move": "Przesuwaj wózek albo skrzynię palcem. Możesz też użyć strzałek.",
+    "legs": "Dotknij żółtej podpory lub przeciągnij ją w bok, by zmienić rozstaw nóg.",
+    "cw": "Ciężarki z tyłu równoważą skrzynię jak na huśtawce. Dotknij plus, żeby dołożyć, lub minus, żeby zdjąć.",
+    "lower": "Dotknij wiszącej skrzyni, by ją postawić. Możesz też wrócić z nią na brzeg.",
+    "release": "Skrzynia dotyka pokładu. Lina jest jeszcze napięta. Dotknij haka, żeby go odczepić.",
+    "hint": "Żarówka daje dwie wskazówki na poziom.",
+    "reset": "Zacznij ten poziom jeszcze raz.",
+    "lang": "Tutaj zmienisz język.",
+    "level": "Wybierz zadanie lub wolny port. Gwiazdka oznacza wykonane zadanie.",
+    "next": "Popłyń do następnego zadania.",
+    "help": "Otwórz pomoc i dotknij obrazka, żeby usłyszeć, co robi.",
+    "mass": "W wolnym porcie zmieniaj ciężar skrzyni na brzegu.",
+    "wind": "Zmieniaj kierunek wiatru lub wyłącz wiatr.",
+    "side": "Przenieś port na drugą stronę.",
+    "listen": "Posłuchaj jeszcze raz, jak grać.",
+    "play": "Zamknij pomoc i wróć do portu.",
+    "blocked": "Tu nie ma już miejsca na podporę!",
+    "empty": "Trójkąt wychodzi z tyłu! Co ciągnie dźwig do tyłu?",
+    "front": "Stopa się unosi! Cofnij wózek do wieży.",
+    "balance": "Spójrz na trójkąt. Jak go utrzymać między podporami?",
+    "lever": "Skrzynia waży tyle samo. Kiedy bardziej przechyla dźwig? Blisko wieży czy daleko?",
+    "used": "Obie wskazówki już wykorzystane. Teraz twoja próba!",
+    "aim": "Nad wodą nie ma podłogi. Traf w obrys na pokładzie.",
+    "pickup": "Przesuń pusty hak do następnej skrzyni i dotknij jej.",
+    "trim": "Barka za mocno się przechyla! Spróbuj zamienić skrzynie miejscami.",
+    "win": "Brawo! Ładunek na pokładzie, hak wolny, a dźwig stoi prosto!",
+    "again": "Spróbuj jeszcze raz. Obserwuj, która stopa się unosi.",
+    "back": "Teraz wróć nad zaznaczone pole i postaw skrzynię!"
+  },
+  "en": {
+    "intro": "Tap the box to lift it. Slide the trolley along the arm. Tap the box again to put it down. Watch the triangle between the feet!",
+    "m1": "Deliver the box to the marked spot.",
+    "m2": "Visit the buoy, then the barge.",
+    "m3": "Move the green box without tipping.",
+    "m4": "Deliver the orange box across the water.",
+    "m5": "Load the barge beside the wall.",
+    "m6": "Load the blue box beside the tracks.",
+    "m7": "Use the far end of the deck.",
+    "m8": "Deliver the heaviest container.",
+    "m9": "Load the barge on the left.",
+    "m10": "Load the left barge beside the tracks.",
+    "m11": "Load the barge in an offshore wind.",
+    "m12": "Load the barge in an onshore wind.",
+    "m13": "Balance two boxes on the barge.",
+    "m14": "Balance both boxes on the left barge.",
+    "m15": "Set it down and unhook it.",
+    "m16": "Unhook the load in shifting winds.",
+    "m17": "How do weight and wind affect balance?",
+    "lift": "Tap the box or the green arrow to lift the load.",
+    "move": "Drag the trolley or box with your finger. You can also use the arrows.",
+    "legs": "Tap a yellow foot or slide it sideways to change the width of the legs.",
+    "cw": "Back weights balance the box like a seesaw. Tap plus to add, or minus to take one off.",
+    "lower": "Tap the hanging box to set it down. You can also take it back to shore.",
+    "release": "The box is touching the deck. The cable is still tight. Tap the hook to release it.",
+    "hint": "The light bulb gives two clues per level.",
+    "reset": "Try this level again.",
+    "lang": "Change the language here.",
+    "level": "Pick a mission or free port. A star means the mission is complete.",
+    "next": "Sail on to the next mission.",
+    "help": "Open help and tap a picture to hear what it does.",
+    "mass": "In free port, change the weight of the box on shore.",
+    "wind": "Change the wind direction or turn the wind off.",
+    "side": "Move the harbour to the other side.",
+    "listen": "Hear how to play again.",
+    "play": "Close help and return to the port.",
+    "blocked": "There is no more room for the foot!",
+    "empty": "The triangle is going out the back! What is pulling the crane backwards?",
+    "front": "A foot is lifting! Bring the trolley back to the tower.",
+    "balance": "Look at the triangle. How can you keep it between the feet?",
+    "lever": "The box weighs the same. When does it tip the crane more? Near the tower or far away?",
+    "used": "Both clues are used up. Now it is your turn!",
+    "aim": "There is no floor over the water. Aim for the outline on deck.",
+    "pickup": "Slide the empty hook back to the next box and tap it.",
+    "trim": "The barge leans too far! Try swapping the boxes around.",
+    "win": "Well done! Cargo aboard, hook free and crane upright!",
+    "again": "Try again. Watch which foot lifts up.",
+    "back": "Now go back over the marked spot and set the box down!"
+  }
+};
+
+// Local x points towards the water, even on a mirrored quay. Masses in t,
+// arms in m, wind as an equivalent overturning moment in t·m (torque / g).
+const MODEL = { base:4, arm:4.2, spans:[1, 1.8, 2.4], start:1.5, end:6.4 };
+const MISSIONS = [
+  { loads:[1], slots:[3.95] },
+  { loads:[1], slots:[4.25], buoy:true },
+  { loads:[2], slots:[4.7] },
+  { loads:[3], slots:[5.25] },
+  { loads:[3], slots:[5.5], wall:true },
+  { loads:[4], slots:[6], rail:true },
+  { loads:[4], slots:[6.25] },
+  { loads:[6], slots:[6.35] },
+  { loads:[5], slots:[5.75], left:true },
+  { loads:[5], slots:[5.35], left:true, rail:true },
+  { loads:[4], slots:[5.7], wall:true, wind:2, gust:1 },
+  { loads:[5], slots:[5.6], wall:true, wind:-1.5, gust:.75 },
+  { loads:[4,2], slots:[4,6.35], wind:1, gust:.8 },
+  { loads:[2,5], slots:[4,6.35], left:true, wind:-1, gust:1 },
+  { loads:[6], slots:[4.55], rail:true, wind:1, gust:1.1, brake:true },
+  { loads:[6], slots:[5.7], rail:true, left:true, wind:0, gust:2.2, brake:true },
+  { loads:[3], slots:[4,6.35], sandbox:true }
+];
+function balance(x, load, leg, ballast, wind) {
+  const total = MODEL.base + ballast + load;
+  const moment = load*x - ballast*MODEL.arm + wind;
+  const cm = moment / total;
+  const span = MODEL.spans[leg];
+  const excess = Math.max(0, Math.abs(cm) - span);
+  return { cm, span, total, excess, tip:excess > 1e-8 ? Math.sign(cm) : 0 };
+}
+function trim(cargo) {
+  // The inner berth is closer to the centre of flotation than the outer berth.
+  return cargo.reduce((sum,c) => sum + c.mass*(c.x - 4.8), 0);
+}
+const TRIM_LIMIT = 4.3;
+const clamp = (x,lo,hi) => Math.min(hi,Math.max(lo,x));
+const $ = id => document.getElementById(id);
+const canvas = $("scene");
+const ctx = canvas.getContext("2d");
+const store = KB.load() || {};
+store.hints ||= {};
+if (!Array.isArray(store.done)) store.done = [];
+let lang = store.lang === "en" ? "en" : "pl";
+let level, mission, dir, mass, wind, time, leg, ballast, x, placed, visited;
+let phase, elapsed, angle, omega, swing, swingV, lastX, danger, unstableFor;
+let drag, moves, mistakes, started, flash, highlight, highlightUntil;
+const animated = { catching:.48, lifting:.68, lowering:.85, returning:.68, releasing:.58, rolling:1.3 };
+const busy = () => phase in animated || phase === "done";
+const onDeck = () => ["contact","releasing","rolling","done"].includes(phase);
+const ease = t => t*t*(3-2*t);
+const progress = () => ease(clamp(elapsed/animated[phase],0,1));
+function tension() {
+  if (phase === "carrying" || phase === "returning") return mass;
+  if (phase === "lifting") return mass*Math.min(1,progress()*6);
+  if (phase === "lowering") return mass*(1 - (mission.brake ? .65 : 1)*Math.max(0,progress()*5-4));
+  return phase === "contact" ? mass*.35 : 0;
+}
+const currentWind = () => wind + (mission.gust || 0)*Math.sin(time*1.65);
+const physics = () => balance(x,tension(),leg,ballast,currentWind());
+function holds(load) {
+  return [-1,1].every(s => !balance(x,load,leg,ballast,wind+s*(mission.gust || 0)).tip);
+}
+function caption(key) {
+  $("say").textContent = LINES[lang][key];
+}
+function say(key) {
+  caption(key);
+  KB.speak(LINES[lang][key], lang === "en" ? "en-US" : "pl-PL");
+}
+function sync() {
+  const en = lang === "en";
+  document.documentElement.lang = lang;
+  window.KIDS_STUDIO_CFG.lang = en ? "en-US" : "pl-PL";
+  $("btnLevels").textContent = level + "/17";
+  $("btnLang").textContent = lang.toUpperCase();
+  $("btnHint").hidden = !!mission.sandbox || phase === "done";
+  const remaining = Math.max(0,2-(store.hints[level] || 0));
+  $("btnHint").textContent = "💡"+remaining;
+  $("btnHint").classList.toggle("exhausted",!remaining);
+  $("btnLegs").hidden = level < 3;
+  $("btnCw").hidden = level < 5;
+  $("btnLegs").textContent = ["↔","▏↔▕","⟵⟶"][leg];
+  $("btnCw").textContent = "⚖ "+ballast;
+  $("btnLift").hidden = phase === "done";
+  $("btnNext").hidden = phase !== "done";
+  $("btnNext").classList.toggle("pulse",phase === "done");
+  $("btnLift").classList.toggle("down",phase === "carrying" || phase === "contact");
+  $("btnLift").textContent = phase === "contact" ? "🔓" : phase === "carrying" ? "⬇" : "⬆";
+  $("sandbox").hidden = !mission.sandbox;
+  $("btnWind").textContent = "🌬 "+(wind ? (wind*dir > 0 ? "→" : "←") : "○");
+  $("btnMass").textContent = "📦 "+mass;
+  $("btnMass").disabled = phase !== "parked";
+  for (const id of ["btnLegs","btnCw","btnLift","btnWind","btnSide"]) $(id).disabled = busy();
+  for (const id of ["btnLeft","btnRight"]) $(id).disabled = !["carrying","empty"].includes(phase);
+  for (const [id,key] of Object.entries({Levels:"level",Lang:"lang",Hint:"hint",Reset:"reset",Help:"help",
+    Left:"move",Right:"move",Legs:"legs",Cw:"cw",Lift:phase==="contact"?"release":phase==="carrying"?"lower":"lift",
+    Next:"next",Mass:"mass",Wind:"wind",Side:"side"})) {
+    $("btn"+id).setAttribute("aria-label",LINES[lang][key]);
+  }
+}
+function enter(next) {
+  phase = next;
+  elapsed = 0;
+  sync();
+}
+function resetRig() {
+  drag?.cancel();
+  leg = ballast = angle = omega = danger = unstableFor = swing = swingV = 0;
+  x = lastX = MODEL.start;
+  mass = mission.sandbox ? mass : mission.loads[0];
+  placed = [];
+  visited = false;
+  flash = highlightUntil = 0;
+  enter("parked");
+}
+function start(n,silent=false) {
+  level = n;
+  mission = MISSIONS[n-1];
+  dir = mission.left ? -1 : 1;
+  wind = mission.wind || 0;
+  mass = mission.loads[0];
+  time = moves = mistakes = 0;
+  started = Date.now();
+  store.missionIdx = n-1;
+  KB.save(store);
+  resetRig();
+  KB.logAction("level_start",{level,mode:mission.sandbox?"sandbox":"puzzle",scored:!mission.sandbox});
+  if (silent) caption("m"+level);
+  else say("m"+level);
+}
+function hint() {
+  if (mission.sandbox || phase === "done") return;
+  const used = store.hints[level] || 0;
+  if (used >= 2) {
+    KB.logAction("hint_blocked",{level,hintsUsed:used});
+    caption("used");
+    return;
+  }
+  store.hints[level] = used+1;
+  KB.save(store);
+  const key = danger < 0 ? "empty" : danger > 0 ? "front" : phase === "empty" ? "pickup" :
+    phase === "contact" ? "release" : level < 3 ? (phase==="parked" ? "lift" : "move") :
+    level < 5 ? (used ? "legs" : "balance") : (used ? "cw" : "lever");
+  highlight = ["cw","empty","lever"].includes(key) ? "cw" : ["legs","balance"].includes(key) ? "legs" : "load";
+  highlightUntil = time+4;
+  KB.logAction("hint",{level,key,hintsUsed:used+1});
+  say(key);
+  sync();
+}
+function legs(value) {
+  if (level < 3 || busy()) return;
+  if (value === 2 && (mission.rail || mission.wall)) {
+    if (time<flash) return;
+    flash = time+1.5;
+    playSfx("blocked");
+    caption("blocked");
+    return;
+  }
+  if (leg === value) return;
+  leg = value;
+  moves++;
+  playSfx("hydraulic");
+  KB.logAction("legs",{level,leg});
+  sync();
+}
+function cycleLegs() {
+  if (leg === 1 && (mission.rail || mission.wall)) {
+    if (time < flash) legs(0);
+    else legs(2);
+    return;
+  }
+  legs((leg+1)%3);
+}
+function weight(value) {
+  if (level < 5 || busy() || ballast === value) return;
+  ballast = value;
+  moves++;
+  playSfx("iron");
+  KB.logAction("counterweight",{level,ballast});
+  sync();
+}
+function move(value) {
+  if (!["carrying","empty"].includes(phase)) return;
+  x = clamp(value,MODEL.start,MODEL.end);
+  if (mission.buoy && !visited && x >= 5.2) {
+    visited = true;
+    caption("back");
+  }
+}
+function step(sign) {
+  if (drag) return;
+  move(x+sign*dir*.35);
+  playSfx("trolley");
+  moves++;
+}
+function attempt() {
+  if (busy() || drag) return;
+  moves++;
+  if (physics().tip || Math.abs(angle)>.012) {
+    caption(physics().cm < 0 ? "empty" : "front");
+    return;
+  }
+  if (phase === "parked" || phase === "empty") {
+    if (x > MODEL.start+.65) return caption("pickup");
+    x = MODEL.start;
+    playSfx("hydraulic");
+    enter(phase==="parked" ? "lifting" : "catching");
+  } else if (phase === "contact") {
+    enter("releasing");
+    playSfx("iron");
+  } else if (x <= MODEL.start+.65) {
+    x = MODEL.start;
+    playSfx("lower");
+    enter("returning");
+  } else {
+    if (mission.buoy && !visited) return caption("m2");
+    const slot = mission.sandbox && x>=3.9 ? x :
+      mission.slots.find(s => Math.abs(x-s)<=.67 && !placed.some(c => c.x===s));
+    if (slot == null) return caption("aim");
+    x = slot;
+    if (physics().tip) return;
+    playSfx("lower");
+    enter("lowering");
+  }
+  KB.logAction("winch",{level,phase,x,mass});
+}
+function finishDrop() {
+  placed.push({x,mass});
+  playSfx("splash");
+  if (placed.length < mission.loads.length) {
+    mass = mission.loads[placed.length];
+    enter("empty");
+    caption("pickup");
+  } else if (mission.sandbox) {
+    enter("empty");
+    caption("win");
+  } else {
+    enter("done");
+    if (!store.done.includes(level)) store.done.push(level);
+    const used=KidsHints.finish(store,level,store.hints[level],true);
+    KB.save(store);
+    KB.logLevel(level,true,mistakes,used,moves,(Date.now()-started)/1000);
+    KB.report(store.done.length,store.done.length>=16);
+    playSfx("win");
+    caption("win");
+  }
+}
+function advance() {
+  switch (phase) {
+    case "catching":
+      if (mission.sandbox) placed = [];
+      enter("lifting");
+      break;
+    case "lifting":
+      enter("carrying");
+      caption(level===1 ? "move" : "m"+level);
+      break;
+    case "returning": enter("parked"); break;
+    case "lowering":
+      if (mission.loads.length>1 && Math.abs(trim([...placed,{x,mass}]))>TRIM_LIMIT) {
+        mistakes++;
+        enter("rolling");
+        caption("trim");
+      } else if (mission.brake) {
+        enter("contact");
+        caption("release");
+      } else enter("releasing");
+      break;
+    case "rolling": resetRig(); break;
+    case "releasing":
+      // A lucky lull cannot certify a crane which will tip on the next gust.
+      if (holds(0) && !danger && Math.abs(angle)<.005) finishDrop();
+      break;
+  }
+}
+function update(dt) {
+  time += dt;
+  elapsed += dt;
+  const p = physics();
+  if (p.tip !== danger) {
+    danger = p.tip;
+    if (danger) {
+      playSfx("creak");
+      KB.logAction("tilt",{level,side:danger,x,phase});
+      if (!(mission.buoy && visited)) caption(danger<0 ? "empty" : "front");
+    }
+  }
+  // Torque about the loaded foot, with a damped return once both feet carry load.
+  unstableFor = danger ? unstableFor+dt : 0;
+  const accel = danger ? danger*9.81*p.excess/12 - 2*omega : -62*angle - 13*omega;
+  omega += accel*dt;
+  // Keep the rack and the trolley visible even on tall, narrow screens.
+  const maxTilt = Math.min(.14, (margin-27)/(ground-boom));
+  angle = clamp(angle+omega*dt,-maxTilt,maxTilt);
+  if (Math.abs(angle)>=maxTilt) omega = 0;
+  if (unstableFor > 3.2 || (phase==="releasing" && elapsed>2.8 && !holds(0))) {
+    mistakes++;
+    KB.logAction("tip",{level,phase,ballast,leg});
+    resetRig();
+    caption("again");
+    return;
+  }
+  swingV -= clamp((x-lastX)*.45,-.28,.28);
+  lastX = x;
+  swingV += (-19*swing-5*swingV)*dt;
+  swing = clamp(swing+swingV*dt,-.12,.12);
+  if (phase in animated && elapsed>=animated[phase]) advance();
+}
+let audioCtx = null;
+function playSfx(kind) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    if (kind === "trolley") {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(280, t);
+      osc.frequency.exponentialRampToValueAtTime(360, t + 0.06);
+      g.gain.setValueAtTime(0.08, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.09);
+    } else if (kind === "hydraulic") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(175, t);
+      osc.frequency.exponentialRampToValueAtTime(295, t + 0.16);
+      g.gain.setValueAtTime(0.11, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.19);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.2);
+    } else if (kind === "iron") {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(160, t);
+      osc.frequency.exponentialRampToValueAtTime(92, t + 0.11);
+      g.gain.setValueAtTime(0.14, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.14);
+    } else if (kind === "creak") {
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(145, t);
+      osc.frequency.linearRampToValueAtTime(95, t + 0.28);
+      g.gain.setValueAtTime(0.09, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.34);
+    } else if (kind === "lower") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(340, t);
+      osc.frequency.exponentialRampToValueAtTime(210, t + 0.28);
+      g.gain.setValueAtTime(0.08, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.32);
+    } else if (kind === "splash") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(420, t);
+      osc.frequency.exponentialRampToValueAtTime(175, t + 0.16);
+      g.gain.setValueAtTime(0.13, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.2);
+    } else if (kind === "blocked") {
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(130, t);
+      osc.frequency.exponentialRampToValueAtTime(82, t + 0.14);
+      g.gain.setValueAtTime(0.10, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.18);
+    } else if (kind === "win") {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(523.25, t);
+      osc.frequency.setValueAtTime(659.25, t + 0.11);
+      osc.frequency.setValueAtTime(783.99, t + 0.22);
+      g.gain.setValueAtTime(0.15, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.44);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.46);
+    }
+  } catch (e) {}
+}
+
+// All geometry, drawing and hit testing share CSS pixel coordinates.
+let W,H,U,ground,boom,deck,dock,high;
+const margin = 48;
+const X = u => (dir===1 ? margin : W-margin) + dir*(MODEL.arm+u)*U;
+const CRATE_W = 44, CRATE_H = 40;
+function resize() {
+  drag?.cancel();
+  W = canvas.clientWidth;
+  H = canvas.clientHeight;
+  const dpr = Math.min(2,window.devicePixelRatio || 1);
+  canvas.width = W*dpr;
+  canvas.height = H*dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  U = (W-2*margin)/(MODEL.arm+MODEL.end);
+  ground = H-Math.max(58,H*.18);
+  boom = Math.min(H*.23,ground-228);
+  dock = ground-57;
+  high = Math.min(dock-54,boom+(ground-boom)*.49);
+  draw();
+}
+const ink = "#16374a";
+function box(x,y,w,h,fill,border=null,r=4) {
+  ctx.fillStyle=fill;
+  ctx.beginPath(); ctx.roundRect(x,y,w,h,r); ctx.fill();
+  if (border) { ctx.lineWidth=2; ctx.strokeStyle=border; ctx.stroke(); }
+}
+function line(x1,y1,x2,y2,color,width=2) {
+  ctx.strokeStyle=color; ctx.lineWidth=width; ctx.beginPath();
+  ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+}
+function dot(cx,cy,r,color) {
+  ctx.fillStyle=color; ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fill();
+}
+function label(text,x,y,size,color=ink) {
+  ctx.fillStyle=color; ctx.font="900 "+size+"px system-ui";
+  ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(text,x,y);
+}
+function gradient(y,h,a,b) {
+  const g=ctx.createLinearGradient(0,y,0,y+h);
+  g.addColorStop(0,a); g.addColorStop(1,b);
+  return g;
+}
+function glow(cx,cy,active=true) {
+  if (!active) return;
+  const pulse=.5+.5*Math.sin(time*5);
+  dot(cx,cy,26+pulse*5,"rgba(255,230,92,"+(.2+.34*pulse)+")");
+}
+function harbour() {
+  const sea = ground+22;
+  box(0,0,W,H,gradient(0,sea,"#90d9f6","#fff7da"),null,0);
+  dot(X(5.4),H*.108,28,"#fff4bf88");
+  dot(X(5.4),H*.108,20,"#ffdf79");
+  for (let i=0;i<4;i++) {
+    const cx=((i*159+time*5*dir+W*20)%(W+120))-60, cy=H*(.07+.082*(i%2));
+    for (let j=-1;j<=1;j++) dot(cx+j*19,cy+Math.abs(j)*6,19-Math.abs(j)*5,"#ffffffaa");
+  }
+  for (let i=0;i<18;i++) {
+    const h=35+(i*53%67), a=i*W/18;
+    box(a,sea-h,W/18+2,h,"#9cc8ce",null,1);
+    for(let j=8;j<h-10;j+=14) box(a+4,sea-h+j,W/18-7,5,"#cbe1df",null,0);
+  }
+  for(let i=0;i<3;i++) {
+    const a= X(2.5+i*1.35)+8*Math.sin(time+i), b=H*.37+i*12;
+    const flap=Math.sin(time*4+i)*3;
+    ctx.beginPath(); ctx.moveTo(a-10,b-flap);
+    ctx.quadraticCurveTo(a-5,b-4,a,b+2); ctx.quadraticCurveTo(a+5,b-4,a+10,b-flap);
+    ctx.strokeStyle="#45708b"; ctx.lineWidth=1.8; ctx.stroke();
+  }
+  box(0,sea-11,W,H-sea+11,gradient(sea,H-sea,"#4fbfcf","#12658d"),null,0);
+  const edge=X(2.85);
+  const a=dir>0 ? 0 : edge, width=dir>0 ? edge : W-edge;
+  box(a,ground,width,H-ground,gradient(ground,H-ground,"#b5c3c4","#718993"),ink,0);
+  box(a,ground,width,9,"#f1e0b7",ink,0);
+  for(let i=0;i<4;i++) {
+    const f=edge-dir*(9+43*i);
+    box(f-5,ground+12,10,H-ground, "#516b78",null,2);
+  }
+  // Loading plinth sits above the jacks, keeping both controls exposed.
+  box(X(MODEL.start)-24,dock,48,ground-dock,"#718796",ink);
+  for(let i=0;i<4;i++) box(X(MODEL.start)-20+i*11,dock+5,6,9,"#ffce57",null,0);
+  if (mission.wall || mission.rail) {
+    ctx.save(); ctx.translate(X(-2.28),ground); ctx.scale(dir,1);
+    const color=flash>time ? "#ff5047" : "#b2543a";
+    if (mission.wall) {
+      box(-140,-87,140,87,color,ink);
+      box(-145,-93,150,9,ink);
+      box(-47,-58,42,58,"#7f989e",ink);
+      for (let i=-52;i<0;i+=9) line(-44,i,-9,i,"#d1e2df");
+      box(-47,-80,42,13,"#afecf5",ink);
+    } else {
+      line(-150,-2,1,-2,ink,5);
+      box(-130,-48,126,37,color,ink,8);
+      box(-59,-70,50,53,color,ink,6);
+      box(-51,-63,35,23,"#b9edf8",ink);
+      line(-120,-24,-4,-24,"#ffdf73",5);
+      dot(-10,-31,4,"#fff5b0");
+      for (let i=-21;i>-110;i-=31) { dot(i,-10,10,ink); dot(i,-10,5,"#b6ced7"); }
+    }
+    for (let i=0;i<4;i++) box(-5,-52+i*13,6,11,i%2 ? ink : "#ffd64f",null,0);
+    ctx.restore();
+  }
+  if (wind || mission.gust) {
+    const gust=currentWind(), sign=Math.sign(gust)*dir || dir;
+    ctx.save(); ctx.translate(X(-2.6),ground-118); ctx.scale(sign,1);
+    line(0,0,0,41,ink,3);
+    const len=9+Math.abs(gust)*9;
+    for(let i=0;i<5;i++) {
+      const t=i/5, y=Math.sin(time*7-i)*2*t+(1-Math.abs(gust)/3)*t*12;
+      line(t*len,y,t*len+len/5+1,y,i%2 ? "#fff" : "#e75635",15-i*2);
+    }
+    label("➜",15,-19,17+Math.abs(gust)*3);
+    ctx.restore();
+  }
+}
+function drawBoat() {
+  const aboard=onDeck() && phase!=="done" ? [...placed,{x,mass}] : placed;
+  const heel=mission.loads.length>1 ? trim(aboard) : 0;
+  const roll=dir*(phase==="rolling" ? Math.sign(heel)*.21*Math.sin(Math.PI*progress()) :
+    clamp(heel*.012,-.06,.06)+Math.sin(time*1.45)*.008);
+  deck=ground+2+Math.sin(time*2)*2+aboard.length*2;
+  const center=X(4.8), inner=1.9*U, outer=Math.max(inner,1.6*U+28);
+  const half=(inner+outer)/2;
+  ctx.save(); ctx.translate(center,deck); ctx.rotate(roll);
+  ctx.save(); ctx.translate(dir*(outer-inner)/2,0);
+  ctx.beginPath(); ctx.moveTo(-half,0); ctx.lineTo(half,0);
+  ctx.lineTo(half-11,34); ctx.lineTo(-half+11,34); ctx.closePath();
+  ctx.fillStyle="#224f69";ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.stroke();
+  box(-half+8,21,2*half-16,9,"#e45136");
+  box(-half-2,-3,half*2+4,6,"#e3bd83",ink,2);
+  for(let i=-half+15;i<half-8;i+=21) dot(i,12,3.8,"#ffdf91");
+  ctx.restore();
+  const cab=dir*(outer-16);
+  if (!mission.sandbox && Math.abs(X(mission.slots.at(-1))-center-cab)>43) {
+    box(cab-12,-33,24,29,"#fff9e6",ink);
+    box(cab-8,-28,16,11,"#74d3eb",ink);
+    box(cab-15,-37,30,5,"#de543a",ink);
+    box(cab-5,-46,8,9,ink);
+  }
+  for (const c of aboard) drawCrateBox(X(c.x)-center,-CRATE_H-4,c.mass);
+  if (!onDeck() && !(mission.buoy && !visited)) {
+    for(const slot of mission.slots) {
+      if (placed.some(c=>c.x===slot)) continue;
+      const sx=X(slot)-center;
+      const aligned=phase==="carrying" && Math.abs(x-slot)<=.67;
+      ctx.setLineDash([6,4]);
+      box(sx-23,-45,46,41,aligned ? "#5ee99885" : "#fffbedac",aligned ? "#098566" : "#156085",6);
+      ctx.setLineDash([]);
+      label("↓",sx,-26+3*Math.sin(time*4),25,aligned ? "#087357" : "#15597a");
+    }
+  }
+  ctx.restore();
+  if(mission.buoy && !visited) {
+    const bx=X(5.8);
+    box(bx-11,ground+8,22,17,"#ff7734",ink,8);
+    line(bx,ground+8,bx,ground-21,ink,3);
+    dot(bx,ground-21,7,"#ff7333");
+    label("↓",bx,ground-46+Math.sin(time*4)*4,24);
+  }
+  for(let i=0;i<4;i++) {
+    ctx.beginPath();
+    for(let j=dir>0 ? X(2.85) : 0;j<(dir>0 ? W+10 : X(2.85));j+=6) ctx.lineTo(j,ground+31+i*15+Math.sin(j*.071+time*2+i)*2.8);
+    ctx.strokeStyle=i===0?"#9de9ed":"#a1eff388"; ctx.lineWidth=3; ctx.stroke();
+  }
+}
+function getCrateStyle(mass) {
+  const palette = {
+    1: { top: "#E3B26B", bot: "#C0883E", rim: "#7A4F19", rib: "#F5D29A" },
+    2: { top: "#3AA39C", bot: "#20726E", rim: "#124744", rib: "#77D6CE" },
+    3: { top: "#E87A3E", bot: "#BE4C1D", rim: "#7A2A0A", rib: "#FFB580" },
+    4: { top: "#3D77C4", bot: "#234C8A", rim: "#142D54", rib: "#7EB2F2" },
+    5: { top: "#D94436", bot: "#9E2218", rim: "#63110B", rib: "#FF8B7F" },
+    6: { top: "#515E6E", bot: "#2D3642", rim: "#161C24", rib: "#FFD159" }
+  };
+  return palette[mass] || palette[3];
+}
+
+function drawCrateBox(cx, topY, mass, alpha = 1) {
+  const st = getCrateStyle(mass);
+  const w = CRATE_W + (mass - 2) * 1.5;
+  const h = CRATE_H;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  const grd = ctx.createLinearGradient(0, topY, 0, topY + h);
+  grd.addColorStop(0, st.top);
+  grd.addColorStop(1, st.bot);
+  ctx.fillStyle = grd;
+  ctx.strokeStyle = st.rim;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.roundRect(cx - w / 2, topY, w, h, 5);
+  ctx.fill();
+  ctx.stroke();
+
+  // Corrugated container ribs
+  ctx.strokeStyle = st.rib;
+  ctx.lineWidth = 2.4;
+  ctx.globalAlpha = alpha * 0.45;
+  for (let rx = -w * 0.32; rx <= w * 0.33; rx += w * 0.21) {
+    ctx.beginPath();
+    ctx.moveTo(cx + rx, topY + 5);
+    ctx.lineTo(cx + rx, topY + h - 5);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = alpha;
+
+  // Weight badge stamped clearly on crate (plain child-friendly number, no "t")
+  ctx.fillStyle = "rgba(255,255,255,0.94)";
+  ctx.beginPath();
+  ctx.roundRect(cx - 14, topY + 9, 28, 22, 7);
+  ctx.fill();
+  ctx.fillStyle = st.rim;
+  ctx.font = "900 16px system-ui";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(String(mass), cx, topY + 20.5);
+  ctx.restore();
+}
+
+
+function rig() {
+  const p=physics(), turn=dir*angle, pivot=X(Math.sign(angle)*p.span);
+  const c=Math.cos(turn), s=Math.sin(turn);
+  function point(u,y) {
+    const dx=X(u)-pivot, dy=y-ground;
+    return {x:pivot+dx*c-dy*s,y:ground+dx*s+dy*c};
+  }
+  const trolley=point(x,boom+7), hook=point(x,boom+20);
+  let bottom=high;
+  if (phase==="parked") bottom=dock;
+  if (phase==="lifting") bottom=dock+(high-dock)*progress();
+  if (phase==="catching" || phase==="returning") bottom=high+(dock-high)*progress();
+  if (phase==="lowering") bottom=high+(deck-4-high)*progress();
+  if (phase==="contact") bottom=deck-4;
+  if (phase==="releasing") bottom=deck-4+(high-deck+4)*progress();
+  const free=["empty","catching","done","releasing","rolling"].includes(phase);
+  const len=Math.max(11,bottom-CRATE_H-15-boom-20);
+  const sway=phase==="carrying" || phase==="empty" ? swing :
+    ["lowering","returning","catching"].includes(phase) ? swing*(1-progress()) : 0;
+  const end={x:hook.x+len*Math.sin(sway),y:hook.y+len*Math.cos(sway)};
+  const crate=free || phase==="parked" ? {x:X(MODEL.start),y:dock-20} : {x:end.x,y:end.y+35};
+  const cw=point(-MODEL.arm,boom+40);
+  // Controls stay upright and reachable while the crane tilts in either direction.
+  const buttonsX=clamp(cw.x,54,W-54);
+  return {p,pivot,turn,trolley,hook,end,crate,free,cw,point,
+    cwBtnMinus:{x:buttonsX-26,y:cw.y+62},
+    cwBtnPlus:{x:buttonsX+26,y:cw.y+62},
+    feet:[point(-p.span,ground-23),point(p.span,ground-23)]};
+}
+function drawCrane(r) {
+  const {p,pivot,turn,hook,end,crate,free}=r;
+  const cx=X(0), left=cx-p.span*U, right=cx+p.span*U;
+  const active=k=>highlight===k && time<highlightUntil;
+  const safety=p.tip ? "#d73d30" : Math.abs(p.cm)>.88*p.span ? "#e68c15" : "#128065";
+  box(left,ground+13,right-left,12,"#84e5ae",ink,5);
+  const bob=X(p.cm);
+  ctx.setLineDash([4,5]);
+  line(bob,ground-83,bob,ground+17,safety,2);
+  ctx.setLineDash([]);
+  ctx.save();
+  ctx.translate(pivot,ground);ctx.rotate(turn);ctx.translate(-pivot,-ground);
+  // Telescoping hydraulic jacks, folding lattice and suspension stays.
+  box(left-5,ground-38,right-left+10,13,"#7898a3",ink);
+  for (const fx of [left,right]) {
+    glow(fx,ground-23,level>=3 && (active("legs") || leg===0 || danger!==0));
+    box(fx-6,ground-24,12,22,"#deecf2",ink,2);
+    box(fx-15,ground-8,30,8,ink,null,2);
+    box(fx-12,ground-43,24,27,level>=3 ? "#ffcd32" : "#71919c",ink,5);
+    if (level>=3) label("↔",fx,ground-31,17);
+  }
+  box(cx-15,ground-52,30,27,"#175466",ink);
+  for(let i=-11;i<=8;i+=9) line(cx+i,ground-47,cx+i+5,ground-38,"#ffbe30",4);
+  const apex=boom*.33;
+  line(X(-4.45),boom,cx,apex,ink,2.4);
+  line(cx,apex,X(6.52),boom,ink,2.4);
+  line(cx,apex,X(3.35),boom,ink,2);
+  line(cx,apex,cx-11,boom,"#965308",4);
+  line(cx,apex,cx+11,boom,"#965308",4);
+  dot(cx,apex,5,ink);dot(cx,apex-2,3,"#f94f30");
+  const count=Math.ceil((ground-52-boom)/26);
+  for (let i=0;i<count;i++) {
+    const dy=(ground-52-boom)/count, y=boom+i*dy;
+    line(cx-11,y,cx+11,y+dy,"#b46b17",3);
+    line(cx+11,y,cx-11,y+dy,"#f3a927",3);
+  }
+  for(const a of [-12,12]) box(cx+a-3,boom,6,ground-52-boom,"#ffb62e","#975314",1);
+  const cab=cx-dir*20;
+  box(cab-18,ground-115,36,47,"#187f79",ink,7);
+  box(cab-13,ground-109,26,24,"#b7edfa",ink);
+  dot(cab,ground-93,6,"#ffc198");
+  box(cab-7,ground-102,14,6,"#ffd539");
+  line(cab-8,ground-96,cab+8,ground-96,"#cf7311");
+  dot(cab+dir*3,ground-92,1.3,ink);
+  const a=Math.min(X(-4.5),X(6.66)), b=Math.max(X(-4.5),X(6.66));
+  box(a,boom-10,b-a,19,gradient(boom-10,19,"#ffdc62","#f89817"),"#85480c");
+  for(let i=a+4;i<b-15;i+=18) {
+    line(i,boom+6,i+8,boom-7,"#a96111");
+    line(i+8,boom-7,i+16,boom+6,"#a96111");
+  }
+  line(a,boom+11,b,boom+11,ink,3);
+  if(level>=5) {
+    const wx=X(-MODEL.arm);
+    glow(wx,boom+42,active("cw") || (level===5 && ballast===0) || danger<0);
+    // Open steel hanging rack so empty vs loaded iron blocks are unmistakable
+    line(wx-21,boom+10,wx-21,boom+68,ink,3);
+    line(wx+21,boom+10,wx+21,boom+68,ink,3);
+    box(wx-25,boom+66,50,7,"#556f7f",ink,3);
+    const loadedCount = Math.round(ballast/2);
+    for(let i=0;i<4;i++) {
+      const by=boom+53-i*13;
+      if (i<loadedCount) {
+        box(wx-19,by,38,11,"#2a4459","#122434",3);
+        line(wx-15,by+2.5,wx+15,by+2.5,"#6d91ad",1.5);
+        label("2",wx,by+6,10,"#fff7d6");
+      } else {
+        ctx.save();
+        ctx.setLineDash([4,3]);
+        ctx.strokeStyle="rgba(22,55,74,0.34)";
+        ctx.lineWidth=1.5;
+        ctx.beginPath();
+        ctx.roundRect(wx-18,by+1,36,9,3);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    // Clear total weight badge on the boom collar (never covers the iron blocks!)
+    box(wx-20,boom-9,40,18,"#fff9e6",ink,6);
+    label("⚖"+ballast,wx,boom+0.5,12.5,ballast>0 ? "#16374a" : "#6b808c");
+  }
+  const tx=X(x);
+  glow(tx,boom+7,level<=2 || active("load"));
+  box(tx-22,boom-10,44,30,"#0c847c",ink,7);
+  for(const dx of [-13,13]) { dot(tx+dx,boom-7,6,ink); dot(tx+dx,boom-7,3,"#d1e4e6"); }
+  label("↔",tx,boom+6,23,"#fff");
+  if(level<=2 && phase==="carrying") {
+    const way=dir*(mission.buoy && visited ? -1 : 1);
+    label(way>0?"➜":"⬅",tx+way*(37+Math.sin(time*5)*4),boom-22,25);
+  }
+  ctx.restore();
+  // The span changes with reach. Both vertical arrows use the same force
+  // scale: moving a crate away from the tower does not make it heavier.
+  if(level>=3) {
+    const center=r.point(0,boom-15);
+    const force=(u,weight,color)=>{
+      if(!weight) return;
+      const {x:fx,y:fy}=r.point(u,boom-15);
+      line(center.x,center.y,fx,fy,color,5);
+      const h=7*weight, head=Math.min(7,h);
+      line(fx,fy-h,fx,fy-head/2,color,5);
+      ctx.beginPath(); ctx.moveTo(fx,fy);ctx.lineTo(fx-head,fy-head);ctx.lineTo(fx+head,fy-head);
+      ctx.closePath();ctx.fillStyle=color;ctx.fill();
+    };
+    force(-MODEL.arm,ballast,"#216397");
+    force(x,tension(),"#ce4519");
+  }
+  for(const dx of [-3,3]) line(hook.x+dx,hook.y,end.x+dx,end.y-6,ink,1.7);
+  box(end.x-8,end.y-9,16,12,"#ffb522",ink,3);
+  ctx.beginPath();ctx.arc(end.x,end.y+6,5,-Math.PI/2,Math.PI*.98);
+  ctx.strokeStyle=ink;ctx.lineWidth=3;ctx.stroke();
+  if(!free && !(phase==="parked" && danger)) {
+    for(const dx of [-19,19]) line(end.x,end.y+6,crate.x+dx,crate.y-19,ink);
+  }
+  if(!onDeck()) {
+    glow(crate.x,crate.y,active("load") || level<=2 && phase==="parked");
+    drawCrateBox(crate.x,crate.y-20,mass);
+    if(level<=2 && phase==="parked") label("↑",crate.x+33,crate.y+Math.sin(time*5)*5,29,"#086956");
+  }
+  if(level>=5) {
+    for(const [pt,sign,enabled,color] of [[r.cwBtnMinus,"−",ballast>0,"#c14f2b"],[r.cwBtnPlus,"+",ballast<8,"#0b806d"]]) {
+      dot(pt.x,pt.y,21,enabled ? color : "#d5dfe3");
+      ctx.strokeStyle=ink; ctx.lineWidth=2; ctx.stroke();
+      label(sign,pt.x,pt.y,26,enabled ? "#fff" : "#6c818c");
+    }
+  }
+  // Resultant load line projected onto the actual support interval.
+  ctx.beginPath();ctx.moveTo(bob,ground+8);ctx.lineTo(bob-11,ground+32);ctx.lineTo(bob+11,ground+32);
+  ctx.closePath();ctx.fillStyle=safety;ctx.fill();ctx.strokeStyle="white";ctx.lineWidth=2;ctx.stroke();
+}
+function draw() {
+  harbour();
+  drawBoat();
+  drawCrane(rig());
+}
+
+canvas.addEventListener("pointerdown",ev=>{
+  if (drag || busy()) return;
+  const r=rig(), rect=canvas.getBoundingClientRect();
+  const px=ev.clientX-rect.left, py=ev.clientY-rect.top;
+  const hits=(point,rad=28)=>Math.abs(point.x-px)<=rad && Math.abs(point.y-py)<=rad;
+  const foot=r.feet.find(pt=>hits(pt));
+  const hitCwMinus = level>=5 && hits(r.cwBtnMinus, 26);
+  const hitCwPlus = level>=5 && hits(r.cwBtnPlus, 26);
+  const kind=hitCwMinus ? "cwMinus" : hitCwPlus ? "cwPlus" :
+    level>=5 && (hits(r.cw, 32) || hits({x:r.cw.x,y:r.cw.y-30}, 28)) ? "cw" : level>=3 && foot ? "foot" :
+    hits(r.trolley) || hits(r.end) || hits(r.crate) ? "hook" : null;
+  if (!kind) return;
+  const initial={leg,ballast,x,visited,angle,omega,unstableFor,danger,moves};
+  const caption=$("say").textContent;
+  const sign=foot ? Math.sign(foot.x-X(0)) : 0;
+  function slide({dx,dy,moved}) {
+    if (!moved) return;
+    if (kind==="hook") move(initial.x+dir*dx/U);
+    if (kind==="cw" || kind==="cwMinus" || kind==="cwPlus") weight(clamp(initial.ballast+2*Math.round(dy/24),0,8));
+    if (kind==="foot") {
+      const target=clamp(initial.leg+Math.round(sign*dx/(.75*U)),0,2);
+      if (target===2 && (mission.rail || mission.wall) && leg===0) legs(1);
+      legs(target);
+    }
+  }
+  drag=window.KidsSafeDrag.begin(ev,{
+    captureEl:canvas,
+    onMove:(_,g)=>slide(g),
+    onEnd:(_,g)=>{
+      drag=null;
+      if (g.moved) {
+        slide(g);
+        if (kind==="hook" && x!==initial.x) {
+          moves++;
+          KB.logAction("trolley",{level,x});
+          playSfx("trolley");
+        }
+      } else if (kind==="foot") cycleLegs();
+      else if (kind==="cwMinus") weight(Math.max(0, ballast-2));
+      else if (kind==="cwPlus") weight(Math.min(8, ballast+2));
+      else if (kind==="cw") weight((ballast+2)%10);
+      else attempt();
+    },
+    onCancel:()=>{
+      drag=null;
+      ({leg,ballast,x,visited,angle,omega,unstableFor,danger,moves}=initial);
+      $("say").textContent=caption;
+      lastX=x;
+      swing=swingV=0;
+      sync();
+    }
+  });
+});
+const legend=[
+  ["level","1/17","Poziom","Level"],["move","◀ ↔ ▶","Wózek","Trolley"],["lift","⬆","Podnieś","Lift"],
+  ["lower","⬇","Postaw","Lower"],["release","🔓","Odczep","Unhook"],["legs","↔","Podpory","Feet"],
+  ["cw","⚖","Odważniki","Weights"],["hint","💡","Wskazówka","Clue"],["reset","↺","Powtórka","Retry"],
+  ["lang","PL / EN","Język","Language"],["next","⭐ ▶","Dalej","Next"],["help","?","Pomoc","Help"],
+  ["mass","📦","Ciężar","Mass"],["wind","🌬","Wiatr","Wind"],["side","⇄","Strona","Side"],
+  ["listen","🔊","Posłuchaj","Listen"],["play","▶","Graj","Play"]
+];
+function showHelp() {
+  drag?.cancel();
+  const en=lang==="en";
+  $("helpTitle").textContent=en?"How to play":"Jak grać?";
+  $("btnHelpListen").textContent=en?"🔊 Listen":"🔊 Posłuchaj";
+  $("btnHelpPlay").textContent=en?"▶ PLAY!":"▶ GRAJ!";
+  $("helpLegend").replaceChildren();
+  for(const [key,icon,plName,enName] of legend) {
+    const button=document.createElement("button");
+    button.innerHTML="<span>"+icon+"</span>"+(en?enName:plName);
+    button.onclick=()=>{
+      document.querySelector(".speaking")?.classList.remove("speaking");
+      button.classList.add("speaking");
+      KB.logAction("help_item",{item:key});
+      say(key);
+    };
+    $("helpLegend").append(button);
+  }
+  $("helpOverlay").hidden=false;
+  KB.logAction("help_open",{level});
+  say("intro");
+}
+$("btnHelp").onclick=showHelp;
+$("btnHelpListen").onclick=()=>say("intro");
+$("btnHelpPlay").onclick=()=>{
+  KB.stopSpeak();
+  $("helpOverlay").hidden=true;
+  KB.logAction("help_close",{level});
+  caption("m"+level);
+};
+$("btnLevels").onclick=()=>{
+  drag?.cancel();
+  KB.stopSpeak();
+  $("pickerTitle").textContent=lang==="en"?"Choose a mission":"Wybierz zadanie";
+  $("pickerGrid").replaceChildren();
+  MISSIONS.forEach((m,i)=>{
+    const b=document.createElement("button");
+    b.textContent=m.sandbox ? "17 🛠" : String(i+1)+(store.done.includes(i+1)?"⭐":"");
+    if (i===level-1) b.className="cur";
+    b.onclick=()=>{
+      $("pickerOverlay").hidden=true;
+      KB.logAction("level_pick",{level:i+1});
+      start(i+1);
+    };
+    $("pickerGrid").append(b);
+  });
+  $("pickerOverlay").hidden=false;
+};
+$("btnPickerClose").onclick=()=>{ $("pickerOverlay").hidden=true; };
+$("btnLang").onclick=()=>{
+  store.lang=lang=lang==="pl"?"en":"pl";
+  KB.save(store);
+  sync();
+  say("m"+level);
+};
+$("btnHint").onclick=hint;
+$("btnReset").onclick=()=>{ KB.logAction("reset",{level}); start(level,true); };
+$("btnLeft").onclick=()=>step(-1);
+$("btnRight").onclick=()=>step(1);
+$("btnLegs").onclick=()=>{ if(!drag) cycleLegs(); };
+$("btnCw").onclick=()=>{ if(!drag) weight((ballast+2)%10); };
+$("btnLift").onclick=attempt;
+$("btnNext").onclick=()=>start(level+1);
+$("btnWind").onclick=()=>{ wind=wind===0 ? 3 : wind===3 ? -3 : 0; sync(); };
+$("btnMass").onclick=()=>{ mass=mass%6+1; sync(); };
+$("btnSide").onclick=()=>{ drag?.cancel(); dir=-dir; sync(); };
+document.addEventListener("visibilitychange",()=>{ if (document.hidden) KB.stopSpeak(); });
+window.addEventListener("pagehide",()=>KB.stopSpeak());
+let lastTs=0;
+function frame(ts) {
+  let dt=Math.min(.08,(ts-lastTs)/1000);
+  lastTs=ts;
+  if ($("helpOverlay").hidden && $("pickerOverlay").hidden) {
+    while (dt>0) {
+      const slice=Math.min(dt,1/60);
+      update(slice);
+      dt-=slice;
+    }
+    draw();
+  }
+  requestAnimationFrame(frame);
+}
+start(clamp(Math.trunc(Number(store.missionIdx)||0)+1,1,17));
+resize();
+new ResizeObserver(resize).observe(canvas);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

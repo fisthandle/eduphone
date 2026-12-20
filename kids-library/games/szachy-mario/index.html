@@ -1,0 +1,881 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Szachy Odkrywcy</title>
+<style>
+  
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: #FFF6E0; color: #3E2A14;
+    font-family: system-ui, -apple-system, sans-serif; overflow: hidden;
+  }
+  .btn-help, #helpBtn {
+    background: #2D88D8 !important; color: #fff !important;
+    box-shadow: 0 3px 0 #1B5A94 !important; border: none !important;
+  }
+  .btn-help:active, #helpBtn:active { transform: scale(0.94); }
+  .picker, .v-intro {
+    position: fixed; inset: 0; background: rgba(255,246,224,0.97);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    padding: 52px 12px 12px; gap: 12px; z-index: 80;
+  }
+  .picker.show, .v-intro.show { display: flex; }
+  .picker-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    gap: 10px; width: 100%; max-width: 560px; max-height: min(75vh, calc(100dvh - 144px)); overflow-y: auto; padding: 4px;
+  }
+  .p-btn {
+    border: 3px solid #E2CCA2; border-radius: 16px; padding: 10px 4px;
+    background: #fff; font-size: 18px; font-weight: 900; color: #3E2A14;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+  }
+  .p-btn.done { background: #DDF3E4; border-color: #49A867; }
+  .p-btn.cur { border-color: #E52521; outline: 3px solid #FBD000; }
+  .p-btn.locked { opacity: 0.35; pointer-events: none; }
+  .p-close {
+    border: none; border-radius: 18px; padding: 12px 32px;
+    font-size: 22px; font-weight: 900; background: #EAD9B7; color: #3E2A14;
+  }
+  .v-card {
+    background: #fff; border: 4px solid #E5CFA2; border-radius: 26px;
+    padding: 14px 16px; max-width: 480px; width: 96%; max-height: 100%;
+    overflow-y: auto; display: flex; flex-direction: column; align-items: center;
+    gap: 10px; text-align: center; box-shadow: 0 7px 0 #D8BE8C;
+  }
+  .v-head {
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    width: 100%; background: #FFF8E6; border: 3px dashed #E5CFA2;
+    border-radius: 18px; padding: 8px 14px;
+  }
+  .v-demo { font-size: 34px; line-height: 1.1; }
+  .v-title { font-size: 22px; font-weight: 900; color: #3E2A14; }
+  .v-legend { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; width: 100%; }
+  .v-item {
+    border: 2px solid #E5D4B3; border-radius: 16px; background: #FFFDF8;
+    padding: 7px 4px; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 4px; cursor: pointer; box-shadow: 0 3px 0 #E2CCA2;
+  }
+  .v-item:active, .v-item.speaking { transform: scale(0.96); border-color: #2D88D8; background: #EAF4FF; }
+  .v-chip {
+    min-width: 42px; height: 34px; padding: 0 9px; border-radius: 11px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 900; box-shadow: 0 2px 0 rgba(0,0,0,0.16);
+  }
+  .v-lbl { font-size: 12px; font-weight: 800; color: #5A4123; line-height: 1.1; }
+  .v-actions { display: flex; gap: 10px; width: 100%; justify-content: center; margin-top: 2px; }
+  .v-speak {
+    border: none; border-radius: 20px; padding: 10px 6px;
+    font-size: 20px; font-weight: 900; background: #2D88D8; color: #fff;
+    box-shadow: 0 4px 0 #1B5A94;
+  }
+  .v-play {
+    flex: 1; max-width: 240px; border: none; border-radius: 20px; padding: 10px 6px;
+    font-size: 20px; font-weight: 900; background: #43B047; color: #fff;
+    box-shadow: 0 4px 0 #267829;
+  }
+  @media (orientation: landscape) {
+    .v-intro { padding: 10px 14px 10px 70px; }
+    .v-card { max-width: 720px; padding: 10px 14px; gap: 7px; }
+    .v-head { padding: 6px 12px; }
+    .v-demo { font-size: 26px; }
+    .v-title { font-size: 20px; }
+    .v-legend { grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 6px; }
+    .v-item { padding: 6px 3px; }
+    .v-chip { min-width: 36px; height: 30px; font-size: 16px; }
+    .v-lbl { font-size: 11px; }
+    .v-speak, .v-play { padding: 10px 18px; font-size: 20px; }
+  }
+
+  button { font: inherit; cursor: pointer; color: inherit; min-width: 44px; min-height: 44px; }
+  .app { height: 100%; padding: 6px; display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+  .hud { display: flex; padding-left: 64px; gap: 5px; justify-content: space-between; }
+  .hud button, .mission { font-weight: 850; border-radius: 14px; padding: 4px; background: #ead9b7; border: 0; font-size: 19px; }
+  .hud .badge { background: white; font-size: 15px; }
+  .hud .hint { background: #fbd000; }
+  .hud #undoBtn { background: #fff; font-size: 14px; }
+  #undoBtn:disabled { opacity: .5; }
+  #undoBtn.prompt { background: #a7eab7; outline: 2px solid #33724e; }
+  .mission { background: #fffaf0; border: 2px solid #e8cd95; display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 70px; }
+  .mission svg { width: 42px; height: 42px; }
+  #task { display: flex; flex-direction: column; }
+  #status { font-size: 14px; color: #825221; }
+  #remaining { color: #155945; font-size: 22px; white-space: nowrap; }
+  .board-wrap { flex: 1; min-height: 0; min-width: 0; display: grid; place-items: center; }
+  .grid { display: grid; border: 4px solid #633b20; border-radius: 12px; overflow: hidden; touch-action: none;
+    box-shadow: 0 4px 0 #462612, 0 9px 18px #66401130; }
+  .cell { position: relative; display: grid; place-items: center; background: linear-gradient(140deg,#fff1ce,#edd6a8); }
+  .dark { background: linear-gradient(140deg,#b58151,#996335); }
+  .piece-svg, .star-svg { position: absolute; width: 98%; height: 98%; pointer-events: none; filter: drop-shadow(0 2px 1px #35190565); }
+  .piece-svg { z-index: 2; }
+  .star-svg { width: 72%; height: 72%; }
+  .occupied .star-svg { width: 42%; height: 42%; right: 0; top: 0; z-index: 3; }
+  .cell.selected { background: #88ccce; box-shadow: inset 0 0 0 3px #187485; }
+  .cell.target::before, .cell.legal::after { position: absolute; content: ""; border-radius: 50%; pointer-events: none; }
+  .cell.target::before { inset: 3px; border: 3px solid #ffe141; box-shadow: 0 0 0 2px #965310; }
+  .cell.legal::after { background: #238440; width: 22%; height: 22%; border: 2px solid #fff; }
+  .cell.legal.occupied::after, .cell.legal.has-star::after { background: transparent; inset: 2px; width: auto; height: auto; border: 3px solid #238440; border-radius: 8px; }
+  .cell.hint-sq { background: #fff596; outline: 4px solid #f6c200; outline-offset: -4px; }
+  .cell.trace { box-shadow: inset 0 0 0 3px #6d3d9d; }
+  .cell.check, .cell.err { background: #ff9986; box-shadow: inset 0 0 0 3px #b7271f; }
+  .cell.dragging, .cell.moving { z-index: 5; }
+  .invite .piece-svg { animation: pulse 1.5s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(.90); } }
+  .win { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 16px; z-index: 50; }
+  .win.show { display: flex; }
+  #winIcon { font-size: 60px; }
+  .next-btn { border: none; border-radius: 22px; padding: 16px 42px; font-size: 28px; font-weight: 900; color: #fff; }
+  .p-btn svg, .v-chip svg { width: 25px; height: 25px; vertical-align: middle; }
+  .v-demo svg { width: 34px; height: 34px; }
+  @media (max-width: 380px) {
+    .hud { gap: 3px; }
+    .hud button { padding: 3px; font-size: 17px; }
+    .hud #undoBtn { font-size: 13px; }
+    .v-card { width: 100%; padding: 12px 8px; }
+  }
+  @media (orientation: portrait) {
+    .app { display: grid; grid-template-rows: 46px minmax(0,1fr) auto minmax(0,1fr); grid-template-columns: minmax(0,1fr); }
+    .mission { align-self: end; justify-self: center; padding-inline: 14px; margin-bottom: 12px; }
+    .board-wrap { height: min(calc(100vw - 12px), calc(100dvh - 245px)); }
+  }
+  @media (orientation: landscape) {
+    .app { display: grid; grid-template-columns: minmax(0,1fr) min(48vw,calc(100dvh - 16px)) minmax(0,1fr); gap: 6px; }
+    .hud { grid-column: 1; grid-row: 1; flex-direction: column; justify-content: center; padding: 50px 0 0; align-items: center; gap: 9px; }
+    .hud button { width: min(95%,110px); }
+    .board-wrap { grid-column: 2; grid-row: 1; }
+    .mission { grid-column: 3; grid-row: 1; align-self: center; flex-direction: column; padding: 14px 5px; }
+  }
+</style>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="♟️ ♜"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="ivory" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".6" stop-color="#fff9dc"/><stop offset="1" stop-color="#dcb375"/></linearGradient>
+  <linearGradient id="onyx" x2="1" y2="1"><stop stop-color="#4c6484"/><stop offset=".5" stop-color="#263447"/><stop offset="1" stop-color="#091425"/></linearGradient>
+  <linearGradient id="gold"><stop stop-color="#ffdf72"/><stop offset="1" stop-color="#ce7817"/></linearGradient>
+  <radialGradient id="sg" cx="38%" cy="30%" r="65%"><stop offset="0%" stop-color="#FFF9B8"/><stop offset="48%" stop-color="#FFD42A"/><stop offset="100%" stop-color="#C98300"/></radialGradient>
+</defs></svg>
+<div class="app">
+  <div class="hud">
+    <button class="badge" id="lvlLabel">1/24</button>
+    <button class="btn" id="undoBtn">↩ Cofnij</button>
+    <button class="btn hint" id="hintBtn">💡2</button>
+    <button class="btn" id="resetBtn" aria-label="Od nowa">↺</button>
+    <button class="btn btn-help" id="helpBtn" aria-label="Jak grać?">?</button>
+  </div>
+  <button class="mission" id="pieceTag">
+    <span id="icon"></span>
+    <span id="task"><span id="title"></span><span id="status" aria-live="polite"></span></span>
+    <span id="remaining"></span>
+  </button>
+  <div class="board-wrap" id="boardWrap">
+    <div class="grid" id="grid" tabindex="-1"></div>
+  </div>
+</div>
+<div class="win" id="win">
+  <div id="winIcon"></div>
+  <button class="next-btn" id="nextBtn">▶ Dalej</button>
+</div>
+<script>
+const KB = {
+  load() {
+    try { if (window.KidsBridge && window.KidsBridge.loadState) return JSON.parse(window.KidsBridge.loadState() || "{}"); } catch (e) {}
+    return {};
+  },
+  save(obj) {
+    try { if (window.KidsBridge && window.KidsBridge.saveState) window.KidsBridge.saveState(JSON.stringify(obj)); } catch (e) {}
+  },
+  logLevel(level, success, mistakes, hints, moves, timeSec) {
+    try { if (window.KidsBridge && window.KidsBridge.logLevel) window.KidsBridge.logLevel(level, !!success, mistakes|0, hints|0, moves|0, Math.max(1, Math.round(timeSec))); } catch (e) {}
+  },
+  logAction(action, detail) {
+    try { if (window.KidsBridge && window.KidsBridge.logAction) window.KidsBridge.logAction(String(action), detail ? JSON.stringify(detail) : ""); } catch (e) {}
+  },
+  report(score, done) {
+    try { if (window.KidsBridge && window.KidsBridge.reportProgress) window.KidsBridge.reportProgress(score|0, !!done); } catch (e) {}
+  },
+  speak(txt, lang = "pl-PL") {
+    try {
+      if (window.KidsBridge) {
+        if (lang !== "pl-PL" && window.KidsBridge.speakLang) { window.KidsBridge.speakLang(String(txt), lang); return; }
+        if (window.KidsBridge.speak) { window.KidsBridge.speak(String(txt)); return; }
+      }
+    } catch (e) {}
+    try {
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(String(txt));
+        u.lang = lang; u.rate = lang.startsWith("en") ? 0.86 : 0.92;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e) {}
+  },
+  stopSpeak() {
+    try { if (window.KidsBridge && window.KidsBridge.stopSpeak) window.KidsBridge.stopSpeak(); } catch (e) {}
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+};
+
+function openLevelPicker(total, curIdx, state, onPick, labelFn) {
+  let el = document.getElementById("lvlPicker");
+  if (!el) {
+    el = document.createElement("div"); el.id = "lvlPicker"; el.className = "picker";
+    el.innerHTML = '<div class="picker-grid" id="lvlPickerGrid"></div><button class="p-close" id="lvlPickerClose">✕</button>';
+    document.body.appendChild(el);
+    document.getElementById("lvlPickerClose").onclick = () => el.classList.remove("show");
+  }
+  const grid = document.getElementById("lvlPickerGrid"); grid.innerHTML = "";
+  const maxU = Math.min(total - 1, Math.max(0, state.maxUnlocked || 0));
+  const doneSet = new Set(state.solved || []);
+  for (let i = 0; i < total; i++) {
+    const b = document.createElement("button");
+    const isDone = doneSet.has(i), unlocked = i <= maxU;
+    b.className = "p-btn" + (isDone ? " done" : "") + (i === curIdx ? " cur" : "") + (!unlocked ? " locked" : "");
+    b.innerHTML = "<span>" + (labelFn ? labelFn(i) : (i + 1)) + "</span><span style='font-size:13px'>" + (isDone ? (state.best[i] ? "★".repeat(state.best[i]) : "✓") : unlocked ? "▶" : "🔒") + "</span>";
+    b.disabled = !unlocked;
+    if (unlocked) b.onclick = () => { el.classList.remove("show"); KB.logAction("level_pick", { level: i + 1 }); onPick(i); };
+    grid.appendChild(b);
+  }
+  el.classList.add("show");
+}
+
+function initVoiceIntro(cfg) {
+  const overlay = document.createElement("div");
+  overlay.id = "voiceIntro"; overlay.className = "v-intro";
+  overlay.innerHTML =
+    '<div class="v-card">' +
+      '<div class="v-head"><div class="v-demo">' + cfg.demo + '</div><div class="v-title">' + cfg.title + '</div></div>' +
+      '<div class="v-legend">' + cfg.legend.map((it, idx) =>
+        '<button class="v-item" data-lidx="' + idx + '">' +
+          '<span class="v-chip" style="background:' + it.bg + ';color:' + (it.fg || "#3e2a14") + '">' + it.icon + '</span>' +
+          '<span class="v-lbl">' + it.label + '</span>' +
+        '</button>'
+      ).join("") + '</div>' +
+      '<div class="v-actions">' +
+        '<button class="v-speak" id="vSpeakBtn">🔊 Posłuchaj</button>' +
+        '<button class="v-play" id="vPlayBtn">▶ GRAJ!</button>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(overlay);
+  let activeT = null;
+  overlay.querySelectorAll(".v-item").forEach((btn) => {
+    btn.onclick = () => {
+      const it = cfg.legend[Number(btn.dataset.lidx)];
+      overlay.querySelectorAll(".v-item").forEach((x) => x.classList.remove("speaking"));
+      btn.classList.add("speaking");
+      clearTimeout(activeT); activeT = setTimeout(() => btn.classList.remove("speaking"), 2600);
+      KB.logAction("help_item", { item: it.label });
+      KB.speak(it.say);
+    };
+  });
+  function openHelp() {
+    overlay.classList.add("show");
+    KB.logAction("help_open", {});
+    KB.speak(cfg.speech);
+  }
+  function closeHelp() {
+    KB.stopSpeak();
+    overlay.classList.remove("show");
+    KB.logAction("intro_close", {});
+  }
+  document.getElementById("vSpeakBtn").onclick = () => { KB.logAction("help_replay", {}); KB.speak(cfg.speech); };
+  document.getElementById("vPlayBtn").onclick = closeHelp;
+  const hb = document.getElementById("helpBtn");
+  hb.onclick = () => { if (!busy && !won) openHelp(); };
+}
+
+const STAR_SVG = '<svg class="star-svg" viewBox="0 0 64 64"><path d="M32 5l8.1 16.5 18.2 2.6-13.2 12.8 3.1 18.1L32 46.5 15.8 55l3.1-18.1L5.7 24.1l18.2-2.6z" fill="url(#sg)" stroke="#8A5200" stroke-width="2.6" stroke-linejoin="round"/><ellipse cx="26" cy="31" rx="2.6" ry="5.5" fill="#2B1A08"/><ellipse cx="38" cy="31" rx="2.6" ry="5.5" fill="#2B1A08"/><circle cx="25.2" cy="29" r="1.1" fill="#FFF"/><circle cx="37.2" cy="29" r="1.1" fill="#FFF"/></svg>';
+const PIECE_SVG = {
+  R: '<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="56" rx="20" ry="4" fill="rgba(0,0,0,0.22)"/><path d="M13 54h38v-7H13v7zm5-10h28l-3-20H21l-3 20zm-3-23h34v-10h-6v5h-7v-5h-8v5h-7v-5h-6v10z" fill="url(#ivory)" stroke="#342722" stroke-width="2.2" stroke-linejoin="round"/><rect x="17" y="42" width="30" height="4.5" rx="2" fill="url(#gold)"/><path d="M22 25l-2 15" stroke="rgba(255,255,255,0.35)" stroke-width="3" stroke-linecap="round"/></svg>',
+  B: '<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="57" rx="20" ry="4" fill="rgba(0,0,0,0.22)"/><circle cx="32" cy="10" r="5" fill="url(#gold)" stroke="#342722" stroke-width="2"/><path d="M32 15c-11 7-13 18-9 28h18c4-10 2-21-9-28z" fill="url(#ivory)" stroke="#342722" stroke-width="2.2" stroke-linejoin="round"/><path d="M25 28l14-8" stroke="url(#gold)" stroke-width="3.5" stroke-linecap="round"/><rect x="16" y="43" width="32" height="5" rx="2.5" fill="url(#gold)"/><rect x="13" y="49" width="38" height="7" rx="3" fill="url(#ivory)" stroke="#342722" stroke-width="2"/></svg>',
+  N: '<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="57" rx="20" ry="4" fill="rgba(0,0,0,0.22)"/><path d="M15 54h36v-7H15v7zm5-10h26c2-11-1-24-11-32l-4-5-3 6c-9 3-15 10-16 17l7 3 8-4c-3 5-6 9-7 15z" fill="url(#ivory)" stroke="#342722" stroke-width="2.2" stroke-linejoin="round"/><path d="M36 14c7 6 10 15 9 27" stroke="url(#gold)" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="27" cy="22" r="2.8" fill="#FFE66D"/><rect x="17" y="43" width="30" height="4.5" rx="2" fill="url(#gold)"/></svg>',
+  Q: '<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="57" rx="20" ry="4" fill="rgba(0,0,0,0.22)"/><path d="M14 54h36v-7H14v7zm4-10h28l6-24-11 10-9-15-9 15-11-10 6 24z" fill="url(#ivory)" stroke="#342722" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="19" r="4.2" fill="url(#gold)" stroke="#342722" stroke-width="1.6"/><circle cx="32" cy="14" r="4.8" fill="url(#gold)" stroke="#342722" stroke-width="1.6"/><circle cx="52" cy="19" r="4.2" fill="url(#gold)" stroke="#342722" stroke-width="1.6"/><rect x="17" y="42" width="30" height="4.8" rx="2" fill="url(#gold)"/></svg>',
+  K: '<svg viewBox="0 0 64 64"><path fill="url(#ivory)" stroke="#342722" stroke-width="2.6" stroke-linejoin="round" d="M29 5h6v6h6v6h-6v6c14-12 26 1 17 13l-7 9 5 10H14l5-10-7-9c-9-12 3-25 17-13v-6h-6v-6h6z"/><path stroke="url(#gold)" stroke-width="5" d="M17 44h30"/><path stroke="#342722" stroke-width="2" d="M32 25v15"/></svg>',
+  P: '<svg viewBox="0 0 64 64"><path fill="url(#ivory)" stroke="#342722" stroke-width="2.6" stroke-linejoin="round" d="M26 27a10 10 0 1 1 12 0c8 7 0 13 9 19l3 9H14l3-9c9-6 1-12 9-19z"/><path stroke="url(#gold)" stroke-width="5" stroke-linecap="round" d="M23 32h18"/></svg>'
+};
+
+function icon(p) {
+  const shape = PIECE_SVG[p.toUpperCase()];
+  return white(p) ? shape : shape.replaceAll("#ivory","#onyx").replaceAll("#342722","#fff3d4");
+}
+
+
+const LINES = {
+  pl: {
+    rookGoal: "Zbierz wieżą obie gwiazdki.",
+    starGoal: "Zbierz wszystkie gwiazdki.",
+    captureGoal: "Zbij cel i ocal swoją figurę.",
+    mateGoal: "Daj mata czarnemu królowi.",
+    intro: "Grasz jasnymi figurami. Dotknij figury, potem pola, albo ją przeciągnij. Na małej planszy zbieraj gwiazdki. Dalej czekają pojedynki i mat. Zielony przycisk zaczyna grę.",
+    levels: "Tutaj wybierasz odkrytą planszę. Gwiazdki pokazują twój najlepszy wynik.",
+    undo: "Cofnij cały ruch razem z odpowiedzią czarnych. Możesz sprawdzić inny pomysł.",
+    hint: "Dwa razy na planszę możesz poprosić o pokazanie ruchu. Wykonaj go samodzielnie.",
+    reset: "Strzałka w kółku ustawia wszystkie figury od początku.",
+    help: KidsStart.pl.help,
+    goal: "Dotknij zadania, żeby je powtórzyć. Licznik pokazuje, ile ruchów zostało. Za najkrótszą drogę bez pomocy dostaniesz trzy gwiazdki.",
+    rook: "Zbierz gwiazdki. Wieża jedzie prosto w pionie lub w poziomie.",
+    bishop: "Zbierz gwiazdki. Goniec chodzi po skosie, zawsze po tym samym kolorze.",
+    queen: "Zbierz gwiazdki. Hetman może chodzić prosto i po skosie.",
+    knight: "Zbierz gwiazdki. Skoczek skacze o dwa pola w jedną stronę i jedno w bok.",
+    pair: "Zbierz gwiazdki królem i pionkiem. Król robi jeden krok w każdą stronę. Pionek idzie w górę, a bije na ukos.",
+    guard: "Zbierz gwiazdki. Czarni strażnicy biją, gdy staniesz w ich zasięgu. Ty też możesz ich zbić.",
+    defender: "Zbij figurę w złotym kółku i ocal swoją. Kto broni celu?",
+    fork: "Zdobądź figurę w złotym kółku bez straty swojej. Czarne też się ruszają. Widełki to atak na dwie figury naraz.",
+    rescue: "Szach! Uratuj króla i drugą jasną figurę. Zdobądź cel w złotym kółku bez straty swojej figury.",
+    mate1: "Daj mata w jednym ruchu. Czarny król musi być pod atakiem i nie mieć żadnej obrony.",
+    mate2: "Daj mata w dwóch ruchach. Po twoim pierwszym ruchu czarne spróbują się obronić.",
+    check: "Szach! Twój król jest pod atakiem.",
+    unsafe: "Po tym ruchu król byłby pod atakiem.",
+    caught: "Czarne zbiły twoją figurę. Cofnij i poszukaj bezpiecznej drogi.",
+    stale: "Pat. Król nie jest pod atakiem, ale czarne nie mogą się ruszyć. Cofnij i spróbuj jeszcze raz.",
+    trapped: "Nie masz już ruchu. Cofnij i spróbuj innej drogi.",
+    limit: "Ruchy się skończyły. Cofnij i sprawdź krótszą drogę.",
+    back: "Stąd zabraknie ruchów. Cofnij i poszukaj innej drogi.",
+    support: "Spójrz na zielone pola. Pokazują ruchy figury, ale czarne mogą tam czekać."
+  },
+  en: {
+    rookGoal: "Collect both stars with your rook.",
+    starGoal: "Collect all the stars.",
+    captureGoal: "Capture the target. Keep your piece safe.",
+    mateGoal: "Checkmate the black king.",
+    intro: "Play the light pieces. Tap a piece and a square, or drag it. Gather stars on the small board. Later you can try checkmate. The green button starts the game.",
+    levels: "Choose an open board. Stars show your best score.",
+    undo: "Take back your move and the reply. Try another idea.",
+    hint: "You can ask twice on each board. Make the move yourself.",
+    reset: "The round arrow puts the pieces back at the start.",
+    help: KidsStart.en.help,
+    goal: "Tap the mission to hear it again. The counter shows how many moves are left. Take the shortest route without help to earn three stars.",
+    rook: "Collect the stars. A rook moves straight across or up and down.",
+    bishop: "Collect the stars. A bishop moves diagonally on a single colour.",
+    queen: "Collect the stars. A queen moves straight or diagonally.",
+    knight: "Collect the stars. A knight jumps two squares one way and one sideways.",
+    pair: "Collect the stars with your king and pawn. A king takes one step in any direction. A pawn moves up and captures diagonally.",
+    guard: "Collect the stars. Black guards capture you if you land in their reach. You can capture them too.",
+    defender: "Capture the piece in the golden ring and keep yours safe. Who guards the target?",
+    fork: "Win the piece in the golden ring without losing yours. Black moves too. A fork attacks two pieces at once.",
+    rescue: "Check! Save your king and your other piece. Win the target in the golden ring without losing your piece.",
+    mate1: "Checkmate in one move. Attack the black king and leave no defence.",
+    mate2: "Checkmate in two moves. Black will try to defend after your first move.",
+    check: "Check! Your king is under attack.",
+    unsafe: "That move would leave your king in check.",
+    caught: "Black captured your piece. Take back the move and look for a safer route.",
+    stale: "Stalemate. The king is safe but black cannot move. Take back the move and try again.",
+    trapped: "You have no moves left. Take back the move and try another way.",
+    limit: "No moves left. Take back a move and find a shorter route.",
+    back: "You need more moves from here. Go back and try another way.",
+    support: "Green dots show how your piece moves. Black may still be waiting there."
+  }
+};
+
+// a1 is the lower left corner. Uppercase pieces belong to the child.
+// Introductory mini-boards have stationary sentries. From the first fork
+// onwards both kings play on 8×8, with no pawns or castling rights.
+const LEVELS = [
+  { title:"Wieża", n:5, pieces:"Ra1", stars:"a4 e4", minMoves:2 },
+  { title:"Goniec", n:5, pieces:"Ba1", stars:"c3 e1", minMoves:2 },
+  { title:"Hetman", n:5, pieces:"Qa1", stars:"d4 d2 b2", minMoves:3 },
+  { title:"Skoczek", n:5, pieces:"Na1", stars:"b3 d4 e2", minMoves:3 },
+  { title:"Król i pionek", n:6, pieces:"Kd3 Pd2 pe3", stars:"e3 e4 b1", minMoves:4 },
+
+  { title:"Straż gońca", n:5, pieces:"Rb1 bd4", stars:"a1 a4", minMoves:4 },
+  { title:"Na przekątnej", n:5, pieces:"Qb1 be5", stars:"c3 a4", minMoves:5 },
+  { title:"Przeskok", n:6, pieces:"Nc2 re5", stars:"e3 b4", minMoves:5 },
+  { title:"Dwie straże", n:6, pieces:"Ba1 re1 bf6", stars:"c3 e5", minMoves:5 },
+  { title:"Zasadzka", n:6, pieces:"Qb1 nf4 rb6", stars:"d3 b2 e5", minMoves:6 },
+
+  { title:"Obrońca", n:5, pieces:"Ra1 bb4 ne1", target:"n", minMoves:4 },
+  { title:"Ukryty skoczek", n:6, pieces:"Qa1 nc5 rd3", target:"r", minMoves:4 },
+  { title:"Eskorta", n:6, pieces:"Nc2 be5 rd4", target:"r", minMoves:5 },
+  { title:"Łańcuch obrony", n:6, pieces:"Qb1 re6 be3 nd2", target:"n", minMoves:4 },
+
+  { title:"Widełki skoczka", pieces:"Kh4 Nc4 ke8 rf5", target:"r", minMoves:2 },
+  { title:"Podwójny atak", pieces:"Kc2 Bb2 kb6 rg1", target:"r", minMoves:2 },
+  { title:"Szach i goniec", pieces:"Kb4 Rd1 kg6 ba6", target:"b", minMoves:2 },
+  { title:"Polowanie", pieces:"Ke6 Nd3 kc4 qd1", target:"q", minMoves:2 },
+
+  { title:"Ratunek wieży", pieces:"Kb1 Rc1 kh7 nc3 bf4", save:"R", target:"n", minMoves:1 },
+  { title:"Król pomaga", pieces:"Kb2 Qc4 ka8 na3 rb3", save:"Q", target:"n", minMoves:2 },
+  { title:"Dwie groźby", pieces:"Kd8 Qb4 kh1 re4 nb7", save:"Q", target:"r", minMoves:2 },
+
+  { title:"Mat w jednym", pieces:"Kf6 Qb7 kh8", mate:true, minMoves:1 },
+  { title:"Mat w dwóch", pieces:"Kf6 Qa2 kh8", mate:true, minMoves:2 },
+  { title:"Finał · mat w dwóch", pieces:"Kd3 Rd7 kc1", mate:true, minMoves:2 }
+];
+
+const files = "abcdefgh";
+const square = (x,y) => files[x] + (y+1);
+const file = s => files.indexOf(s[0]);
+const rank = s => Number(s[1])-1;
+const white = p => p === p.toUpperCase();
+const straight = [[1,0],[-1,0],[0,1],[0,-1]];
+const diagonal = [[1,1],[1,-1],[-1,1],[-1,-1]];
+const allDirs = straight.concat(diagonal);
+const jumps = [[1,2],[-1,2],[1,-2],[-1,-2],[2,1],[-2,1],[2,-1],[-2,-1]];
+const dirs = { R:straight, B:diagonal, Q:allDirs, K:allDirs, N:jumps };
+
+function start(l) {
+  const board = {};
+  for (const token of l.pieces.split(" ")) board[token.slice(1)] = token[0];
+  return {board, stars:l.stars ? l.stars.split(" ") : [], left:l.minMoves + (l.n ? 1 : 0)};
+}
+function locate(board,p) {
+  return Object.keys(board).find(s => board[s] === p);
+}
+function reach(board,from,n,attacks=false) {
+  const p = board[from], type = p.toUpperCase(), x = file(from), y = rank(from);
+  const inside = (a,b) => a>=0 && a<n && b>=0 && b<n;
+  const out = [];
+  if (type === "P") {
+    const dy = white(p) ? 1 : -1;
+    for (const a of [x-1,x+1]) {
+      const t = square(a,y+dy);
+      if (inside(a,y+dy) && (attacks || (board[t] && white(board[t]) !== white(p)))) out.push(t);
+    }
+    if (!attacks && inside(x,y+dy) && !board[square(x,y+dy)]) {
+      out.push(square(x,y+dy));
+      if (y === (white(p) ? 1 : n-2) && !board[square(x,y+2*dy)]) out.push(square(x,y+2*dy));
+    }
+    return out;
+  }
+  for (const [dx,dy] of dirs[type]) {
+    for (let a=x+dx,b=y+dy; inside(a,b); a+=dx,b+=dy) {
+      const t = square(a,b);
+      if (!board[t] || attacks || white(board[t]) !== white(p)) out.push(t);
+      if (board[t] || type==="K" || type==="N") break;
+    }
+  }
+  return out;
+}
+function attacked(board,s,byWhite,n) {
+  return Object.keys(board).some(f => white(board[f]) === byWhite && reach(board,f,n,true).includes(s));
+}
+function check(board,side,n=8) {
+  const king = locate(board,side ? "K" : "k");
+  return !!king && attacked(board,king,!side,n);
+}
+function play(board,{from,to}) {
+  const next = {...board, [to]:board[from]};
+  delete next[from];
+  return next;
+}
+function legal(board,side=true,n=8) {
+  const result = [];
+  for (const from in board) {
+    if (white(board[from]) !== side) continue;
+    for (const to of reach(board,from,n)) {
+      if (board[to]?.toUpperCase() === "K") continue;
+      const move = {from,to};
+      if (!check(play(board,move),side,n)) result.push(move);
+    }
+  }
+  return result;
+}
+
+// A capture only counts after checking recaptures. A stalemate is never mate.
+// Short puzzles allow exhaustive defence: black prefers a reply that prevents
+// every finish on the remaining white move, including a different mating line.
+function turn(l,s,m) {
+  const board = play(s.board,m), left = s.left-1;
+  const stars = s.stars.filter(t => t !== m.to);
+  const replies = l.n ? [] : legal(board,false);
+  let reply, outcome;
+  if (l.n) {
+    if (board[m.to] === "P" && rank(m.to) === l.n-1) board[m.to] = "Q";
+    const guard = Object.keys(board).find(f => !white(board[f]) && reach(board,f,l.n,true).includes(m.to));
+    if (guard) reply = {from:guard,to:m.to};
+    if (reply) outcome = "caught";
+    else if (l.target ? !locate(board,l.target) : !stars.length) outcome = "win";
+  } else {
+    const take = replies.find(r => board[r.to]);
+    if (l.mate) {
+      if (!replies.length) outcome = check(board,false) ? "win" : "stale";
+    } else if (take) {
+      reply = take;
+      outcome = "caught";
+    } else if (!locate(board,l.target)) {
+      outcome = "win";
+    } else if (!replies.length) outcome = "stale";
+    if (!outcome && left) {
+      reply = replies.find(r => !solution(l,{board:play(board,r),stars,left})) || replies[0];
+    }
+  }
+  if (!outcome && !left) outcome = "limit";
+  const next = {board:reply ? play(board,reply) : board, stars, left};
+  if (!outcome && !l.n && !legal(next.board).length) outcome = "trapped";
+  return {next, reply, outcome};
+}
+
+function solution(l,s) {
+  const search = findMove(l,s);
+  let result;
+  do { result = search.next(); } while (!result.done);
+  return result.value;
+}
+
+// Yield between candidates so even a long hint search can share frames with touch.
+function* findMove(l,s) {
+  const queue = [{s}], seen = new Set();
+  for (let i=0; i<queue.length; i++) {
+    const item = queue[i], pos = item.s;
+    for (const m of legal(pos.board,true,l.n)) {
+      yield;
+      if (!l.n && pos.left === 1 && (l.mate ? !check(play(pos.board,m),false) : pos.board[m.to] !== l.target)) continue;
+      const {next,outcome} = turn(l,pos,m);
+      const first = item.first || m;
+      if (outcome === "win") return first;
+      if (outcome) continue;
+      const key = JSON.stringify([next.board,next.stars]);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      queue.push({s:next,first});
+    }
+  }
+  return null;
+}
+
+const LEVEL_KEYS = LEVELS.map(l => [l.n||8, l.pieces, l.stars||"", l.target||"", l.save||"", l.mate?1:0].join("|"));
+const LEVEL_INDICES = LEVELS.map((_, i) => i);
+const $ = id => document.getElementById(id);
+const grid = $("grid");
+const state = KB.load();
+state.solved ??= [];
+state.hintsUsedByLevel ??= {};
+state.best ??= {};
+KidsCourse.reconcilePack(state, LEVEL_KEYS);
+const MAX_HINTS = 2;
+let levelIdx, cur, pos, selected, hint, trace, failure, drag, pendingHint, timer;
+let historyMoves, mistakes, hintsUsed, undos, startedAt, busy, won, audioCtx, flow;
+const messages = {
+  caught:"Zbicie", stale:"Pat", trapped:"Brak ruchu", limit:"Koniec ruchów", back:"Spróbuj inaczej"
+};
+function beep(freqs, dur = 0.09) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    let t = audioCtx.currentTime;
+    freqs.forEach((f) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "triangle"; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t + dur); t += dur * 0.85;
+    });
+  } catch (e) {}
+}
+
+
+function instruction() {
+  if (levelIdx < 5) return ["rook","bishop","queen","knight","pair"][levelIdx];
+  if (cur.mate) return cur.minMoves === 1 ? "mate1" : "mate2";
+  if (cur.save) return "rescue";
+  if (!cur.n) return "fork";
+  return cur.target ? "defender" : "guard";
+}
+function announce() {
+  KB.speak(LINES.pl[failure || instruction()]);
+}
+function stopWork() {
+  drag?.cancel();
+  clearTimeout(timer);
+  cancelAnimationFrame(pendingHint);
+  pendingHint = null;
+  busy = false;
+}
+function choosePiece() {
+  const available = legal(pos.board,true,cur.n);
+  selected = available[0]?.from;
+}
+function loadLevel(idx) {
+  stopWork();
+  levelIdx = Math.max(0, Math.min(LEVELS.length-1,idx));
+  cur = LEVELS[levelIdx];
+  pos = start(cur);
+  historyMoves = [];
+  mistakes = undos = 0;
+  hint = trace = failure = null;
+  won = false;
+  startedAt = Date.now();
+  hintsUsed = state.hintsUsedByLevel[levelIdx] || 0;
+  choosePiece();
+  $("win").classList.remove("show");
+  $("lvlLabel").textContent = (levelIdx+1)+"/"+LEVELS.length;
+  $("title").textContent = cur.title;
+  state.curLevel = levelIdx;
+  KB.save(state);
+  KB.logAction("level_start",{level:levelIdx+1, goal:instruction()});
+  const n = cur.n || 8;
+  grid.style.gridTemplateColumns = grid.style.gridTemplateRows = "repeat("+n+",minmax(0,1fr))";
+  grid.innerHTML = "";
+  for (let y=n-1; y>=0; y--) {
+    for (let x=0; x<n; x++) {
+      const cell = document.createElement("div");
+      cell.dataset.sq = square(x,y);
+      cell.dataset.idx = (n-1-y)+","+x;
+      grid.appendChild(cell);
+    }
+  }
+  render();
+  const goal = LINES.pl[cur.mate ? "mateGoal" : cur.target ? "captureGoal" : levelIdx === 0 ? "rookGoal" : "starGoal"];
+  KidsStart.goal(goal);
+  KB.speak(goal);
+}
+function updateMission() {
+  const inCheck = check(pos.board,true,cur.n);
+  const target = cur.target || (cur.mate ? "k" : null);
+  $("icon").innerHTML = target ? icon(target) : STAR_SVG;
+  $("status").textContent = failure ? messages[failure]+" · ↩" :
+    inCheck ? "Szach!" : cur.mate ? "Daj mata" : cur.target ? "Zbij i przetrwaj" : "Zbierz gwiazdki";
+  $("remaining").textContent = "👣 "+pos.left;
+  $("undoBtn").disabled = won || !historyMoves.length;
+  $("undoBtn").classList.toggle("prompt",!!failure);
+  const rem = MAX_HINTS-hintsUsed;
+  $("hintBtn").textContent = "💡"+Math.max(0,rem);
+  $("hintBtn").style.opacity = rem>0 ? "1" : "0.5";
+}
+function render(err=null) {
+  updateMission();
+  const dots = !won && !busy && !failure && (levelIdx<3 || mistakes>=2 || hint);
+  const legalTo = dots ? legal(pos.board,true,cur.n).filter(m=>m.from===selected).map(m=>m.to) : [];
+  const checked = check(pos.board,true,cur.n) ? "K" : check(pos.board,false,cur.n) ? "k" : null;
+  for (const cell of grid.children) {
+    const t = cell.dataset.sq, p = pos.board[t], star = pos.stars.includes(t);
+    const cls = ["cell", (file(t)+rank(t))%2 ? "light" : "dark"];
+    if (p) cls.push("occupied",white(p)?"white":"black");
+    if (p && p===cur.target) cls.push("target");
+    if (p===checked) cls.push("check");
+    if (star) cls.push("has-star");
+    if (legalTo.includes(t)) cls.push("legal");
+    if (t===selected && !won && !busy && !failure) {
+      cls.push("selected");
+      if (levelIdx<2 && !historyMoves.length) cls.push("invite");
+    }
+    if (t===hint?.to) cls.push("hint-sq");
+    if (t===trace?.from || t===trace?.to) cls.push("trace");
+    if (t===err || (failure==="caught" && t===trace?.to)) cls.push("err");
+    cell.className = cls.join(" ");
+    const contents = (p || "-")+(star?"*":"");
+    if (contents !== cell.dataset.contents) {
+      cell.dataset.contents = contents;
+      cell.innerHTML = (star ? STAR_SVG : "") + (p ? icon(p).replace("<svg ", '<svg class="piece-svg" ') : "");
+    }
+  }
+}
+function resize() {
+  const wrap = $("boardWrap");
+  const side = Math.floor(Math.min(wrap.clientWidth,wrap.clientHeight));
+  grid.style.width = grid.style.height = side+"px";
+}
+function report(success) {
+  const sec = (Date.now()-startedAt)/1000;
+  const used = KidsHints.finish(state,levelIdx,hintsUsed,success);
+  KB.logLevel(levelIdx+1,success,mistakes,used,historyMoves.length,sec);
+  flow.record({level:levelIdx+1, success, mistakes, hints:used, timeSec:sec});
+  return used;
+}
+function finish() {
+  won = true;
+  const used = report(true);
+  const cost = historyMoves.length-cur.minMoves + used + Math.max(undos, Number(mistakes>0));
+  const stars = Math.max(1,3-cost);
+  state.best[levelIdx] = Math.max(state.best[levelIdx] || 0,stars);
+  if (!state.solved.includes(levelIdx)) state.solved.push(levelIdx);
+  KidsCourse.markSolvedKey(state, LEVEL_KEYS, levelIdx);
+  const next = KidsCourse.nextUnsolved(LEVEL_INDICES, levelIdx, state.solved);
+  state.maxUnlocked = Math.max(state.maxUnlocked || 0, next);
+  state.curLevel = next;
+  KB.save(state);
+  KB.report(state.solved.length,state.solved.length===LEVELS.length);
+  $("winIcon").textContent = "⭐".repeat(stars);
+  $("nextBtn").textContent = (state.solved.length >= LEVELS.length && levelIdx===LEVELS.length-1) ? "🏆 Poziomy" : "▶ Dalej";
+  beep([523,659,784,1046],0.13);
+  timer = setTimeout(()=> $("win").classList.add("show"),600);
+}
+function wrong(reason,sq) {
+  mistakes++;
+  KB.logAction("mistake",{level:levelIdx+1,reason,sq});
+  beep([250,180]);
+  render(sq);
+  if (LINES.pl[reason]) KB.speak(LINES.pl[reason]);
+  else if (mistakes===2) KB.speak(LINES.pl.support);
+}
+function animate(m,duration) {
+  const from = grid.querySelector('[data-sq="'+m.from+'"]');
+  const to = grid.querySelector('[data-sq="'+m.to+'"]');
+  const piece = from.querySelector(".piece-svg");
+  from.classList.add("moving");
+  const dx = to.offsetLeft-from.offsetLeft, dy = to.offsetTop-from.offsetTop;
+  piece.animate([{ transform:"translate(0,0)" },{ transform:"translate("+dx+"px,"+dy+"px)" }],
+    {duration,fill:"forwards",easing:"ease-in-out"});
+  const victim = to.querySelector(".piece-svg");
+  if (victim) victim.animate([{opacity:1,transform:"scale(1)"},{opacity:0,transform:"scale(.35)"}],
+    {duration:duration/2,delay:duration/2,fill:"forwards"});
+}
+function makeMove(from,to,dragged) {
+  if (won || busy || failure || !from || from===to) return;
+  const m = legal(pos.board,true,cur.n).find(a=>a.from===from && a.to===to);
+  if (!m) {
+    const unsafe = reach(pos.board,from,cur.n || 8).includes(to);
+    wrong(unsafe ? "unsafe" : "movement",to);
+    return;
+  }
+  stopWork();
+  busy = true;
+  historyMoves.push({pos,selected:from,trace});
+  const {next,reply,outcome} = turn(cur,pos,m);
+  KB.logAction("move",{level:levelIdx+1,from,to,moves:historyMoves.length,reply});
+  hint = trace = null;
+  render();
+  function complete() {
+    pos = next;
+    busy = false;
+    choosePiece();
+    if (outcome==="win") {
+      finish();
+    } else if (outcome) {
+      failure = outcome;
+      wrong(outcome);
+      report(false);
+      return;
+    } else {
+      beep([520,660],.06);
+      if (check(pos.board,true,cur.n)) KB.speak(LINES.pl.check);
+    }
+    render();
+  }
+  function blackTurn() {
+    if (!reply) return complete();
+    pos = { ...next, board:play(pos.board,m) };
+    trace = reply;
+    render();
+    timer = setTimeout(()=>{
+      animate(reply,320);
+      timer = setTimeout(complete,320);
+    },180);
+  }
+  if (dragged) blackTurn();
+  else {
+    animate(m,170);
+    timer = setTimeout(blackTurn,170);
+  }
+}
+
+grid.onpointerdown = e => {
+  if (drag || busy || won || failure || !e.isPrimary || e.button!==0) return;
+  const cell = e.target.closest(".cell");
+  if (!cell) return;
+  const from = cell.dataset.sq, p = pos.board[from];
+  const piece = p && white(p) ? cell.querySelector(".piece-svg") : null;
+  const clean = () => {
+    drag = null;
+    cell.classList.remove("dragging");
+    if (piece) piece.style.transform = "";
+  };
+  // Blur from the previous HUD button would otherwise cancel this new drag.
+  grid.focus({preventScroll:true});
+  drag = window.KidsSafeDrag.begin(e,{
+    captureEl:grid,
+    onMove(ev,{dx,dy,moved}) {
+      if (!moved || !piece) return;
+      cell.classList.remove("invite");
+      cell.classList.add("dragging");
+      piece.style.transform = "translate("+dx+"px,"+dy+"px) scale(1.12)";
+    },
+    onCancel:clean,
+    onEnd(ev,{moved}) {
+      clean();
+      const to = document.elementFromPoint(ev.clientX,ev.clientY)?.closest(".cell")?.dataset.sq;
+      if (!to) return;
+      if (piece && moved && to!==from) makeMove(from,to,true);
+      else if (piece) {
+        selected = from;
+        if (hint?.from!==from) hint = null;
+        render();
+      } else if (to===from) makeMove(selected,to,false);
+    }
+  });
+};
+$("undoBtn").onclick = () => {
+  if (won || !historyMoves.length) return;
+  stopWork();
+  for (const a of grid.getAnimations({subtree:true})) a.cancel();
+  ({pos,selected,trace} = historyMoves.pop());
+  failure = hint = null;
+  undos++;
+  KB.logAction("undo",{level:levelIdx+1,moves:historyMoves.length});
+  render();
+};
+$("hintBtn").onclick = () => {
+  if (won || busy || pendingHint!=null) return;
+  if (hintsUsed>=MAX_HINTS) {
+    KB.logAction("hint_blocked",{level:levelIdx+1,hintsUsed});
+    return;
+  }
+  if (failure) return announce();
+  const search = findMove(cur,pos);
+  function step() {
+    const cutoff = performance.now()+5;
+    let r;
+    do { r = search.next(); } while (!r.done && performance.now()<cutoff);
+    if (!r.done) {
+      pendingHint = requestAnimationFrame(step);
+      return;
+    }
+    pendingHint = null;
+    if (!r.value) {
+      failure = "back";
+      wrong("back");
+      report(false);
+      return;
+    }
+    hint = r.value;
+    selected = hint.from;
+    state.hintsUsedByLevel[levelIdx] = ++hintsUsed;
+    KB.save(state);
+    KB.logAction("hint",{level:levelIdx+1,hintsUsed});
+    beep([660,880]);
+    render();
+  }
+  step();
+};
+$("resetBtn").onclick = () => {
+  if (won) return;
+  if (!failure && (historyMoves.length || mistakes)) report(false);
+  KB.logAction("reset",{level:levelIdx+1});
+  loadLevel(levelIdx);
+};
+$("pieceTag").onclick = announce;
+$("lvlLabel").onclick = () => {
+  if (busy || won) return;
+  openLevelPicker(LEVELS.length,levelIdx,state,loadLevel,i=>(i+1)+" "+icon(LEVELS[i].pieces[0]));
+};
+$("nextBtn").onclick = () => {
+  const last = state.solved.length >= LEVELS.length && levelIdx===LEVELS.length-1;
+  loadLevel(state.curLevel);
+  if (last) $("lvlLabel").click();
+};
+window.KIDS_STUDIO_CFG = { gameId:"szachy-mario", quickRound:false, lang:"pl-PL" };
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script>
+flow = window.KidsFlow.create({kind:"mission",max:LEVELS.length});
+const pl = LINES.pl;
+initVoiceIntro({
+  title:"Szachy Odkrywcy", demo:icon("K")+icon("n"), speech:pl.intro,
+  legend:[
+    {icon:"1/24",bg:"#fff",label:"Poziomy",say:pl.levels},
+    {icon:"↩",bg:"#fff",label:"Cofnij",say:pl.undo},
+    {icon:"💡",bg:"#fbd000",label:"Wskazówka",say:pl.hint},
+    {icon:"↺",bg:"#ead9b7",label:"Od nowa",say:pl.reset},
+    {icon:"?",bg:"#2d88d8",label:"Pomoc",say:pl.help},
+    {icon:"👣",bg:"#d7f3e5",label:"Zadanie",say:pl.goal}
+  ]
+});
+loadLevel(state.curLevel ?? state.maxUnlocked ?? 0);
+resize();
+new ResizeObserver(resize).observe($("boardWrap"));
+window.addEventListener("resize",()=>drag?.cancel());
+</script>
+</body>
+</html>

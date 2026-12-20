@@ -1,0 +1,1068 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Fabryka Pogody</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="☀️ ☁️ 🌧️"></script>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;color:#273d48;font:800 16px system-ui,sans-serif}
+[hidden]{display:none!important}
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;padding:7px;align-items:stretch}
+.hud,.task,.actions{display:flex;align-items:center;gap:7px;min-width:0}
+.hud{padding-left:72px;margin-bottom:2px}
+button{color:inherit;background:#fffdf6;border:none;border-radius:14px;min-height:44px;min-width:44px;padding:4px 9px;font:inherit;cursor:pointer;touch-action:manipulation;box-shadow:0 3px #c7b698}
+button:active{transform:translateY(2px)}
+.pill{font-size:19px;white-space:nowrap}
+#btnLevels{font-size:16px;border:2px solid #d5bd90}
+#btnLevels.free,.play{color:white;background:#2c9144}
+#btnLang{font-size:14px;background:#117772;color:#fff;margin-left:auto}
+#btnHint{background:#ffda3e;font-size:16px}
+#btnReset{background:#eedab4;font-size:24px}
+#btnHelp,.listen{background:#2986ce;color:white}
+#hudTitle{font-size:17px}
+main{position:relative;min-width:0;min-height:0;border:3px solid #735438;border-radius:25px;overflow:hidden;background:#7cccee;box-shadow:0 4px 0 #84633e30}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.task{background:#fffdf6;border:2px solid #dec799;border-radius:18px;padding:5px 9px;min-height:64px;line-height:1.22}
+#say{font-size:15px;flex:1}
+#symbol{font-size:28px}
+#btnNext{color:#fff;font-size:19px;min-width:60px}
+.overlay{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:#1239509c;padding:55px 10px 12px}
+.modal{background:#fff9ec;border:3px solid #dcc49b;border-radius:25px;width:min(610px,100%);max-height:100%;overflow:auto;box-shadow:0 6px 0 #6c5236;padding:12px}
+h2{font-size:20px;text-align:center;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.grid button{font-size:13px;border:2px solid #e8dcc5;min-width:0;padding:5px 2px}
+.grid b{display:block;font-size:22px}
+.grid .heard{background:#c9ecff;border-color:#3199d5}
+#pickerGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+#pickerGrid button{font-size:17px}
+#pickerGrid .picked{outline:3px solid #ffb828}
+#pickerGrid .done{background:#d6f8cd}
+#pickerGrid button:last-child{grid-column:1/-1;color:#20663b;background:#e4f8d7}
+.actions button{flex:1}
+@media(max-width:670px){#hudTitle{display:none}.hud{gap:5px}.pill{padding:4px 6px}}
+@media(max-width:374px){.hud{gap:4px}.pill{padding:4px}#say{font-size:14px}}
+@media(orientation:landscape){
+ .app{grid-template-columns:74px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:6px;padding:5px 7px 8px}
+ .hud{grid-row:1/3;flex-direction:column;padding:54px 0 0;gap:7px}
+ .hud button{width:100%;padding:3px}
+ #hudTitle{display:none}
+ .task{min-height:54px;padding:3px 7px}
+ #say{font-size:14px}#symbol{font-size:22px}
+ .overlay{padding:8px 12px 12px 73px}
+ .grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #pickerGrid{grid-template-columns:repeat(8,minmax(0,1fr))}
+ .modal{width:min(720px,100%)}
+}
+  button[aria-disabled="true"] { opacity: .45; }
+</style>
+</head>
+<body>
+<div class="app">
+ <div class="hud">
+  <button class="pill" id="btnLevels">1/16</button>
+  <span id="hudTitle"></span>
+  <button class="pill" id="btnLang">PL</button>
+  <button class="pill" id="btnHint">💡2</button>
+  <button class="pill" id="btnReset">↺</button>
+  <button class="pill" id="btnHelp" aria-label="Jak grać?">?</button>
+ </div>
+ <main>
+  <canvas id="scene"></canvas>
+ </main>
+ <footer>
+  <div class="task"><span id="symbol"></span><span id="say" aria-live="polite"></span><button class="next-btn" id="btnNext" hidden>✓ ▶</button></div>
+ </footer>
+</div>
+<section class="overlay" id="helpOverlay" hidden>
+ <div class="modal">
+  <h2 id="helpTitle"></h2>
+  <div id="legend" class="grid"></div>
+  <div class="actions"><button class="listen" id="btnListen"></button><button class="play" id="btnPlay"></button></div>
+ </div>
+</section>
+<section class="overlay" id="pickerOverlay" hidden>
+ <div class="modal">
+  <h2 id="pickerTitle"></h2>
+  <div id="pickerGrid" class="grid"></div>
+  <div class="actions"><button id="btnClose"></button></div>
+ </div>
+</section>
+<script>
+// STEM Objective Tag: Earth science · moisture, heat, relief and the water cycle · ages 5–8
+window.KIDS_STUDIO_CFG = { gameId: "fabryka-pogody", quickRound: false, lang: "pl-PL", quietPerTap: true, quietWinCheer: true, ownHintLimitVoice: true };
+const KB = {
+  load() {
+    try { if (window.KidsBridge && window.KidsBridge.loadState) return JSON.parse(window.KidsBridge.loadState() || "{}"); } catch (e) {}
+    try {return JSON.parse(localStorage.getItem("fabryka-pogody")||"{}")} catch(e){return {}}
+  },
+  save(obj) {
+    try { if (window.KidsBridge && window.KidsBridge.saveState) window.KidsBridge.saveState(JSON.stringify(obj)); else localStorage.setItem("fabryka-pogody",JSON.stringify(obj)); } catch (e) {}
+  },
+  logLevel(level, success, mistakes, hints, moves, timeSec) {
+    try { if (window.KidsBridge && window.KidsBridge.logLevel) window.KidsBridge.logLevel(level | 0, !!success, mistakes | 0, hints | 0, moves | 0, Math.max(1, Math.round(timeSec))); } catch (e) {}
+  },
+  logAction(action, detail) {
+    try { if (window.KidsBridge && window.KidsBridge.logAction) window.KidsBridge.logAction(String(action), detail ? JSON.stringify(detail) : ""); } catch (e) {}
+  },
+  report(score, done) {
+    try { if (window.KidsBridge && window.KidsBridge.reportProgress) window.KidsBridge.reportProgress(score | 0, !!done); } catch (e) {}
+  },
+  speak(txt, lang = "pl-PL") {
+    KidsStart.goal(txt, lang);
+    try {
+      if (window.KidsBridge) {
+        if (lang !== "pl-PL" && window.KidsBridge.speakLang) { window.KidsBridge.speakLang(String(txt), lang); return; }
+        if (window.KidsBridge.speak) { window.KidsBridge.speak(String(txt)); return; }
+      }
+    } catch (e) {}
+    try {
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(String(txt));
+        u.lang = lang; u.rate = lang.startsWith("en") ? 0.86 : 0.93;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e) {}
+  },
+  stopSpeak() {
+    try { if (window.KidsBridge && window.KidsBridge.stopSpeak) window.KidsBridge.stopSpeak(); } catch (e) {}
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+};
+const LINES = {
+  pl: {
+    title: "Fabryka Pogody",
+    hint_done: "To już obie podpowiedzi. Teraz Twoja kolej!",
+    sun: "Przesuwaj słońce po niebie. Nad wodą przyspiesza parowanie. Nad śniegiem pomaga mu topnieć.",
+    wind: "Przesuń strzałkę w lewo albo w prawo. Im dalej od środka, tym silniejszy wiatr. Pośrodku jest cisza.",
+    levels: "Wybierz zadanie albo dotknij narzędzi, żeby bawić się swobodnie.",
+    lang: "Tu zmieniasz język między polskim i angielskim.",
+    hint: "Żarówka daje dwie wskazówki do każdego zadania.",
+    reset: "Zacznij to zadanie od początku.",
+    help: KidsStart.pl.help,
+    next: "Po wykonaniu zadania strzałka prowadzi dalej.",
+    play: "Zielony przycisk kończy opowieść. Wracamy do zabawy!",
+    close: "Krzyżyk zamyka wybór zadań.",
+    intro: "Przeciągaj słońce i strzałkę wiatru po niebie. Przesuwaj termometr i szczyt góry w górę lub w dół. Zobacz, gdzie spadnie deszcz! Dotknij obrazków, żeby posłuchać.",
+    relief: "Chwyć szczyt. Wysoka góra zmusza powietrze do wznoszenia. Powietrze stygnie, a po drugiej stronie często jest sucho.",
+    temp: "Przesuń słupek w górę, żeby ogrzać powietrze, albo w dół, żeby je ochłodzić. Na szczycie jest zimniej.",
+    flood: "Za dużo wody! Kałuże mogą wyschnąć.",
+    ice: "Ziemia zamarzła. Rośliny czekają na odwilż.",
+    storm: "Grad uderza w szkło! Spróbuj jeszcze raz z łagodniejszą chmurą.",
+    lost: "Wiatr uniósł chmurę za daleko. Możesz zrobić następną.",
+    ready: "Kwiaty już się napiły. Czy deszcz ustanie?",
+    west: "Sad już podlany. Teraz łąka po lewej!",
+    thaw: "Śniegu już wystarczy. Czas na odwilż!",
+    spread: "Ogień obejmuje kolejne drzewa. Las potrzebuje deszczu!",
+    hSea: "Ogrzej słońcem wodę. Poczekaj na chmurę kropelek.",
+    hCool: "Przesuń słupek w dół. Kiedy powietrze stygnie, więcej pary zmienia się w krople.",
+    hWind: "Poślij chmurę w prawo. Cofnij strzałkę na środek, gdy chmura dotrze do celu.",
+    hLeft: "Wiatr może wiać w lewo. Zatrzymaj chmurę nad celem.",
+    hStop: "Ogrzej chmurę, żeby krople znów zmieniły się w parę.",
+    hSnow: "Ochłodź szczyt poniżej zera. Słońce nad górą topi śnieg.",
+    hBoth: "Zostaw chmurę między sadem a górą. W sadzie ma być powyżej zera, a na górze mróz.",
+    hLow: "Ściągnij szczyt w dół. Niższa góra przepuści więcej wilgoci.",
+    hHigh: "Podnieś szczyt, zanim wiatr przyniesie chmurę. Obserwuj obie strony góry.",
+    hMelt: "Przesuń słońce nad śnieg. Popatrz na strumień.",
+    hGentle: "Ogrzej tylko brzeg morza. Niech w dolinie będzie ciepło, ale nie gorąco.",
+    hDry: "Przesuń słońce nad kałuże, żeby szybciej wyschły.",
+    cross: "Śnieg i deszcz gotowe! Niech chmura minie szczyt. Sprawdź piknik.",
+    hCross: "Przesuń strzałkę w prawo. Sprawdź, czy za górą chmura ma jeszcze wodę.",
+    hFreeze: "Ogrzej dolinę nieco powyżej zera. Śnieg na szczycie może zostać.",
+    m1_intro: "Stwórz chmurę nad morzem!",
+    win1: "Para zamieniła się w kropelki chmury!",
+    m2_intro: "Chmura jest ciepła. Zrób deszcz!",
+    win2: "W chłodnym powietrzu krople urosły. Pada!",
+    m3_intro: "Podlej kwiaty w ogrodzie!",
+    win3: "Wiatr przyniósł deszcz do ogrodu!",
+    m4_intro: "Tym razem ogród jest na lewo od jeziora. Podlej go!",
+    win4: "Deszcz dotarł na lewy brzeg!",
+    m5_intro: "Podlej ogród i zatrzymaj deszcz. Piknik ma być suchy!",
+    win5: "Kwiaty podlane, koc suchy!",
+    m6_intro: "Narciarze czekają. Przykryj stok śniegiem!",
+    win6: "Na zimnym stoku zebrał się śnieg!",
+    m7_intro: "Niech w sadzie pada deszcz, a na szczycie jednocześnie śnieg!",
+    win7: "Jedna chmura, a pod nią deszcz i śnieg!",
+    m8_intro: "Podlej dolinę za górą!",
+    win8: "Za górą też spadł deszcz!",
+    m9_intro: "Niech chmura przejdzie nad górą. Deszcz przed górą, suchy festyn za nią!",
+    win9: "Za górą jest sucho. To cień opadowy!",
+    m10_intro: "Zrób zapas śniegu. Potem napełnij staw wodą z roztopów.",
+    win10: "Roztopy napełniły staw!",
+    m11_intro: "Ugaś las, zanim ogień się rozrośnie. Oszczędź wioskę!",
+    win11: "Las ugaszony, wioska bezpieczna!",
+    m12_intro: "Podlej szklarnię łagodnym deszczem. Uważaj na grad!",
+    win12: "Delikatny deszcz, całe szyby!",
+    m13_intro: "Podlej najpierw prawy sad, potem lewą łąkę. Nie przelej!",
+    win13: "Oba brzegi rozkwitły!",
+    m14_intro: "Z morza do chmury, potem śnieg, odwilż i rzeką do morza!",
+    win14: "Woda wróciła do morza. Obieg się zamknął!",
+    m15_intro: "Wysoka góra, śnieg na stoku, deszcz w sadzie i suchy piknik za górą!",
+    win15: "Śnieg i deszcz razem, a za górą sucho!",
+    m16_intro: "Wolna Fabryka Pogody! Eksperymentuj z wodą, wiatrem i górami."
+  },
+  en: {
+    title: "Weather Factory",
+    hint_done: "You’ve used both hints. Now it’s your turn!",
+    sun: "Slide the sun across the sky. It speeds up evaporation over water and helps melt snow.",
+    wind: "Slide the arrow left or right. The farther from the middle, the stronger the wind. The middle is calm.",
+    levels: "Pick a challenge or tap the tools for free play.",
+    lang: "Switch between Polish and English here.",
+    hint: "The light bulb gives you two clues per challenge.",
+    reset: "Start this challenge again.",
+    help: KidsStart.en.help,
+    next: "When you finish, tap the arrow for the next challenge.",
+    play: "The green button stops the story and takes you back to play!",
+    close: "The cross closes the challenge menu.",
+    intro: "Drag the sun and wind arrow across the sky. Slide the thermometer and the peak up and down. Where will the rain fall? Tap a picture to listen.",
+    relief: "Drag the peak. A tall mountain lifts the air and cools it. The other side often stays dry.",
+    temp: "Slide the column up to warm the air or down to cool it. The summit is colder.",
+    flood: "Too much water! Puddles can dry up.",
+    ice: "The ground is frozen. The plants are waiting for a thaw.",
+    storm: "Hail is hitting the glass! Try again with a gentler cloud.",
+    lost: "The wind blew the cloud away. You can make another one.",
+    ready: "The flowers have had a drink. Will the rain stop?",
+    west: "The orchard has enough water. Now the meadow on the left!",
+    thaw: "There is enough snow. Time for a thaw!",
+    spread: "The fire is spreading to more trees. The forest needs rain!",
+    hSea: "Warm the water with sunlight. Wait for a cloud of droplets.",
+    hCool: "Slide the column down. As air cools, more vapour turns into drops.",
+    hWind: "Blow the cloud right. Centre the arrow when the cloud reaches its target.",
+    hLeft: "Wind can blow left. Stop the cloud above the target.",
+    hStop: "Warm the cloud to turn the droplets back into vapour.",
+    hSnow: "Cool the peak below freezing. Sunlight on the mountain melts snow.",
+    hBoth: "Keep the cloud between the orchard and the peak. Keep the orchard above freezing and the peak below.",
+    hLow: "Pull the peak down. More moisture can cross a low hill.",
+    hHigh: "Raise the peak before the wind brings the cloud. Watch both sides.",
+    hMelt: "Move the sun over the snow. Watch the stream.",
+    hGentle: "Warm just the edge of the sea. Keep the valley warm but not hot.",
+    hDry: "Move the sun over puddles to dry them faster.",
+    cross: "Snow and rain are ready! Send the cloud over the peak. Check the picnic.",
+    hCross: "Move the arrow right. See if the cloud has any rain left beyond the peak.",
+    hFreeze: "Warm the valley just above freezing. The summit can still keep its snow.",
+    m1_intro: "Make a cloud over the sea!",
+    win1: "Vapour turned into cloud droplets!",
+    m2_intro: "The cloud is warm. Make it rain!",
+    win2: "The drops grew in cooler air. It is raining!",
+    m3_intro: "Water the garden flowers!",
+    win3: "The wind brought rain to the garden!",
+    m4_intro: "The garden is left of the lake this time. Water it!",
+    win4: "Rain reached the left bank!",
+    m5_intro: "Water the garden and stop the rain. Keep the picnic dry!",
+    win5: "Watered flowers and a dry blanket!",
+    m6_intro: "The skiers are waiting. Cover the slope with snow!",
+    win6: "Snow has built up on the cold slope!",
+    m7_intro: "Make rain in the orchard and snow on the peak at the same time!",
+    win7: "One cloud with rain and snow underneath!",
+    m8_intro: "Water the valley beyond the mountain!",
+    win8: "It rained beyond the mountain too!",
+    m9_intro: "Send the cloud across the peak. Rain in front and a dry fair behind!",
+    win9: "It is dry behind the mountain. That is a rain shadow!",
+    m10_intro: "Build up snow. Then fill the pond with meltwater.",
+    win10: "Meltwater filled the pond!",
+    m11_intro: "Put out the fire before it spreads. Keep the village dry!",
+    win11: "The fire is out and the village is safe!",
+    m12_intro: "Give the greenhouse gentle rain. Watch out for hail!",
+    win12: "Gentle rain and safe glass!",
+    m13_intro: "Water the right orchard, then the left meadow. Avoid a flood!",
+    win13: "Both shores are blooming!",
+    m14_intro: "From sea to cloud, then snow, a thaw and a river back to sea!",
+    win14: "Water returned to the sea. The cycle is complete!",
+    m15_intro: "High peak, snowy slope, rainy orchard, dry picnic beyond!",
+    win15: "Snow and rain together, with a dry valley beyond!",
+    m16_intro: "Free Weather Factory! Experiment with water, wind and mountains."
+  }
+};
+
+// One air parcel, 1 kg dry air. Water in grams, altitude in km, accelerated time.
+const DT=1/60, LAPSE=6.5, PEAK=.645, LOAD=16, WATER=40;
+const clamp=(x,lo=0,hi=1)=>Math.min(hi,Math.max(lo,x));
+const near=(x,site,width)=>clamp(1-Math.abs(x-site)/width);
+function qSat(t,z) {
+  // Ciśnienie pary nasyconej wg Boltona, stosunek zmieszania w g/kg.
+  const e = 6.112*Math.exp(17.67*t/(t+243.5));
+  return 622*e/(1013*Math.exp(-z/8.4)-e);
+}
+
+function atmosphere(level){
+  const sea=level===4?.85:level===13?.5:.15;
+  const height=({6:1.6,7:1.2,8:2.4,9:.2,10:1.7,14:1.8,15:.4,16:1.5})[level]||0;
+  const garden=({4:.28,7:.455,8:.87,9:.455,13:.83,15:.455,16:.455})[level]??.565;
+  const shelter=level===13?.17:.87;
+  const temp=({2:24,5:24,6:26,7:22,11:32,12:28,14:24,15:24})[level]??16;
+  const alpine=level===6||level===7;
+  const water=alpine?12:level>=2&&level<=10?LOAD:0;
+  return {level,sea,height,garden,shelter,temp,sun:level===4?.54:level===13?.29:level===7?.85:.36,wind:0,
+    x:alpine?(level===7?.55:PEAK):level===2?.62:sea,water,launched:water>0,
+    ocean:WATER-water,snow:0,river:0,pond:0,returned:0,soil:0,other:0,fire:1,
+    time:0,started:false,blown:false,evap:0,drops:0,rain:0,flakes:0,drift:0,hail:false,updraft:0,broken:false,
+    wet:0,liftRain:0,paired:false,east:false,packed:false,flow:0,settled:0};
+}
+function sunlightAt(s,x){
+  return near(s.sun,x,.15)*(1-near(s.sun,s.sea,.19));
+}
+function summit(s){return s.temp-LAPSE*s.height+13*sunlightAt(s,PEAK)}
+function orchard(s){return s.temp-([7,15].includes(s.level)?.5*LAPSE:0)+10*sunlightAt(s,s.garden)}
+function relief(s,x){return s.height*near(x,PEAK,.165)}
+function condensate(s){
+  const z=.8+relief(s,s.x);
+  // A warm marine boundary layer gives way to cooler air over land.
+  const heat=Math.max(0,23-s.temp)*near(s.x,s.sea,.2)+12*sunlightAt(s,s.x);
+  return Math.max(0,s.water-qSat(s.temp+heat-LAPSE*z,z));
+}
+const watered=v=>v>=1.15&&v<3.6;
+const protectedSite=l=>[5,9,11,15,16].includes(l);
+function flooding(s){return s.soil>=3.6||s.other>=(s.level===13?3.6:.55)}
+function advance(s){
+  const l=s.level;
+  s.time+=DT;
+  if(s.wind||s.evap)s.started=true;
+  s.evap=s.rain=s.flakes=s.drift=0;
+  // A parcel detaches once loaded. Outflow outside the scene returns to the ocean.
+  if(!s.launched){
+    const light=near(s.sun,s.sea,.165);
+    s.evap=Math.min(s.ocean,LOAD-s.water,light*(4+.13*Math.max(0,s.temp))*DT);
+    s.ocean-=s.evap;
+    s.water+=s.evap;
+    s.updraft=Math.max(s.updraft,s.evap/DT);
+    s.launched=s.water>=LOAD-.0001;
+  }
+  const old=relief(s,s.x);
+  if(s.launched)s.x+=s.wind*.38*DT;
+  const lift=Math.max(0,relief(s,s.x)-old);
+  s.drops=condensate(s);
+  // Tiny suspended droplets do not yet precipitate. Ascent speeds up rainout.
+  const excess=Math.max(0,s.drops-2);
+  const forced=Math.min(excess,excess*1.65*lift);
+  const fall=s.launched?Math.min(excess,forced+Math.min(1.65,excess*.85)*DT):0;
+  s.water-=fall;
+  s.updraft*=Math.exp(-lift);
+  s.hail=s.updraft>6.6 && s.temp-LAPSE*1.9<0 && fall>0;
+  if(s.temp>0&&!s.hail)s.wet+=fall;
+  const peakCold=summit(s)<0, cold=orchard(s)<=0;
+  const peak=s.height?near(s.x,PEAK,.19):0;
+  const field=[6,10,14].includes(l)?0:near(s.x,s.garden,l===15?.2:.175);
+  const side=protectedSite(l)||l===13?near(s.x,s.shelter,.16):0;
+  const norm=Math.max(1,peak+field+side);
+  const onPeak=fall*peak/norm, onField=fall*field/norm, beyond=fall*side/norm;
+  if(s.hail&&onField>0&&l===12)s.broken=true;
+  const flakes=peakCold&&!s.hail?onPeak:0;
+  s.snow+=flakes;
+  s.flakes=flakes/DT;
+  s.rain=cold||s.hail?0:onField/DT;
+  s.drift=fall/DT;
+  s.liftRain+=forced*(s.x<PEAK&&s.wind>0&&s.temp>0?1:0);
+  // Soil drains slowly, much faster under direct sunlight. Runoff closes the budget.
+  const irrigated=[3,4,5,7,8,11,12,13,15,16].includes(l);
+  const drink=irrigated?s.rain*DT:0;
+  const sideWater=l===13&&s.temp<=0?0:beyond;
+  const dry=Math.min(s.soil+drink,(.025+.72*sunlightAt(s,s.garden))*DT);
+  const drySide=Math.min(s.other+sideWater,((l===13?.025:.055)+.8*sunlightAt(s,s.shelter))*DT);
+  s.soil+=drink-dry;
+  s.other+=sideWater-drySide;
+  s.ocean+=fall-flakes-drink-sideWater+dry+drySide;
+  if(l===11&&s.started)s.fire=clamp(s.fire+DT*((s.fire>0?.045:0)-s.rain*.65),0,2.1);
+  if(l===13&&watered(s.soil)&&s.other<.4)s.east=true;
+  if(s.snow>=1.6)s.packed=true;
+  const melt=Math.min(s.snow,Math.max(0,summit(s))*.18*DT+(peakCold?0:onPeak*.8));
+  s.snow-=melt;
+  s.river+=melt;
+  s.flow=Math.min(s.river*1.25,1.9);
+  s.river-=s.flow*DT;
+  if(l===10)s.pond+=s.flow*DT;
+  else{
+    s.ocean+=s.flow*DT;
+    if(s.packed)s.returned+=s.flow*DT;
+  }
+  if(s.launched&&(s.x<-.13||s.x>1.13)){
+    s.ocean+=s.water;
+    s.water=s.drops=s.updraft=0;
+    s.launched=false;
+    s.blown=true;
+    s.x=s.sea;
+  }
+  if(l===15&&mixed(s)&&s.height>=1.75&&s.liftRain>.45)s.paired=true;
+  s.settled=goal(s)?s.settled+DT:0;
+}
+function mixed(s){
+  return watered(s.soil)&&s.snow>=1&&s.flakes>.2&&s.rain>.2;
+}
+function goal(s){
+  const safe=!flooding(s), rain=watered(s.soil)&&orchard(s)>0;
+  switch(s.level){
+    case 1:return s.drops>=1;
+    case 2:return s.wet>.75&&s.temp>0&&s.drift>0&&!s.hail;
+    case 3:case 4:case 8:return rain;
+    case 5:return rain&&safe&&s.drift<.04;
+    case 6:return s.snow>=2&&summit(s)<0;
+    case 7:return mixed(s);
+    case 9:return s.liftRain>=1.5&&s.x>.83&&safe&&s.height>=1.6&&s.drift<.04;
+    case 10:return s.packed&&s.pond>=1.35;
+    case 11:return s.fire<=0&&safe&&s.drift<.04;
+    case 12:return rain&&!s.broken&&s.drift<.04;
+    case 13:return s.east&&rain&&watered(s.other);
+    case 14:return s.packed&&s.returned>=1.35;
+    case 15:return s.paired&&safe&&rain&&s.snow>=1&&s.height>=1.75&&s.x>.81&&s.drift<.04;
+    default:return false;
+  }
+}
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script>
+const $ = id=>document.getElementById(id);
+const canvas=$("scene"), ctx=canvas.getContext("2d");
+const MAX_HINTS = 2;
+const saved=KB.load() || {};
+const hintsByLevel = {...saved.hints};
+const done=new Set((Array.isArray(saved.done)?saved.done:[]).filter(n=>Number.isInteger(n)&&n>=1&&n<=15));
+let lang=saved.lang==="en"?"en":"pl";
+let world,won,moves,hints,mistakes,drag,spoken,guideUntil=0,notice;
+const icons=["","☁️","🌧️","🌻","🌷","⛺","⛷️","🌨️","🌱","🎪","🏞️","🔥","🌿","🍎","🔄","🏆","🛠️"];
+const labels={
+  pl:["Jak grać?","Wybierz zadanie","Swobodna Fabryka Pogody","Słuchaj","GRAJ!","Wróć",
+    "Słońce","Wiatr","Temperatura","Góra","Zadania","Język","Podpowiedź","Od nowa","Pomoc","Dalej","Graj","Wróć"],
+  en:["How to play","Choose a challenge","Free Weather Factory","Listen","PLAY!","Back",
+    "Sun","Wind","Temperature","Peak","Levels","Language","Clue","Restart","Help","Next","Play","Back"]
+};
+const tools=["sun","wind","temp","relief","levels","lang","hint","reset","help","next","play","close"];
+const toolIcons=["☀️","↔","🌡️","⛰️↕","1/16","PL/EN","💡","↺","?","✓ ▶","▶","✕"];
+const guard=KidsAdaptive.createConfidenceGuard({threshold:3,onBounceBack(){
+  guideUntil=world.time+6;
+  action("guide_focus");
+}});
+function action(key,data={}){KB.logAction(key,{level:world.level,...data})}
+function save(){KB.save({hints:hintsByLevel,hintsAtWin:saved.hintsAtWin,level:world.level,lang,done:[...done]})}
+function paused(){return document.hidden||!$("helpOverlay").hidden||!$("pickerOverlay").hidden}
+function say(key,voice=true){
+  spoken=key;
+  $("say").textContent=LINES[lang][key];
+  if(voice) KB.speak(LINES[lang][key],window.KIDS_STUDIO_CFG.lang);
+}
+function ui(){
+  const l=world.level, t=labels[lang];
+  document.documentElement.lang=lang;
+  document.title=LINES[lang].title;
+  window.KIDS_STUDIO_CFG.lang=lang==="pl"?"pl-PL":"en-US";
+  $("hudTitle").textContent=document.title;
+  $("btnLevels").textContent=(l===16?"🛠️ ":"")+l+"/16";
+  $("btnLevels").classList.toggle("free",l===16);
+  $("btnLang").textContent=lang.toUpperCase();
+  $("btnHint").textContent="💡"+(MAX_HINTS-hints);
+  $("btnHint").hidden=l===16||won;
+  $("btnHint").setAttribute("aria-disabled",String(hints>=MAX_HINTS));
+  $("symbol").textContent=icons[l];
+  $("btnNext").hidden=!won;
+  $("helpTitle").textContent=t[0];
+  $("pickerTitle").textContent=t[1];
+  $("btnListen").textContent="🔊 "+t[3];
+  $("btnPlay").textContent="▶ "+t[4];
+  $("btnClose").textContent="✕ "+t[5];
+  ["scene",null,null,null,"btnLevels","btnLang","btnHint","btnReset","btnHelp","btnNext"].forEach((id,i)=>{
+    if(id) $(id).setAttribute("aria-label",i?t[6+i]:t.slice(6,10).join(" / "));
+  });
+}
+function start(l,again=false){
+  drag?.cancel();
+  world=atmosphere(l);
+  won=false;
+  moves=mistakes=0;notice='';
+  hints=Math.min(MAX_HINTS,Math.max(0,hintsByLevel[l]|0));
+  if(!again) guard.reset();
+  guideUntil=0;
+  if(again) guard.recordMiss();
+  ui();resize();save();
+  action("level_start",{sandbox:l===16,mode:l===16?"sandbox":"puzzle",scored:l!==16});
+  say("m"+l+"_intro");
+}
+function check(){
+  const s=world,l=s.level;
+  if(l===16||won||drag)return;
+  if(s.settled>.4&&moves){
+    won=true;
+    guard.recordWin();
+    const helpUsed=KidsHints.finish(saved,l,hints,true);
+    done.add(l);save();ui();
+    KB.logLevel(l,true,mistakes,helpUsed,moves,s.time);
+    KB.report(done.size,done.size===15);
+    say("win"+l);
+    return;
+  }
+  let key="";
+  if(s.broken)key="storm";
+  else if(flooding(s))key="flood";
+  else if(l===11&&s.fire>1.55)key="spread";
+  else if(l===13&&s.east)key="west";
+  else if([10,14].includes(l)&&s.packed)key="thaw";
+  else if(l===15&&s.paired)key="cross";
+  else if([5,12].includes(l)&&watered(s.soil)&&s.rain>.05)key="ready";
+  else if([3,4,5,7,8,11,12,13,15].includes(l)&&orchard(s)<=0&&s.drift)key="ice";
+  else if(!s.launched&&s.water===0&&s.blown)key="lost";
+  if(key!==notice){
+    notice=key;
+    if(["storm","flood","lost"].includes(key)){mistakes++;guard.recordMiss()}
+    say(key||"m"+l+"_intro",!!key);
+  }
+}
+function advice(){
+  const s=world,l=s.level;
+  if(s.broken)return "storm";
+  if(flooding(s))return "hDry";
+  if(s.paired)return "hCross";
+  if(l===8&&s.height>=1&&s.x<PEAK)return "hLow";
+  if((l===9||l===15)&&s.height<1.75)return "hHigh";
+  if(s.packed&&[10,14].includes(l))return "hMelt";
+  if(([5,12].includes(l)&&watered(s.soil))||(l===11&&!s.fire))return "hStop";
+  if(l===12&&!s.launched)return "hGentle";
+  if(!s.launched)return "hSea";
+  if(l===2)return "hCool";
+  if(l===7||l===15)return "hBoth";
+  if([6,10,14].includes(l)){
+    if(Math.abs(s.x-PEAK)>.12)return s.x<PEAK?"hWind":"hLeft";
+    return "hSnow";
+  }
+  if(orchard(s)<=0)return "hFreeze";
+  if(l===4||(l===13&&s.east&&s.x>.3))return "hLeft";
+  if(Math.abs(s.x-(l===13&&s.east?s.shelter:s.garden))<.14&&s.drift<.04)return "hCool";
+  return "hWind";
+}
+$("btnHint").onclick=()=>{
+  if(won||world.level===16)return;
+  if(hints>=MAX_HINTS){action("hint_blocked");say("hint_done");return}
+  const key=advice();
+  hintsByLevel[world.level]=++hints;save();guideUntil=world.time+8;
+  action("hint",{key,hints});
+  say(key);ui();
+};
+$("btnLevels").onclick=()=>{
+  drag?.cancel();KB.stopSpeak();action("picker_open");
+  const grid=$("pickerGrid");
+  grid.replaceChildren();
+  for(let n=1;n<=16;n++){
+    const b=document.createElement("button");
+    b.textContent=icons[n]+" "+(n===16?labels[lang][2]:n)+(done.has(n)?" ✓":"");
+    b.classList.toggle("picked",world.level===n);
+    b.classList.toggle("done",done.has(n));
+    b.onclick=()=>{
+      $("pickerOverlay").hidden=true;
+      action("level_pick",{to:n});
+      start(n,n===world.level&&!won);
+    };
+    grid.append(b);
+  }
+  $("pickerOverlay").hidden=false;
+};
+$("btnClose").onclick=()=>{$("pickerOverlay").hidden=true;action("picker_close")};
+function help(){
+  drag?.cancel();
+  const grid=$("legend");
+  grid.replaceChildren();
+  tools.forEach((key,i)=>{
+    const b=document.createElement("button"),icon=document.createElement("b");
+    icon.textContent=toolIcons[i];
+    b.append(icon,labels[lang][i+6]);
+    b.onclick=()=>{
+      grid.querySelector(".heard")?.classList.remove("heard");
+      b.classList.add("heard");
+      action("legend",{key});
+      KB.speak(LINES[lang][key],window.KIDS_STUDIO_CFG.lang);
+    };
+    grid.append(b);
+  });
+  $("helpOverlay").hidden=false;
+  action("intro_open");
+  KB.speak(LINES[lang].intro,window.KIDS_STUDIO_CFG.lang);
+}
+$("btnHelp").onclick=help;
+$("btnListen").onclick=()=>{action("intro_replay");KB.speak(LINES[lang].intro,window.KIDS_STUDIO_CFG.lang)};
+$("btnPlay").onclick=()=>{
+  KB.stopSpeak();$("helpOverlay").hidden=true;
+  action("intro_close");
+};
+$("btnReset").onclick=()=>{
+  action("reset");
+  if(!won && world.level!==16 && moves){
+    const helpUsed=KidsHints.finish(saved,world.level,hints,false);
+    KB.logLevel(world.level,false,mistakes,helpUsed,moves,world.time);
+  }
+  start(world.level,!won);
+};
+$("btnNext").onclick=()=>{if(won){action("next");start(world.level+1)}};
+$("btnLang").onclick=()=>{
+  lang=lang==="pl"?"en":"pl";
+  ui();save();action("lang_toggle",{lang});say(spoken);
+};
+let W=0,H=0,unit=1,sunY=0,windY=0;
+function resize(){
+  drag?.cancel();
+  W=canvas.clientWidth-(world.level===1?0:56);H=canvas.clientHeight;
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  canvas.width=Math.round(canvas.clientWidth*dpr);canvas.height=Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  unit=clamp(Math.min(W/450,H/355),.68,1.3);
+  sunY=clamp(.092*H,30,58);
+  windY=sunY+clamp(.13*H,58,77);
+  if(world&&W>0&&H)draw();
+}
+new ResizeObserver(resize).observe(canvas);
+const peakY=h=>H*.723-(H*.723-Math.max(windY+58,.456*H))*h/2.4;
+const tempY=t=>36+(32-t)/42*(H-82);
+const windX=w=>W/2+(W/2-30)*w;
+canvas.onpointerdown=e=>{
+  if(drag||paused()||won||!e.isPrimary)return;
+  const rect=canvas.getBoundingClientRect();
+  const x=e.clientX-rect.left,y=e.clientY-rect.top;
+  let key;
+  if(x>=W&&world.level!==1)key="temp";
+  else if(y<=(sunY+windY)/2)key="sun";
+  else if(world.level>=3&&Math.abs(y-windY)<=28)key="wind";
+  else if(world.height&&Math.abs(x-PEAK*W)<=36&&Math.abs(y-peakY(world.height))<=33)key="height";
+  else return;
+  const before={...world};
+  function move(ev){
+    const X=ev.clientX-rect.left,Y=ev.clientY-rect.top;
+    if(key==="sun")world.sun=clamp(X/W,30/W,1-30/W);
+    if(key==="wind")world.wind=Math.abs(X-W/2)<14?0:Math.round(clamp((X-W/2)/(W/2-30),-1,1)*20)/20;
+    if(key==="temp")world.temp=Math.round(32-42*clamp((Y-36)/(H-82)));
+    if(key==="height")world.height=clamp(Math.round(24*(peakY(0)-Y)/(peakY(0)-peakY(2.4)))/10,.1,2.4);
+  }
+  drag=window.KidsSafeDrag.begin(e,{
+    onMove:move,
+    onCancel(){drag=null;world=before;action("drag_cancel",{key})},
+    onEnd(ev){
+      move(ev);drag=null;
+      if(world[key]!==before[key]){
+        moves++;
+        action("weather_"+key,{value:world[key]});
+      }
+    }
+  });
+  if(drag)move(e);
+};
+// Krajobraz rysowany w jednostkach CSS. Wysokości i linia śniegu wynikają z modelu.
+const TAU=Math.PI*2, sin=Math.sin, cos=Math.cos;
+const fract=x=>x-Math.floor(x);
+const rand=i=>fract(sin(i*47.73+8.1)*4759.8);
+function tint(a,b,f){
+  f=clamp(f);
+  return "rgb("+a.map((v,i)=>Math.round(v+(b[i]-v)*f)).join(",")+")";
+}
+function paint(g,colors){
+  colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));
+  return g;
+}
+function grad(y,h,...colors){return paint(ctx.createLinearGradient(0,y,0,y+h),colors)}
+function oval(x,y,w,h,color,angle=0){
+  ctx.beginPath();ctx.ellipse(x,y,w,h,angle,0,TAU);ctx.fillStyle=color;ctx.fill();
+}
+function stroke(color,width){
+  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap="round";ctx.lineJoin="round";ctx.stroke();
+}
+function line(x,y,X,Y,color,width){
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(X,Y);stroke(color,width);
+}
+function box(x,y,w,h,r,color){
+  ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=color;ctx.fill();
+}
+function label(x,y,text,color="#174463"){
+  ctx.font="800 "+Math.round(clamp(unit*15,12,17))+"px system-ui";
+  const w=ctx.measureText(text).width+14;
+  box(x-w/2,y-11,w,22,10,"#fffdf3ed");
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillStyle=color;ctx.fillText(text,x,y);
+}
+function ridge(fn,color,from=0,to=canvas.clientWidth/W){
+  ctx.beginPath();ctx.moveTo(from*W,H);
+  for(let px=from*W;px<=to*W+3;px+=3)ctx.lineTo(px,fn(px/W)*H);
+  ctx.lineTo(to*W,H);ctx.closePath();ctx.fillStyle=color;ctx.fill();
+}
+function terrain(x){
+  const k=near(x,PEAK,.225);
+  return .8-(.8-peakY(world.height)/H)*k+
+    (.017*sin(94*x)+.009*sin(178*x)+.004*sin(381*x))*k*(1-k)*3;
+}
+const meadow=x=>.797+.016*cos(16*x)+.008*sin(41*x);
+function fir(x,y,h,far){
+  line(x,y,x,y-h*.78,far?"#468079":"#70452e",h*.085);
+  for(let i=0;i<3;i++){
+    const Y=y-h*(.13+i*.21),r=h*(.26-i*.047);
+    ctx.beginPath();ctx.moveTo(x,Y-h*.47);
+    ctx.quadraticCurveTo(x-r*.5,Y-h*.13,x-r,Y);
+    ctx.quadraticCurveTo(x,Y+h*.1,x+r,Y);
+    ctx.quadraticCurveTo(x+r*.36,Y-h*.18,x,Y-h*.47);
+    ctx.fillStyle=far?"#498a78":grad(Y-h*.45,h*.5,"#79b64f","#246b50");
+    ctx.fill();
+  }
+}
+function mountain(){
+  const peak=world,top=terrain(.645);
+  ctx.save();
+  ridge(terrain,grad(top*H,(.8-top)*H,"#9facae","#708c97","#547973"),.402,.877);
+  ctx.clip();
+  // Kamienne żebra, piargi i półki pod poszarpaną granią.
+  for(let j=0;j<21;j++){
+    const x=.432+j*.021, y=terrain(x),d=(x-.64)*.31+.015*sin(j);
+    ctx.beginPath();ctx.moveTo(x*W,(y-.015)*H);
+    ctx.bezierCurveTo((x+d*.7)*W,(y+.048)*H,(x+d*.4)*W,(y+.095)*H,(x+d*1.6)*W,.82*H);
+    ctx.quadraticCurveTo((x+.036+d)*W,(y+.078)*H,(x+.022)*W,(y-.01)*H);
+    ctx.fillStyle=j%3===0?"#35497533":(x<.62?"#ffedcd56":"#d4e4e326");ctx.fill();
+  }
+  if(peak.snow>.005){
+    const limit=top+.016+.175*clamp(peak.snow/4);
+    ctx.beginPath();ctx.moveTo(.4*W,0);
+    for(let i=.4*W;i<.88*W;i+=1.7){
+      const x=i/W;
+      ctx.lineTo(i,(limit+.035*sin(x*71)+.012*sin(x*201)+.005*sin(x*466))*H);
+    }
+    ctx.lineTo(.88*W,0);ctx.closePath();
+    ctx.fillStyle=grad(top*H,(limit-top)*H,"#fff","#f3fdff","#bcddf2");ctx.fill();
+  }
+  ctx.restore();
+}
+function flower(x,y,h,grow,t){
+  ctx.save();ctx.translate(x,y);
+  const sway=h*((1-grow)*.31+.026*sin(t*2+x)+world.wind*.08);
+  const tip=-h*(.58+.42*grow);
+  ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(-sway*.5,tip*.95,sway,tip);stroke("#34703b",3*unit);
+  for(let k=-1;k<=1;k+=2){
+    oval(k*6*unit,tip*.36+k*h*.08,8*unit,3.8*unit,k>0?"#5d9d36":"#3f8e38",k*(.55-grow));
+  }
+  ctx.translate(sway,tip);ctx.rotate(.3*sin(t+x));ctx.scale(unit,unit*(.38+.62*grow));
+  for(let i=0;i<12;i++){
+    ctx.rotate(TAU/12);
+    oval(0,6+grow*2,2.4+grow,4.2+grow, i%2?"#ffda15":"#ffad17");
+  }
+  oval(0,0,6,6,"#813e1d");oval(-1,-1,4,4,"#9e5632");
+  for(let j=0;j<8;j++)oval(3*sin(j*TAU/8),3*cos(j*TAU/8),.6,.6,"#ffca60");
+  ctx.restore();
+}
+function sunlight(t){
+  const x=world.sun*W,y=sunY,r=clamp(Math.min(W*.052,H*.071),16,26);
+  const glow=paint(ctx.createRadialGradient(x,y,0,x,y,r*4),["#fff79ed9","#ffe89958","#fffbc300"]);
+  oval(x,y,r*4,r*4,glow);
+  ctx.save();ctx.translate(x,y);
+  for(let i=0;i<12;i++){
+    const u=i*TAU/12+t*.22;
+    line(cos(u)*r*1.16,sin(u)*r*1.16,cos(u)*r*1.4,sin(u)*r*1.4,"#fff4ac",r*.16);
+  }
+  oval(0,0,r,r,grad(-r,2*r,"#fffbc1","#ffe04b","#ff9822"));
+  stroke("#ed8b26",1.7);
+  for(const k of [-1,1]){
+    oval(k*r*.36,-r*.09,r*.104,r*.146,"#60371c");
+    oval(k*r*.36+.4,-r*.16,r*.041,r*.048,"#ffffed");
+    oval(k*r*.56,r*.18,r*.16,r*.083,"#f78a42");
+  }
+  ctx.beginPath();ctx.arc(0,r*.1,r*.28,.14*Math.PI,.86*Math.PI);stroke("#8d421c",2.3);
+  ctx.restore();
+}
+function cloud(x,y,r,m,t){
+  const dark=clamp((m-.8)/7);
+  const low=tint([183,217,232],[39,66,103],dark),mid=tint([244,253,255],[86,122,165],dark);
+  const high=tint([255,255,255],[202,227,246],dark);
+  ctx.save();ctx.translate(x,y);
+  ctx.globalAlpha=clamp(m*1.8);
+  oval(0,r*.12,r,r*.356,grad(-.22*r,.71*r,mid,low));
+  for(const [dx,dy,k] of [[-.66,.02,.37],[.61,-.04,.43],[.27,-.32,.42],[-.2,-.33,.58],[-.47,-.012,.42],[.1,.02,.45]]){
+    const X=r*dx,Y=r*(dy+.027*sin(t*1.3+dx*4)),R=k*r;
+    const g=paint(ctx.createRadialGradient(X-R*.32,Y-R*.53,R*.06,X,Y,R*1.1),[high,mid,low]);
+    oval(X,Y,R,R*.88,g);
+  }
+  ctx.restore();
+}
+function lake(x,y,w,h,t){
+  oval(x,y,w+4,h+4,"#efd699");
+  oval(x,y,w,h,grad(y-h,h*2,"#37bed7","#167ab5","#58e4e6"));
+  for(let i=0;i<17;i++){
+    const u=rand(i+51)*1.6-.8,a=x+w*u+3*sin(t+i);
+    const b=y+h*(2*rand(i+72)-1)*.84*Math.sqrt(1-u*u);
+    line(a-4,b,a+4,b,"#cbffffab",1.7);
+  }
+}
+function river(t){
+  const s=world,end=s.level===10?.35:s.sea;
+  ctx.beginPath();ctx.moveTo(PEAK*W,peakY(s.height)+15);
+  ctx.bezierCurveTo(.56*W,.72*H,.66*W,.88*H,.5*W,.868*H);
+  ctx.bezierCurveTo(.45*W,.85*H,.46*W,.94*H,end*W,.895*H);
+  stroke("#c6a575",16*unit);
+  if(s.flow>.008){
+    stroke("#29a9de",(6+4*clamp(s.flow))*unit);
+    ctx.setLineDash([6,15]);ctx.lineDashOffset=-t*33;
+    stroke("#c7fffc",2*unit);ctx.setLineDash([]);
+  }
+  if(s.level===10){
+    oval(end*W,.89*H,.11*W,.054*H,"#ad855c");
+    if(s.pond>.02)lake(end*W,.89*H,.1*W*clamp(s.pond/1.35),.043*H*clamp(s.pond/1.35),t);
+  }
+}
+function polygon(points,color){
+  ctx.beginPath();
+  points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+  ctx.closePath();ctx.fillStyle=color;ctx.fill();
+}
+function shelter(x,y,l){
+  ctx.save();ctx.translate(x,y);ctx.scale(unit,unit);
+  oval(0,0,39,7,"#35552945");
+  if(l===11||l===12){
+    const glass=l===12;
+    box(-26,-32,52,32,3,glass?"#b8f5fecc":"#fff2c3");
+    polygon([[-32,-32],[0,-55],[32,-32]],glass?"#e1ffff":"#b44b30");
+    if(glass){
+      for(let j=-1;j<2;j++)flower(j*15,-2,21,clamp(world.soil),world.time);
+      for(let j=-2;j<=2;j++)line(13*j,-32,13*j,0,"#487780",2);
+      line(-26,-32,26,-32,"#487780",2);
+      if(world.broken){
+        line(-8,-47,4,-35,"#584968",3);line(4,-35,-6,-22,"#584968",3);
+        line(-6,-22,4,-10,"#584968",3);
+      }
+    }else{
+      box(-18,-25,15,14,2,"#68bad5");box(5,-23,14,23,2,"#995338");
+    }
+  }else{
+    polygon([[-35,0],[-13,-46],[16,-46],[35,0]],"#fdac3d");
+    polygon([[-35,0],[-13,-46],[10,0]],"#fff2ac");
+    polygon([[-25,0],[-13,-33],[0,0]],"#9b5140");
+    line(-13,-46,-13,-66,"#725637",2);
+    polygon([[-13,-66],[9,-61],[-13,-54]],"#e74d57");
+    if(l===9){
+      for(let i=0;i<3;i++)oval(12+i*9,-59-6*sin(i*3),7,9,["#f66385","#30bcc5","#ffdc51"][i]);
+    }else{
+      for(let i=0;i<5;i++)for(let j=0;j<2;j++)box(-20+i*9,2+j*5,9,5,0,(i+j)%2?"#fff1c8":"#df4e54");
+    }
+  }
+  ctx.restore();
+}
+function grove(x,y,water,t,trees){
+  const grow=clamp(water/1.2)*(1-clamp((water-3.5)/1.2));
+  for(let i=-1;i<=1;i++){
+    const X=x+i*26*unit,Y=y+Math.abs(i)*7;
+    if(trees){
+      line(X,Y,X,Y-34*unit,"#895634",6*unit);
+      for(const k of [-1,0,1])oval(X+k*8*unit,Y-(k?32:44)*unit,13*unit,15*unit,tint([166,157,63],[49,151,72],grow));
+      for(let j=0;j<5;j++)oval(X+sin(j*3.8)*11*unit,Y-(37+cos(j*3.8)*11)*unit,(2+grow*3)*unit,(2+grow*3)*unit,"#ef4640");
+    }else flower(X,Y,(i?44:62)*unit,grow,t);
+  }
+}
+function forest(x,y,t){
+  for(let i=-2;i<=2;i++){
+    const X=x+19*i*unit;
+    fir(X,y,(i%2?54:69)*unit,false);
+    const heat=clamp(world.fire*1.55-Math.abs(i)*.97);
+    if(!heat)continue;
+    for(let j=0;j<3;j++){
+      const h=heat*(46+9*sin(6*t+i)-j*11)*unit,w=(14-j*3)*unit;
+      ctx.beginPath();ctx.moveTo(X-w,y);
+      ctx.quadraticCurveTo(X-w,y-h*.51,X+6*sin(8*t+i),y-h);
+      ctx.quadraticCurveTo(X+w*1.8,y-h*.18,X+w*.55,y);
+      ctx.fillStyle=["#e54c27","#ff962e","#fff077"][j];ctx.fill();
+    }
+  }
+}
+function gauge(x,v,danger=3.6,target=1.15){
+  const w=Math.min(W*.25,104),y=.95*H;
+  box(x-w/2-3,y-9,w+6,18,9,"#fff9e9");
+  box(x-w/2,y-6,w,12,6,"#d4c598");
+  box(x-w/2+w*.8*target/danger,y-6,w*.8*(1-target/danger),12,2,"#72be5f");
+  box(x+w*.3,y-6,w*.2,12,4,"#f2514b");
+  const X=x-w/2+w*clamp(v/danger*.8);
+  line(X,y-7,X,y+7,"#184767",5);
+  if(v>=danger)oval(x,.87*H,w*.55,9,"#49c9e8ca");
+}
+function land(t){
+  const s=world,l=s.level;
+  ridge(x=>.641+.055*sin(14*x)+.021*sin(35*x)+.007*sin(81*x),grad(.54*H,.33*H,"#93c4c6","#d1e1b4"));
+  ridge(x=>.691+.051*sin(20*x+2)+.009*cos(71*x),grad(.61*H,.24*H,"#68aaa1","#acd599"));
+  if(s.height)mountain();
+  for(let i=0;i<26;i++){
+    const x=rand(i+137);
+    fir(x*W,(meadow(x)+.016)*H,(13+rand(i+335)*28)*unit,true);
+  }
+  ridge(meadow,grad(.71*H,.31*H,"#b1d763","#79b849","#3a904d"));
+  const dry=tint([218,182,91],[143,204,64],clamp(s.soil));
+  ridge(x=>.832+.024*sin(13*x+3)+.011*cos(24*x),grad(.8*H,.2*H,orchard(s)<=0?"#d5faff":dry,"#8cb94c"));
+  for(let i=0;i<60;i++){
+    const x=rand(i+80)*W,y=(.84+.16*rand(i+2))*H;
+    line(x,y,x+2,y-4,"#668d4366",1.6);
+  }
+  if([10,14,16].includes(l))river(t);
+  lake(s.sea*W,H*.883,W*.154,H*.067,t);
+  const x=s.garden*W,b=s.shelter*W,y=.855*H;
+  if(l===11)forest(x,y,t);
+  else if(l===12)shelter(x,y,l);
+  else if(![6,10,14].includes(l))grove(x,y,s.soil,t,[7,9,13,15].includes(l));
+  if(protectedSite(l))shelter(b,y,l);
+  if(l===13)grove(b,y,s.other,t,false);
+  if([3,4,5,7,8,11,12,13,15,16].includes(l))gauge(x,s.soil);
+  if(protectedSite(l))gauge(b,s.other,.55,0);
+  if(l===13)gauge(b,s.other);
+  if(l===14){
+    const values=[s.ocean,s.water,s.snow,s.river];
+    const grams=values.map(v=>Math.floor(10*v));
+    const order=values.map((v,i)=>i).sort((a,b)=>(values[b]*10-grams[b])-(values[a]*10-grams[a]));
+    const remainder=WATER*10-grams.reduce((a,b)=>a+b,0);
+    for(let i=0;i<remainder;i++)grams[order[i]]++;
+    label(W*.5,H-14,grams.map((v,i)=>["🌊","☁️","❄️","🏞️"][i]+(v/10).toFixed(1)).join("  ")+" = "+WATER+" g");
+  }
+}
+function weather(t){
+  const s=world;
+  const X=s.x*W,base=windY+Math.max(51,H*.205);
+  const Y=base-Math.max(0,base-windY-44)*relief(s,s.x)/2.4;
+  if(s.evap>0){
+    for(let i=0;i<19;i++){
+      const u=fract(t*.45+rand(i)),x=s.sea*W+(rand(i+30)-.5)*.24*W+5*sin(t*3+i);
+      const y=H*.86+(base-H*.86)*u;
+      line(x,y,x+sin(t+i)*4,y-8,"#ffffffaa",2.5);
+    }
+  }
+  if(s.drift>.04){
+    for(let i=0;i<Math.min(96,s.drift*41+4);i++){
+      const x=s.x+(rand(i+72)-.5)*.335;
+      const end=H*(s.height?terrain(x):.84);
+      const air=s.temp-LAPSE*relief(s,x)+13*sunlightAt(s,x);
+      const snowy=!s.hail&&(Math.abs(x-s.garden)<.08?orchard(s)<=0:air<0);
+      const u=fract(t*(snowy?.59:1.55)+rand(i));
+      const y=Y+(Math.max(Y+12,end)-Y)*u;
+      if(s.hail)oval(x*W,y,4,4,"#fff");
+      else if(snowy)oval(x*W+sin(i+t*2)*4,y,2.7,2.7,"#fffeff");
+      else line(x*W,y,x*W-s.wind*3,y-9,"#157ac9",2.2);
+    }
+  }
+  const r=Math.min(W*.174,H*.133);
+  if(s.drops>.05)cloud(X,Y,r*(.66+.34*clamp(s.drops/3)),s.drops,t);
+  else if(s.water>0){
+    // Translucent air marker, distinct from a condensed cloud.
+    for(let i=0;i<6;i++){
+      const x=X+r*(rand(i)-.5)+5*sin(t+i),y=Y+13*cos(i);
+      line(x-11,y,x+11,y,"#ffffff9c",2.5);
+    }
+  }
+}
+function pulse(x,y,t){
+  ctx.beginPath();ctx.arc(x,y,24+5*sin(t*3),0,TAU);stroke("#fff5a8",3);
+}
+function controls(t){
+  const s=world,l=s.level,key=t<guideUntil?advice():"";
+  sunlight(t);
+  if(l===1||["hSea","hDry","hGentle","hMelt"].includes(key))pulse(s.sun*W,sunY,t);
+  if(l>=3){
+    const w=s.wind,x=windX(w);
+    line(30,windY,W-30,windY,"#23669147",6);
+    line(30,windY-1,W-30,windY-1,"#e2ffff9e",2);
+    for(let i=-1;i<=1;i++)oval(windX(i),windY,5,5,"#f1ffff");
+    if(w!==0)line(.5*W,windY,x,windY,"#13789c",5);
+    box(x-29,windY-18,58,39,19,"#206182");
+    box(x-29,windY-20,58,38,19,grad(windY-20,38,"#ffffff","#d4f4ff"));
+    line(x-16,windY-1,x+16,windY-1,"#126b93",4);
+    for(let k of [-1,1]){
+      if(w*k>=0)for(let j of [-1,1])line(x+16*k,windY-1,x+8*k,windY-1+j*8,"#126b93",4);
+    }
+    if(["hWind","hLeft","hCross"].includes(key))pulse(x,windY,t);
+  }
+  if(s.height){
+    const x=PEAK*W,y=peakY(s.height);
+    oval(x,y,19,19,"#155576e6");
+    for(let d of [-1,1])for(let k of [-1,1])line(x+7*k,y+4*d,x,y+11*d,"white",3);
+    if(["hHigh","hLow"].includes(key))pulse(x,y,t);
+    label(x,y+33,Math.round(summit(s))+"°C",summit(s)<0?"#1668ae":"#ad451f");
+  }
+  if(l===1)return;
+  const x=W+28,y=tempY(s.temp),c=s.temp<=0?"#1678cf":s.temp>25?"#eb4b23":"#d48519";
+  box(x-15,27,30,H-57,15,"#fffcf5e8");
+  box(x-8,36,16,H-82,8,grad(36,H-82,"#fb897c","#ffda81","#afe5bf","#63c9f3","#437fd1"));
+  for(let n=-10;n<=30;n+=5)line(x-12,tempY(n),x-6,tempY(n),"#336073",1.5);
+  line(x-14,tempY(0),x+14,tempY(0),"#1c5f9a",3);
+  line(x,y,x,H-32,c,8);
+  oval(x,H-29,16,16,"#fffdf3");
+  oval(x,H-29,12,12,c);
+  oval(x,y,18,18,"#fffdf3");oval(x,y,14,14,c);
+  line(x-6,y,x+6,y,"white",3);
+  label(x,15,s.temp+"°C",c);
+  if(l===2||["hCool","hStop","hBoth","hSnow","hFreeze"].includes(key))pulse(x,y,t);
+  if(s.temp<0||s.temp>25){
+    for(let i=0;i<6;i++){
+      const a=i*TAU/6;
+      line(x+6*cos(a),H-29+6*sin(a),x+10*cos(a),H-29+10*sin(a),"white",2);
+    }
+    if(s.temp<0){
+      for(let i=0;i<15;i++){
+        const X=W*rand(i),Y=H*(.78+.12*rand(i+5));
+        for(let j=0;j<3;j++)line(X-5*cos(j*1.047),Y-5*sin(j*1.047),X+5*cos(j*1.047),Y+5*sin(j*1.047),"#fff",1.8);
+      }
+    }else{
+      for(let i=0;i<9;i++){
+        const X=i*W/9,Y=H*(.71-.06*fract(t+i*.3));
+        ctx.beginPath();ctx.moveTo(X,Y);ctx.bezierCurveTo(X+9,Y-9,X-9,Y-17,X,Y-26);stroke("#f68c445e",3);
+      }
+    }
+  }
+}
+function draw(){
+  const s=world,t=s.time;
+  ctx.fillStyle=grad(0,H*.8,s.temp<0?"#628fcd":"#50b7eb","#a3e4fa",s.temp>25?"#ffdb98":"#fff6d8");
+  ctx.fillRect(0,0,canvas.clientWidth,H);
+  const x=s.sun*W;
+  polygon([[x-12,sunY],[x+12,sunY],[x+W*.15,H*.9],[x-W*.15,H*.9]],grad(sunY,H*.8,"#fff6a245","#fff6a208","#fff6a262"));
+  land(t);weather(t);controls(t);
+}
+let sound;
+function enableAudio(){
+  if(!window.AudioContext)return;
+  if(sound){if(sound.ac.state==="suspended")sound.ac.resume();return}
+  const ac=new AudioContext(),buf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);
+  const samples=buf.getChannelData(0);
+  for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
+  function noise(freq,q){
+    const src=ac.createBufferSource(),filter=ac.createBiquadFilter(),gain=ac.createGain();
+    src.buffer=buf;src.loop=true;
+    filter.type="bandpass";filter.frequency.value=freq;filter.Q.value=q;
+    gain.gain.value=0;
+    src.connect(filter).connect(gain).connect(ac.destination);src.start();
+    return gain.gain;
+  }
+  sound={ac,wind:noise(490,1),rain:noise(5300,.65),river:noise(1250,1.3),next:0};
+}
+function ambiences(){
+  if(!sound)return;
+  const {ac,wind,rain,river}=sound,t=ac.currentTime;
+  const vol=paused()||won?0:.075;
+  const wet=world.drift;
+  wind.setTargetAtTime(vol*Math.abs(world.wind)*(1+.25*sin(t*2)),t,.15);
+  rain.setTargetAtTime(vol*.52*clamp(wet/4),t,.13);
+  river.setTargetAtTime(vol*clamp(world.flow/3),t,.11);
+  const frost=world.flakes>.08;
+  if(vol && t>sound.next && (frost||world.flow>.3)){
+    const o=ac.createOscillator(),v=ac.createGain();
+    const f=frost?[1046,1318,1568][Math.floor(Math.random()*3)]:330+Math.random()*320;
+    o.frequency.value=f;
+    if(!frost)o.frequency.exponentialRampToValueAtTime(f*1.6,t+.06);
+    const len=frost ? .95 : .12;
+    v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(frost ? .019 : .012,t+.009);
+    v.gain.exponentialRampToValueAtTime(.0001,t+len);
+    o.connect(v).connect(ac.destination);o.start();o.stop(t+len);
+    sound.next=t+(frost?1.8:.35)+Math.random()*.55;
+  }
+}
+document.addEventListener("pointerdown",enableAudio,{passive:true});
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){drag?.cancel();KB.stopSpeak();sound?.ac.suspend()}
+  else sound?.ac.resume();
+});
+let last=0,acc=0,lastUi=0;
+function frame(now){
+  if(!paused()&&!won){
+    // Slow motion while a finger is aiming, without freezing cloud physics.
+    acc+=Math.min(.1,(now-last)/1000)*(drag?.25:1);
+    while(acc>=DT&&!won){advance(world);check();acc-=DT}
+    draw();
+  }
+  if(now-lastUi>95){ambiences();lastUi=now}
+  last=now;requestAnimationFrame(frame);
+}
+start(Number.isInteger(saved.level)?clamp(saved.level,1,16):1);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

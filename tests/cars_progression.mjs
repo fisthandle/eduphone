@@ -1,0 +1,183 @@
+// Ślepe przeciąganie wszystkich pojazdów do oporu: w jedną stronę albo tam i z powrotem.
+// Koniec po powtórzeniu całej pozycji i kierunku, bez arbitralnego limitu tur.
+function sweepWins({blocks,n}, direction, turn) {
+  const cars = blocks.map(b => b.slice()), seen = new Set();
+  for (let dir=direction; ; dir=turn ? -dir : dir) {
+    const key = dir + ":" + cars.map(([r,c,l,o]) => o==="H" ? c : r).join("");
+    if (seen.has(key)) return false;
+    seen.add(key);
+    for (const car of cars) {
+      const occupied = Array.from({length:n}, () => Array(n).fill(false));
+      for (const [r,c,l,o] of cars) for (let k=0; k<l; k++) {
+        occupied[r+(o==="V"?k:0)][c+(o==="H"?k:0)] = true;
+      }
+      const axis = car[3]==="H" ? 1 : 0;
+      let next = car[axis] + (dir>0 ? car[2] : -1);
+      while (next>=0 && next<n && !occupied[axis?car[0]:next][axis?next:car[1]]) {
+        car[axis] += dir;
+        next += dir;
+      }
+      if (cars.slice(1).every(([r,c,l,o]) => o!=="V" || c<cars[0][1] || r>2 || r+l<=2)) return true;
+    }
+  }
+}
+
+// BFS mierzy przesunięcia palcem, bez ostatniego, automatycznego wyjazdu.
+// Sterowanie i reguły kolizji na żywej planszy są niezależne od BFS.
+export async function carsProgression(browser, {attachKidsEnv, startGame, assert}) {
+  const ctx = await browser.newContext({viewport:{width:360,height:740}, hasTouch:true});
+  try {
+    const stateBox = {raw:JSON.stringify({curLevel:21,maxUnlocked:21,solved:[0,1,20],levelHintCounts:{21:2}})};
+    const open = async (box = stateBox) => {
+      const page = await ctx.newPage();
+      const {events} = await attachKidsEnv(page,{stateBox:box});
+      await page.clock.install();
+      await page.goto("https://kids.local/wyjedz-autkiem/index.html");
+      await startGame(page);
+      return {page,events};
+    };
+    const info = page => page.evaluate(() => ({
+      id:levelIdx+1, step:stepOf(levelIdx), n, min:LEVELS[levelIdx].minMoves, hints:hintsUsed
+    }));
+    const makeDragger = async target => {
+      const cdp = await ctx.newCDPSession(target);
+      return async ({idx,delta}, touch=false) => {
+        const [x,y,dx,dy] = await target.evaluate(({idx,delta}) => {
+          const r = document.querySelector('[data-block="'+idx+'"]').getBoundingClientRect();
+          const d = (cellSize+gap)*delta, h = blocks[idx].o === "H";
+          return [r.x+r.width/2,r.y+r.height/2,h?d:0,h?0:d];
+        }, {idx,delta});
+        if (touch) {
+          const send = (type,touchPoints) => cdp.send("Input.dispatchTouchEvent",{type,touchPoints});
+          await send("touchStart",[{x,y}]);
+          // Rzeczywiste przeciągnięcie palcem. Jedna próbka w tej samej
+          // milisekundzie wyzwala w Chromium tłumienie następnego tapnięcia.
+          for (let t=1; t<=5; t++) {
+            await target.waitForTimeout(40);
+            await send("touchMove",[{x:x+dx*t/5,y:y+dy*t/5}]);
+          }
+          await target.waitForTimeout(50);
+          await send("touchEnd",[]);
+          return;
+        }
+        await target.mouse.move(x,y);
+        await target.mouse.down();
+        await target.mouse.move(x+dx,y+dy);
+        await target.mouse.up();
+      };
+    };
+    const first = await open();
+    assert(!await first.page.isVisible("#returnBtn"), "Zmiana trasy nie powinna otwierać skrótu na koniec stawki");
+    const easy = await info(first.page);
+    assert(easy.step === 2 && easy.id === 25 && easy.n === 5 && easy.min === 1 && easy.hints === 0,
+      "Po dołożeniu parkingów nie cofnięto na pierwszy niezaliczony krok 2: " + JSON.stringify(easy));
+    // Rozwiąż krok 2 (id 24) — gra powinna połknąć zaliczony krok 3 (id 1) i przejść na krok 4 (id 25).
+    const firstDrag = await makeDragger(first.page);
+    await firstDrag(await first.page.evaluate(() => solveParking(n,blocks).path[0]));
+    await first.page.clock.fastForward(1100);
+    await first.page.tap("#nextBtn");
+    const afterSkip = await info(first.page);
+    assert(afterSkip.step === 4 && afterSkip.id === 26,
+      "Gra nie połknęła wcześniej zaliczonego parkingu 3 (id 1): " + JSON.stringify(afterSkip));
+    // Wybierz z listy dawną 22 (id 21) i sprawdź trwałość 2💡 oraz żółwia/innego/powrót.
+    const old22Step = await first.page.evaluate(() => stepOf(21));
+    await first.page.tap("#lvlLabel");
+    await first.page.locator("#lvlPickerGrid button").nth(old22Step-1).tap();
+    const at22 = await info(first.page);
+    assert(at22.id === 22 && at22.min === 11 && at22.hints === 2, "Wybór dawnej 22 zgubił limit 💡");
+    await first.page.tap("#otherBtn");
+    const other = await info(first.page);
+    assert(other.id !== at22.id && other.min === at22.min && other.n === at22.n, "Losowanie zmieniło próg trudności");
+    await first.page.tap("#easierBtn");
+    const lighter = await info(first.page);
+    assert(lighter.min === other.min-1 && first.events.levels.length === 1, "Żółw nie obniżył progu lub zapisano wynik za zmianę");
+    await first.page.close();
+
+    const {page,events} = await open();
+    assert((await info(page)).id === lighter.id, "Brak zapisu wybranej trasy");
+    await page.tap("#returnBtn");
+    const old = await info(page);
+    assert(old.id === 22 && old.min === 11 && old.hints === 2, "Powrót zmienił ID lub odnowił żarówki");
+    assert(JSON.parse(stateBox.raw).solved.join() === "0,1,20,24", "Zmieniły się ukończone parkingi");
+    const route = await page.evaluate(() => PARKINGS.map(p => {
+      const cells = new Set();
+      for (const [r,c,l,o] of p.blocks) for (let k=0; k<l; k++) {
+        const y = r + (o==="V"?k:0), x = c + (o==="H"?k:0);
+        const key = y*p.n + x;
+        if (x<0 || y<0 || x>=p.n || y>=p.n || cells.has(key)) throw Error("Kolizja na starcie, id "+p.id);
+        cells.add(key);
+      }
+      const blocks = p.blocks.map(([r,c,l,o]) => ({r,c,l,o}));
+      const {path,choices} = solveParking(p.n,blocks);
+      const repeats = path.length - new Set(path.map(m=>m.idx)).size;
+      const reversals = path.filter((m,j) => path.slice(0,j).some(t => t.idx===m.idx && t.delta*m.delta<0)).length;
+      // Szacunkowy koszt wyborów i nawrotów wewnątrz jednego pasma.
+      const cost = choices + blocks.length + 3*repeats + 2*reversals + (path.some(m=>!m.idx) ? 3 : 0);
+      return {id:p.id,n:p.n,min:p.minMoves,steps:path.length,lesson:lesson(p),cost,blocks:p.blocks,practice:p.practice,
+        key:p.blocks.map(b=>b.join("")).sort().join(";")};
+    }));
+    assert(route.length === 240 && new Set(route.map(p=>p.key)).size === route.length, "Powtórzone parkingi");
+    assert(route.map(p=>p.id).sort((a,b)=>a-b).every((id,i)=>id===i), "Kolizje ID");
+    for (const [i,p] of route.entries()) {
+      const prev = route[i-1];
+      assert(p.steps > 0 && p.steps === p.min, "Błędne minimum na parkingu "+(i+1));
+      if (!prev) continue;
+      const blind = [-1,1].some(dir => sweepWins(p,dir,true) || sweepWins(p,dir,false));
+      assert(!!p.practice === (p.min<=2 || blind), "Niewłaściwa kwalifikacja rozgrzewki "+(i+1));
+      assert(p.n >= prev.n && p.min <= prev.min+1, "Skok na parkingu "+(i+1));
+      if (p.lesson===prev.lesson && i>1) assert(p.cost>=prev.cost, "Odwrócona kolejność w paśmie "+p.lesson);
+    }
+    const drag = await makeDragger(page);
+    const solve = async (target = page, targetEvents = events, targetDrag = drag, expectStep = true) => {
+      const p = await info(target);
+      const path = await target.evaluate(() => solveParking(n,blocks).path);
+      const touch = p.step===1 || p.step===5;
+      for (const move of path) await targetDrag(move,touch);
+      if (touch) await target.waitForSelector("#win.show", {timeout:3000});
+      else await target.clock.fastForward(1100);
+      const result = targetEvents.levels.at(-1);
+      assert(await target.isVisible("#win.show") && result?.success && result.level === p.id && result.moves === p.min,
+        "Wyjazd lub telemetria niezgodne z trasą, krok "+p.step);
+      await target.tap("#nextBtn");
+      if (expectStep) assert((await info(target)).step === p.step%route.length+1, "Pominięta plansza po zwycięstwie "+p.step+" → "+(await info(target)).step);
+    };
+    const before = await page.evaluate(() => JSON.stringify(blocks));
+    await drag(await page.evaluate(() => solveParking(n,blocks).path[0]));
+    const parked = await page.evaluate(() => JSON.stringify(blocks));
+    await page.tap("#easierBtn");
+    await page.tap("#otherBtn");
+    await page.tap("#returnBtn");
+    assert(await page.evaluate(() => JSON.stringify(blocks)) === parked, "Łatwiejsze ćwiczenie skasowało ruchy");
+    assert(await page.isEnabled("#undoBtn"), "Brak możliwości cofnięcia pierwszego ruchu");
+    await page.tap("#undoBtn");
+    assert(await page.evaluate(() => JSON.stringify(blocks)) === before && !events.levels.length, "Cofnięcie zmieniło próbę");
+    await page.tap("#resetBtn");
+    const reset = JSON.parse(events.actions.filter(x=>x.action==="level_start").at(-1).detail);
+    assert(reset.reset && reset.level===22 && reset.step===old.step && reset.lesson===route[old.step-1].lesson,
+      "Reset zgubił tożsamość ścieżki lub planszy");
+    assert(!events.levels.length, "Reset po cofnięciu wszystkich ruchów dopisał porażkę");
+    await solve(page, events, drag, false);
+    assert(events.levels.at(-1).hints===2, "Powrót zgubił poprzednią pomoc");
+    await page.close();
+
+    // Czysty przebieg wszystkich 240 parkingów w kolejności ścieżki.
+    const fresh = await open({raw: ""});
+    const fdrag = await makeDragger(fresh.page);
+    await fresh.page.setViewportSize({width:411,height:840});
+    for (let i=1; i<=route.length; i++) {
+      const start = fresh.events.actions.filter(x=>x.action==="level_start").at(-1);
+      const d = JSON.parse(start.detail);
+      assert(d.step === i && d.level === route[i-1].id+1 && d.scored === !route[i-1].practice, "Zły identyfikator lub ocena rozgrzewki "+i);
+      if (i===route.length) await fresh.page.setViewportSize({width:840,height:385});
+      await solve(fresh.page, fresh.events, fdrag, true);
+    }
+    const id5Step = route.findIndex(p=>p.id===5)+1;
+    await fresh.page.tap("#lvlLabel");
+    await fresh.page.locator("#lvlPickerGrid button").nth(id5Step-1).tap();
+    assert(JSON.parse(fresh.events.actions.filter(x=>x.action==="level_start").at(-1).detail).scored===false,
+      "Dawna szóstka daje opanowanie za przesuwanie po kolei");
+    assert(!first.events.pageErrors.length && !events.pageErrors.length && !fresh.events.pageErrors.length,
+      [...first.events.pageErrors, ...events.pageErrors, ...fresh.events.pageErrors].join(" "));
+    return route.length+" parkingów, powrót na pierwszy niezaliczony, połykanie zaliczonych, żółw i cofanie";
+  } finally { await ctx.close(); }
+}

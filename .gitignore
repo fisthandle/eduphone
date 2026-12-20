@@ -1,0 +1,27 @@
+# Build & runtime
+kids/build/
+dist/
+*.apk
+*.idsig
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+
+# Klucze i sekrety (trzymane poza repo w ~/.config/misiofon/)
+*.keystore
+*.jks
+*.pass
+.env
+*.env
+
+# Ciężkie media i prywatna telemetria z telefonu (lokalne w kids-library/, poza gitem)
+kids-library/videos/
+kids-library/audio/
+kids-library/music/
+kids-library/inbox/
+kids-library/reports/
+kids-library/games/_shared/voice/
+kids-library/CACHEDIR.TAG
+kids-library/.nomedia
+kids-library/.sync-manifest.json

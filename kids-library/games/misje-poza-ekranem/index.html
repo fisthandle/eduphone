@@ -1,0 +1,836 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Misje Inżyniera LEGO i Ruchu</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🧱 🔍 👣"></script>
+<style>
+*{box-sizing:border-box;min-width:0}
+:root{--ink:#203854;--paper:#fffdf6;--green:#10785c;--soft:#dae8e4;color:var(--ink);font:700 16px system-ui,sans-serif}
+body{margin:0;user-select:none;overscroll-behavior:none}
+button{color:inherit;font:inherit;background:var(--paper);border:0;border-radius:16px;box-shadow:0 3px #253c5530,inset 0 0 0 1.5px #2038541a;
+ display:flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:4px 8px;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(2px);box-shadow:inset 0 0 0 2px #20385444}
+button:focus-visible{outline:3px solid #b44627;outline-offset:2px}
+svg{display:block;width:30px;height:30px;flex-shrink:0;pointer-events:none}
+main{width:min(100%,680px);height:100dvh;margin:auto;display:grid;grid-template-areas:"hud" "paths" "art" "copy" "tools" "finish";
+ grid-template-rows:46px 58px minmax(0,1fr) auto 56px 66px;padding:6px 12px 14px;gap:12px}
+#hud,#paths,#tools,footer{display:flex;gap:8px}
+#hud{grid-area:hud;margin-left:58px;justify-content:flex-end;gap:6px}
+#hud button{padding:3px 6px;font-size:17px;gap:2px;border-radius:14px}
+#hud svg{width:26px;height:26px}
+#lvlLabel{flex:1;max-width:95px}
+#hintBtn{background:#ffdf72}
+#hintBtn[aria-disabled=true]{background:#f4e3b1}
+#resetBtn{background:#f3dec2}
+#helpBtn,#listen{background:#1567af;color:white;box-shadow:0 3px #114c85}
+#paths{grid-area:paths}
+#paths button{flex:1;flex-direction:column;gap:0;font-size:14px;padding:2px}
+#paths #roll{flex:0 0 52px}
+#paths button[aria-pressed=true]{background:var(--ink);color:white;box-shadow:0 3px #102239}
+#art{grid-area:art;position:relative;min-height:0;border-radius:30px;overflow:hidden;background:var(--sky);
+ box-shadow:inset 0 0 0 2px #17314b15,0 3px 0 #20385416}
+#art>svg{width:100%;height:100%}
+#count{position:absolute;top:10px;left:12px;background:#fffdf6ee;display:flex;gap:4px;align-items:center;padding:3px 10px 3px 5px;border-radius:20px;font-size:15px}
+#count svg{width:25px;height:25px}
+#idea{position:absolute;bottom:8px;left:8px;right:8px;border-radius:18px;background:#fff6ce;box-shadow:0 2px 8px #18355330;
+ padding:12px 52px 12px 14px;min-height:58px;font-size:17px}
+#idea button{position:absolute;right:5px;top:calc(50% - 22px);padding:0}
+#copy{grid-area:copy;text-align:center;align-self:center}
+h1,h2,p{margin:0;text-wrap:balance}
+h1{font-size:clamp(23px,6.9vw,34px);line-height:1.15;font-weight:850;letter-spacing:-.7px}
+p{margin-top:7px;line-height:1.32;font-size:clamp(18px,4.7vw,22px);font-weight:600}
+#tools{grid-area:tools}
+#listen{flex:1;font-size:17px}
+#timer{font-variant-numeric:tabular-nums;background:#fffdf6;padding:4px 11px}
+#timer[aria-pressed=true]{background:#c2f2da}
+#done{grid-area:finish;font-size:25px;letter-spacing:.1px}
+#done svg{width:38px;height:38px}
+.green{background:var(--green);color:white;box-shadow:0 4px #06543f}
+dialog{background:var(--paper);color:inherit;width:min(94vw,540px);max-width:none;max-height:calc(100dvh - 70px);border:0;
+ padding:14px;border-radius:26px;box-shadow:0 12px 36px #12253e45}
+dialog[open]{display:flex;flex-direction:column;gap:12px;position:fixed;inset:56px 0 10px;margin:auto;height:fit-content}
+dialog::backdrop{background:#162c49a8}
+header{display:flex;justify-content:space-between;align-items:center;gap:4px}
+h2{font-size:clamp(20px,5vw,25px);line-height:1.1}
+#close{padding:0}
+#panel{display:grid;gap:8px;min-height:0}
+#panel.board{grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(6,minmax(0,1fr))}
+.board button{position:relative;background:var(--sky);height:clamp(54px,10dvh,82px);padding:0;overflow:hidden}
+.board button[aria-current=true]{outline:3px solid #1265ac}
+.board svg{width:100%;height:100%}
+.board b{position:absolute;top:1px;left:2px;background:#ffffffe6;border-radius:10px;font-size:13px;padding:0 4px}
+.board .medal{position:absolute;right:0;bottom:0;width:30px;height:30px}
+#panel.help{grid-template-columns:repeat(3,1fr)}
+.help button{flex-direction:column;font-size:13px;line-height:1.1;padding:4px;gap:3px;min-height:66px;background:#eef4f7}
+.help button:last-child{grid-column:span 2;flex-direction:row}
+.help button[aria-pressed=true]{background:#ffe487}
+.rating button{justify-content:flex-start;text-align:left;background:#e2f4e9;padding:10px;font-size:18px;gap:14px}
+.rating button:nth-child(2){background:#ffedc5}
+.rating button:last-child{background:#dcecff}
+.rating svg{width:58px;height:58px}
+.award{text-align:center;font-size:20px;justify-items:center}
+.award svg{width:min(50vw,210px);height:min(32dvh,210px)}
+footer:empty{display:none}
+footer button{flex:1;min-height:54px}
+[hidden]{display:none!important}
+@media(max-width:380px),(max-height:710px){main{gap:9px;padding-inline:9px;grid-template-rows:46px 56px minmax(0,1fr) auto 52px 58px}
+ #hud{margin-left:60px}#paths,#tools{gap:6px}#listen{font-size:16px}#timer{padding:4px 8px}}
+@media(orientation:landscape) and (max-height:600px){
+ main{width:min(100%,1080px);padding:56px 12px 10px;gap:9px 14px;grid-template-columns:1fr 1fr;
+ grid-template-areas:"paths hud" "art copy" "art tools" "art finish";grid-template-rows:48px minmax(0,1fr) 48px 52px}
+ #hud{margin:0;justify-content:center;gap:9px}#hud button{flex:1}
+ #paths button{flex-direction:row;gap:3px}#paths #roll{flex-basis:46px}
+ #paths svg{width:26px}#copy h1{position:absolute;top:10px;left:74px;right:12px;font-size:26px}
+ p{font-size:18px;margin:0}#idea{font-size:15px}#done{font-size:22px}
+ dialog{width:min(94vw,710px);padding:8px 14px 12px}dialog[open]{gap:7px}
+ #panel.board{grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(4,minmax(0,1fr))}
+ .board button{height:clamp(44px,14dvh,62px)}
+ #panel.help{grid-template-columns:repeat(5,1fr)}
+ .help button{min-height:50px;flex-direction:row;font-size:12px}
+ .rating{grid-template-columns:repeat(3,1fr)}.rating button{flex-direction:column;text-align:center;padding:18px 10px;justify-content:center}
+ footer button{min-height:46px}.award svg{height:108px}
+}
+</style>
+</head>
+<body>
+<main>
+ <nav id="hud">
+  <button id="lvlLabel"></button><button id="lang"></button><button id="hintBtn"></button>
+  <button id="resetBtn"></button><button id="helpBtn" aria-label="Jak grać?">?</button>
+ </nav>
+ <nav id="paths"><button id="build"></button><button id="find"></button><button id="move"></button><button id="roll"></button></nav>
+ <div id="art">
+  <svg id="scene" viewBox="0 0 400 260" role="img"></svg>
+  <div id="count"></div>
+  <aside id="idea" hidden><span id="hintText"></span><button id="dismiss"></button></aside>
+ </div>
+ <section id="copy"><h1 id="name"></h1><p id="task"></p></section>
+ <div id="tools"><button id="listen"></button><button id="timer"></button></div>
+ <button id="done" class="green"></button>
+</main>
+<dialog id="sheet" aria-labelledby="heading">
+ <header><h2 id="heading"></h2><button id="close"></button></header>
+ <div id="panel"></div><footer id="actions"></footer>
+</dialog>
+<script src="/_shared/kids-lab-kit.js"></script>
+<script>
+"use strict";
+window.KIDS_STUDIO_CFG = { gameId:"misje-poza-ekranem", lang:"pl-PL", quickRound:false, quietPerTap:true, quietWinCheer:true };
+const KB = KidsLab.bridge(KIDS_STUDIO_CFG.gameId);
+const LINES = {
+  pl: {
+    title: "Misje Inżyniera LEGO i Ruchu",
+    build: "Klocki",
+    find: "Szukaj",
+    move: "Ruch",
+    board: "Tablica Odkrywcy",
+    levels: "Misje",
+    lang: "Język",
+    hint: "Pomysł",
+    reset: "Od nowa",
+    help: "Jak grać?",
+    listen: "Posłuchaj misji",
+    timer: "Stoper",
+    pause: "Pauza",
+    resume: "Wznów",
+    done: "Zrobione!",
+    roll: "Losuj",
+    close: "Zamknij",
+    play: "GRAJ!",
+    how: "Jak ci poszło?",
+    ask: "Jak ci poszło? Łatwo, po kilku próbach, czy razem z kimś bliskim?",
+    easy: "Udało się łatwo!",
+    effort: "Trochę poprawiałem i wyszło!",
+    together: "Zrobiliśmy razem z tatą lub mamą!",
+    earned: "Twoja odznaka!",
+    cheer: "Misja gotowa! Zobacz, jak rośnie twoja kolekcja odznak.",
+    next: "Kolejna misja",
+    intro: "Wybierz misję i posłuchaj. Odłóż telefon, zrób miejsce i pobaw się w pokoju. Wróć po odznakę, kiedy zechcesz!",
+    levelsTip: "Otwórz tablicę Odkrywcy. Wybierz obrazek, żeby zacząć misję lub ją powtórzyć.",
+    langTip: "Tutaj przełączasz język między polskim i angielskim.",
+    hintTip: "Żarówka daje dwa różne pomysły do każdej misji.",
+    resetTip: "Zacznij tę misję od nowa. Odznaki i wykorzystane pomysły zostają.",
+    helpTip: KidsStart.pl.help,
+    buildTip: "Inżynier LEGO i klocków. Wybierz klocek, żeby budować.",
+    findTip: "Poszukiwacz w domu. Wybierz lupę, żeby odkrywać i badać.",
+    moveTip: "Ruch, równowaga i rytm. Wybierz biegacza i zrób miejsce do ćwiczeń.",
+    rollTip: "Kostka losuje inną misję z tej samej grupy.",
+    listenTip: "Posłuchaj zadania tyle razy, ile chcesz.",
+    timerTip: "Możesz włączyć i zatrzymać stoper. Baw się tak długo, jak chcesz!",
+    doneTip: "Na koniec dotknij gwiazdki. Wybierz, jak ci poszło. Każda odpowiedź daje odznakę!",
+    nextTip: "Strzałka prowadzi do kolejnej misji. Krzyżyk zamyka okno.",
+    name1: "Przejazd pod mostem",
+    goal1: "Zbuduj most, pod którym przejedzie autko!",
+    mission1: "Zbuduj z klocków most, pod którym przejedzie samochodzik!",
+    idea1: "Ustaw dwie szerokie podpory. Na nich połóż długą płytkę.",
+    tip1: "Przymierz autko do tunelu. Jeśli zahacza dachem, dodaj po klocku z każdej strony.",
+    name2: "Wieża i but",
+    goal2: "Zbuduj wieżę wyższą od buta!",
+    mission2: "Zbuduj wieżę wyższą niż twój but. Czy stoi sama, gdy puścisz ręce?",
+    idea2: "Zacznij od szerokiej podstawy. Małe klocki zostaw na czubek.",
+    tip2: "Połóż długi klocek tak, żeby połączył dwa klocki pod nim.",
+    name3: "Garaż z bramą",
+    goal3: "Zbuduj garaż z ruchomą bramą.",
+    mission3: "Zbuduj dla autka garaż z dachem i bramą, którą można otworzyć.",
+    idea3: "Zaparkuj autko i zbuduj wokół niego trzy ściany.",
+    tip3: "Zrób bramę z płytki. Wsuń ją od góry między dwa rzędy słupków.",
+    name4: "Próba mostu",
+    goal4: "Czy most utrzyma trzy autka?",
+    mission4: "Zbuduj most, który utrzyma trzy samochodziki naraz. Czy droga zostaje prosta?",
+    idea4: "Pod środkiem drogi zbuduj dodatkowy filar.",
+    tip4: "Wzmocnij drogę drugą warstwą. Przykryj miejsca, w których łączą się płytki.",
+    name5: "Lustrzany zamek",
+    goal5: "Zbuduj zamek jak w lustrze.",
+    mission5: "Zbuduj zamek. Niech jego lewa i prawa strona wyglądają tak samo, jak w lustrze!",
+    idea5: "Postaw bramę pośrodku. Po obu stronach odmierz tyle samo miejsca.",
+    tip5: "Dobierz klocki w pary. Jeden daj po lewej, a drugi w tym samym miejscu po prawej.",
+    name6: "Pięć stopni",
+    goal6: "Zbuduj schody z pięcioma stopniami.",
+    mission6: "Zbuduj z klocków schody o pięciu równych stopniach.",
+    idea6: "Ustaw pięć takich samych klocków w rzędzie. Pierwszy stopień już masz!",
+    tip6: "Na czterech ostatnich dodaj warstwę, potem na trzech, na dwóch i na ostatnim.",
+    name7: "Łódź z masztem",
+    goal7: "Zbuduj żaglówkę dla jednego pasażera.",
+    mission7: "Zbuduj łódź z masztem i miejscem dla pasażera. Kogo zabierzesz w rejs?",
+    idea7: "Zacznij od płaskiego dna. Wzdłuż brzegów dodaj niskie ściany.",
+    tip7: "Zostaw miejsce na siedzenie. Obok ustaw wąską wieżę jako maszt.",
+    name8: "Maszyna marzeń",
+    goal8: "Zbuduj własną maszynę i opisz ją.",
+    mission8: "Zbuduj maszynę marzeń. Może koparkę, rakietę albo dźwig? Opowiedz tacie, co robi!",
+    idea8: "Wybierz zadanie dla maszyny. Co ma podnieść albo dokąd poleci?",
+    tip8: "Dodaj kabinę i pokaż tacie, jak pilot steruje maszyną.",
+    name9: "Okrągłe skarby",
+    goal9: "Ułóż trzy okrągłe rzeczy według wielkości.",
+    mission9: "Znajdź w pokoju trzy okrągłe rzeczy. Ułóż je od najmniejszej do największej.",
+    idea9: "Rozejrzyj się za piłką, pokrywką lub rolką papieru.",
+    tip9: "Ustaw dwie rzeczy obok siebie. Która jest szersza? Teraz dopasuj trzecią.",
+    name10: "Co jest cięższe?",
+    goal10: "Która z trzech rzeczy jest najcięższa?",
+    mission10: "Znajdź coś z drewna, coś z metalu i coś miękkiego. Która rzecz jest najcięższa?",
+    idea10: "Poszukaj małej drewnianej zabawki, łyżeczki i skarpetki.",
+    tip10: "Weź po jednej rzeczy do każdej dłoni. Cięższą porównaj z trzecią rzeczą.",
+    name11: "Polowanie na K",
+    goal11: "Co zaczyna się tak jak kot?",
+    mission11: "Powiedz „kot”. Znajdź cztery przedmioty, których nazwy zaczynają się od tej samej głoski.",
+    idea11: "Powiedz powoli słowo „klocek”. Słyszysz, jak się zaczyna? Poszukaj czegoś podobnego.",
+    tip11: "Sprawdź, czy w pokoju jest książka, kredka albo koc.",
+    name12: "Kolorowy rytm",
+    goal12: "Ułóż rytm z dwóch kolorów.",
+    mission12: "Ułóż na dywanie rytm z klocków. Czerwony, niebieski, czerwony, niebieski. Co będzie dalej?",
+    idea12: "Połóż obok siebie czerwony i niebieski klocek. To twoja para.",
+    tip12: "Dodaj drugą taką parę. Wskazuj klocki palcem i mów kolory po kolei.",
+    name13: "Długi cień",
+    goal13: "Zmień długość cienia klocka.",
+    mission13: "Postaw klocek w świetle lampki. Przesuwaj klocek. Kiedy cień jest długi, a kiedy krótki?",
+    idea13: "Poproś dorosłego o włączenie lampki. Połóż biały papier pod klockiem.",
+    tip13: "Ustaw klocek raz blisko lampki, raz dalej. Zaznacz ołówkiem końce cieni.",
+    name14: "Zjazd z książki",
+    goal14: "Która zabawka potoczy się najdalej?",
+    mission14: "Zrób z książki małą pochylnię. Wybierz dwie zabawki. Zgadnij, która pojedzie dalej, i sprawdź!",
+    idea14: "Pod jeden koniec książki wsuń cienki zeszyt. Wybierz kilka autek i piłek.",
+    tip14: "Puszczaj każdą zabawkę z tego samego miejsca, bez popychania. Klockiem zaznacz, gdzie się zatrzyma.",
+    name15: "Kroki olbrzyma",
+    goal15: "Zmierz drogę małymi i wielkimi krokami.",
+    mission15: "Policz kroki od łóżka do drzwi. Wróć i zmierz tę samą drogę krokami olbrzyma!",
+    idea15: "Zacznij oba spacery od tego samego rogu łóżka.",
+    tip15: "Przy każdym kroku mów liczbę na głos. Których kroków było mniej?",
+    name16: "Mapa skarbu",
+    goal16: "Schowaj skarb i narysuj mapę.",
+    mission16: "Schowaj skarb dla taty. Narysuj na kartce mapę pokoju i zaznacz miejsce ukrycia!",
+    idea16: "Wyobraź sobie pokój widziany z góry. Narysuj duży prostokąt i dodaj drzwi.",
+    tip16: "Dorysuj łóżko i inne meble. Postaw duży krzyżyk tam, gdzie jest skarb.",
+    name17: "Bocian",
+    goal17: "Stań jak bocian przy ścianie.",
+    mission17: "Stań na jednej nodze jak bocian. Policz powoli do pięciu. Teraz zmień nogę!",
+    idea17: "Stań obok ściany i rozłóż ręce jak skrzydła.",
+    tip17: "Patrz na jeden punkt przed sobą. Możesz podeprzeć się palcem o ścianę.",
+    name18: "Zwierzęcy spacer",
+    goal18: "Pokaż, jak chodzą trzy zwierzęta.",
+    mission18: "Przejdź przez pokój jak niedźwiedź, potem jak żabka, a na koniec jak krab!",
+    idea18: "Zrób miejsce. Jak miś oprzyj dłonie i stopy o podłogę. Jak żabka zrób małe podskoki.",
+    tip18: "Usiądź, oprzyj dłonie za plecami i lekko unieś pupę. Spróbuj pójść bokiem jak krab.",
+    name19: "Slalom z poduszkami",
+    goal19: "Przejdź między poduszkami bez dotykania ich.",
+    mission19: "Rozłóż na dywanie trzy poduszki daleko od siebie. Omiń je zygzakiem w obie strony!",
+    idea19: "Zostaw szerokie przejścia. Pierwszą poduszkę omiń z lewej, kolejną z prawej.",
+    tip19: "Rozłóż ręce na boki. Powoli przenoś ciężar z jednej stopy na drugą.",
+    name20: "Robot i programista",
+    goal20: "Wykonaj polecenia taty, potem zamieńcie się rolami.",
+    mission20: "Poproś tatę o cztery komendy dla robota. Wykonaj je, a potem zamieńcie się rolami!",
+    idea20: "Zróbcie miejsce. Zacznijcie od dwóch kroków naprzód i obrotu w prawo.",
+    tip20: "Dodajcie krok do przodu i klaśnięcie. Teraz ty zaprogramuj robota!",
+    name21: "Spacer z poduszką",
+    goal21: "Przejdź pięć kroków z poduszką na głowie.",
+    mission21: "Zrób miejsce. Połóż na głowie lekką poduszkę. Przejdź pięć kroków!",
+    idea21: "Odsuń zabawki z drogi. Stań prosto i popatrz przed siebie.",
+    tip21: "Rozłóż ręce. Rób małe, ciche kroki, jak kot.",
+    name22: "Rytm imienia",
+    goal22: "Wyklaszcz swoje imię i wymyśl rytm.",
+    mission22: "Wyklaszcz powoli swoje imię, potem słowo sa-mo-lot. Teraz wymyśl własny rytm!",
+    idea22: "Na każdą część słowa klaśnij raz. Sa, mo, lot. To trzy klaśnięcia.",
+    tip22: "Spróbuj dwóch klaśnięć, chwili ciszy i jednego klaśnięcia. Powtórz!",
+    name23: "Skarpetka do celu",
+    goal23: "Traf skarpetką do miski trzy razy.",
+    mission23: "Zwiń skarpetkę w kulkę. Spróbuj trafić nią do kosza lub miski trzy razy z rzędu!",
+    idea23: "Postaw miskę blisko siebie na podłodze. Zwiń skarpetkę trochę ciaśniej.",
+    tip23: "Spójrz na środek miski. Delikatnie rzuć od dołu, jakbyś kołysał kulkę.",
+    name24: "Mały trener",
+    goal24: "Pokaż rodzinie trzy ćwiczenia.",
+    mission24: "Wymyśl trzy ćwiczenia rozciągające. Pokaż je komuś z rodziny i poćwiczcie razem!",
+    idea24: "Wyciągnij ręce w górę jak rosnące drzewo. Oddychaj spokojnie.",
+    tip24: "Pochyl się lekko w bok, a potem wyciągnij ręce przed siebie. Rozciągaj się delikatnie."
+  },
+  en: {
+    title: "LEGO Engineering and Movement Missions",
+    build: "Build",
+    find: "Explore",
+    move: "Move",
+    board: "Explorer board",
+    levels: "Missions",
+    lang: "Language",
+    hint: "Hint",
+    reset: "Restart",
+    help: "How to play",
+    listen: "Listen to the mission",
+    timer: "Timer",
+    pause: "Pause",
+    resume: "Resume",
+    done: "I did it!",
+    roll: "Shuffle",
+    close: "Close",
+    play: "PLAY!",
+    how: "How did it go?",
+    ask: "How did it go? Was it easy, did you try again, or did you work together?",
+    easy: "That was easy!",
+    effort: "I made some changes and it worked!",
+    together: "I did it with Dad or Mom!",
+    earned: "Your badge!",
+    cheer: "Mission complete! Look at your growing badge collection.",
+    next: "Next mission",
+    intro: "Choose a mission and listen. Put the phone down, make some space and play in your room. Come back for a badge whenever you like!",
+    levelsTip: "Open your explorer board. Pick a picture to start a mission or try it again.",
+    langTip: "Switch between Polish and English here.",
+    hintTip: "The light bulb gives you two different ideas for each mission.",
+    resetTip: "Restart this mission. Your badges and used hints stay the same.",
+    helpTip: KidsStart.en.help,
+    buildTip: "Be a LEGO and block engineer. Pick the brick to build.",
+    findTip: "Be a home explorer. Pick the magnifier to discover and experiment.",
+    moveTip: "Movement, balance and rhythm. Pick the runner and make room to exercise.",
+    rollTip: "The die picks another mission in this group.",
+    listenTip: "Listen to your mission as often as you like.",
+    timerTip: "You can start and pause the timer. Play as long as you like!",
+    doneTip: "Tap the star when you finish. Choose how it went. Every answer earns a badge!",
+    nextTip: "The arrow takes you to the next mission. The cross closes the window.",
+    name1: "Under the bridge",
+    goal1: "Build a bridge over the road!",
+    mission1: "Build a bridge out of blocks. Can your toy car drive underneath it?",
+    idea1: "Build two wide supports. Lay a long plate across them.",
+    tip1: "Try driving through. If the roof catches, add one block to each side.",
+    name2: "Tower and shoe",
+    goal2: "Build a tower taller than your shoe!",
+    mission2: "Build a tower taller than your shoe. Does it stand up all by itself?",
+    idea2: "Start with a wide base. Save the little blocks for the top.",
+    tip2: "Place a long block across two blocks to hold them together.",
+    name3: "Garage door",
+    goal3: "Make a garage with a moving door.",
+    mission3: "Build a garage for one toy car. Give it a roof and a gate that opens!",
+    idea3: "Park your car and build three walls around it.",
+    tip3: "Make a gate from a flat plate. Slide it down between two rows of posts.",
+    name4: "Bridge test",
+    goal4: "Can your bridge hold three cars?",
+    mission4: "Build a bridge that holds three toy cars at once. Can you keep the road from bending?",
+    idea4: "Build another support under the middle of the road.",
+    tip4: "Add a second layer to the road. Cover the places where the plates meet.",
+    name5: "Mirror castle",
+    goal5: "Build a castle with matching sides.",
+    mission5: "Build a castle with matching sides. Make the left look like the right in a mirror!",
+    idea5: "Put a gate in the middle. Leave the same space on both sides.",
+    tip5: "Find pairs of matching blocks. Put one on the left and its twin on the right.",
+    name6: "Five steps",
+    goal6: "Build stairs with five steps.",
+    mission6: "Build a staircase with five equal steps out of blocks.",
+    idea6: "Put five matching blocks in a row. Your first step is ready!",
+    tip6: "Add a layer to the last four, then three, then two, then just the last one.",
+    name7: "A boat and a mast",
+    goal7: "Build a sailboat for one passenger.",
+    mission7: "Build a boat with a mast and a seat for a passenger. Who will sail with you?",
+    idea7: "Start with a flat bottom. Add low walls around the edges.",
+    tip7: "Leave room for a seat. Build a tall, thin mast beside it.",
+    name8: "Dream machine",
+    goal8: "Build a machine and describe it.",
+    mission8: "Build your dream machine. A digger, a rocket or a crane? Tell Dad what it does!",
+    idea8: "Give your machine a job. What will it lift or where will it fly?",
+    tip8: "Add a cabin. Show Dad how the pilot controls your machine.",
+    name9: "Round treasures",
+    goal9: "Sort three round objects by size.",
+    mission9: "Find three round things in your room. Put them in order from smallest to largest.",
+    idea9: "Look for a ball, a lid or a paper roll.",
+    tip9: "Put two things side by side. Which one is wider? Now find a place for the third.",
+    name10: "Which is heavier?",
+    goal10: "Which of three objects is heaviest?",
+    mission10: "Find something wooden, something metal and something soft. Which is heaviest?",
+    idea10: "Look for a small wooden toy, a teaspoon and a sock.",
+    tip10: "Hold one thing in each hand. Compare the heavier one with the third thing.",
+    name11: "A blue hunt",
+    goal11: "Find three blue things at home.",
+    mission11: "Find three blue things in your room. Say their names out loud!",
+    idea11: "Look among your toys. Is there a blue block or a blue car?",
+    tip11: "Look at your clothes and books. Light blue and dark blue both count!",
+    name12: "Color rhythm",
+    goal12: "Make a pattern with two colors.",
+    mission12: "Make a pattern with blocks on the rug. Red, blue, red, blue. What comes next?",
+    idea12: "Put a red block next to a blue block. That is your pair.",
+    tip12: "Add another pair just like it. Point to the blocks and say each color in turn.",
+    name13: "Long shadow",
+    goal13: "Change the length of a block’s shadow.",
+    mission13: "Put a block in the light of a lamp. Move the block. When is its shadow long or short?",
+    idea13: "Ask a grown-up to turn on the lamp. Put white paper under your block.",
+    tip13: "Place the block near the lamp, then farther away. Mark the ends of the shadows with a pencil.",
+    name14: "Book ramp",
+    goal14: "Which toy rolls the farthest?",
+    mission14: "Make a ramp with a book. Pick two toys. Guess which will go farther, then try it!",
+    idea14: "Slip a thin notebook under one end of the book. Pick a few toy cars and balls.",
+    tip14: "Let each toy go from the same spot without pushing. Mark where it stops with a block.",
+    name15: "Giant steps",
+    goal15: "Measure with small and giant steps.",
+    mission15: "Count your steps from your bed to the door. Go back and measure again with giant steps!",
+    idea15: "Start both walks at the same corner of your bed.",
+    tip15: "Count out loud with every step. Which walk took fewer steps?",
+    name16: "Treasure map",
+    goal16: "Hide treasure and draw a map.",
+    mission16: "Hide a treasure for Dad. Draw a map of your room on paper and mark the hiding place!",
+    idea16: "Imagine your room from above. Draw a big rectangle and add a door.",
+    tip16: "Draw your bed and other furniture. Put a big cross where you hid the treasure.",
+    name17: "Stand like a stork",
+    goal17: "Stand by a wall like a stork.",
+    mission17: "Stand on one leg like a stork for five seconds. Now switch legs!",
+    idea17: "Stand by a wall. Spread your arms like wings.",
+    tip17: "Look at one spot in front of you. You can touch the wall with a finger.",
+    name18: "Animal walk",
+    goal18: "Move like three different animals.",
+    mission18: "Cross the room like a bear, then a frog, then a crab!",
+    idea18: "Make some space. Walk on hands and feet like a bear. Make little hops like a frog.",
+    tip18: "Sit with your hands behind you. Lift your bottom a little and try moving sideways like a crab.",
+    name19: "Cushion slalom",
+    goal19: "Walk between cushions without touching them.",
+    mission19: "Place three cushions far apart on the rug. Weave around them and back again!",
+    idea19: "Leave wide gaps. Pass the first cushion on the left and the next on the right.",
+    tip19: "Stretch your arms out to the sides. Slowly shift your weight from foot to foot.",
+    name20: "Robot and coder",
+    goal20: "Follow Dad’s commands, then swap roles.",
+    mission20: "Ask Dad to give you four robot commands. Follow them, then swap roles!",
+    idea20: "Clear some space. Start with two steps forward and a turn to the right.",
+    tip20: "Add a step forward and a clap. Now you can program the robot!",
+    name21: "Pillow walk",
+    goal21: "Balance a cushion for five steps.",
+    mission21: "Make some space. Balance a light cushion on your head. Walk five steps!",
+    idea21: "Move toys out of your path. Stand tall and look ahead.",
+    tip21: "Stretch your arms out. Take small, quiet steps like a cat.",
+    name22: "Clap your name",
+    goal22: "Clap your name, then invent a rhythm.",
+    mission22: "Slowly clap your name, then clap the word airplane. Now invent your own rhythm!",
+    idea22: "Clap once for each part of the word. Air, plane. Two claps!",
+    tip22: "Try two claps, a little silence, then one clap. Repeat!",
+    name23: "Sock toss",
+    goal23: "Score three baskets with a sock.",
+    mission23: "Roll a sock into a ball. Try tossing it into a basket or bowl three times in a row!",
+    idea23: "Put the bowl on the floor near you. Roll the sock a little tighter.",
+    tip23: "Look at the center of the bowl. Swing your hand gently and toss underhand.",
+    name24: "Little coach",
+    goal24: "Teach your family three stretches.",
+    mission24: "Invent three stretches. Show someone in your family and try them together!",
+    idea24: "Reach up like a growing tree. Breathe slowly.",
+    tip24: "Lean a little to the side, then reach forward. Stretch gently."
+  }
+};
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script>
+"use strict";
+
+
+// Shared vector palette and geometry. The floor is at y=212.
+const ink="#213952", red="#fa6655", blue="#338fdf", gold="#ffbf35", mint="#37c49f", white="#fffdf3", skin="#ffb57d", purple="#a487ed";
+const path=(d,fill="none",w=3,stroke=ink)=>`<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${w}"/>`;
+const rect=(x,y,w,h,fill,r=5,s=3)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${ink}" stroke-width="${s}"/>`;
+const oval=(x,y,a,b,fill,w=3)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${fill}" stroke="${ink}" stroke-width="${w}"/>`;
+const dot=(x,y,r,c,w=3)=>oval(x,y,r,r,c,w);
+const group=(x,y,content,s=1,a=0)=>`<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})">${content}</g>`;
+const repeat=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join("");
+const svg=(art,box="0 0 36 36",cls="")=>`<svg class="${cls}" aria-hidden="true" viewBox="${box}" fill="none" stroke-linecap="round" stroke-linejoin="round">${art}</svg>`;
+const star=path("M18 2L23 12 34 14 26 22 28 33 18 28 8 33 10 22 2 14 13 12Z",gold,2)+path("M10 16L15 15 18 9","none",2,white);
+const eyes=(x,y,d)=>dot(x-d,y,2,ink,0)+dot(x+d,y,2,ink,0);
+const smile=dot(18,18,16,gold,2)+eyes(18,15,6)+path("M10 21Q18 32 26 21",white,2);
+const speaker=path("M3 14H9L17 7V29L9 22H3Z","currentColor",2,"currentColor")+path("M22 13Q28 18 22 23M27 8Q37 18 27 28","none",3,"currentColor");
+const icons={
+ levels:repeat(4,i=>rect(3+i%2*17,3+Math.floor(i/2)*17,13,13,[red,gold,mint,blue][i],3,2)),
+ build:rect(6,7,9,10,red,2,2)+rect(21,7,9,10,red,2,2)+rect(2,12,32,17,red,3,2)+path("M6 17H30","none",2,"#ffb49a"),
+ find:path("M22 22L32 32","none",8)+path("M22 22L32 32","none",4,gold)+dot(14,14,12,"#87e6eb",2)+path("M7 14Q8 8 14 7","none",3,white),
+ move:dot(22,6,5,gold,2)+path("M5 31L14 27 20 12 12 13 6 19M17 21L26 25 24 33M20 12L27 17 33 12","none",4,"currentColor"),
+ roll:group(18,18,rect(-14,-14,28,28,"#f1e8ff",6,2)+[[0,0],[-7,-7],[7,7],[7,-7],[-7,7]].map(([x,y])=>dot(x,y,2.4,ink,0)).join(""),1,12),
+ hint:path("M13 25C13 20 6 20 6 13A12 12 0 1 1 30 13C30 20 23 20 23 25Z","#fff174",2.5)+path("M14 29H22M16 33H20M12 12Q13 7 18 7","none",3),
+ reset:path("M7 15A12 12 0 1 1 7 24M7 5V15H17","none",4),
+ listen:speaker,done:star,close:path("M10 10L26 26M26 10L10 26","none",4),
+ play:path("M9 5L30 18 9 31Z",white,1,white),
+ timer:path("M5 3H31M5 33H31M9 4Q9 15 16 18Q9 21 9 32H27Q27 21 20 18Q27 15 27 4Z","#def3ff",2.5)+path("M12 29L18 23 24 29ZM13 11H23L18 17Z",gold,0),
+ pause:path("M12 8V28M24 8V28","none",6),
+ next:path("M4 18H31M20 7L31 18 20 29","none",4,"currentColor"),
+ easy:smile,
+ effort:path("M4 27Q1 14 9 4L17 5 19 11 13 14 10 11 10 21Q14 15 20 19C30 10 37 25 29 30Q17 36 4 27Z",skin,2)+path("M20 19L22 23M24 4L26 9M33 8L30 11","none",2),
+ together:group(12,9,smile,.65)+group(0,1,smile,.65)+path("M18 33L10 26Q8 20 14 20L18 23 22 20Q28 20 26 26Z",red,1.5),
+ lang:dot(18,18,15,"#dff4ff",2)+oval(18,18,7,15,"none",2)+path("M3 18H33","none",2)
+};
+const icon=k=>k==="help"?"?":svg(icons[k]);
+const tracks=["build","find","move"], skies=["#cdeefb","#ffedca","#d6f4ea"];
+const track=id=>Math.floor((id-1)/8);
+function medal(id){
+ return svg(path("M9 21L6 35 14 32 18 35 22 32 30 35 27 21",red,1.6)+dot(18,15,14,gold,2)+dot(18,15,11,white,1)+group(9,6,icons[tracks[track(id)]],.5),"0 0 36 36","medal");
+}
+
+function brick(x,y,n,c,h=25){
+ const w=n*24;
+ return group(x,y,repeat(n,i=>rect(6+24*i,-8,13,10,c,3,2))+
+  rect(0,-2,w,h+2,c,4)+rect(3,1,w-6,4,"#ffffff66",2,0)+rect(2,h-6,w-4,5,"#192e4726",1,0));
+}
+function car(x,y,c,s=1){
+ return group(x,y,path("M-36 -21L-20 -44Q-18 -47 -10 -47H12Q18 -47 22 -41L36 -21Z","#bef1ff",4)+
+  path("M0 -46V-24M-19 -34L-13 -41","none",3)+rect(-49,-26,98,22,c,9,4)+
+  rect(33,-21,12,7,white,3,1)+rect(-47,-21,9,7,gold,2,1)+
+  [-29,28].map(a=>dot(a,-11,11,ink,1)+dot(a,-11,5,white,0)).join(""),s);
+}
+const flag=path("M0 0V-38M0 -38L33 -30 0 -18Z",red);
+const shoe=path("M-62 -5V-42Q-62 -50 -54 -48Q-39 -34 -22 -50L-13 -56L19 -33Q23 -29 45 -27Q62 -24 62 -6Z",red,4)+
+ path("M-62 -12H62V-2H-62Z",white)+path("M-17 -38L-7 -47M-5 -32L4 -39M7 -27L15 -32","none",4,white);
+function blockScene(id){
+ const tower=(x,y,n,w=3)=>repeat(n,i=>brick(x,y-25*(i+1),w,[blue,gold,red,mint][i%4]));
+ switch(id){
+ case 1:return tower(56,212,4)+tower(272,212,4)+brick(32,84,14,mint,28)+
+  path("M143 130V186M137 137L143 130 149 137M137 179L143 186 149 179","none",3,"#237a83")+car(206,212,red,1.22)+group(310,76,flag);
+ case 2:return group(113,211,shoe,1.15)+tower(218,212,2,5)+tower(242,162,4)+group(278,54,flag)+
+  path("M196 58V210M188 58H204M188 210H204","none",3,"#237a83");
+ case 3:return rect(82,74,236,138,"#46647b")+tower(80,212,5,2)+tower(272,212,5,2)+brick(56,61,12,red,26)+
+  repeat(3,i=>rect(128,87+14*i,144,14,"#d0e3e5",2,2))+rect(181,118,38,7,gold,3,2)+car(200,212,gold,1.36);
+ case 4:return tower(46,212,3,2)+tower(176,212,3,2)+tower(306,212,3,2)+brick(32,112,14,red)+
+  [gold,blue,mint].map((c,i)=>car(92+i*108,104,c,.96)).join("");
+ case 5:return tower(128,212,4,6)+path("M171 212V166A29 29 0 0 1 229 166V212Z","#5b425d")+
+  [56,272].map(x=>tower(x,212,5)+brick(x-12,65,4,blue,22)+brick(x-12,45,1,gold,20)+brick(x+60,45,1,gold,20)+
+  rect(x+26,109,20,30,ink,10)+group(x+36,62,flag,.94)).join("")+
+  '<path d="M200 25V225" stroke="#fff" stroke-dasharray="6 7" stroke-width="4"/>';
+ case 6:return repeat(5,i=>tower(74+48*i,212,i+1,2))+group(289,80,flag)+
+  path("M75 151L225 74M207 71L225 74 217 90","none",4,"#237a83");
+ case 7:return path("M60 159H342L299 212H102Z",blue,4)+path("M73 174H328","none",8,white)+
+  rect(185,37,9,122,"#ae714a",2)+path("M201 40L301 144H201Z",gold)+path("M176 66L129 117H176Z",red)+
+  rect(100,136,59,23,mint)+dot(128,119,15,skin)+eyes(128,119,6)+path("M110 112Q129 92 146 112Z",red)+
+  repeat(5,i=>path(`M${35+i*68} 207q17 19 34 0q17 19 34 0`,"none",6,"#2482ba"));
+ case 8:return group(200,128,path("M-24 55L0 110 24 55",gold)+path("M-35 -1Q-82 23 -73 79L-34 56M35 -1Q82 23 73 79L34 56",red)+
+  path("M-37 57Q-59 -54 0 -109Q59 -54 37 57Z",white,4)+path("M-29 -66Q-19 -90 0 -109Q19 -90 29 -66Z",red)+
+  dot(0,-20,26,gold)+dot(0,-20,18,"#46c7ea")+path("M-8 -22L0 -30","none",5,white)+brick(-48,39,4,blue,20),.97,21)+
+  group(80,68,star,.85)+group(302,118,star,1.15);
+ }
+}
+
+const dashed=d=>`<path d="${d}" fill="none" stroke="#286378" stroke-dasharray="6 10" stroke-width="4"/>`;
+const label=(x,y,n,size=28)=>`<text x="${x}" y="${y}" font-size="${size}" font-weight="850" fill="${ink}" text-anchor="middle">${n}</text>`;
+const sock=path("M-18 -50H18V3Q18 19 2 24L-30 38C-54 47 -65 11 -44 4L-18 -6Z",purple)+path("M-18 -37H18M-18 -28H18","none",5,white);
+const ball=dot(0,0,50,red)+path("M-44 -23Q-5 -2 -10 49M-10 49Q0 11 47 15M-10 49Q-39 -2 9 -49","none",5,white)+oval(-22,-29,8,5,"#ffffffaa",0);
+const book=(x,y,c,a=0)=>group(x,y,rect(-39,-50,78,100,c,6)+rect(-34,33,73,14,white,4,2)+path("M-28 -49V31","none",3)+group(-13,-28,star,.93),1,a);
+const foot=(x,y,s,a)=>group(x,y,oval(0,-6,9,13,blue,0)+oval(0,12,7,6,blue,0),s,a);
+function homeScene(id,lang){
+ switch(id){
+ case 9:return path("M58 123L311 43M294 38L311 43 302 59","none",4,"#257686")+
+  dot(79,192,20,gold)+dot(79,192,13,"none",2)+dot(163,173,39,mint)+dot(163,173,30,"#98e6be",2)+
+  group(292,145,ball,1.34);
+ case 10:return rect(45,133,78,78,"#daa366",7)+path("M57 155q22 -20 53 1M57 164q16 -12 29 1t27 4M57 196q23 -20 53 -4","none",3,"#a66137")+
+  oval(80,177,10,5,"#bc7549",0)+group(191,134,rect(-8,-27,16,104,"#9eb8ce",8)+oval(0,-44,23,35,"#d4e5ef")+path("M-13 -50Q-9 -67 2 -67","none",5,white),1,-16)+
+  group(310,157,sock,1.23,12)+label(146,88,"?",34)+label(290,64,"?",36);
+ case 11:return group(142,25,icons.find,2.4,-5)+(lang==="pl"?label(174,77,"K",35)+brick(52,174,3,red,38)+book(190,153,mint,-9)+
+  group(302,150,rect(-13,-54,26,105,gold)+path("M-13 -54L0 -81 13 -54Z","#ffdaab")+path("M-4 -73L0 -81 4 -73Z",ink)+rect(-13,36,26,18,red),1,26):
+  brick(42,174,3,blue,38)+book(192,154,blue,-10)+car(306,212,blue,1.14));
+ case 12:return rect(26,79,348,126,"#e7b280",23,0)+rect(34,87,332,110,"#fff2e1",18,0)+
+  repeat(4,i=>brick(49+i*78,125,3,i%2?blue:red,46))+
+  repeat(2,i=>group(80+i*156,103,path("M-26 0V-9H104V0","none",3,"#67748f")))+
+  path("M131 60Q199 9 269 60M263 44L269 60 251 61","none",4,"#257686");
+ case 13:return path("M105 67L367 212H90Z","#fffabe",0)+path("M48 207L40 126 116 49","none",12)+
+  dot(40,126,11,blue)+rect(22,198,66,14,blue)+group(112,60,dot(0,21,15,gold)+path("M-36 17L-23 -17Q0 -38 23 -17L36 17Z",blue),1,-34)+
+  path("M176 198L307 190 365 212H176Z","#9f8c83",0)+brick(162,149,3,red,63)+path("M248 225H355M248 220V230M355 220V230","none",2);
+ case 14:return rect(37,148,69,64,gold)+group(43,111,rect(0,0,224,25,blue)+rect(3,5,217,14,white,4,2)+group(56,-1,car(0,0,red,.88)),1,21)+
+  group(313,175,ball,.74)+dashed("M155 88Q224 92 254 143")+path("M237 136L254 143 257 126");
+ case 15:return rect(292,46,74,164,"#c08759")+rect(302,57,54,151,"#edb884")+dot(314,137,6,gold)+
+  rect(26,127,116,32,white,11)+rect(29,109,49,21,gold,10)+rect(76,121,67,42,blue)+
+  path("M24 96V180M145 141V180M25 160H145","none",9)+
+  repeat(6,i=>foot(160+22*i,129+i%2*20,.56,90))+repeat(3,i=>foot(152+56*i,190+i%2*14,1.07,90));
+ case 16:return group(198,132,rect(-137,-86,274,172,white,3)+path("M23 70H-120V-69H120V70H67","none",4)+
+  rect(-107,-58,59,86,"#91cef4")+rect(-101,-52,47,19,white)+rect(12,-57,94,32,"#eab16d")+
+  dashed("M45 71Q51 38 0 42T-21 -4Q-4 -35 79 21")+path("M61 6L97 40M97 6L61 40","none",10,red),1,-7)+
+  group(290,201,icons.find,1.45,-28);
+ }
+}
+
+const pillow=c=>path("M-52 -22Q-60 -36 -43 -28Q0 -36 43 -28Q60 -36 52 -22Q58 0 52 22Q60 36 43 28Q0 36 -43 28Q-60 36 -52 22Q-58 0 -52 -22Z",c)+path("M-42 -16Q-20 -23 28 -19","none",5,"#ffffff88");
+function child(x,y,s,pose,color=red){
+ const legs=pose==="stork"?"M-12 -66L-12 -15M11 -66L44 -49 17 -44":
+  pose==="walk"?"M-12 -66L-17 -34 -33 -15M12 -66L23 -35 29 -15":"M-12 -66L-24 -15M12 -66L24 -15";
+ const arms={
+  stork:"M-19 -111L-83 -118M19 -111L83 -118",walk:"M-19 -111L-80 -100M19 -111L80 -100",
+  clap:"M-19 -110L-35 -86 0 -102M19 -110L35 -86 5 -103",up:"M-18 -111L-41 -173M18 -111L41 -173",
+  side:"M-18 -111L-66 -80M18 -111L36 -155 6 -186",reach:"M-18 -111L15 -97 47 -108M18 -111L62 -116",
+  toss:"M-18 -111L-47 -78M18 -111L47 -99 76 -129"
+ }[pose];
+ const limb=(d,c,w)=>path(d,"none",w+6)+path(d,"none",w,c);
+ const shoes=pose==="stork"?[[-13,-3],[16,-32]]:pose==="walk"?[[-35,-4],[29,-4]]:[[-25,-4],[25,-4]];
+ return group(x,y,limb(legs,blue,16)+shoes.map(([a,b])=>group(a,b,shoe,.29)).join("")+
+  (pose==="clap"?"":limb(arms,skin,13))+
+  path("M-26 -63L-24 -109Q-22 -127 0 -126Q22 -127 24 -109L26 -63Z",color)+group(-12,-111,star,.7)+
+  dot(0,-148,30,skin)+path("M-29 -146Q-35 -178 -9 -179Q17 -192 29 -159L29 -146 14 -164Q-1 -153 -21 -160Z","#633f3a")+
+  eyes(0,-145,11)+path("M-7 -135Q0 -128 7 -135")+(pose==="clap"?limb(arms,skin,13)+dot(3,-103,10,skin):""),s);
+}
+function moveScene(id){
+ const count=repeat(5,i=>dot(0,i*31,12,white,1.5)+label(0,5+i*31,i+1,15));
+ switch(id){
+ case 17:return child(183,216,1,"stork")+group(315,72,count)+group(60,129,dashed("M0 0Q0 54 51 59")+path("M42 47L51 59 39 69"));
+ case 18:return group(80,125,dot(-32,-31,17,"#aa6953")+dot(32,-31,17,"#aa6953")+dot(0,0,45,"#cf885f")+eyes(0,-6,16)+oval(0,13,22,18,"#ffe3bd")+oval(0,6,9,6,ink))+
+  group(200,121,oval(0,8,47,38,"#76cd69")+[-22,22].map(a=>dot(a,-20,17,"#76cd69")+dot(a,-20,11,white)+dot(a,-20,5,ink,0)).join("")+path("M-23 13Q0 33 23 13"))+
+  group(319,125,path("M-20 8L-49 -9M20 8L49 -9M-21 17L-48 21 -54 34M21 17L48 21 54 34","none",6)+
+  [-48,48].map(a=>group(a,-20,path("M-6 13Q-28 -7 -8 -21L0 -7 8 -21Q28 -7 6 13Z",red))).join("")+
+  oval(0,10,36,26,red)+dot(-12,-11,11,white)+dot(12,-11,11,white)+eyes(0,-11,12)+path("M-8 16Q0 23 8 16"),.95)+
+  dashed("M53 203Q113 166 171 203T285 203L352 187")+path("M338 180L352 187 344 201");
+ case 19:return group(80,144,pillow(blue),.74,-8)+group(200,144,pillow(mint),.74)+group(320,144,pillow(purple),.74,8)+
+  dashed("M13 140Q80 12 140 140T260 140T387 140")+
+  [80,200,320].map((x,i)=>foot(x,i===1?204:76,1,90)).join("")+
+  path("M364 132L387 140 389 116","none",4);
+ case 20:return group(93,138,path("M0 -43V-67M-23 16L-52 36M23 16L51 -3M-15 44V70M15 44V70","none",10)+
+  dot(0,-67,8,red)+rect(-46,-49,92,57,blue,16)+rect(-35,-38,70,34,ink,11)+dot(-15,-21,6,mint,0)+dot(15,-21,6,mint,0)+
+  rect(-29,8,58,43,gold)+rect(-29,64,26,12,red)+rect(4,64,26,12,red)+group(-12,15,star,.7))+
+  repeat(4,i=>group(216+i%2*83,94+Math.floor(i/2)*83,rect(-35,-35,70,70,[white,gold,mint,white][i],13)+
+  (i===1?path("M-17 19V-7H18M6 -20L18 -7 6 6","none",6):i===3?group(-18,-18,smile):foot(-8,5,.9,0)+foot(10,-6,.9,0))));
+ case 21:return child(183,218,.88,"walk")+group(183,45,pillow(gold),.64)+group(317,74,count);
+ case 22:return child(195,225,1.05,"clap",mint)+[75,302,353].map((x,i)=>group(x,[97,51,134][i],oval(-10,26,12,9,[red,blue,gold][i])+path("M1 25V-13L22 -7","none",6),.95,12)).join("")+
+  path("M129 100L140 111M119 126H136M259 110L270 98M260 128H280","none",5,"#cb6323");
+ case 23:return child(90,216,.83,"toss")+dashed("M161 99Q260 -34 310 153")+group(244,56,sock,.53,51)+
+  path("M253 150L271 211H351L369 150Z",gold)+oval(311,150,58,12,"#ba6b3f")+repeat(3,i=>group(271+27*i,170,star,.72));
+ case 24:return child(83,211,.78,"up",mint)+child(200,217,.96,"side")+child(311,211,.78,"reach",gold);
+ }
+}
+function picture(id,lang){
+ return id<=8?blockScene(id):id<=16?homeScene(id,lang):moveScene(id);
+}
+function scenery(id){
+ const i=track(id),ground=["#97d8af","#f5cc94","#a4dfcf"][i];
+ const cloud=path("M0 0Q-8 -25 17 -24C18 -52 60 -49 62 -22Q90 -28 88 0Z",white,0);
+ const tree=rect(-4,-35,8,36,"#936655",2,0)+oval(0,-48,23,36,"#63c59c",0)+path("M0 -14V-52M0 -34L-11 -46","none",3,"#399e86");
+ return (i===1?repeat(10,n=>path(`M${n*60-70} -300V190`,"none",2,"#f8dbaf")):
+  dot(343,39,23,"#ffdb75",0)+group(19,70,cloud,.8)+group(299,64,cloud,.65)+
+  path("M-400 194Q-20 65 193 171T800 88V220H-400Z","#ffffff88",0)+group(17,194,tree,.9)+group(381,200,tree,1.12))+
+  rect(-500,190,1400,600,id===7?"#7ed6f0":ground,0,0)+
+  (id===1||id===3?path("M-300 203H700V259H-300Z","#65889a",0)+
+   repeat(10,n=>rect(-55+57*n,238,30,4,white,2,0)):
+   repeat(6,n=>rect(5+79*n,238+(n%2)*10,31,4,"#ffffff80",2,0)))+oval(200,214,164,14,"#2b54652b",0);
+}
+
+const $=id=>document.getElementById(id);
+const MAX_HINTS = 2;
+const missions=Array.from({length:24},(_,i)=>i+1);
+const saved=KB.load();
+const state={
+ lang:saved.lang==="en"?"en":"pl",
+ missionId:missions.includes(saved.missionId)?saved.missionId:1,
+ done:saved.done||{}, hints:saved.hints||{},
+ started:saved.started||Date.now(), timerStart:saved.timerStart||0, elapsed:saved.elapsed||0
+};
+const t=k=>LINES[state.lang][k];
+const used=()=>state.hints[state.missionId]||0;
+const score=()=>missions.filter(id=>state.done[id]).length;
+const sheet=$("sheet"),panel=$("panel");
+function say(key){KB.speak(t(key),KIDS_STUDIO_CFG.lang)}
+function fill(id,html,label){
+ $(id).innerHTML=html;
+ $(id).setAttribute("aria-label",label);
+}
+function updateHints(){
+ const left=MAX_HINTS-used();
+ fill("hintBtn",icon("hint")+left,t("hint")+" "+left);
+ $("hintBtn").setAttribute("aria-disabled",left===0);
+}
+function elapsed(){
+ return state.elapsed+(state.timerStart?Math.max(0,Date.now()-state.timerStart):0);
+}
+let tick;
+function clock(){
+ const seconds=Math.floor(elapsed()/1000);
+ const time=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
+ const active=!!state.timerStart;
+ fill("timer",icon(active?"pause":"timer")+(active||seconds?time:t("timer")),t(active?"pause":seconds?"resume":"timer")+" "+time);
+ $("timer").setAttribute("aria-pressed",active);
+}
+function syncClock(){
+ clearInterval(tick);
+ clock();
+ if(state.timerStart)tick=setInterval(clock,1000);
+}
+function resetClock(){
+ state.elapsed=state.timerStart=0;
+ state.started=Date.now();
+}
+$("timer").onclick=()=>{
+ state.elapsed=elapsed();
+ state.timerStart=state.timerStart?0:Date.now();
+ KB.save(state);
+ syncClock();
+};
+function render(){
+ const {missionId:id,lang}=state;
+ document.documentElement.lang=lang;
+ document.title=t("title");
+ KIDS_STUDIO_CFG.lang=lang==="en"?"en-US":"pl-PL";
+ fill("lvlLabel",icon("levels")+"M"+id,t("levels")+" "+id);
+ fill("lang",lang.toUpperCase(),t("lang")+" "+lang.toUpperCase());
+ updateHints();
+ for(const [button,key] of Object.entries({resetBtn:"reset",helpBtn:"help",roll:"roll",dismiss:"close",close:"close"})){
+  fill(button,icon(key),t(key));
+ }
+ for(const key of [...tracks,"listen","done"]){
+  fill(key,icon(key)+t(key),t(key));
+ }
+ tracks.forEach((key,i)=>$(key).setAttribute("aria-pressed",i===track(id)));
+ $("idea").hidden=true;
+ $("name").textContent=t("name"+id);
+ $("task").textContent=t("mission"+id);
+ $("art").style.setProperty("--sky",skies[track(id)]);
+ $("scene").setAttribute("aria-label",t("name"+id));
+ $("scene").innerHTML=`<g stroke-linecap="round" stroke-linejoin="round">${scenery(id)+picture(id,lang)}</g>`;
+ $("count").innerHTML=(state.done[id]?medal(id):icon("done"))+score()+" / 24";
+ syncClock();
+}
+// Fit the central drawing and extend only the scenery into any extra space.
+new ResizeObserver(([entry])=>{
+ const {width,height}=entry.contentRect;
+ if(!width||!height)return;
+ const scale=Math.min(width/400,height/260);
+ const w=width/scale,h=height/scale;
+ $("scene").setAttribute("viewBox",`${200-w/2} ${130-h/2} ${w} ${h}`);
+}).observe($("art"));
+function closeSheet(){
+ KB.stopSpeak();
+ sheet.close();
+}
+function select(id){
+ closeSheet();
+ state.missionId=id;
+ resetClock();
+ KB.save(state);
+ render();
+ say("goal"+id);
+}
+tracks.forEach((key,i)=>$(key).onclick=()=>{
+ const ids=missions.filter(id=>track(id)===i);
+ if(track(state.missionId)!==i)select(ids.find(id=>!state.done[id])||ids[0]);
+ else openBoard();
+});
+$("roll").onclick=()=>{
+ const ids=missions.filter(id=>track(id)===track(state.missionId)&&id!==state.missionId);
+ const fresh=ids.filter(id=>!state.done[id]);
+ const pool=fresh.length?fresh:ids;
+ select(pool[Math.floor(Math.random()*pool.length)]);
+};
+$("lang").onclick=()=>{
+ KB.stopSpeak();
+ state.lang=state.lang==="pl"?"en":"pl";
+ KB.save(state);
+ render();
+ say("goal"+state.missionId);
+};
+$("listen").onclick=()=>{
+ $("idea").hidden=true;
+ say("mission"+state.missionId);
+};
+$("resetBtn").onclick=()=>{
+ select(state.missionId);
+ KB.logAction("reset",{missionId:state.missionId});
+};
+$("hintBtn").onclick=()=>{
+ const {missionId}=state;
+ if(used()>=MAX_HINTS){
+  KB.logAction("hint_blocked",{missionId});
+  return;
+ }
+ const key=(used()?"tip":"idea")+missionId;
+ state.hints[missionId]=used()+1;
+ KB.save(state);
+ KB.logAction("hint",{missionId,hintsUsed:used()});
+ updateHints();
+ $("hintText").textContent=t(key);
+ $("idea").hidden=false;
+ say(key);
+};
+$("dismiss").onclick=()=>{
+ $("idea").hidden=true;
+ KB.stopSpeak();
+};
+function show(mode,title,content,actions=""){
+ KB.stopSpeak();
+ $("heading").textContent=title;
+ panel.className=mode;
+ panel.innerHTML=content;
+ $("actions").innerHTML=actions;
+ if(!sheet.open)sheet.showModal();
+}
+$("close").onclick=closeSheet;
+sheet.oncancel=()=>KB.stopSpeak();
+function openBoard(){
+ show("board",t("board")+" · "+score()+"/24",missions.map(id=>
+  `<button data-id="${id}" style="--sky:${skies[track(id)]}" aria-current="${id===state.missionId}" aria-label="${id}. ${t("name"+id)}${state.done[id]?" · "+t("done"):""}">
+   ${svg(picture(id,state.lang),"0 0 400 260")}<b>${id}</b>${state.done[id]?medal(id):""}</button>`).join(""));
+ for(const button of panel.children)button.onclick=()=>select(Number(button.dataset.id));
+}
+$("lvlLabel").onclick=openBoard;
+$("helpBtn").onclick=()=>{
+ const keys=["levels","lang","hint","reset","help",...tracks,"roll","listen","timer","done","next"];
+ show("help",t("help"),keys.map(k=>`<button data-key="${k}">${icon(k)}${t(k)}</button>`).join(""),
+  `<button id="play" class="green">${icon("play")}${t("play")}</button>`);
+ for(const button of panel.children)button.onclick=()=>{
+  for(const other of panel.children)other.setAttribute("aria-pressed",other===button);
+  say(button.dataset.key+"Tip");
+ };
+ KidsStart.replay(panel,state.lang,()=>say("intro"));
+ $("play").onclick=closeSheet;
+ say("intro");
+};
+$("done").onclick=()=>{
+ show("rating",t("how"),["easy","effort","together"].map(k=>`<button id="${k}">${icon(k)}${t(k)}</button>`).join(""));
+ for(const button of panel.children)button.onclick=()=>finish(button.id);
+ say("ask");
+};
+function finish(selfEval){
+ if(!sheet.open||panel.className!=="rating")return;
+ const {missionId}=state,category=tracks[track(missionId)],hintsUsed=used();
+ const sec=Math.max(1,Math.round((elapsed()||Date.now()-state.started)/1000));
+ state.done[missionId]={selfEval};
+ resetClock();
+ KB.save(state);
+ // Misje poza ekranem nie mają automatycznej weryfikacji fizycznej — logujemy level=0, żeby przeklikanie nie nabijało MasteryRules.
+ KB.logLevel(0,true,0,hintsUsed,1,sec);
+ KB.logAction("offline_mission_done",{missionId,category,selfEval});
+ KB.report(score(),score()===missions.length);
+ render();
+ show("award",t("earned"),medal(missionId)+t("name"+missionId),
+  `<button id="board">${icon("levels")}${t("board")}</button><button id="next" class="green">${t("next")}${icon("next")}</button>`);
+ $("board").onclick=openBoard;
+ $("next").onclick=()=>{
+  const order=missions.slice(missionId).concat(missions.slice(0,missionId));
+  select(order.find(id=>!state.done[id])||order[0]);
+ };
+ say("cheer");
+}
+document.addEventListener("visibilitychange",()=>{
+ if(document.hidden){clearInterval(tick);KB.stopSpeak();}
+ else syncClock();
+});
+render();
+say("goal"+state.missionId);
+</script>
+</body>
+</html>

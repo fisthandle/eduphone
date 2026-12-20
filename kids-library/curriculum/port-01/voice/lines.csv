@@ -1,0 +1,23 @@
+﻿filename,lang,text
+legs.pl.mp3,pl,Spójrz na nogi dźwigu. Które ustawienie sprawdzisz?
+legs.en.mp3,en,Look at the legs. Which will you try?
+arm.pl.mp3,pl,Nogi zostają w miejscu. Dokąd przesuniesz skrzynię?
+arm.en.mp3,en,Move the box. Near or far?
+mirror.pl.mp3,pl,Teraz skrzynia jest po drugiej stronie. Jak ustawisz nogi?
+mirror.en.mp3,en,The box is on the other side. Choose the legs.
+free.pl.mp3,pl,"Czy potrafisz ustawić dźwig na dwa sposoby, żeby stał?"
+free.en.mp3,en,Can you find two ways to keep it steady?
+tilt.pl.mp3,pl,Dźwig przechyla się w stronę skrzyni.
+tilt.en.mp3,en,It tips towards the box.
+steady.pl.mp3,pl,Dźwig stoi. Skrzynia jest w górze.
+steady.en.mp3,en,It is steady. The box is up.
+span_ok.pl.mp3,pl,Skrzynia jest tak samo daleko. Szersze podparcie pomogło.
+span_ok.en.mp3,en,The box is still far away. Wider legs helped.
+reach_ok.pl.mp3,pl,Nogi są tak samo blisko siebie. Przybliżenie skrzyni pomogło.
+reach_ok.en.mp3,en,The legs stayed still. Moving the box closer helped.
+hint_span.pl.mp3,pl,Spróbuj rozsunąć nogi.
+hint_span.en.mp3,en,Try spreading the legs.
+hint_reach.pl.mp3,pl,Spróbuj przybliżyć skrzynię do dźwigu.
+hint_reach.en.mp3,en,Try moving the box closer.
+hint_both.pl.mp3,pl,"Zmień tylko jedną rzecz i sprawdź, co się stanie."
+hint_both.en.mp3,en,Change one thing and see what happens.

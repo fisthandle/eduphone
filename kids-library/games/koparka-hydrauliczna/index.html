@@ -1,0 +1,1148 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Koparka hydrauliczna · 2.0</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🚜 🪨"></script>
+<style>
+* { box-sizing:border-box; touch-action:none; user-select:none; -webkit-tap-highlight-color:transparent }
+body { margin:0; height:100dvh; display:grid; grid-template-rows:58px 54px minmax(0,1fr);
+  color:#213c45; font:700 16px system-ui; overflow:hidden }
+nav,header { display:flex; align-items:center; gap:4px; padding:4px 8px; min-width:0 }
+nav { padding-left:68px; justify-content:space-evenly }
+button { min-width:44px; min-height:44px; padding:2px; color:inherit; font:800 19px system-ui;
+  border:1px solid #24455430; border-radius:14px; background:#fffefa; cursor:pointer;
+  box-shadow:0 3px #34485530,inset 0 2px #ffffff50 }
+button:active { transform:translateY(2px); box-shadow:none }
+button[hidden] { display:none }
+#btnLevels,#btnLang { font-size:14px }
+#btnHint { background:#ffda50; font-size:16px }
+#btnReset { background:#f2deb9; font-size:25px }
+#btnHelp { background:#69b9ef }
+#btnNext,#btnHelpPlay,.active { background:#187b60; color:white }
+header { background:#20434a; color:white; gap:8px }
+#btnReplaySay { background:none; box-shadow:none; border:none; font-size:15px; flex:1; text-align:left }
+#chapter { color:#ffce6c; letter-spacing:2px; font:italic 900 22px Georgia }
+canvas { display:block; width:100%; height:100%; min-width:0; min-height:0 }
+dialog { width:min(94vw,420px); padding:14px; color:inherit; border:2px solid #224550;
+  background:#fbf4df; border-radius:22px; max-height:96dvh }
+dialog::backdrop { background:#122f39a8 }
+dialog footer,#helpLegend,#pickerGrid { display:grid; gap:8px; grid-template-columns:repeat(4,1fr) }
+dialog footer { margin-top:14px; grid-template-columns:1fr 2fr }
+#pickerGrid { grid-template-columns:repeat(3,1fr) }
+#pickerGrid button { font-size:17px }
+#pickerGrid button:last-child,#btnPickerClose { grid-column:1/-1; width:100% }
+#btnPickerClose { margin-top:10px }
+@media (max-width:380px) { nav { padding-right:3px; gap:2px } }
+@media (orientation:landscape) {
+  body { grid-template-columns:62px minmax(0,1fr); grid-template-rows:50px minmax(0,1fr) }
+  nav { grid-row:1/3; flex-direction:column; padding:56px 4px 4px }
+  nav button { width:48px }
+  #pickerGrid { grid-template-columns:repeat(5,1fr) }
+  #pickerGrid button:last-child { grid-column:auto }
+  dialog { margin:56px auto auto; max-height:calc(100dvh - 60px) }
+}
+</style>
+</head>
+<body>
+<nav>
+  <button id="btnLevels"></button><button id="btnSandbox">🛠️</button><button id="btnLang"></button>
+  <button id="btnHint"></button><button id="btnReset">↺</button><button id="btnHelp" aria-label="Jak grać?">?</button>
+</nav>
+<header><span id="chapter"></span><button id="btnReplaySay"></button><button id="btnNext" hidden>➜</button></header>
+<canvas id="scene"></canvas>
+<dialog id="pickerOverlay"><div id="pickerGrid"></div><button id="btnPickerClose">✕</button></dialog>
+<dialog id="helpOverlay">
+  <div id="helpLegend"></div>
+  <footer><button id="btnHelpListen">🔊</button><button id="btnHelpPlay"></button></footer>
+</dialog>
+<script>
+window.KIDS_STUDIO_CFG = { gameId:"koparka-hydrauliczna", quickRound:false, lang:"pl-PL", quietPerTap:true, quietWinCheer:true };
+</script>
+<!-- Studio bundles KidsSafeDrag, KidsAdaptive, KidsFlow and KidsBilingual. -->
+<script src="/_shared/kids-lab-kit.js"></script>
+<script src="/_shared/kids-studio.js"></script>
+<script>
+"use strict";
+// STEM Objective Tag: hydraulic pressure, volume displacement, check and relief valves, articulated machinery.
+const KB = KidsLab.bridge("koparka-hydrauliczna");
+const LINES = {
+  pl: {
+    g1:"Podnieś kamień do zielonej kreski.", g2:"Podnieś skrzynię do kreski.", g3:"Unieś most za murem.",
+    g4:"Podnieś ciężki głaz.", g5:"Unieś flagę i głaz.", g6:"Zatrzymaj auto na górze.",
+    g7:"Podnieś auto bez wycieku.", g8:"Odblokuj rygiel i podnieś oba ciężary.",
+    g9:"Wyrównaj most i unieś ciężarówkę.", g10:"Załaduj ziemię na wywrotkę.",
+    g11:"Przenieś kamienie, omijając niebieską rurę.", g12:"Odłóż głaz delikatnie na platformę.",
+    g13:"Wypróbuj własną maszynę.",
+    a1:"Popatrz na bąbelki pod tłokiem.", b1:"Przenieś olejarkę do wlewu i pchnij tłok.",
+    a2:"Spójrz na bąbel w kolanku.", b2:"Odkręć korek i dolej oleju.",
+    a3:"Znajdź dwa końce rury.", b3:"Połącz je wężem i dolej oleju.",
+    a4:"Wypróbuj węższy cylinder.", b4:"Naciśnij cienki tłok kilka razy.",
+    a5:"Flaga ma tylko jeden skok.", b5:"Szeroki tłok dla flagi, wąski dla głazu. Obróć kurek.",
+    a6:"Obserwuj olej, kiedy cofasz tłok.", b6:"Wstaw klapkę i pompuj trzy razy.",
+    a7:"Dokąd ucieka olej?", b7:"Zamień żółtą sprężynę na mocniejszą.",
+    a8:"Rygiel jest połączony ze skrzynią.", b8:"Wybierz pomarańczową sprężynę i najpierw podnieś skrzynię.",
+    a9:"Sprawdź bąbel, klapkę i sprężynę.", b9:"Czerwony kurek opuszcza most. Zamknij go przy kresce.",
+    a10:"Podepnij luźny wąż do ramienia.", b10:"Dotknij łyżki w ziemi. Przeciągnij ramię nad wywrotkę i otwórz łyżkę.",
+    a11:"Nabierz kamienie nad rurą.", b11:"Podnieś ramię wysoko, zanim przesuniesz je nad mur.",
+    a12:"Wypuść bąbel, dolej oleju i sprawdź klapkę.", b12:"Załóż stalową sprężynę. Otwórz łyżkę tuż nad platformą.",
+    intro:"Przeciągaj tłok albo ramię. Dotykaj części i ich gniazd.",
+    levels:"Wybierz zadanie.", workshop:"Tu możesz eksperymentować.", language:"Zmień język.",
+    hint:"Masz dwie podpowiedzi.", reset:"Zacznij od początku.", help:"Posłuchaj, jak grać.",
+    repeat:"Powtórz cel.", next:"Przejdź do kolejnego zadania.",
+    pump:"Pchaj i ciągnij uchwyt tłoka.", tap:"Dotknij kurka na rurze, żeby go obrócić.",
+    arm:"Przesuwaj ramię i dotknij łyżki, żeby ją obrócić.",
+    parts:"Przeciągnij część z półki albo dotknij części i gniazda."
+  },
+  en: {
+    g1:"Lift the stone to the green line.", g2:"Raise the crate to the line.", g3:"Lift the bridge behind the wall.",
+    g4:"Lift the heavy rock.", g5:"Raise the flag and rock.", g6:"Keep the car up high.",
+    g7:"Lift the car without leaking oil.", g8:"Release the latch and lift both loads.",
+    g9:"Level the bridge and raise the truck.", g10:"Load soil onto the dump truck.",
+    g11:"Move the stones above the blue pipe.", g12:"Lower the rock gently onto the platform.",
+    g13:"Try your own machine.",
+    a1:"Watch the bubbles under the piston.", b1:"Move the oil can to the inlet and push the piston.",
+    a2:"Look at the bubble in the bend.", b2:"Open the vent and add oil.",
+    a3:"Find the two pipe ends.", b3:"Connect the hose and add oil.",
+    a4:"Try a narrower cylinder.", b4:"Press the thin piston several times.",
+    a5:"The flag gets just one stroke.", b5:"Wide for the flag, narrow for the rock. Turn the tap.",
+    a6:"Watch the oil as you pull back.", b6:"Fit the flap and pump three times.",
+    a7:"Where is the oil going?", b7:"Replace the yellow spring with a stronger one.",
+    a8:"The latch is connected to the crate.", b8:"Try the orange spring and lift the crate first.",
+    a9:"Check the bubble, flap and spring.", b9:"The red tap lowers the bridge. Close it at the line.",
+    a10:"Connect the loose hose to the arm.", b10:"Tap the bucket in the dirt. Drag the arm over the truck and open the bucket.",
+    a11:"Scoop the stones above the pipe.", b11:"Lift the arm high before moving over the wall.",
+    a12:"Vent the bubble, add oil and check the flap.", b12:"Fit the steel spring. Open the bucket just above the platform.",
+    intro:"Drag the piston or the arm. Tap a part and its socket.",
+    levels:"Choose a challenge.", workshop:"Experiment in the workshop.", language:"Change the language.",
+    hint:"You have two hints.", reset:"Start over.", help:"Listen to the instructions.",
+    repeat:"Repeat the goal.", next:"Go to the next challenge.",
+    pump:"Push and pull the piston handle.", tap:"Tap a valve on a pipe to turn it.",
+    arm:"Move the arm and tap the bucket to turn it.",
+    parts:"Drag a part from the shelf or tap the part and its socket."
+  }
+};
+const $ = id => document.getElementById(id);
+const clamp = (x,lo=0,hi=1) => Math.min(hi,Math.max(lo,x));
+const saved = KB.load() || {};
+const store = {
+  lang:saved.lang==="en"?"en":"pl", hints:{...saved.hints}, hintsAtWin:{...saved.hintsAtWin},
+  level:clamp(saved.level|0,1,13), last:clamp(saved.last|0,1,12),
+  done:Array.isArray(saved.done)?saved.done.filter(n=>n>=1 && n<=12):[]
+};
+const phrase = key => LINES[store.lang][key];
+const speak = key => KB.speak(phrase(key),window.KIDS_STUDIO_CFG.lang);
+const icons = ["🪨","📦","🌉","🪨","🚩","🚗","🚙","🔒","🚛","🚜","💦","🏗️","🛠️"];
+const legend = {levels:"▦",workshop:"🛠️",language:"PL",hint:"💡",reset:"↺",help:"?",
+  repeat:"◖",next:"➜",pump:"↕",tap:"🔴",arm:"🚜",parts:"🔧"};
+const cylinders = ["c1","c2","c4"], springs = ["s2","s4","s8"];
+// [load, weight, travel]. Stroke length is 124, output piston area is four.
+const loads = {
+  1:[["rock",2,124]], 2:[["crate",2,124]], 3:[["bridge",2,124]],
+  4:[["rock",4,93]], 5:[["flag",1,124],["rock",4,93]], 6:[["car",4,93]],
+  7:[["car",4,93]], 8:[["rock",3,62],["crate",3,62]],
+  9:[["bridge",4,77],["truck",4,93]], 13:[["rock",4,124]]
+};
+const shelves = {
+  1:["oil"], 2:["oil"], 3:["hose","oil"], 4:cylinders, 5:cylinders, 6:["check"],
+  7:springs, 8:springs, 9:["check",...springs], 10:["hose"], 11:[],
+  12:["oil","check",...springs],
+  13:["mode","weight","glass","oil","air","hose",...cylinders,"check",...springs]
+};
+let s, drag, ghost, guard, now=0;
+function machine(n,arm) {
+  return {
+    n, arm, free:n===13, moves:0, mistakes:0, start:Date.now(), won:false, selected:"",
+    lifts:(loads[n]||[]).map(([kind,weight,goal])=>({kind,weight,goal,h:0,peak:0})),
+    oil:![1,2,3,12].includes(n), bubble:[2,9,12].includes(n), hose:![3,10].includes(n),
+    area:n<=4?4:n===5?2:1, check:n>=4 && ![6,9,12].includes(n),
+    spring:[7,8,9,12].includes(n)?2:8, glass:n===8, broken:false, route:0,
+    stroke:0, flow:0, flap:0, relief:0, resist:0, drain:false, pressure:0,
+    x:224, y:n===11?180:218, curl:0, carrying:false, delivered:false, drop:null, fx:null
+  };
+}
+function sync(key="g"+s.n) {
+  document.documentElement.lang=store.lang;
+  window.KIDS_STUDIO_CFG.lang=store.lang==="en"?"en-US":"pl-PL";
+  $("btnLevels").textContent=s.n+"/13";
+  $("btnLang").textContent=store.lang.toUpperCase();
+  $("btnHint").hidden=s.free;
+  $("btnHint").textContent="💡"+(2-(store.hints[s.n]||0));
+  $("btnSandbox").classList.toggle("active",s.free);
+  $("btnReplaySay").textContent=(s.won?"✓ ":"◖ ")+phrase(key);
+  $("btnNext").hidden=!s.won;
+  $("chapter").textContent=["I","II","III","IV","∞"][Math.floor((s.n-1)/3)];
+  for(const [i,id] of ["Levels","Sandbox","Lang","Hint","Reset","Help","ReplaySay","Next"].entries())
+    $("btn"+id).setAttribute("aria-label",phrase(Object.keys(legend)[i]));
+}
+function cancel() { drag?.cancel(); }
+function load(n,voice=true,arm=n>=10 && n<=12) {
+  cancel(); KB.stopSpeak();
+  s=machine(n,arm);
+  store.level=n;
+  if(!s.free) store.last=n;
+  guard=KidsAdaptive.createConfidenceGuard({onBounceBack:()=>{s.invite=now+4;}});
+  KB.save(store);
+  KB.logAction("level_start",{level:n,mode:s.free?"sandbox":"puzzle",scored:!s.free});
+  sync(); resize();
+  if(voice) speak("g"+n);
+}
+function finish() {
+  if(s.won || s.free || drag) return;
+  s.won=true;
+  if(!store.done.includes(s.n)) store.done.push(s.n);
+  const used=KidsHints.finish(store,s.n,store.hints[s.n],true);
+  KB.save(store); KB.report(store.done.length,store.done.length===12);
+  KB.logLevel(s.n,true,s.mistakes,used,s.moves,(Date.now()-s.start)/1000);
+  sync(); sound("bell");
+}
+function miss(reason) {
+  s.mistakes++; guard.recordMiss();
+  KB.logAction("try_again",{level:s.n,reason});
+}
+$("btnLevels").onclick=()=>{
+  cancel(); KB.stopSpeak();
+  $("pickerGrid").replaceChildren(...icons.map((icon,i)=>{
+    const b=document.createElement("button");
+    b.textContent=(i+1)+" "+icon+(store.done.includes(i+1)?" ✓":"");
+    b.setAttribute("aria-label",phrase("g"+(i+1)));
+    if(i+1===s.n) b.className="active";
+    b.onclick=()=>{ $("pickerOverlay").close(); load(i+1); };
+    return b;
+  }));
+  $("pickerOverlay").showModal();
+};
+$("btnPickerClose").onclick=()=>$("pickerOverlay").close();
+$("btnSandbox").onclick=()=>load(s.free?store.last:13);
+$("btnReset").onclick=()=>{ KB.logAction("reset",{level:s.n}); load(s.n,false,s.arm); };
+$("btnNext").onclick=()=>load(s.n+1);
+$("btnLang").onclick=()=>{
+  cancel(); KB.stopSpeak(); store.lang=store.lang==="pl"?"en":"pl";
+  KB.save(store); KB.logAction("lang_toggle",{lang:store.lang}); sync();
+};
+$("btnReplaySay").onclick=()=>{ sync(); speak("g"+s.n); };
+$("btnHint").onclick=()=>{
+  cancel();
+  const used=store.hints[s.n]||0;
+  if(s.free) return;
+  if(used>=2) { KB.logAction("hint_blocked",{level:s.n}); return; }
+  store.hints[s.n]=used+1; KB.save(store);
+  KB.logAction("hint",{level:s.n,used:used+1});
+  const key=(used?"b":"a")+s.n;
+  sync(key); speak(key);
+};
+$("btnHelp").onclick=()=>{
+  cancel();
+  $("helpLegend").replaceChildren(...Object.entries(legend).map(([key,icon])=>{
+    const b=document.createElement("button");
+    b.textContent=icon; b.setAttribute("aria-label",phrase(key)); b.onclick=()=>speak(key); return b;
+  }));
+  $("btnHelpPlay").textContent=store.lang==="pl"?"▶ GRAJ!":"▶ PLAY!";
+  $("helpOverlay").showModal(); speak("intro");
+};
+$("btnHelpListen").onclick=()=>speak("intro");
+$("btnHelpPlay").onclick=()=>$("helpOverlay").close();
+$("helpOverlay").onclose=()=>KB.stopSpeak();
+
+let audio;
+function sound(type) {
+  if(!audio) return;
+  const [from,to,time,volume]={
+    blub:[135,410,.17,.08],clack:[550,65,.075,.09],boing:[425,76,.33,.09],
+    bell:[660,880,.4,.06],splash:[1800,290,.48,.12],crack:[4900,620,.13,.22],
+    whoosh:[720,220,.25,.055],hiss:[2600,880,.39,.09]
+  }[type];
+  const t=audio.currentTime, gain=audio.createGain();
+  gain.gain.setValueAtTime(.0001,t);
+  gain.gain.exponentialRampToValueAtTime(volume,t+.008);
+  gain.gain.exponentialRampToValueAtTime(.0001,t+time);
+  gain.connect(audio.destination);
+  let src, pitch;
+  if(["splash","crack","whoosh","hiss"].includes(type)) {
+    const buffer=audio.createBuffer(1,Math.ceil(audio.sampleRate*time),audio.sampleRate);
+    const data=buffer.getChannelData(0);
+    for(let i=0;i<data.length;i++) data[i]=Math.random()*2-1;
+    src=audio.createBufferSource(); src.buffer=buffer;
+    const filter=audio.createBiquadFilter(); filter.type="bandpass";
+    src.connect(filter); filter.connect(gain); pitch=filter.frequency;
+  } else {
+    src=audio.createOscillator(); src.type=type==="clack"?"square":"sine";
+    src.connect(gain); pitch=src.frequency;
+  }
+  pitch.setValueAtTime(from,t); pitch.exponentialRampToValueAtTime(to,t+time);
+  src.start(t); src.stop(t+time);
+}
+function effect(kind,x,y) { s.fx={kind,x,y,start:now}; }
+function vent() {
+  s.bubble=false; s.stroke=0; s.lifts.forEach(l=>l.h=0);
+  effect("air",ventX(),ventY()); sound("hiss");
+}
+function burst() {
+  s.broken=true; s.flow=0;
+  effect("crack",s.arm?287:252,s.arm?height-52:base+100);
+  sound("crack"); sound("splash");
+}
+function bypass() {
+  if(!s.relief) { sound("boing"); sound("hiss"); }
+  s.relief=1; s.pressure=s.spring; s.flow=0; s.flap=0;
+}
+const aligned = l=>s.n===9 && l.kind==="bridge" ? Math.abs(l.h-l.goal)<=5 : l.h>=l.goal-.01;
+const locked = ()=>s.n===8 && !aligned(s.lifts[1]);
+// Same output piston throughout. The latch stalls movement, not the mass.
+const pumpCapacity = () => (s.free || s.n<=3 || s.n===8 ? 8 : 4)/s.area;
+// The flag circuit catches only at the top. On a return stroke the
+// pump refills from the tank if the outlet is shut, never through the flap.
+const holdsLoad = () => s.check && !(s.n===5 && !s.route && !aligned(s.lifts[0]));
+const outletFlow = () => s.drain || (s.flow<0 && holdsLoad()) ? 0 : s.flow;
+function pump(value) {
+  const l=s.lifts[s.route], dx=value-s.stroke;
+  if(Math.abs(dx)<.00001 || s.broken) return;
+  if(dx<0) {
+    if(s.flap>0 && s.check) sound("clack");
+    s.flap=0; s.relief=0; s.pressure=0; s.resist=0;
+    if(!holdsLoad()) l.h=Math.max(0,l.h+dx*s.area/4);
+    if(!s.oil || s.bubble) l.h=value*(s.bubble ? .5 : .024);
+    s.flow=-1; s.stroke=value; return;
+  }
+  if(!s.hose) { s.resist=1; return; }
+  if(!s.oil || s.bubble) {
+    s.stroke=value; s.flow=1; s.pressure=value>85?1:0;
+    l.h=value*(s.bubble ? .5 : .024);
+    return;
+  }
+  // The safety valve sees the stalled circuit before the outlet can move.
+  const jammed=locked() && !s.route;
+  const available=pumpCapacity();
+  const required=jammed?available:l.weight;
+  s.pressure=Math.min(required,available);
+  if(s.pressure>s.spring) { bypass(); s.stroke=value; return; }
+  if(s.glass && s.pressure>5) { burst(); return; }
+  if(jammed || required>available || s.drain) { s.resist=1; return; }
+  const ceiling=s.n===9 && !s.route?124:l.goal;
+  // Only accept as much input volume as the output chamber can receive.
+  const travel=Math.min(dx,(ceiling-l.h)*4/s.area);
+  if(travel<=0) return;
+  s.stroke+=travel; l.h+=travel*s.area/4; l.peak=Math.max(l.peak,l.h);
+  s.flow=1; s.flap=1;
+}
+function checkWin() {
+  if(s.free || s.arm || s.won || s.drain || s.broken) return;
+  if(s.lifts.every(aligned)) finish();
+}
+const wall=()=>s.n===11 || s.n===12;
+const platform=()=>s.n===12;
+function canLift() {
+  const load=s.carrying?(s.free?s.lifts[0].weight:platform()?6:2):1;
+  s.pressure=Math.min(load,8/s.area);
+  if(s.broken || s.drain || !s.oil || s.bubble) return false;
+  if(s.pressure>s.spring) { bypass(); return false; }
+  if(s.glass && s.pressure>5) { burst(); return false; }
+  return load<=8/s.area;
+}
+function moveArm(x,y) {
+  const lift=canLift();
+  if(!lift) { s.resist=1; return; }
+  // Without a holding valve, a loaded boom settles as soon as the pump changes direction.
+  if(s.carrying && !s.check && Math.abs(x-s.x)>.1) y=Math.max(y,212);
+  x=clamp(x,192,418); y=clamp(y,92,286);
+  if(wall()) {
+    // Clip the whole movement, including a fast diagonal swipe across the wall.
+    if(s.x<=260 && x>260 && (s.y>139 || (s.carrying && !s.check))) x=260;
+    if(s.x>=348 && x<348 && s.y>139) x=348;
+    if(x>260 && x<348) y=Math.min(y,139);
+  }
+  if(x>330) y=Math.min(y,platform()?208:198);
+  if(s.n===11 && x<262 && y>260) {
+    effect("water",x,308+(height-475)*.6); sound("splash");
+    s.carrying=false; s.curl=0; s.x=222; s.y=205; s.hit=true; return;
+  }
+  s.flow=y<s.y?1:-1; s.flap=s.flow>0?1:0; s.x=x; s.y=y;
+}
+function bucket(curl) {
+  if(!s.hose || s.broken || !s.oil || s.bubble || s.drain) { s.resist=1; return; }
+  s.flow=curl>s.curl?1:-1; s.curl=curl;
+  if(curl>.78 && s.x<264 && s.y>=210 && !s.drop && !s.carrying) {
+    s.carrying=true; sound("clack");
+  }
+  if(curl<.28 && s.carrying) {
+    s.carrying=false;
+    const target=s.x>=349 && s.x<=416 && (!platform() || s.y>=178);
+    s.drop={x:s.x,y:s.y+34,end:target?platform()?246:251:302,target};
+  }
+}
+function tick(dt) {
+  if(!drag) {
+    s.flow*=Math.exp(-dt*5);
+    s.relief=Math.max(0,s.relief-dt*1.35);
+    s.resist=Math.max(0,s.resist-dt*1.7);
+    if(s.drain && !s.arm) {
+      const l=s.lifts[s.route]; l.h=Math.max(0,l.h-dt*18); s.flow=-1;
+    }
+  }
+  if(s.arm && (s.drain || (s.carrying && !s.check))) {
+    s.y=Math.min(s.x>330?198:258,s.y+dt*128);
+    if(wall() && s.x>260 && s.x<348) s.y=Math.min(139,s.y);
+  }
+  if(s.drop && !drag) {
+    const d=s.drop;
+    d.speed=(d.speed||0)+dt*660; d.y+=d.speed*dt;
+    if(d.y>=d.end) {
+      s.drop=null; sound("clack");
+      if(d.target) { s.delivered=!s.free; finish(); }
+      else { effect("dust",d.x,d.end+(height-475)*.6); miss("drop"); }
+    }
+  }
+}
+function gradient(x,y,dx,dy,...colors) {
+  const g=c.createLinearGradient(x,y,x+dx,y+dy);
+  colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));
+  return g;
+}
+function metal(x,w) { return gradient(x,0,w,0,"#5a7586","#e3f2f7","#fff","#9eb7c6","#4d6374"); }
+function paint(fill,edge,lw=2) {
+  if(fill) { c.fillStyle=fill; c.fill(); }
+  if(edge) { c.strokeStyle=edge;c.lineWidth=lw;c.stroke(); }
+}
+function rect(x,y,w,h,r,fill,edge,lw) {
+  c.beginPath(); c.roundRect(x,y,w,h,r); paint(fill,edge,lw);
+}
+function dot(x,y,r,fill,edge,lw) {
+  c.beginPath(); c.arc(x,y,r,0,2*Math.PI); paint(fill,edge,lw);
+}
+function line(x,y,u,v,color,width) {
+  c.beginPath();c.moveTo(x,y);c.lineTo(u,v);paint(null,color,width);
+}
+function path(d,fill,edge,width=2) {
+  const p=new Path2D(d);
+  if(fill) { c.fillStyle=fill;c.fill(p); }
+  if(edge) { c.lineWidth=width; c.strokeStyle=edge;c.stroke(p); }
+}
+function text(value,x,y,size=15,color=ink) {
+  c.font="850 "+size+"px system-ui";c.fillStyle=color;
+  c.textAlign="center";c.textBaseline="middle";c.fillText(value,x,y);
+}
+function tag(value,x,y,w,color=ink) {
+  rect(x-w/2,y-12,w,24,10,color,"#ffffffaa",1.3);
+  text(value,x,y,14,white);
+}
+function arrow(x,y,a,color,size=6) {
+  c.save();c.translate(x,y);c.rotate(a);
+  c.beginPath();c.moveTo(-size,-size);c.lineTo(0,0);c.lineTo(-size,size);
+  paint(null,color,3);c.restore();
+}
+function wheel(x,y,r) {
+  dot(x,y,r,"#293541","#172731",2.5);
+  dot(x,y,r*0.68,metal(x-r,r*2),ink,1.8);
+  dot(x,y,r*0.32,steel,ink,1);
+  for(let i=0;i<5;i++) dot(x+0.48*r*Math.cos(i*1.257),y+0.48*r*Math.sin(i*1.257),1.2,ink);
+}
+function stone(x,y,r) {
+  c.save();c.translate(x,y);c.scale(r/20,r/20);
+  path("M-21 7 Q-22 1 -16 -9 L-7 -18 Q-3 -21 8 -17 L18 -9 Q22 -4 21 9 L14 17 Q0 20 -15 16 Z",
+    gradient(0,-18,0,36,"#bdc9d4","#8498aa","#526576"),ink,2.4);
+  path("M-16 -8 L-6 -15 L6 -15 L12 -8 L-1 -5 L-10 5 Z","#e6eced90");
+  path("M19 -4 L15 12 L3 15 L7 3 Z","#40546599"); c.restore();
+}
+function car(x,y) {
+  c.save();c.translate(x,y);
+  path("M-73 -14 L-73 -30 Q-72 -37 -50 -38 L-34 -55 Q-28 -61 -13 -61 L13 -61 Q24 -60 34 -49 L46 -37 Q73 -34 75 -25 L75 -13 Q71 -7 59 -7 H-61 Q-73 -8 -73 -14Z",
+    gradient(0,-62,0,55,"#fe9677","#f84d39","#b52329"),ink,3);
+  path("M-40 -37 L-28 -52 Q-24 -55 -13 -55 H12 Q20 -55 27 -47 L37 -37 Z",
+    gradient(0,-56,0,19,"#cff4ff","#579fbe"),ink,2);
+  line(-4,-55,-4,-37,ink,4);line(-4,-34,-4,-14,"#9d2832",1.6);
+  line(-65,-32,37,-32,"#ffb79b",2);
+  rect(57,-29,15,7,3,"#fff8b6",ink,1.5);rect(-73,-30,8,11,2,"#fbd056",ink,1.5);
+  rect(4,-29,11,3,1,"#632636");line(-24,-12,24,-12,"#ff8864",2);
+  wheel(-46,-13,13);wheel(46,-13,13);c.restore();
+}
+function cargo(x,y,kind) {
+  if(kind==="car") car(x,y);
+  if(kind==="rock") stone(x,y-31,36);
+  if(kind==="crate") {
+    rect(x-39,y-61,78,60,4,gradient(x,y-60,0,60,"#ffd383","#bb702c"),"#6e431e",3);
+    for(let i=1;i<5;i++) line(x-39+i*15.6,y-59,x-39+i*15.6,y-3,"#ac6426",2);
+    for(const dir of [-1,1]) {
+      line(x-dir*33,y-55,x+dir*33,y-7,"#824818",11);
+      line(x-dir*33,y-55,x+dir*33,y-7,"#ffe09e",7);
+      for(const dy of [-54,-8]) dot(x+dir*32,y+dy,2.5,"#604027");
+    }
+  }
+  if(kind==="flag") {
+    line(x-24,y-1,x-24,y-65,ink,5);
+    dot(x-24,y-66,5,"#f6ae22",ink);
+    c.save();c.translate(x-23,y-61);c.scale(1+0.04*Math.sin(now*4),1);
+    path("M0 0 Q15 -8 35 0 T67 0 L57 16 L67 29 Q50 36 34 29 T0 29Z","#f74f42",ink);
+    text("★",26,15,21,white);c.restore();
+  }
+
+  if(kind==="barrier" || kind==="bridge") {
+    const bridge=kind==="bridge";
+    rect(x-79,y-25,158,24,4,bridge?"#5d7682":"#fff7dd",ink,3);
+    for(let i=-68;i<68;i+=27) line(x+i,y-5,x+i+12,y-21,bridge?"#ffc538":"#ee5948",10);
+    if(bridge) {
+      line(x-81,y-30,x+81,y-30,ink,8);
+      for(let i=-70;i<=70;i+=35) line(x+i,y-30,x+i+15,y-30,white,3);
+    }
+  }
+}
+function pin(p,r=8) {
+  dot(p.x,p.y,r,metal(p.x-r,2*r),ink,2.4);
+  dot(p.x,p.y,r*0.42,steel,ink,1);
+}
+function truck() {
+  c.save(); c.translate(338,315); c.scale(.78,.78);
+  rect(8,-37,163,22,6,"#3c5765",ink,3);
+  path("M115 -31 V-85 Q115 -93 124 -93 H147 Q155 -93 159 -83 L174 -55 V-31 Z",
+    gradient(0,-93,0,67,"#60c4ff","#1076bf"),ink,3);
+  path("M126 -84 H148 L161 -58 H126Z",gradient(0,-84,0,26,"#e3faff","#72b3d3"),ink,2.5);
+  rect(125,-53,12,4,2,ink);rect(162,-48,11,8,2,"#fff4bf",ink,1.5);
+  rect(151,-29,27,9,3,"#aabdc7",ink);
+  for(const x of [27,69,139]) wheel(x,-18,18);
+  path("M5 -79 H112 L99 -38 H22Z","#9e4517",ink,3);
+  path("M1 -71 H112 L99 -38 H22Z",gradient(0,-73,0,37,"#ffaf45","#ed651f"),ink,3);
+  for(let j=25;j<98;j+=18) line(j,-65,j+6,-45,"#ab4b1b",4);
+  rect(0,-75,113,7,3,"#ffc561",ink,2);
+  c.restore();
+}
+function diggerBase() {
+  rect(11,268,155,47,24,"#415565",ink,3);
+  rect(19,275,139,32,17,"#202d3a");
+  for(let i=0;i<6;i++) wheel(32+i*22,291,12);
+  for(let x=36;x<148;x+=12) for(const y of [269,312]) line(x,y,x+4,y,"#a1aeb3",3);
+  rect(49,253,86,17,5,"#5b7281",ink,3);
+  path("M110 247 L135 229 L180 244 Q197 247 191 262 L180 267 H110Z",
+    gradient(0,231,0,35,"#ffe777","#e48809"),ink,3);
+  line(150,254,172,257,"#986210",3);
+  path("M22 254 V218 Q22 207 34 207 H69 L75 163 Q76 155 85 155 H115 Q122 155 125 165 L141 226 L149 233 V254Z",
+    gradient(0,160,0,94,"#fff06c","#ffbf19","#e28710"),ink,3);
+  path("M78 207 L83 166 H115 L125 207Z",gradient(0,164,0,43,"#daf8ff","#5391aa"),ink,3);
+  line(98,166,98,206,ink,3);
+  path("M86 168 H96 L82 194Z","#ffffffac");
+  rect(69,151,57,9,3,"#ffc928",ink,2);
+  rect(82,141,13,10,4,"#ff8928",ink,2);
+  rect(82,214,13,4,2,ink);
+  rect(14,230,63,25,5,"#263e50",ink);
+  for(let i=0;i<4;i++) line(29+i*9,217,25+i*9,226,ink,3);
+  for(let i=0;i<4;i++) line(31+i*10,236,25+i*10,249,"#ffcb34",5);
+}
+function backdrop() {
+  rect(-900,-600,2300,1000,0,gradient(0,-60,0,380,"#8ed1ef","#d6f1fa","#ffefca"));
+  dot(383,86,30,"#fff6b8");
+  for(const [x,y,k] of [[35,80,0.84],[293,86,0.71],[414,138,0.8]]) {
+    c.save();c.translate(x,y);c.scale(k,k);
+    path("M-40 0 Q-42 -16 -18 -14 Q-9 -42 15 -21 Q35 -27 39 -10 Q62 -10 56 1Z","#ffffffad");
+    c.restore();
+  }
+  path("M-480 315 V215 Q-39 122 73 196 T261 174 T485 187 T960 140 V315Z","#a5c8c0");
+  path("M-480 315 V256 Q-18 167 119 231 T354 216 T960 202 V315Z","#739f91");
+  rect(-900,315,2300,900,0,gradient(0,315,0,120,"#ddb271","#b47c44","#905830"),"#8e6038",3);
+  for(let i=0;i<60;i++) {
+    const x=(i*173)%490,y=326+(i*61)%86;
+    line(x,y,x+3+i%9,y-1,i%2 ? "#86502e55" : "#ffda9480",3);
+  }
+  for(const x of [83,352]) {
+    c.beginPath();c.ellipse(x,317,84,7,0,0,2*Math.PI);paint("#70442369");
+  }
+
+}
+const canvas=$("scene"), c=canvas.getContext("2d",{alpha:false});
+const ink="#23394b", steel="#55738a",white="#fffdf4", gold="#ffb629", teal="#087d73";
+let W,H,k,height,base,view,shelf,targets=[];
+function resize() {
+  cancel();
+  const box=canvas.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio || 1);
+  W=box.width; H=box.height;
+  canvas.width=Math.round(W*dpr); canvas.height=Math.round(H*dpr);
+  c.setTransform(dpr,0,0,dpr,0,0); c.lineCap=c.lineJoin="round";
+  const wide=W>H, count=shelves[s.n].length;
+  const cols=wide?Math.max(1,Math.ceil(count/Math.floor((H-16)/62))):Math.floor((W-12)/64);
+  const rows=Math.ceil(count/cols);
+  const sw=wide && count?Math.max(108,cols*65+16):0;
+  const sh=!wide && count?rows*67+26:0;
+  shelf={x:wide?W-sw:0,y:wide?0:H-sh,w:wide?sw:W,h:wide?H:sh,cols,rows,wide};
+  const w=W-sw,h=H-sh;
+  k=Math.min(w/480,h/(s.arm?475:436));
+  height=Math.min(h/k,s.arm?620:660);
+  base=height-191;
+  view={x:(w-480*k)/2,y:(h-height*k)/2,w,h};
+  draw();
+}
+function target(id,x,y,part=false) {
+  targets.push({id,x:part?x:view.x+k*x,y:part?y:view.y+k*y,part});
+}
+function invite(x,y,r=31) {
+  dot(x,y,r+3*Math.sin(now*4),"#fff5b429","#fcb526",3);
+}
+function bubble(x,y,r,squash=1) {
+  c.save(); c.translate(x,y); c.scale(1,squash);
+  dot(0,0,r,"#9ae6ffbb","#358db6",1.4);
+  dot(-.29*r,-.34*r,r*.26,white); c.restore();
+}
+function coil(x,y,n,compression=0) {
+  const h=35-30*compression, color={2:"#ffdf22",4:"#ff8a24",8:"#95abb6"}[n];
+  c.save(); c.translate(x,y+17-h);
+  for(const [w,col] of [[4+n*.66,ink],[2+n*.66,color]]) {
+    c.beginPath(); c.moveTo(-12,0);
+    for(let i=0;i<10;i++) c.lineTo(i%2?-12:12,(i+1)*h/10);
+    paint(null,col,w);
+  }
+  c.restore();
+}
+function flap(x,y,open) {
+  rect(x-26,y-19,52,38,10,"#e3f7f5d9",ink,3);
+  rect(x-22,y-11,44,22,6,"#ffbe3c9c");
+  c.save(); c.translate(x-6,y-12); c.rotate(-open*1.35);
+  rect(-4,-2,8,28,3,"#e4a734","#76491e",2);
+  line(-1,1,-1,22,"#fff4aa",2); c.restore(); pin({x:x-6,y:y-12},5);
+}
+function hose(x,y) {
+  c.save(); c.translate(x,y);
+  for(const [color,w] of [[ink,12],["#507689",7],["#8fb3bf",2]])
+    path("M-19 9 C-26 -32 23 -26 18 10",null,color,w);
+  for(const a of [-19,18]) rect(a-7,5,14,13,2,gold,ink);
+  c.restore();
+}
+function can(x,y) {
+  c.save(); c.translate(x,y);
+  path("M-14 -7 C-33 -14 -31 15 -13 14",null,ink,6);
+  path("M-16 -8 H8 L28 -19 L31 -15 L13 1 V17 Q13 20 9 20 H-13 Q-17 20 -17 15Z",
+    gradient(0,-10,0,30,"#ffe695","#ffb21f","#da7016"),ink,2.4);
+  rect(-12,-16,15,8,2,"#ce4c31",ink); path("M-2 -4 Q-16 13 -2 13 Q11 13 -2 -4",ink);
+  c.restore();
+}
+function part(id,x,y) {
+  if(id==="oil") can(x-2,y);
+  if(id==="air") { bubble(x-7,y+6,11); bubble(x+9,y-9,8); bubble(x-10,y-14,4); }
+  if(id==="hose") hose(x,y);
+  if(id==="check") flap(x,y,.55);
+  const n=+id[1];
+  if(cylinders.includes(id)) {
+    const w=17*Math.sqrt(n);
+    rect(x-w/2,y-14,w,27,4,metal(x-w/2,w),ink);
+    rect(x-w/2+3,y-6,w-6,16,2,gold);
+    line(x,y-23,x,y-9,ink,5); line(x-11,y-22,x+11,y-22,teal,6);
+    tag("×"+n,x,y+18,42);
+  }
+  if(springs.includes(id)) { coil(x,y-9,n); tag(n+"×",x,y+18,42); }
+  if(id==="mode") text(s.arm?"🏗️ ⇄":"🚜 ⇄",x,y,18);
+  if(id==="weight") text("⚖️ "+s.lifts[0].weight,x,y,18);
+  if(id==="glass") {
+    rect(x-20,y-9,40,18,4,s.glass?"#ace8fb":metal(x-20,40),ink);
+    line(x-12,y+5,x-4,y-5,white,3); text("⇄",x,y+19,16);
+  }
+}
+function rack() {
+  const {x,y,w,h,cols,rows,wide}=shelf;
+  if(!rows) return;
+  rect(x,y,w,h,0,gradient(x,y,wide?w:0,wide?0:h,"#183945","#315664","#203d46"));
+  for(let i=12;i<w;i+=16) for(let j=12;j<h;j+=16) dot(x+i,y+j,2,"#112e38");
+  const parts=shelves[s.n], step=Math.min(76,(w-8)/cols), rise=Math.min(73,(h-10)/rows);
+  parts.forEach((id,i)=>{
+    const row=Math.floor(i/cols), count=Math.min(cols,parts.length-row*cols);
+    const u=x+w/2+(i%cols-(count-1)/2)*step, v=y+h/2+(row-(rows-1)/2)*rise;
+    const active=s.selected===id || ghost?.id===id;
+    const size=Math.min(step-5,rise-5,65);
+    rect(u-size/2,v-size/2+3,size,size,12,"#112f37");
+    rect(u-size/2,v-size/2,size,size,12,active?"#ffdb75":"#fff7dd",active?"#ffb325":"#b9ccbf",2);
+    part(id,u,v); target(id,u,v,true);
+  });
+}
+function pipe(points,flow=0,fluid=s.oil || s.bubble,glass=false) {
+  const trace=(width,color)=>{
+    c.beginPath(); points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y)); paint(null,color,width);
+  };
+  trace(25,glass?"#578fa8":ink); trace(21,glass?"#cbf7ff":"#91a6b0");
+  trace(14,fluid?"#e88c16":"#82ccea"); trace(9,fluid?"#ffc040":"#d6f5ff");
+  if(Math.abs(flow)>.025) {
+    c.save(); c.setLineDash([1,17]); c.lineDashOffset=-now*96*Math.sign(flow);
+    trace(5,fluid?"#fff4a8":"#43aad7"); c.restore();
+  }
+  if(!fluid && !s.oil) {
+    for(let i=1;i<points.length;i++) {
+      const [x,y]=points[i-1],[u,v]=points[i],n=Math.hypot(u-x,v-y)/23;
+      for(let j=.5;j<n;j++) bubble(x+(u-x)*j/n,y+(v-y)*j/n,5,1-.74*s.stroke/124);
+    }
+  }
+}
+function tap(x,y,red) {
+  target(red?"drain":"route",x,y);
+  dot(x,y,29,metal(x-28,56),ink,3); dot(x,y,22,red?"#d44331":teal,ink);
+  c.save(); c.translate(x,y); c.rotate(red?(s.drain?Math.PI/2:0):(s.route?0:Math.PI));
+  rect(-22,-7,44,14,6,red?"#ff7660":"#4fb9a2",ink,2);
+  if(!red) arrow(18,0,0,white,7);
+  pin({x:0,y:0},7); c.restore();
+}
+function socket(id,x,y,r=21,dy=0) {
+  dot(x,y,r,metal(x-r,r*2),ink,3); dot(x,y,r*.67,"#16394a",ink);
+  c.save(); c.setLineDash([4,5]); dot(x,y,r-3,null,white,2); c.restore();
+  target(id,x,y+dy);
+}
+function ventX() { return s.arm?126:147; }
+function ventY() { return s.arm?height-53:base+20; }
+function inlet(x,y) {
+  target("inlet",x,y);
+  if(s.n<=2 && !s.oil && !s.bubble) invite(x,y,31);
+  dot(x,y,25,"#fff2c5",ink,3);
+  c.save(); c.translate(x,y); path("M0 -17 Q-23 13 0 15 Q23 13 0 -17",gold,"#9a570c",2);
+  line(-5,3,-3,-2,white,3); c.restore();
+}
+function bleed() {
+  const x=ventX(),y=ventY();
+  if(s.bubble) {
+    if(s.n===2) invite(x,y-12,32);
+    bubble(x,y,20,1-.76*s.stroke/124);
+    rect(x-8,y-32,16,14,2,steel,ink);
+    rect(x-19,y-40,38,12,5,"#68c4ec",ink,3);
+    target("vent",x,y-19);
+  } else pin({x,y},12);
+}
+function safety(x,y,detail=false) {
+  if(!detail) target("spring",x,y);
+  const q=Math.min(1,s.relief*2);
+  rect(x-24,y-37,48,74,9,"#d1eff2cc",ink,3);
+  rect(x-19,y-33,38,12+28*q,4,"#ffc649");
+  rect(x-20,y-24+28*q,40,9,3,"#e69133",ink);
+  if(s.spring) coil(x,y+7,s.spring,q);
+  line(x-18,y-30,x-18,y+28,"#ffffffaa",3);
+  if(!detail) tag(s.spring?s.spring+"×":"–",x+47,y+9,40);
+}
+function checkValve(x,y) {
+  if(s.check) { flap(x,y,s.flap); target("valve",x,y); }
+  else socket("valve",x,y);
+}
+function wallAt(x,y,w,h) {
+  rect(x,y,w,h,2,"#fbd5ac","#844433",2);
+  for(let j=0;j<h-3;j+=15) for(let i=(j%2?-17:0);i<w;i+=34) {
+    const a=Math.max(i,0),b=Math.min(i+34,w);
+    rect(x+a+1,y+j+1,b-a-2,Math.min(13,h-j-1),2,j%3?"#b65c39":"#ce7344");
+  }
+  rect(x-4,y-6,w+8,9,2,"#ffe2b6","#754433",2);
+}
+function actuator(l,x,i) {
+  const y=base-l.h, goal=base-l.goal;
+  rect(x-32,goal+10,64,base-goal+64,7,"#daedefaa",ink,3);
+  rect(x-27,y+18,54,base+53-y,3,s.oil||s.bubble?gold:"#b2ecff");
+  if(!s.oil && !s.bubble) for(let j=0;j<7;j++) bubble(x-18+(j*17)%37,y+26+j*6,5,1-s.stroke/180);
+  rect(x-15,y,30,18,2,metal(x-15,30),ink);
+  rect(x-28,y+11,56,10,3,"#345264",ink);
+  line(x-23,goal+17,x-23,base+65,"#ffffff90",4);
+  for(let j=base;j>goal;j-=10) line(x+34,j,x+40,j,steel,2);
+  if(l.peak>l.h+4) line(x-45,base-l.peak,x+45,base-l.peak,"#c37943aa",2);
+  if(!s.free) {
+    c.save(); c.setLineDash([8,6]); line(x-71,goal,x+71,goal,"#178e61",4); c.restore();
+    dot(x+57,goal,10,aligned(l)?teal:white,teal,2);
+    if(aligned(l)) text("✓",x+57,goal,13,white);
+  }
+  rect(x-54,y-5,108,14,5,metal(x-54,108),ink,3);
+  c.save(); c.translate(x,y-5);
+  if(s.lifts.length===2) c.scale(.81,.81);
+  if(l.kind==="truck") { c.translate(-407,-315); truck(); }
+  else cargo(0,0,l.kind);
+  c.restore();
+  tag("⚖️ "+l.weight,x,y-(l.kind==="flag"?19:42),55);
+  if(s.n===5 && !i && !aligned(l)) tag(s.stroke && !s.route?"○ 1":"● 1",x-41,goal-28,44,teal);
+  if(s.n===8 && !i) {
+    const z=locked()?x:x-59;
+    rect(z-44,base-6,88,11,3,"#9c5330",ink);
+    text(locked()?"🔒":"🔓",z,base-16,24);
+  }
+}
+function plunger() {
+  const x=60,y=base-154+s.stroke+4*s.resist, w=32*Math.sqrt(s.area);
+  const start=base-110;
+  rect(x-w/2-5,start,w+10,163,9,"#cae6e9a6",ink,3);
+  rect(x-w/2,y+52,w,base+49-y-52,3,s.oil||s.bubble?gold:"#c8f3ff");
+  if(!s.oil && !s.bubble) {
+    const q=s.stroke/124;
+    for(let j=0;j<12;j++) bubble(x+((j*37)%45)-22,y+64+(j%6)*23*(1-q),7,1-.82*q);
+  }
+  rect(x-9,y,18,47,3,metal(x-9,18),ink);
+  rect(x-w/2,y+42,w,12,4,ink); line(x-w/2+4,y+47,x+w/2-4,y+47,"#90a4ae",3);
+  for(let i=0;i<13;i++) line(x+w/2+6,start+9+i*10,x+w/2+12+(i%3?0:5),start+9+i*10,steel,2);
+  line(x-w/2+4,start+5,x-w/2+4,base+42,"#ffffffb0",4);
+  if(s.n<=2 || now<s.invite) invite(x,y,40);
+  rect(x-42,y-16,84,32,12,s.resist?"#d84b39":teal,ink,3);
+  for(let i=-1;i<2;i++) line(x-13,y+i*6,x+13,y+i*6,"#daf8df",2.5);
+  target("pump",x,y); target("cylinder",x,base+12);
+  tag("×"+s.area,x,base+31,45);
+  tag("💪 "+(s.pressure || pumpCapacity())+"×",x,base-199,80,s.resist?"#b73c29":ink);
+}
+function workshop() {
+  const dual=s.lifts.length===2, xs=dual?[232,402]:[365], y=base+100;
+  const hasSafety=[7,8,9,13].includes(s.n);
+  if(s.n===3) wallAt(210,base-199,46,242);
+  if(s.n===9) {
+    for(const x of [120,296]) rect(x,base-106,52,15,2,steel,ink);
+  }
+  const flow=outletFlow();
+  pipe([[60,base+44],[60,y]],s.drain?0:s.flow||s.relief);
+  pipe([[60,y],[147,y]],flow||s.relief);
+  pipe([[147,y],[147,base+20],[190,base+20],[190,y]],flow);
+  if(s.n===3) {
+    if(s.hose) pipe([[190,y],[202,y+45],[264,y+45],[278,y]],s.flow);
+    else { socket("coupler",190,y); socket("coupler",278,y); }
+  }
+  pipe([[s.n===3?278:190,y],[dual?317:365,y]],flow,s.oil||s.bubble,s.glass);
+  xs.forEach((x,i)=>{
+    const u=dual?317:x;
+    pipe([[u,y],[u,y-39],[x,y-39],[x,base+45]],s.route===i?(s.drain?-1:flow):0);
+    actuator(s.lifts[i],x,i);
+  });
+  if(hasSafety) {
+    pipe([[147,y],[147,y+24]],s.relief);
+    pipe([[147,y+52],[60,y+52]],s.relief,s.relief>0);
+  }
+  if(s.n>=4) {
+    const refill=holdsLoad() && !s.drain && s.flow<0;
+    pipe([[60,y+54],[60,y]],refill?1:0,true);
+    rect(24,y+31,72,48,7,"#c9e6e6",ink,3);
+    rect(28,y+47,64,28,4,gold);
+    if(refill) arrow(60,y+19,-Math.PI/2,ink,8);
+  }
+  if([1,2,3,13].includes(s.n)) inlet(60,y);
+  if([2,9,13].includes(s.n)) bleed();
+  if(s.n===5 && !holdsLoad()) pin({x:228,y},9);
+  else if(s.n>=4) checkValve(228,y);
+  if(s.free) {
+    if(s.hose) { pin({x:309,y},13); target("coupler",309,y); }
+    else socket("coupler",309,y);
+  }
+  if(dual) tap(317,y,false);
+  if(s.n===9 || s.free) {
+    pipe([[dual?317:365,y-39],[435,y-39],[435,y+62],[92,y+62]],s.drain?1:0,s.drain);
+    tap(435,y+9,true);
+  }
+  if(hasSafety) safety(147,y+48);
+  if(s.glass) {
+    for(let i=0;i<3;i++) line(253+i*11,y+7,261+i*11,y-7,white,3);
+    tag("💪 5×",292,y+48,70,"#367999");
+  }
+  if(s.broken) fracture(265,y);
+  plunger();
+}
+// A second view of the same mechanism, large enough to see the moving seal.
+function inspection() {
+  const horizontal=shelf.wide;
+  const radius=horizontal?Math.min(83,view.x/k*.43):Math.min(100,(base-228)/2);
+  if(radius<43) return;
+  const y=horizontal?height*.47:(base-221)/2;
+  const x=horizontal?-view.x/(2*k):132;
+  const gauge=horizontal?480-x:350;
+  function bezel(u) {
+    c.save(); c.translate(u,y); c.scale(radius/100,radius/100);
+    dot(0,5,99,"#17354024");
+    dot(0,0,98,metal(-100,200),ink,3);
+    dot(0,0,89,"#fffbee",ink,3);
+    for(let i=0;i<4;i++) {
+      const a=i*Math.PI/2+.785; dot(66*Math.sin(a),66*Math.cos(a),3,ink);
+    }
+    c.beginPath(); c.arc(0,0,87,0,Math.PI*2); c.clip();
+  }
+  bezel(x);
+  if(s.n<=5) {
+    const q=s.stroke/124, p=-51+q*95,w=48*Math.sqrt(s.area);
+    rect(-w/2-9,-95,w+18,200,6,"#b2d8e2",ink,4);
+    rect(-w/2,-95,w,200,0,"#f7f4e5",ink,2);
+    rect(-w/2,p,w,100-p,1,s.oil && !s.bubble?gold:"#b8ebfb");
+    if(!s.oil || s.bubble) {
+      for(let i=0;i<8;i++) bubble((i%2?1:-1)*w*.22,p+16+(1-q)*Math.floor(i/2)*29,10+2*(i%3),1-.76*q);
+    } else {
+      for(let i=0;i<8;i++) dot((i%2?1:-1)*w*.2,p+14+(i*19+now*50*Math.abs(s.flow))%110,4,"#ffe588");
+    }
+    rect(-13,-100,26,100+p,0,metal(-13,26),ink,3);
+    rect(-w/2,p-9,w,17,4,ink); line(-w/2+5,p,w/2-5,p,"#97b2bc",5);
+    line(-w/2+6,-84,-w/2+6,84,"#ffffff88",4);
+  } else if(s.n===6 || (s.n===9 && !s.check)) {
+    c.scale(2.6,2.6); pipe([[-40,0],[40,0]],outletFlow());
+    if(s.check) flap(0,0,s.flap);
+    else dot(0,0,18,"#19384966",ink,2);
+  } else {
+    c.scale(2.1,2.1);
+    pipe([[0,-50],[0,-27]],s.relief);
+    pipe([[0,-7],[50,-7]],s.relief,!!s.relief);
+    safety(0,0,true);
+  }
+  c.restore();
+  if(s.n>=7 && (s.n!==9 || s.check)) target("spring",x,y);
+  else if(s.n===6 || s.n===9) target("valve",x,y);
+  else if(s.n===4 || s.n===5) target("cylinder",x,y);
+  bezel(gauge);
+  const max=s.free || s.glass?8:4;
+  for(let i=0;i<=max;i++) {
+    const a=-2.24+i*4.48/max, sin=Math.sin(a), cos=Math.cos(a);
+    const color=s.glass && i>5?"#c44c37":ink;
+    line(sin*66,-cos*66,sin*77,-cos*77,color,4);
+    if(i) text(i,sin*51,-cos*51,19,color);
+  }
+  const angle=-2.24+clamp(s.pressure/max)*4.48;
+  line(0,0,60*Math.sin(angle),-60*Math.cos(angle),"#d94c32",6);
+  pin({x:0,y:0},10); text("💪",0,46,30);
+  c.restore();
+}
+function fracture(x,y) {
+  c.save(); c.translate(x,y);
+  path("M-12 -17 L2 -9 L-6 -3 L7 4 L-3 15 M-6 -3 L-20 1 M7 4 L21 -4",null,ink,5);
+  path("M-12 -17 L2 -9 L-6 -3 L7 4 L-3 15 M-6 -3 L-20 1 M7 4 L21 -4",null,white,2);
+  c.restore();
+}
+function particles() {
+  if(!s.fx) return;
+  const {kind,x,y,start}=s.fx,t=now-start;
+  if(t>1.2) return;
+  c.save(); c.globalAlpha=clamp(1.6-t*1.35);
+  if(kind==="crack" && t<.14) dot(x,y,50,white);
+  if(kind==="pour") {
+    c.save(); c.translate(x+34,y-63); c.rotate(-2.2); can(0,0); c.restore();
+    line(x,y-48,x,y,gold,7);
+  }
+  for(let i=0;i<24;i++) {
+    const age=t-(i%6)*.055;
+    if(age<0) continue;
+    const u=x+Math.sin(i*9.3)*age*124;
+    if(kind==="air" || kind==="pour") bubble(u,y-age*(60+i*6),3+i%5);
+    else dot(u,y-age*(kind==="water"?390:220)*(1-i%4*.11)+age*age*380,
+      3+i%4,kind==="water"?"#38baff":kind==="dust"?"#b47a3c":gold,white,1);
+  }
+  c.restore();
+}
+const mix=(a,b,t,offset=0)=>{
+  const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+  return {x:a.x+dx*t-offset*dy/d,y:a.y+dy*t+offset*dx/d};
+};
+function beam(a,b,w) {
+  const d=Math.hypot(b.x-a.x,b.y-a.y);
+  c.save(); c.translate(a.x,a.y); c.rotate(Math.atan2(b.y-a.y,b.x-a.x));
+  rect(-w/2,-w/2,d+w,w,w/2,gradient(0,-w/2,0,w,"#ffe779","#ffba1a","#c47a11"),ink,3);
+  line(14,-w*.24,d-14,-w*.24,"#fff4ad",3);
+  for(let j=0;j<3;j++) line(d*.48+j*8,6,d*.48+5+j*8,-5,ink,4);
+  c.restore();
+}
+function ram(a,b,length) {
+  const d=Math.hypot(b.x-a.x,b.y-a.y);
+  c.save(); c.translate(a.x,a.y); c.rotate(Math.atan2(b.y-a.y,b.x-a.x));
+  const piston=clamp(d-length+8,7,length-4);
+  rect(piston,-4,d-piston,8,2,gradient(0,-4,0,8,"#708395","#fff","#90aabc"),ink,1.8);
+  rect(0,-10,length,20,5,"#daf3f688",ink,2.4);
+  rect(2,-8,piston,16,3,s.oil?gold:"#a2e8ff");
+  rect(piston,-9,6,18,2,steel,ink);
+  line(5,-6,length-4,-6,"#ffffffaa",2);
+  if(Math.abs(s.flow)>.05) for(let j=0;j<piston-3;j+=12)
+    dot(3+(j+now*62*Math.sign(s.flow)%piston+piston)%piston,1,2.2,white);
+  c.restore(); pin(a,6); pin(b,6);
+}
+function payload(x,y) {
+  if(s.n===10) {
+    for(let i=0;i<9;i++) dot(x+Math.sin(i*2)*16,y-i%4*4,7,i%2?"#92542c":"#c88746");
+  } else if(s.n===11) {
+    stone(x-10,y,10); stone(x+9,y-4,12);
+  } else stone(x,y,22);
+}
+function site() {
+  const pad=height-53, top=(height-475)*.6;
+  c.save(); c.translate(0,top);
+  backdrop();
+  if(platform()) {
+    rect(340,268,94,47,3,"#596e78",ink,3);
+    rect(334,261,106,13,3,"#9ab5bd",ink);
+    for(let x=350;x<431;x+=19) line(x,265,x+6,5+265,"#ffbf2f",5);
+  } else truck();
+  if(s.delivered) payload(382,platform()?242:250);
+  if(wall()) wallAt(288,198,32,117);
+  path("M159 315 Q164 302 194 289 Q217 264 244 283 Q268 289 281 315Z","#aa7040","#71482e",2);
+  for(let i=0;i<17;i++) dot(183+(i*47)%78,293+(i*7)%23,3+i%4,i%2?"#da9e5e":"#895330");
+  if(s.n===11) {
+    rect(153,304,137,19,7,gradient(0,304,0,19,"#9fefff","#159fe7","#076ac4"),ink);
+    for(const x of [165,268]) rect(x,302,9,23,3,"#238aca",ink);
+  }
+  if(!s.carrying && !s.drop && !s.delivered) payload(224,267);
+  if(platform() || s.free) tag("⚖️ "+(s.free?s.lifts[0].weight:6),227,308,54);
+  diggerBase();
+  // Inverse kinematics of the two rigid links. The bucket hinge follows the hand.
+  const a={x:142,y:236}, b={x:s.x,y:s.y}, d=Math.hypot(b.x-a.x,b.y-a.y);
+  const angle=Math.atan2(b.y-a.y,b.x-a.x)-Math.acos(clamp((d*d+172**2-143**2)/(344*d),-1,1));
+  const elbow={x:a.x+172*Math.cos(angle),y:a.y+172*Math.sin(angle)};
+  beam(a,elbow,35); beam(elbow,b,28);
+  const joint=mix(elbow,b,.24,-25), port=mix(elbow,b,.42,-27);
+  const feed=mix(a,elbow,.7,-22);
+  c.save(); c.scale(.5,.5);
+  pipe([[128,472],[a.x*2,a.y*2],[feed.x*2,feed.y*2],[elbow.x*2,elbow.y*2],[joint.x*2,joint.y*2]],s.flow);
+  if(s.hose) pipe([[joint.x*2,joint.y*2],[port.x*2,port.y*2]],s.flow);
+  c.restore();
+  if(!s.hose) {
+    const x=Math.min(447,joint.x+68),y=joint.y+66;
+    path("M"+joint.x+" "+joint.y+" Q"+x+" "+(joint.y-20)+" "+x+" "+y,null,ink,10);
+    rect(x-10,y-9,20,18,4,gold,ink); target("loose",x,y+top);
+    socket("coupler",port.x,port.y,17,top);
+  } else if(s.free) target("coupler",port.x,port.y+top);
+  ram({x:180,y:251},mix(a,elbow,.69,20),85);
+  const lever={x:b.x+32*Math.cos(s.curl*1.45),y:b.y-32*Math.sin(s.curl*1.45)};
+  ram(port,lever,59);
+  line(b.x,b.y,lever.x,lever.y,ink,8);
+  pin(a,11); pin(elbow,12);
+  const grip=mix(a,elbow,.48);
+  dot(grip.x,grip.y,22,teal,ink,3); text("✥",grip.x,grip.y,26,white);
+  target("arm",grip.x,grip.y+top); target("arm",elbow.x,elbow.y+top);
+  c.save(); c.translate(b.x,b.y); c.rotate((1-s.curl)*-.94);
+  path("M-8 -4 L14 -3 Q39 34 14 49 Q-9 58 -37 39 L-44 30 L-14 32 Q-3 22 -8 -4Z",
+    gradient(0,0,0,52,"#aec2cc","#526172","#283946"),ink,3);
+  line(-37,34,-23,41,"#f7be31",5); line(-20,42,5,45,"#97b4bd",3);
+  c.restore();
+  if(s.carrying) payload(b.x-6,b.y+18);
+  pin(b,10); target("bucket",b.x,b.y+top+23); target("bucket",b.x,b.y+top);
+  if(s.drop) payload(s.drop.x,s.drop.y);
+  c.restore();
+  const service=s.n===12 || s.free;
+  if(service) {
+    rect(-600,pad-55,1680,340,0,"#f6edd6",ink);
+    pipe([[38,pad],[434,pad]],s.flow,s.oil||s.bubble,s.glass);
+    if(s.relief) {
+      pipe([[326,pad+14],[326,pad+39],[75,pad+39],[75,pad]],1,true);
+      line(326,pad+18,326,pad+38,gold,8);
+    }
+    inlet(38,pad); bleed(); checkValve(205,pad); safety(326,pad);
+    if(s.broken) fracture(287,pad);
+    if(s.free) {
+      tap(437,pad,true);
+      target("cylinder",254,pad-30); tag("×"+s.area,254,pad-30,47);
+    }
+  } else {
+    rect(-600,pad-46,1680,340,0,"#ad753f");
+    pipe([[58,pad],[422,pad]],s.flow);
+    flap(185,pad,s.flap);
+    tag("💪 "+(s.pressure||1)+"×",325,pad,72);
+  }
+}
+function draw() {
+  if(!s || !W) return;
+  targets=[];
+  rect(0,0,W,H,0,"#f8f2df");
+  c.save(); c.beginPath(); c.rect(0,0,view.w,view.h); c.clip();
+  c.translate(view.x,view.y); c.scale(k,k);
+  if(!s.arm) {
+    for(let i=-500;i<1000;i+=22) line(i,-300,i,1200,"#e3dfce",1);
+    for(let i=-250;i<1100;i+=22) line(-500,i,1000,i,"#e3dfce",1);
+    workshop(); inspection();
+  } else site();
+  particles(); c.restore();
+  rack();
+  if(ghost) {
+    c.save(); c.translate(ghost.x,ghost.y); c.scale(1.2,1.2);
+    dot(0,0,32,"#fff4dbee",teal,2); part(ghost.id,0,0); c.restore();
+  }
+}
+function fits(id,slot) {
+  if(cylinders.includes(id)) return slot==="cylinder" || slot==="pump";
+  if(springs.includes(id)) return slot==="spring";
+  return {oil:"inlet",air:"inlet",check:"valve",hose:"coupler"}[id]===slot;
+}
+function fit(id) {
+  if(id==="oil") {
+    if((!s.hose && !s.free) || s.bubble) { sound("blub"); return false; }
+    s.oil=true; s.stroke=0; s.resist=0; s.pressure=0;
+    s.lifts.forEach(l=>l.h=0);
+    effect("pour",s.arm?38:60,s.arm?height-53:base+100); sound("whoosh");
+  } else if(id==="air") {
+    s.oil=false; s.bubble=true; s.stroke=0;
+    s.lifts.forEach(l=>l.h=0); sound("blub");
+  } else if(id==="hose") s.hose=true;
+  else if(id==="check") s.check=true;
+  else if(cylinders.includes(id)) {
+    if(s.n===5 && !aligned(s.lifts[0])) s.lifts[0].h=0;
+    s.area=+id[1]; s.stroke=0; s.pressure=0; s.resist=0;
+  } else if(springs.includes(id)) {
+    s.spring=+id[1]; s.relief=0; s.broken=false; s.resist=0; s.pressure=0;
+  } else return false;
+  sound("clack"); return true;
+}
+function control(id) {
+  if(id==="vent") vent();
+  else if(id==="route") {
+    if(s.n===5 && !holdsLoad()) s.lifts[0].h=0;
+    s.route=1-s.route; s.pressure=0; s.drain=false; s.flow=0; s.flap=0;
+  }
+  else if(id==="drain") { s.drain=!s.drain; s.pressure=0; }
+  else if(id==="valve" && s.free) { s.check=!s.check; s.flap=0; }
+  else if(id==="weight") {
+    s.lifts[0].weight=s.lifts[0].weight%8+1; s.delivered=false;
+  } else if(id==="glass") { s.glass=!s.glass; s.broken=false; }
+  else if(id==="mode") {
+    s.arm=!s.arm; s.carrying=false; s.curl=0; s.selected=""; s.drain=false;
+    s.x=224; s.y=218; s.fx=null; resize(); return;
+  }
+  else if(id==="coupler" && s.free) { s.hose=!s.hose; s.carrying=false; s.curl=0; }
+  else return;
+  sound("clack");
+}
+function nearest(x,y,filter=()=>true,r=34) {
+  let best;
+  for(const t of targets) {
+    if(!filter(t)) continue;
+    const distance=Math.hypot(x-t.x,y-t.y);
+    if(distance<=r) { best=t; r=distance; }
+  }
+  return best;
+}
+canvas.addEventListener("pointerdown",e=>{
+  if(drag || !e.isPrimary || s.won || s.drop || e.button!==0) return;
+  const box=canvas.getBoundingClientRect(), x=e.clientX-box.left,y=e.clientY-box.top;
+  const t=nearest(x,y);
+  if(!t) { s.selected=""; return; }
+  if(!audio && window.AudioContext) audio=new AudioContext();
+  if(audio?.state==="suspended") audio.resume();
+  const start=structuredClone(s), id=t.id;
+  const removing=(id==="spring" && s.spring>0) || (id==="valve" && s.free && s.check);
+  const item=id==="loose"?"hose":t.part && !["weight","mode","glass"].includes(id)?id:"";
+  let moving=false;
+  function motion({dx,dy,moved}) {
+    if(!moved || s.hit) return;
+    if(!moving && ["arm","pump","bucket"].includes(id)) sound(!s.oil || s.bubble?"blub":"whoosh");
+    moving=true;
+    if(removing) ghost={id:id==="spring"?"s"+s.spring:"check",x:x+dx,y:y+dy};
+    else if(item) ghost={id:item,x:x+dx,y:y+dy};
+    else if(id==="pump") pump(clamp(start.stroke+dy/k,0,124));
+    else if(id==="arm") moveArm(start.x+dx/k,start.y+dy/k);
+    else if(id==="bucket") bucket(clamp(start.curl+(-dx+dy*.5)/(58*k)));
+  }
+  drag=window.KidsSafeDrag.begin(e,{
+    captureEl:canvas,
+    onMove:(_,g)=>motion(g),
+    onEnd:(_,g)=>{
+      motion(g); drag=null; ghost=null;
+      if(removing && g.moved) {
+        if(x+g.dx>=shelf.x && y+g.dy>=shelf.y && x+g.dx<=W && y+g.dy<=H) {
+          if(id==="spring") s.spring=0; else s.check=false;
+          sound("clack");
+        }
+      } else if(item) {
+        if(g.moved) {
+          const slot=nearest(x+g.dx,y+g.dy,u=>!u.part && fits(item,u.id),45);
+          if(slot) fit(item);
+          s.selected="";
+        } else s.selected=s.selected===item?"":item;
+      } else if(!g.moved) {
+        if(s.selected && fits(s.selected,id)) { fit(s.selected); s.selected=""; }
+        else if(id==="bucket") bucket(s.curl>.5?0:1);
+        else control(id);
+      }
+      if(s.hit || (s.broken && !start.broken) || (moving && (s.resist || s.relief))) miss(s.hit?"water":id);
+      s.hit=false; s.moves++;
+      KB.logAction("move",{level:s.n,control:id});
+      checkWin(); draw();
+    },
+    onCancel:()=>{ s=start; ghost=null; drag=null; draw(); }
+  });
+});
+let last=0;
+function frame(ts) {
+  now=ts/1000;
+  tick(clamp(now-last,0,.05)); last=now; draw(); requestAnimationFrame(frame);
+}
+new ResizeObserver(resize).observe(canvas);
+load(store.level);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

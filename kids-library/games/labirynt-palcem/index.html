@@ -1,0 +1,1106 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Labirynt palcem</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="⭐ 🗝️"></script>
+<style>
+* { box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent }
+body { margin:0; color:#193f48; font:800 16px system-ui,sans-serif; overflow:hidden }
+button { font:inherit; border:0; background:#fffdf5; border-radius:15px; color:inherit; cursor:pointer;
+  touch-action:manipulation; min-height:44px; padding:0 10px; box-shadow:0 3px #18364638 }
+button:active { transform:translateY(2px) }
+button:disabled { filter:grayscale(.74); opacity:.63 }
+[hidden] { display:none !important }
+#sky { position:fixed; inset:0; width:100%; height:100% }
+.app { width:100vw; height:100dvh; display:grid; position:relative; padding:7px;
+  grid-template-rows:auto minmax(0,1fr) auto minmax(0,1fr); gap:5px }
+.hud { display:flex; align-items:center; gap:7px; padding-left:72px }
+.pill { min-width:44px; font-size:19px; border-radius:14px; padding:0 8px }
+#levels { font-size:16px; font-weight:900; margin-right:auto }
+#lang { background:#10766c; color:white; font-size:13px }
+#hint { background:#ffda3a; color:#503406; font-size:16px }
+#reset { background:#ffeac4; font-size:25px }
+#help { background:#3698ea; color:white }
+.panel { display:flex; flex-direction:column; justify-content:center; align-items:center;
+  text-align:center; min-height:0; min-width:0; gap:10px }
+h1,h2 { margin:0; line-height:1.07; font-weight:950; letter-spacing:-.04em }
+h1 { font-size:clamp(23px,6.6vw,34px); color:var(--ink); text-shadow:0 2px var(--shade) }
+#chapter { color:var(--ink); font-size:11px; letter-spacing:.19em; text-transform:uppercase }
+#dots { display:flex; gap:8px; align-items:center; height:16px }
+#dots i { width:11px; height:11px; background:#fff9; border:1.5px solid #27455259; border-radius:50% }
+#dots .done { background:#47c976 }
+#dots .current { background:#ffcd2a; outline:3px solid white; transform:scale(1.15) }
+#scene { display:block; width:min(100%,calc(100dvh - 228px)); aspect-ratio:1; justify-self:center;
+  align-self:center; touch-action:none; filter:drop-shadow(0 6px 6px #173a3740) }
+#message { display:flex; align-items:center; gap:10px; width:min(95%,390px);
+  padding:10px 15px; border-radius:23px; background:#fffef3; box-shadow:0 4px #16344235; line-height:1.3;
+  text-align:left; font-size:clamp(14px,3.8vw,17px) }
+#badge { flex:none; width:54px; height:54px }
+#next,.go { padding:9px 24px; color:white; font-size:19px; background:#249150 }
+.overlay { position:fixed; inset:0; display:grid; place-items:center; background:#102742ac; padding:10px; z-index:5 }
+.sheet { width:min(100%,510px); background:#fff9ea; padding:18px; border-radius:28px; display:grid;
+  gap:14px; text-align:center; box-shadow:0 7px #20364555 }
+.grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px }
+.grid button { font-size:13px; padding:7px 2px; background:white }
+.grid b { display:block; font-size:20px }
+.grid .active { background:#c7ecff; outline:2px solid #2691d4 }
+#map { grid-template-columns:repeat(6,minmax(0,1fr)) }
+#map button { font-size:17px }
+#map .done { background:#c8f0ca }
+#map .active { outline:3px solid #eda321 }
+@media (orientation:landscape) {
+ .app { grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); gap:7px }
+ .hud { grid-column:1/-1 }
+ #scene { width:min(calc(100dvh - 65px),56vw) }
+ h1 { font-size:clamp(19px,3vw,30px) }
+ #message { flex-direction:column; text-align:center; font-size:15px; padding:11px; gap:5px }
+ #next { font-size:16px; padding:7px 12px }
+ .sheet { padding:10px 15px; gap:9px; width:min(85%,560px) }
+ .grid { grid-template-columns:repeat(4,minmax(0,1fr)) }
+ .grid button { padding:3px }
+}
+@media (max-width:380px) {
+ .hud { gap:5px }
+ .pill { padding:0 5px }
+}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<main class="app">
+  <nav class="hud">
+    <button class="pill" id="levels">1/24</button>
+    <button class="pill" id="lang">PL/EN</button>
+    <button class="pill" id="hint">💡 2</button>
+    <button class="pill" id="reset">↺</button>
+    <button class="pill" id="help" aria-label="Jak grać?">?</button>
+  </nav>
+  <header class="panel"><div id="chapter"></div><h1 id="title"></h1><div id="dots"></div></header>
+  <canvas id="scene"></canvas>
+  <section class="panel">
+    <div id="message"><canvas id="badge" width="144" height="144"></canvas><span id="say" aria-live="polite"></span></div>
+    <button class="next" id="next" hidden></button>
+  </section>
+</main>
+<div class="overlay" id="helpOverlay" hidden>
+  <section class="sheet"><h2 id="how"></h2><div class="grid" id="legend"></div><button class="go" id="play"></button></section>
+</div>
+<div class="overlay" id="picker" hidden>
+  <section class="sheet"><h2 id="choose"></h2><div class="grid" id="map"></div><button class="go" id="back"></button></section>
+</div>
+<script>
+"use strict";
+// STEM Objective Tag: spatial planning, route reversal, shortest paths and fine motor control.
+const KB = {
+  load() {
+    try { if (window.KidsBridge && window.KidsBridge.loadState) return JSON.parse(window.KidsBridge.loadState() || "{}"); } catch (e) {}
+    return {};
+  },
+  save(obj) {
+    try { if (window.KidsBridge && window.KidsBridge.saveState) window.KidsBridge.saveState(JSON.stringify(obj)); } catch (e) {}
+  },
+  logLevel(level, success, mistakes, hints, moves, timeSec) {
+    try { if (window.KidsBridge && window.KidsBridge.logLevel) window.KidsBridge.logLevel(level | 0, !!success, mistakes | 0, hints | 0, moves | 0, Math.max(1, Math.round(timeSec))); } catch (e) {}
+  },
+  logAction(action, detail) {
+    try { if (window.KidsBridge && window.KidsBridge.logAction) window.KidsBridge.logAction(String(action), detail ? JSON.stringify(detail) : ""); } catch (e) {}
+  },
+  report(score, done) {
+    try { if (window.KidsBridge && window.KidsBridge.reportProgress) window.KidsBridge.reportProgress(score | 0, !!done); } catch (e) {}
+  },
+  speak(txt, lang = "pl-PL") {
+    KidsStart.goal(txt, lang);
+    try {
+      if (window.KidsBridge) {
+        if (lang !== "pl-PL" && window.KidsBridge.speakLang) { window.KidsBridge.speakLang(String(txt), lang); return; }
+        if (window.KidsBridge.speak) { window.KidsBridge.speak(String(txt)); return; }
+      }
+    } catch (e) {}
+    try {
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(String(txt));
+        u.lang = lang; u.rate = lang.startsWith("en") ? 0.86 : 0.93;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e) {}
+  },
+  stopSpeak() {
+    try { if (window.KidsBridge && window.KidsBridge.stopSpeak) window.KidsBridge.stopSpeak(); } catch (e) {}
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+};
+
+window.KIDS_STUDIO_CFG = { gameId: "labirynt-palcem", quickRound: false, lang: "pl-PL", quietPerTap: true, quietWinCheer: true };
+
+const LINES = {
+  pl: {
+    title: "Labirynt palcem",
+    intro: "Połóż palec na bohaterze i prowadź go do skarbu. Możesz puścić i złapać go ponownie. Gdy zobaczysz sznurek, wróć palcem do bohatera.",
+    m1_intro: "Zbierz gwiazdkę i dotrzyj do skrzyni.",
+    m2_intro: "Prowadź liska po ścieżce do gwiazdki.",
+    m3_intro: "Znajdź gwiazdkę. W ślepym zaułku zawróć po kropkach.",
+    m4_intro: "Dwie gwiazdki! Którą zbierzesz najpierw?",
+    m5_intro: "Rozejrzyj się za dwiema gwiazdkami i skarbem.",
+    m6_intro: "Zaplanuj drogę przez obie gwiazdki do skrzyni.",
+    m7_intro: "Poprowadź rycerza po złoty klucz. Otworzy bramę!",
+    m8_intro: "Znajdź złoty klucz, a potem przejdź przez bramę.",
+    m9_intro: "Zobacz, z której strony można dojść do klucza.",
+    m10_intro: "Dwa klucze! Kolor klucza pasuje do bramy.",
+    m11_intro: "Złoty i niebieski klucz czekają w zamku.",
+    m12_intro: "Przeprowadź rycerza przez obie bramy do skarbu.",
+    m13_intro: "Wejdź w wir. Po drugiej stronie złap astronautę jeszcze raz.",
+    m14_intro: "Portal łączy dwa miejsca. Znajdź przycisk mostu.",
+    m15_intro: "Stań na zielonym przycisku, żeby rozłożyć most.",
+    m16_intro: "Znajdź oba końce portalu i zaplanuj drogę.",
+    m17_intro: "Sprawdź, dokąd prowadzi wir. Uruchom most.",
+    m18_intro: "Przeprowadź astronautę przez portal i most do skarbu.",
+    m19_intro: "Sówka leci prosto przez skrzyżowanie. Górą albo dołem!",
+    m20_intro: "Znajdź klucz i przycisk. Na wiadukcie jedź prosto.",
+    m21_intro: "Gdzie skręcisz, żeby dotrzeć do mostu?",
+    m22_intro: "Dwa klucze i przycisk. Zaplanuj krótką drogę.",
+    m23_intro: "Pod mostem też jest droga. Spróbuj oszczędzić kilka kroków.",
+    m24_intro: "Ostatnia wyprawa! Znajdź najkrótszą drogę do skarbu.",
+    star: "Gwiazda!",
+    key: "Masz klucz!",
+    gate: "Brama otwarta!",
+    bridge: "Most gotowy!",
+    portal: "Hop! Złap mnie tutaj.",
+    returnHero: "Wróć palcem do mnie.",
+    ready: "Teraz do skrzyni!",
+    missing: "Jeszcze czegoś nam brakuje. Rozejrzyj się!",
+    win: "Skarb znaleziony! Świetny plan!",
+    perfect: "To była najkrótsza droga!",
+    all: "Wszystkie skarby są twoje!",
+    assist: "Spróbuj spokojnie. Pomogę na zakrętach.",
+    hint: "Spójrz na świetlisty ślad.",
+    levels: "Wybierz labirynt. Zielone są już ukończone.",
+    lang: "Tutaj zmienisz język.",
+    bulb: "Żarówka pokazuje kilka kroków. Możesz użyć jej dwa razy.",
+    reset: "Ta strzałka przenosi cię na start.",
+    help: KidsStart.pl.help,
+    next: "Po zdobyciu skarbu ruszaj na kolejną wyprawę.",
+    play: "Zielony przycisk zamyka okno i wraca do gry.",
+    cross: "Na wiadukcie drogi się mijają. Możesz zawrócić, ale nie skręcisz w bok."
+  },
+  en: {
+    title: "Finger maze",
+    intro: "Put your finger on the hero and guide them to the treasure. You can let go and start again from the same spot. If a string appears, bring your finger back to the hero.",
+    m1_intro: "Collect the star and reach the chest.",
+    m2_intro: "Guide the fox along the path to the star.",
+    m3_intro: "Find the star. At a dead end, follow your dots back.",
+    m4_intro: "Two stars! Which one will you collect first?",
+    m5_intro: "Look for two stars and the treasure.",
+    m6_intro: "Plan a route past both stars to the chest.",
+    m7_intro: "Guide the knight to the gold key. It opens the gate!",
+    m8_intro: "Find the gold key, then go through the gate.",
+    m9_intro: "Which way can you reach the key?",
+    m10_intro: "Two keys! Match each key to its gate.",
+    m11_intro: "Find the gold and blue keys in the castle.",
+    m12_intro: "Lead the knight through both gates to the treasure.",
+    m13_intro: "Enter the swirl. Pick up the astronaut again on the other side.",
+    m14_intro: "The portal links two places. Find the bridge switch.",
+    m15_intro: "Step on the green switch to extend the bridge.",
+    m16_intro: "Spot both ends of the portal and plan your route.",
+    m17_intro: "See where the swirl leads. Activate the bridge.",
+    m18_intro: "Guide the astronaut through the portal and across the bridge.",
+    m19_intro: "The owl goes straight through the crossing. Over or under!",
+    m20_intro: "Find the key and switch. Go straight across the overpass.",
+    m21_intro: "Where will you turn to reach the bridge?",
+    m22_intro: "Two keys and a switch. Plan a short route.",
+    m23_intro: "There is a path under the bridge too. Try to save a few steps.",
+    m24_intro: "One last adventure! Find the shortest route to the treasure.",
+    star: "A star!",
+    key: "You found the key!",
+    gate: "Gate open!",
+    bridge: "Bridge ready!",
+    portal: "Whoosh! Pick me up here.",
+    returnHero: "Bring your finger back to me.",
+    ready: "Now head for the chest!",
+    missing: "We still need something. Look around!",
+    win: "Treasure found! Great planning!",
+    perfect: "That was the shortest route!",
+    all: "You found every treasure!",
+    assist: "Take your time. I will help you around corners.",
+    hint: "Look at the glowing trail.",
+    levels: "Choose a maze. Green ones are complete.",
+    lang: "Switch languages here.",
+    bulb: "The bulb shows a few steps. You can use it twice.",
+    reset: "This arrow brings you back to the start.",
+    help: KidsStart.en.help,
+    next: "After finding treasure, continue to the next adventure.",
+    play: "The green button closes the window and takes you back to the game.",
+    cross: "The paths cross at different heights. You can turn back, but you cannot turn sideways."
+  }
+};
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script>
+"use strict";
+const MAX_HINTS = 2;
+const SIZES = [5,5,6,6,7,7, 8,8,9,9,10,10, 10,10,11,11,12,12, 13,13,14,14,15,15];
+function randomSource(seed) {
+  return () => {
+    seed = (Math.imul(seed,1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+}
+const center = (i,n) => ({x:i%n+.5, y:Math.floor(i/n)+.5});
+const edgeId = (a,b) => Math.min(a,b)*256 + Math.max(a,b);
+const lane = (a,b) => Math.abs(a-b) === 1 ? 1 : 2;
+
+// Search over cell, collected objects and the lane used to enter an overpass.
+// Each step retains the actual entrance cell even when a portal changes the exit.
+function solve(m, start=0, mask=0, axis=0) {
+  const queue = [{cell:start,mask,axis,prev:null}];
+  const seen = new Set();
+  for (let i=0;i<queue.length;i++) {
+    const s = queue[i];
+    if (s.cell===m.goal && s.mask===m.required) {
+      const steps=[];
+      for (let p=s;p.prev;p=p.prev) steps.push({via:p.via,cell:p.cell});
+      return steps.reverse();
+    }
+    for (const via of m.links[s.cell]) {
+      const dir = lane(s.cell,via);
+      if (s.axis && dir!==s.axis) continue;
+      const gate = m.gates.get(edgeId(s.cell,via));
+      if (gate && !(s.mask & gate.bit)) continue;
+      const cell = m.portals.get(via) ?? via;
+      const mask = s.mask | (m.items.get(cell)?.bit || 0);
+      const axis = cell===m.cross ? dir : 0;
+      const id = (mask*3+axis)*256+cell;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      queue.push({cell,mask,axis,via,prev:s});
+    }
+  }
+  return null;
+}
+
+function generate(level) {
+  const n=SIZES[level-1], world=Math.floor((level-1)/6), goal=n*n-1;
+  const rand=randomSource(92331+level*110351);
+  const pick=a=>a[Math.floor(rand()*a.length)];
+  const edges=[];
+  for (let a=0;a<=goal;a++) {
+    if (a%n<n-1) edges.push([a,a+1]);
+    if (a+n<=goal) edges.push([a,a+n]);
+  }
+  for (let attempt=0;attempt<500;attempt++) {
+    const cross=world===3 ? (2+Math.floor(rand()*(n-4)))*n+2+Math.floor(rand()*(n-4)) : -1;
+    const m={level,n,world,goal,cross,links:Array.from({length:n*n},()=>[]),
+      gates:new Map(),items:new Map(),portals:new Map(),required:0,walls:[]};
+    // Kruskal: the two lanes of a crossing are different vertices.
+    const parent=Array.from({length:n*n+1},(_,i)=>i);
+    const root=i=>parent[i]===i ? i : (parent[i]=root(parent[i]));
+    const node=(a,b)=>a===cross && lane(a,b)===2 ? n*n : a;
+    const link=(a,b)=>{m.links[a].push(b);m.links[b].push(a)};
+    const shuffled=edges.slice();
+    for (let i=shuffled.length-1;i>0;i--) {
+      const j=Math.floor(rand()*(i+1));
+      [shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];
+    }
+    if (cross>=0) shuffled.sort((a,b)=>Number(b.includes(cross))-Number(a.includes(cross)));
+    for (const [a,b] of shuffled) {
+      const u=root(node(a,b)),v=root(node(b,a));
+      if (u!==v) {parent[u]=v;link(a,b)}
+    }
+    const route=[0,...solve(m).map(s=>s.cell)];
+    if (cross>=0 && !route.includes(cross)) continue;
+    if (level===1 && (route.length>10 || route.slice(2).filter((v,i)=>lane(v,route[i+1])!==lane(route[i+1],route[i])).length>3)) continue;
+    if (world===2) {
+      // Cut the original passage. The paired rings become the only connection.
+      const k=Math.floor(route.length*.38), end=k+Math.floor(n*.6);
+      const a=route[k], b=route[end], u=route[k+1], v=route[k+2];
+      m.links[u]=m.links[u].filter(j=>j!==v);
+      m.links[v]=m.links[v].filter(j=>j!==u);
+      m.portals.set(a,b);m.portals.set(b,a);
+      route.splice(k+1,end-k-1);
+    }
+    const kinds=world===0 ? (level<4 ? ["star"] : ["star","star"])
+      : world===1 ? (level<10 ? ["gold"] : ["gold","blue"])
+      : world===2 ? ["switch"] : (level<22 ? ["gold","switch"] : ["gold","switch","blue"]);
+    const cuts=[];
+    for (let i=0;i<kinds.length;i++) {
+      const last=cuts.at(-1) || 0;
+      let j=Math.floor((i+.83)*route.length/kinds.length);
+      while (j<route.length && [route[j-1],route[j]].some(c=>c===cross || m.portals.has(c))) j++;
+      if (j>=route.length || j<=last+1) break;
+      cuts.push(j);
+      const bit=1<<i,kind=kinds[i];
+      const available=route.slice(last+1,j).filter(c=>c!==cross && !m.portals.has(c));
+      if (!available.length) break;
+      const spurs=available.flatMap(c=>m.links[c].filter(d=>d!==cross && !route.includes(d) && !m.items.has(d)));
+      const cell=spurs.length && level>=3 && (level%6!==1 || i>0) ? pick(spurs) : available[Math.floor(available.length*.52)];
+      m.items.set(cell,{kind,bit});
+      m.required|=bit;
+      if (kind!=="star") {
+        const a=route[j-1],b=route[j];
+        m.gates.set(edgeId(a,b),{a,b,kind,bit});
+      }
+    }
+    if (m.items.size!==kinds.length) continue;
+    // Extra choices for experienced players, without bypassing a locked edge.
+    if (world===3) {
+      const zones=new Map();
+      for (let i=0;i<route.length;i++) {
+        const stack=[route[i]], zone=cuts.filter(j=>j<=i).length;
+        while (stack.length) {
+          const c=stack.pop();
+          if (c===cross || zones.has(c)) continue;
+          zones.set(c,zone);
+          for (const d of m.links[c]) if (!route.includes(d)) stack.push(d);
+        }
+      }
+      let extra=level-17;
+      for (const [a,b] of shuffled) {
+        if (zones.has(a) && zones.get(a)===zones.get(b) && !m.links[a].includes(b)) {
+          link(a,b);
+          if (!--extra) break;
+        }
+      }
+    }
+    const solution=solve(m);
+    if (!solution || (cross>=0 && !solution.some(s=>s.cell===cross))) continue;
+    m.optimal=solution.length;
+    for (let i=0;i<n;i++) m.walls.push([0,i,0,i+1],[n,i,n,i+1],[i,0,i+1,0],[i,n,i+1,n]);
+    for (const [a,b] of edges) if (!m.links[a].includes(b)) m.walls.push(divider(a,b,n));
+    return m;
+  }
+  throw Error("No verified maze for level "+level);
+}
+function divider(a,b,n) {
+  const i=Math.max(a,b), x=i%n, y=Math.floor(i/n);
+  return lane(a,b)===1 ? [x,y,x,y+1] : [x,y,x+1,y];
+}
+
+// Swept disk against a segment thickened by the wall radius. Test the two
+// flat faces and both round caps, then remove only inward velocity on impact.
+const CLEARANCE=.305;
+function sweep(p,dx,dy,walls) {
+  const r=CLEARANCE, speed2=dx*dx+dy*dy;
+  let t=1,nx=0,ny=0;
+  if (speed2<1e-14) return {t,nx,ny};
+  function hit(u,x,y) {
+    if (u>=-1e-7 && u<t && dx*x+dy*y < -1e-10) { t=Math.max(0,u); nx=x; ny=y }
+  }
+  function cap(x,y) {
+    const a=p.x-x,b=p.y-y,dot=a*dx+b*dy;
+    if (dot>=0) return;
+    const disc=dot*dot-speed2*(a*a+b*b-r*r);
+    if (disc<0) return;
+    const u=(-dot-Math.sqrt(disc))/speed2;
+    hit(u,(a+dx*u)/r,(b+dy*u)/r);
+  }
+  const left=Math.min(p.x,p.x+dx)-r,right=Math.max(p.x,p.x+dx)+r;
+  const top=Math.min(p.y,p.y+dy)-r,bottom=Math.max(p.y,p.y+dy)+r;
+  for (const [x,y,X,Y] of walls) {
+    if (x>right || X<left || y>bottom || Y<top) continue;
+    if (x===X && dx) {
+      const sign=Math.sign(dx),u=(x-sign*r-p.x)/dx,q=p.y+dy*u;
+      if (q>=y && q<=Y) hit(u,-sign,0);
+    }
+    if (y===Y && dy) {
+      const sign=Math.sign(dy),u=(y-sign*r-p.y)/dy,q=p.x+dx*u;
+      if (q>=x && q<=X) hit(u,0,-sign);
+    }
+    cap(x,y);cap(X,Y);
+  }
+  return {t,nx,ny};
+}
+function slide(p,dx,dy,walls) {
+  for (let i=0;i<4;i++) {
+    const {t,nx,ny}=sweep(p,dx,dy,walls);
+    p.x+=dx*t;p.y+=dy*t;
+    if (t===1) break;
+    const normal=dx*nx+dy*ny;
+    dx=(dx-normal*nx)*(1-t);dy=(dy-normal*ny)*(1-t);
+  }
+}
+function barriers(m,mask,axis) {
+  const walls=m.walls.slice();
+  for (const g of m.gates.values()) if (!(g.bit & mask)) walls.push(divider(g.a,g.b,m.n));
+  if (m.cross>=0) {
+    const x=m.cross%m.n,y=Math.floor(m.cross/m.n);
+    for (let i=0;i<2;i++) {
+      if (axis===1) walls.push([x,y+i,x+1,y+i]);
+      else if (axis===2) walls.push([x+i,y,x+i,y+1]);
+      else for (let j=0;j<2;j++) walls.push([x+i,y+j,x+i,y+j]);
+    }
+  }
+  return walls;
+}
+const $ = id=>document.getElementById(id);
+const canvas=$("scene"),ctx=canvas.getContext("2d"),layer=document.createElement("canvas");
+const stored=KB.load() || {};
+const validLevel=i=>Number.isInteger(i) && i>=1 && i<=24;
+const done=new Set(Array.isArray(stored.done) ? stored.done.filter(validLevel) : []);
+let lang=stored.lang==="en" ? "en" : "pl", review=validLevel(stored.review) ? stored.review : 0;
+let fastStreak=0;
+const hintCounts=Array.from({length:25},(_,i)=>[1,2].includes(stored.hintCounts?.[i]) ? stored.hintCounts[i] : 0);
+let m,p,mask,cell,axis,walls,trail,moves,bumps,backs,hints,started,won,assist,opened;
+let hintPath=[],hintUntil=0,drag=null,finger=null,tether=false,angle=0,facing=0,lastMove=0;
+let line,particles=[],nextLevel,scale,pad,unit,lastStep=0,lastBump=-Infinity,audio;
+const now=()=>performance.now();
+const tr=(pl,en)=>lang==="pl" ? pl : en;
+const intro=()=>"m"+m.level+"_intro";
+const guard=window.KidsAdaptive.createConfidenceGuard({threshold:3,onBounceBack(){
+  assist=true; say("assist");log("adapt",{reason:"corner_help"});
+}});
+function save() {
+  KB.save({lang,done:[...done],level:won ? nextLevel : m.level,review,hintCounts,hintsAtWin:stored.hintsAtWin});
+}
+function log(action,extra={}) {
+  KB.logAction(action,{level:m.level,wall_bumps:bumps,backtracks:backs,hints_used:hints,
+    elapsed_ms:Math.round(now()-started),moves,...extra});
+}
+function voice(key) {KB.speak(LINES[lang][key],window.KIDS_STUDIO_CFG.lang)}
+function say(key,read=true) {
+  line=key;
+  $("say").textContent=LINES[lang][key];
+  if (won && m.world===3) {
+    $("say").append(document.createElement("br"),tr("Kroki: ","Steps: ")+moves+tr(" · Najkrócej: "," · Shortest: ")+m.optimal);
+  }
+  if (read) voice(key);
+  if (lang==="pl" && ["star","key","gate","win"].includes(key) && read && m.level%2===0) {
+    try {window.KidsBridge?.speakAdd?.(LINES.en[key],"en-US",true)} catch {}
+  }
+}
+function unlockSound() {
+  try {
+    audio ??= new AudioContext();
+    if (audio.state==="suspended") audio.resume();
+  } catch {}
+}
+function sound(kind) {
+  if (!audio || audio.state!=="running") return;
+  const notes={step:[215],bump:[135],star:[784,1175],key:[1046,1568,2093],gate:[330,495,660],
+    portal:[360,540],win:[523,659,784,1046,1318]};
+  const soft=kind==="step" || kind==="bump";
+  notes[kind].forEach((hz,i)=>{
+    const start=audio.currentTime+i*(kind==="win"?.115:.07),end=start+(soft?.085:.32);
+    const osc=audio.createOscillator(),gain=audio.createGain();
+    osc.type=kind==="gate" ? "triangle" : "sine";
+    osc.frequency.setValueAtTime(hz,start);
+    osc.frequency.exponentialRampToValueAtTime(hz*(soft?.54:kind==="portal"?3:1.002),end);
+    gain.gain.setValueAtTime(.0001,start);
+    gain.gain.exponentialRampToValueAtTime(kind==="step"?.023:.068,start+.012);
+    gain.gain.exponentialRampToValueAtTime(.0001,end);
+    osc.connect(gain).connect(audio.destination);osc.start(start);osc.stop(end);
+  });
+}
+function loadLevel(level,read=true) {
+  drag?.cancel();
+  KB.stopSpeak();
+  m=generate(level);p=center(0,m.n);cell=axis=mask=moves=bumps=backs=0;
+  walls=barriers(m,mask,axis);
+  hints=hintCounts[level];
+  guard.reset();assist=false;won=false;opened=new Map();particles=[];hintPath=[];
+  nextLevel=level;started=now();trail=[{cell,axis,time:started}];angle=facing=0;
+  ui();resize();say(intro(),read);save();
+  log("level_start",{optimal:m.optimal});
+}
+function finish() {
+  won=true;drag?.cancel();hintPath=[];sparkle(p,"#ffcf27");
+  const elapsed=now()-started;
+  const first=!done.has(m.level);
+  done.add(m.level);
+  const attemptHints=KidsHints.finish(stored,m.level,hints,true);
+  const fast=bumps<=1 && !attemptHints && elapsed<m.optimal*1450 && moves<=m.optimal*1.25;
+  fastStreak=fast && first ? fastStreak+1 : 0;
+  nextLevel=m.level%24+1;
+  if (review) {nextLevel=review;review=0}
+  else if (first && m.level>1 && m.level<24 && (assist || (m.level%5===0 && fastStreak<2))) {
+    review=nextLevel;nextLevel=Math.max(1,m.level-(assist?2:1));
+    log("adapt",{reason:assist?"confidence":"review",to:nextLevel});
+  } else if (m.level===24 && done.size<24) nextLevel=SIZES.findIndex((_,i)=>!done.has(i+1))+1;
+  if (fastStreak>=2) log("adapt",{reason:"quick_step",to:nextLevel});
+  log("level_complete",{hints_used:attemptHints,optimal:m.optimal,next:nextLevel});
+  KB.logLevel(m.level,true,bumps,attemptHints,moves,elapsed/1000);
+  KB.report(done.size,done.size===24);
+  sound("win");save();ui();
+  say(done.size===24 && first ? "all" : m.world===3 && moves===m.optimal ? "perfect" : "win");
+}
+function sparkle(at,color) {
+  for (let i=0;i<16;i++) {
+    const a=i*Math.PI/8;
+    particles.push({...at,dx:Math.cos(a),dy:Math.sin(a),time:now(),color});
+  }
+}
+function enter(to) {
+  const old=cell,oldAxis=axis;
+  axis=to===m.cross ? lane(old,to) : 0;
+  cell=to;moves++;
+  if (axis!==oldAxis) walls=barriers(m,mask,axis);
+  const portal=m.portals.has(to);
+  if (portal) {
+    cell=m.portals.get(to);p=center(cell,m.n);drag?.cancel();
+    sparkle(p,"#94faff");sound("portal");say("portal");log("portal");
+    trail=[];hintPath=[];
+  }
+  const index=trail.findIndex(v=>v.cell===cell && v.axis===axis);
+  if (index>=0) {
+    trail.length=index;backs++;log("backtrack");
+  }
+  trail.push({cell,axis,time:now()});
+  if (now()-lastStep>120) {sound("step");lastStep=now()}
+  const item=m.items.get(cell);
+  if (item && !(mask&item.bit)) {
+    mask|=item.bit;opened.set(item.bit,now());
+    walls=barriers(m,mask,axis);
+    sparkle(center(cell,m.n),item.kind==="blue"?"#49caff":"#ffbd12");
+    sound(item.kind==="star"?"star":"key");
+    say(item.kind==="switch" ? "bridge" : item.kind==="star" ? "star" : "key");
+    log("collect",{kind:item.kind});guard.reset();
+    if (item.kind!=="star") {
+      const current=m;
+      setTimeout(()=>{if (m===current && !won) sound("gate")},210);
+    }
+  }
+  const passed=m.gates.get(edgeId(old,to));
+  if (passed) {
+    if (passed.kind!=="switch") say("gate");
+    log("gate",{kind:passed.kind});
+  }
+  if (cell===m.goal) {
+    if (mask===m.required) finish();
+    else say("missing");
+  }
+  return portal || won;
+}
+function advance(target) {
+  // Subdivide for game events, not collision detection. Every segment is swept.
+  const length=Math.hypot(target.x-p.x,target.y-p.y);
+  const count=Math.ceil(Math.min(length,m.n*1.5)/.14);
+  for (let i=0;i<count;i++) {
+    const dx=target.x-p.x,dy=target.y-p.y,len=Math.hypot(dx,dy);
+    if (len<.001) break;
+    const step=Math.min(1,.14/len),x=p.x,y=p.y;
+    slide(p,dx*step,dy*step,walls);
+    // At the lip of an overpass a diagonal step can clear a round post
+    // and finish inside the new rail. Sweep the entire entry with that rail.
+    const candidate=Math.floor(p.x)+Math.floor(p.y)*m.n;
+    if (candidate===m.cross && !axis) {
+      p.x=x;p.y=y;
+      slide(p,dx*step,dy*step,barriers(m,mask,lane(cell,candidate)));
+    }
+    const moved=Math.hypot(p.x-x,p.y-y);
+    if (moved<.001) break;
+    facing=Math.atan2(p.y-y,p.x-x);lastMove=now();
+    const to=Math.floor(p.x)+Math.floor(p.y)*m.n;
+    if (to!==cell && (!m.links[cell].includes(to) || (axis && lane(cell,to)!==axis))) {
+      p.x=x;p.y=y;break;
+    }
+    if (to!==cell && enter(to)) return;
+  }
+}
+function aim(q) {
+  // Gently align an imprecise turn with a nearby open corridor.
+  const target={...q},c=center(cell,m.n),slop=assist ? .49 : fastStreak>=2 ? .27 : .36;
+  for (const next of m.links[cell]) {
+    const d=center(next,m.n),u=d.x-c.x,v=d.y-c.y;
+    if (axis && lane(cell,next)!==axis) continue;
+    if (u*(q.x-c.x)+v*(q.y-c.y)<.45) continue;
+    if (u && Math.abs(q.y-c.y)<slop) target.y=c.y+(q.y-c.y)*.3;
+    if (v && Math.abs(q.x-c.x)<slop) target.x=c.x+(q.x-c.x)*.3;
+  }
+  advance(target);
+}
+function point(e) {
+  const box=canvas.getBoundingClientRect();
+  return {x:(e.clientX-box.left-pad)/unit,y:(e.clientY-box.top-pad)/unit};
+}
+function release() {
+  finger=drag=null;tether=false;
+  if (line==="returnHero") say(mask===m.required?"ready":intro(),false);
+}
+canvas.addEventListener("pointerdown",e=>{
+  if (won || drag || !e.isPrimary || e.button!==0) return;
+  unlockSound();
+  const start=point(e),dx=start.x-p.x,dy=start.y-p.y;
+  if (Math.hypot(dx,dy)>Math.max(.5,23/unit)) return;
+  function follow(ev) {
+    const q=point(ev);
+    finger={x:q.x-dx,y:q.y-dy};
+    if (tether) {
+      if (Math.hypot(finger.x-p.x,finger.y-p.y)>.48) return;
+      tether=false;say(mask===m.required?"ready":intro(),false);
+    }
+    aim(finger);
+    if (!drag) return;
+    if (Math.hypot(finger.x-p.x,finger.y-p.y)>.68) {
+      tether=true;
+      if (now()-lastBump>350) {
+        bumps++;lastBump=now();sound("bump");log("wall_bump");
+        say("returnHero",false);guard.recordMiss();
+      }
+    }
+  }
+  drag=window.KidsSafeDrag.begin(e,{captureEl:canvas,slop:0,
+    onMove(ev) {
+      const samples=ev.getCoalescedEvents?.();
+      if (samples?.length) {for (const s of samples) {follow(s);if (!drag) break}}
+      else follow(ev);
+    },
+    onEnd(ev){follow(ev);release()},
+    onCancel(){release()}
+  });
+});
+function giveHint() {
+  if (won || hints>=MAX_HINTS || now()<hintUntil && hintPath.length) return;
+  const path=solve(m,cell,mask,axis);
+  if (!path?.length) return;
+  hintPath=[center(cell,m.n)];
+  for (const step of path.slice(0,4)) {
+    hintPath.push(center(step.via,m.n));
+    if (step.cell!==step.via) break;
+  }
+  hintCounts[m.level]=++hints;save();hintUntil=now()+3000;
+  log("hint");ui();say("hint");
+}
+
+const themes=[
+  ["#75d9f4","#fff9c6","#91ce64","#489456","#ffe4a3","#fff0c4","#215d3a","#499f38","#83c740"],
+  ["#ac9ae6","#ffd696","#9779a6","#544775","#e5c4aa","#ffe1bd","#473d58","#80758a","#c7bed0"],
+  ["#121940","#414987","#273664","#212750","#213557","#304c70","#091431","#526e9a","#90b7d5"],
+  ["#72c6e5","#f8fbff","#8bbdce","#498291","#d4edfa","#fff","#174c62","#348484","#c5f6fc"]
+];
+const TAU=Math.PI*2;
+function oval(g,x,y,rx,ry,color,rot=0) {
+  g.fillStyle=color;g.beginPath();g.ellipse(x,y,rx,ry,rot,0,TAU);g.fill();
+}
+function box(g,x,y,w,h,r,color) {
+  g.fillStyle=color;g.beginPath();g.roundRect(x,y,w,h,r);g.fill();
+}
+function stroke(g,points,color,width) {
+  g.strokeStyle=color;g.lineWidth=width;g.lineJoin=g.lineCap="round";
+  g.beginPath();g.moveTo(points[0],points[1]);
+  for(let i=2;i<points.length;i+=2) g.lineTo(points[i],points[i+1]);
+  g.stroke();
+}
+function grad(g,y,h,...colors) {
+  const fill=g.createLinearGradient(0,y,0,y+h);
+  colors.forEach((c,i)=>fill.addColorStop(i/(colors.length-1),c));
+  return fill;
+}
+function star(g,x,y,r,color,arms=5) {
+  g.fillStyle=color;g.beginPath();
+  for(let i=0;i<arms*2;i++) {
+    const a=TAU*i/(2*arms),d=r*(i%2?.49:1);
+    g.lineTo(x+Math.sin(a)*d,y-Math.cos(a)*d);
+  }
+  g.closePath();g.fill();
+}
+function flower(g,x,y,r,c) {
+  for(let i=0;i<5;i++) oval(g,x+Math.sin(i*TAU/5)*r*.63,y+Math.cos(i*TAU/5)*r*.63,r*.47,r*.47,c);
+  oval(g,x,y,r*.4,r*.4,"#ffbe26");
+}
+function pine(g,x,y,h) {
+  box(g,x-h*.045,y-h*.33,h*.09,h*.33,2,"#544f65");
+  for(let j=0;j<3;j++){
+    const w=h*(.34-.064*j),b=y-h*(.14+.22*j);
+    for(const [dy,col] of [[0,"#276679"],[-.075,"#dbf9ff"]]) {
+      g.fillStyle=col;g.beginPath();g.moveTo(x,b-h*.47+dy*h);
+      g.quadraticCurveTo(x+w*.4,b-h*.16,x+w,b+dy*h);
+      g.quadraticCurveTo(x,b+h*.12+dy*h,x-w,b+dy*h);
+      g.quadraticCurveTo(x-w*.4,b-h*.16,x,b-h*.47+dy*h);g.fill();
+    }
+  }
+}
+function landscape() {
+  const bg=$("sky"),g=bg.getContext("2d"),w=innerWidth,h=innerHeight;
+  const rand=randomSource(237+m.world),t=themes[m.world];
+  bg.width=w*scale;bg.height=h*scale;g.scale(scale,scale);
+  g.fillStyle=grad(g,0,h*.8,t[0],t[1]);g.fillRect(0,0,w,h);
+  if (m.world===2) {
+    for(let i=0;i<180;i++) star(g,rand()*w,rand()*h,rand()*2.2+.45,"#dbf8ffae",4);
+    for(const [x,y,r] of [[.98,.2,48],[.05,.86,39]]) {
+      g.save();g.translate(w*x,h*y);g.rotate(-.35);
+      oval(g,0,0,r*1.65,r*.32,"#b7ddff88");
+      oval(g,0,0,r,r,grad(g,-r,2*r,"#fac793","#c1699e","#623f99"));
+      g.beginPath();g.ellipse(0,0,r*1.65,r*.32,0,0,Math.PI);g.lineWidth=5;g.strokeStyle="#ffdda5";g.stroke();g.restore();
+    }
+    return;
+  }
+  for(let i=0;i<8;i++){
+    const x=rand()*w,y=h*(.08+rand()*.45),r=12+rand()*19;
+    for(let j=-1;j<=1;j++) oval(g,x+r*j,y+Math.abs(j)*r*.37,r*1.18,r*(1-Math.abs(j)*.34),"#ffffff77");
+  }
+  if(m.world===0) {
+    const x=w*.095,y=h*.23;
+    for(let i=0;i<12;i++){
+      const a=i*TAU/12;
+      stroke(g,[x+Math.cos(a)*33,y+Math.sin(a)*33,x+Math.cos(a)*40,y+Math.sin(a)*40],"#fff4a8",4);
+    }
+    oval(g,x,y,26,26,"#fffca4");
+  }
+  for(let j=0;j<2;j++) {
+    for(let i=-1;i<=5;i++) oval(g,(i+.5*j)*w/4,h*(1.07+j*.12+rand()*.09),w*.41,h*.49,t[2+j]);
+  }
+  if (m.world===1) {
+    for(let i=0;i<7;i++) {
+      const x=w*i/6,y=h*(.65+rand()*.16);
+      box(g,x-24,y,48,h,.1,"#68527e");
+      box(g,x-3,y-74,4,50,2,"#68527e");
+      box(g,x,y-74,25,12,2,"#f06065");
+      g.fillStyle="#67438b";g.beginPath();g.moveTo(x-31,y);g.lineTo(x,y-57);g.lineTo(x+31,y);g.fill();
+      box(g,x-5,y+12,10,19,5,"#ffd48a");
+    }
+  } else if (m.world===3) {
+    for(let i=0;i<22;i++) pine(g,rand()*w,h*(.83+rand()*.25),40+rand()*105);
+    for(let i=0;i<90;i++) oval(g,rand()*w,rand()*h,2,2,"#ffffffaa");
+  } else {
+    for(let i=0;i<75;i++){
+      const x=rand()*w,y=h*(.84+rand()*.18);
+      oval(g,x,y,4,8,"#80be4b",rand()*3);
+      if(i%3===0) flower(g,x,y-8,3+rand()*4,i%2?"#fff8dd":"#ff9b96");
+    }
+  }
+}
+function board() {
+  const g=layer.getContext("2d"),n=m.n,t=themes[m.world],rand=randomSource(553+m.level);
+  layer.width=canvas.width;layer.height=canvas.height;
+  g.setTransform(scale*unit,0,0,scale*unit,pad*scale,pad*scale);
+  const a=pad/unit;
+  box(g,-a,-a,n+2*a,n+2*a,a+.08,t[6]);
+  box(g,-a*.82,-a*.85,n+1.64*a,n+1.58*a,a+.05,t[8]);
+  box(g,-.06,-.06,n+.12,n+.12,.14,grad(g,0,n,t[5],t[4]));
+  for(let i=0;i<n*n;i++){
+    const {x,y}=center(i,n);
+    if(m.world===2 || m.world===1) {
+      box(g,x-.485,y-.485,.97,.97,.12,m.world===2?"#10274b66":"#b7806a35");
+      box(g,x-.46,y-.46,.91,.89,.1,m.world===2?"#4a668855":"#fff7cf42");
+      if (m.world===2) stroke(g,[x-.15,y+.36,x+.15,y+.36],"#80dcff50",.035);
+    }
+    for(let j=0;j<9;j++) oval(g,x+(rand()-.5)*.88,y+(rand()-.5)*.88,.014+rand()*.022,.015,
+      rand()<.5?"#fff9":"#9d692524",rand()*3);
+  }
+  for(const [dy,width,color] of [[.071,.25,"#41252438"],[.033,.223,t[6]],[0,.195,t[7]],[-.047,.073,t[8]]])
+    for(const [x,y,X,Y] of m.walls) stroke(g,[x,y+dy,X,Y+dy],color,width);
+  for(const [x,y,X,Y] of m.walls) {
+    const u=X-x,v=Y-y;
+    if(m.world===0 || m.world===3) {
+      for(let j=0;j<26;j++) {
+        const d=rand(),cx=x+u*d+(rand()-.5)*.13,cy=y+v*d+(rand()-.5)*.13-.024;
+        const col=m.world===0 ? ["#32813b","#65b43c","#98ce46","#bbdf58"] : ["#2b6874","#57a1a0","#aff1f3","#fff"];
+        oval(g,cx,cy,.048,.027,col[Math.floor(rand()*4)],rand()*3);
+      }
+      if(m.world===0 && rand()<.42) flower(g,x+u*.58,y+v*.58-.04,.065,rand()<.5?"#fff":"#ff968b");
+    } else {
+      for(let j=0;j<3;j++) {
+        const d=j/3+.015,cx=x+d*u,cy=y+d*v;
+        box(g,cx-v*.079,cy-u*.097,u*.30+v*.158,u*.158+v*.30,.034,rand()<.5?t[7]:t[8]);
+        stroke(g,[cx-v*.05,cy-u*.075,cx+u*.24-v*.05,cy+v*.24-u*.075],"#ffffff77",.022);
+        if(m.world===2) oval(g,cx+u*.14,cy+v*.14,.028,.028,"#a4faff");
+      }
+    }
+  }
+}
+function resize() {
+  drag?.cancel();
+  scale=Math.min(3,devicePixelRatio||1);
+  const size=canvas.getBoundingClientRect().width;
+  pad=Math.max(7,size*.032);unit=(size-2*pad)/m.n;
+  canvas.width=canvas.height=Math.round(size*scale);
+  landscape();board();
+}
+
+// Original miniature portraits. The ears and helmet stay upright while the
+// nose, pupils and direction marker move with the turn.
+function hero(g,x,y,r,world,direction,time) {
+  const dark="#34283b",fur=["#ed7627","#7b85ae","#f6f7fa","#946251"][world];
+  g.save();g.translate(x,y);g.scale(r,r);
+  oval(g,0,.53,.88,.54,"#14203944");
+  g.save();g.rotate(direction);
+  stroke(g,[.82,-.21,1.08,0,.82,.21],"#194458",.18);
+  stroke(g,[.82,-.21,1.08,0,.82,.21],"#fffcaf",.105);g.restore();
+  g.rotate(.16*Math.sin(direction));
+  const gaze=.11*Math.cos(direction),up=.082*Math.sin(direction);
+  if(world===0 || world===3) {
+    for(const s of [-1,1]) {
+      g.save();g.scale(s,1);
+      g.beginPath();g.moveTo(.12,-.49);g.quadraticCurveTo(.47,-1.02,.83,-1.01);
+      g.quadraticCurveTo(.98,-.6,.7,-.02);g.closePath();g.fillStyle=fur;g.strokeStyle=dark;g.lineWidth=.09;g.stroke();g.fill();
+      oval(g,.612,-.59,.138,.26,"#743f43",.49);g.restore();
+    }
+  } else if(world===1) {
+    oval(g,-.17,-.87,.45,.2,"#d02d52",-.46);
+    oval(g,-.29,-.92,.31,.095,"#ff6980",-.46);
+  } else {
+    box(g,-1,-.28,2,.65,.16,"#ed7335");
+  }
+  oval(g,0,.02,.92,.89,dark);
+  oval(g,0,0,.84,.82,grad(g,-.8,1.6,world===0?"#ffab40":world===3?"#d09a6b":"#fff",fur));
+  if(world===1 || world===2) {
+    box(g,-.77,-.32,1.54,.99,.44,"#263854");
+    box(g,-.65,-.25,1.3,.81,.38,world===1?"#ffcf97":"#126393");
+    if(world===1) {
+      stroke(g,[-.76,-.28,.76,-.28],"#515c85",.19);
+      oval(g,0,-.32,.13,.13,"#ffe061");
+    } else oval(g,-.32,-.17,.23,.065,"#9be9ff",-.24);
+  } else {
+    for(const s of [-1,1]) oval(g,s*.36,.24,.46,.43,"#fff1d2",s*-.35);
+  }
+  for(const s of [-1,1]) {
+    const ex=.324*s+gaze,ey=.075+up;
+    if(world===3) oval(g,ex,ey,.258,.28,"#fbd34d");
+    if(time%4300<115) stroke(g,[ex-.12,ey,ex+.12,ey],dark,.072);
+    else {
+      oval(g,ex,ey,world===3?.19:.115,world===3?.205:.157,world===2?"#ceffff":dark);
+      oval(g,ex+.035,ey-.057,.04,.047,"white");
+    }
+    if(world!==2) oval(g,s*.53,.29,.122,.065,"#f3867288");
+  }
+  if(world===0) oval(g,gaze,.31+up,.14,.105,dark);
+  if(world===3) oval(g,gaze,.33,.083,.15,"#fa9725");
+  else {
+    g.beginPath();g.moveTo(-.15+gaze,.42);g.quadraticCurveTo(gaze,.56,.15+gaze,.42);
+    g.strokeStyle=world===2?"#aefaff":dark;g.lineWidth=.05;g.stroke();
+  }
+  g.restore();
+}
+function chest(g,x,y,time) {
+  g.save();g.translate(x,y);
+  const glow=g.createRadialGradient(0,0,.05,0,0,.54);
+  glow.addColorStop(0,"#ffe14b");glow.addColorStop(1,"#ffe14b00");
+  oval(g,0,0,.54,.54,glow);
+  box(g,-.365,-.23,.73,.55,.09,"#622c22");
+  box(g,-.32,-.18,.64,.44,.05,grad(g,0,.28,"#f59631","#ab4423"));
+  g.save();g.translate(0,won?-.16:0);
+  box(g,-.37,-.3,.74,.34,.12,"#682e20");
+  box(g,-.32,-.255,.64,.24,.08,grad(g,-.26,.24,"#ffdc68","#bf4d1f"));
+  stroke(g,[-.33,-.01,.33,-.01],"#ffde53",.063);g.restore();
+  for(const s of [-1,1]) box(g,s*.245-.035,-.245,.07,.51,.025,"#ffcc42");
+  box(g,-.105,-.07,.21,.19,.04,"#ffea76");
+  oval(g,0,.02,.036,.049,"#723325");
+  for(let i=0;i<3;i++) star(g,-.35+i*.32,-.33+.05*Math.sin(i*4),.065+.04*Math.sin(time*.005+i*2),"#fff",4);
+  g.restore();
+}
+function itemArt(g,kind,x,y,time) {
+  g.save();g.translate(x,y+Math.sin(time*.004+x)*.027);
+  oval(g,0,.29,.28,.065,"#45301735");
+  if(kind==="star") {
+    star(g,0,0,.425,"#a6530b");star(g,0,-.015,.355,"#ffbf05");star(g,0,-.035,.243,"#ffe55a");
+    star(g,-.065,-.12,.069,"white",4);
+  } else if(kind==="switch") {
+    oval(g,0,.055,.38,.29,"#145a51");
+    oval(g,0,-.015,.35,.27,"#4fd084");
+    oval(g,0,-.055,.26,.18,"#b2ff86");
+    stroke(g,[-.105,-.09,0,0,.105,-.09],"#167863",.055);
+  } else {
+    g.rotate(-.74);
+    const c=kind==="gold"?"#ffc82b":"#36b6ff";
+    for(const [width,col] of [[.2,"#492e3a"],[.11,c]]) {
+      stroke(g,[-.11,0,.36,0,.36,.15],col,width);stroke(g,[.18,0,.18,.12],col,width);
+      g.beginPath();g.arc(-.2,0,.15,0,TAU);g.stroke();
+    }
+    stroke(g,[-.29,-.09,-.22,-.13],"#fff",.038);
+  }
+  g.restore();
+}
+
+function drawGate(g,gate,time) {
+  const {a,b,kind,bit}=gate,from=center(a,m.n),to=center(b,m.n);
+  const fraction=opened.has(bit) ? Math.min(1,(time-opened.get(bit))/490) : 0;
+  if (fraction>=1 && kind!=="switch") return;
+  g.save();g.translate((from.x+to.x)/2,(from.y+to.y)/2);
+  if (lane(a,b)===2) g.rotate(Math.PI/2);
+  if (kind==="switch") {
+    box(g,-.34,-.39,.68,.78,.06,"#101a37");
+    for(let i=0;i<5;i++) {
+      const x=-.318+i*.13;
+      if (i<5*fraction) box(g,x,-.36,.108,.72,.025,"#5dc4b0");
+      else stroke(g,[x,-.27,x,-.12],"#db7972",.045);
+    }
+    for (const s of [-1,1]) stroke(g,[-.32,s*.36,.32,s*.36],"#89ffb0",.044);
+    if (!fraction) {
+      stroke(g,[-.12,.02,0,.13,.12,.02],"#89ffb0",.07);
+    }
+  } else {
+    const color=kind==="gold"?"#ffc327":"#30afff";
+    g.globalAlpha=1-fraction;
+    for(const s of [-1,1]) {
+      box(g,-.105,s*(.23+fraction*.42)-.23,.21,.46,.04,"#50374e");
+      box(g,-.059,s*(.23+fraction*.42)-.22,.118,.44,.03,color);
+    }
+    g.scale(1-fraction*.6,1-fraction*.6);g.rotate(-fraction);
+    box(g,-.16,-.28,.32,.39,.15,"#302946");
+    box(g,-.08,-.2,.16,.22,.07,"#edeee1");
+    box(g,-.245,-.095,.49,.35,.075,"#302946");
+    box(g,-.197,-.056,.394,.26,.055,color);
+    oval(g,0,.06,.044,.072,"#37304a");
+  }
+  g.restore();
+}
+function overpass(g) {
+  const {x,y}=center(m.cross,m.n);
+  g.save();g.translate(x,y);
+  g.globalAlpha=axis===2?.32:1;
+  box(g,-.6,-.38,1.2,.87,.09,"#23385577");
+  for(let i=0;i<8;i++) box(g,-.58+i*.145,-.366,.14,.744,.026,i%2?"#cb8846":"#edb974");
+  for(const s of [-1,1]){
+    stroke(g,[-.54,s*.385,.54,s*.385],"#69422e",.079);
+    for(const end of [-1,1]) oval(g,.54*end,s*.385,.075,.075,"#77422a");
+  }
+  g.restore();
+}
+function render(time) {
+  const g=ctx;
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,canvas.width,canvas.height);g.drawImage(layer,0,0);
+  g.setTransform(scale*unit,0,0,scale*unit,pad*scale,pad*scale);
+  if (m.world===1) {
+    for(let i=4;i<m.n;i+=4) for(const [x,y] of [[i,0],[m.n,i],[0,i],[i,m.n]]) {
+      oval(g,x,y,.095,.095,"#724138");
+      oval(g,x,y-.044,.071,.118+Math.sin(time*.01+i)*.02,"#ff781d");
+      oval(g,x,y-.027,.039,.078,"#fff9a4");
+    }
+  }
+  if(m.cross>=0) overpass(g);
+  for(const gate of m.gates.values()) drawGate(g,gate,time);
+  for(const id of m.portals.keys()) {
+    const {x,y}=center(id,m.n);
+    g.save();g.translate(x,y);g.rotate(time*.002);
+    oval(g,0,0,.398,.398,"#130e43");
+    for(let i=0;i<3;i++){
+      g.lineWidth=.066;g.strokeStyle=["#bb7aff","#53eaff","#fff"][i];
+      g.beginPath();g.arc(0,0,.36-i*.10,i*2,i*2+4.4);g.stroke();
+    }
+    g.restore();
+  }
+  for (let i=trail.length-2;i>=0;i--) {
+    const v=trail[i],alpha=1-(time-v.time)/12000;
+    if(alpha<=0) break;
+    const c=center(v.cell,m.n),d=center(trail[i+1].cell,m.n);
+    g.globalAlpha=.77*alpha;
+    for(let j=0;j<3;j++) {
+      const x=c.x+(d.x-c.x)*j/3,y=c.y+(d.y-c.y)*j/3;
+      oval(g,x,y,.069,.069,"#fff");oval(g,x,y,.05,.05,"#138888");
+    }
+  }
+  g.globalAlpha=1;
+  const goal=center(m.goal,m.n);chest(g,goal.x,goal.y,time);
+  for (const [id,item] of m.items) {
+    const c=center(id,m.n);
+    if (!(mask&item.bit)) itemArt(g,item.kind,c.x,c.y,time);
+    else if(item.kind==="switch") oval(g,c.x,c.y,.26,.14,"#299560");
+  }
+  if (hintPath.length && time<hintUntil) {
+    const pts=hintPath.flatMap(v=>[v.x,v.y]);
+    g.globalAlpha=Math.min(1,(hintUntil-time)/420);
+    stroke(g,pts,"#008f9d99",.205);stroke(g,pts,"#fff8a4",.118);
+    g.setLineDash([.07,.21]);g.lineDashOffset=-time*.001;
+    stroke(g,pts,"#ffab00",.072);g.setLineDash([]);g.globalAlpha=1;
+  } else if (hintPath.length) {
+    hintPath=[];if(line==="hint") say(mask===m.required?"ready":intro(),false);
+  }
+  if(tether && finger) {
+    g.setLineDash([.1,.09]);g.lineDashOffset=-time*.00055;
+    stroke(g,[p.x,p.y,finger.x,finger.y],"#b33458",.056);g.setLineDash([]);
+    oval(g,finger.x,finger.y,.1,.1,"#e74f67");
+  }
+  if(!drag && !won) {
+    g.strokeStyle=m.world===2?"#acf6ff":"#008c92";g.lineWidth=.034;
+    g.beginPath();g.arc(p.x,p.y,.39+.043*Math.sin(time*.005),0,TAU);g.stroke();
+  }
+  angle+=Math.atan2(Math.sin(facing-angle),Math.cos(facing-angle))*.32;
+  const bob=time-lastMove<135 ? .021*Math.sin(time*.035) : .014*Math.sin(time*.004);
+  if (!won) hero(g,p.x,p.y+bob,.357,m.world,angle,time);
+  particles=particles.filter(v=>time-v.time<580);
+  for(const v of particles) {
+    const t=(time-v.time)/580;
+    star(g,v.x+v.dx*t*.88,v.y+v.dy*t*.88+t*t*.27,.104*(1-t),v.color,4);
+  }
+  requestAnimationFrame(render);
+}
+
+function ui() {
+  document.documentElement.lang=lang;
+  window.KIDS_STUDIO_CFG.lang=tr("pl-PL","en-US");
+  document.title=LINES[lang].title;
+  document.body.style.setProperty("--ink",m.world===2?"#fff":"#153c4c");
+  document.body.style.setProperty("--shade",m.world===2?"#121231":"#ffffff75");
+  $("levels").textContent=m.level+"/24";
+  $("lang").textContent=tr("PL/EN","EN/PL");
+  $("hint").textContent="💡 "+(MAX_HINTS-hints);
+  $("hint").disabled=won || hints>=MAX_HINTS;
+  $("chapter").textContent=tr("Świat ","World ")+(m.world+1)+" / 4";
+  $("title").textContent=tr(["Słoneczny ogród","Zamek kluczy","Stacja kosmiczna","Zimowy las"],
+    ["Sunny garden","Key castle","Space station","Winter forest"])[m.world];
+  $("dots").replaceChildren();
+  for(let i=1;i<=6;i++) {
+    const dot=document.createElement("i"),id=6*m.world+i;
+    dot.classList.toggle("done",done.has(id));dot.classList.toggle("current",id===m.level);
+    $("dots").append(dot);
+  }
+  $("next").hidden=!won;
+  $("next").textContent=(nextLevel<m.level ? tr("Powtórka ","Replay ") : tr("Dalej ","Next "))+nextLevel+" ▶";
+  const badge=$("badge").getContext("2d");badge.clearRect(0,0,144,144);
+  hero(badge,72,76,62,m.world,.2,900);
+  canvas.setAttribute("aria-label",LINES[lang][intro()]);
+  for(const [id,key] of [["levels","levels"],["lang","lang"],["hint","bulb"],["reset","reset"],["help","help"]])
+    $(id).setAttribute("aria-label",LINES[lang][key]);
+}
+function help() {
+  drag?.cancel();$("helpOverlay").hidden=false;
+  $("how").textContent=tr("Jak grać?","How to play");
+  $("play").textContent=tr("▶ GRAJ!","▶ PLAY!");
+  $("legend").replaceChildren();
+  KidsStart.replay($("legend"),lang,()=>voice("intro"));
+  const entries=[
+    ["☝️","Palec","Drag","intro"],["1/24","Poziomy","Levels","levels"],["PL/EN","Język","Language","lang"],
+    ["💡","Ślad","Hint","bulb"],["↺","Od nowa","Restart","reset"],["?","Pomoc","Help","help"],
+    ["▶","Dalej","Next","next"],["✓","Powrót","Return","play"],
+    [tr("Cel","Goal"),$("title").textContent,$("title").textContent,m.world===3?"cross":intro()]
+  ];
+  for(const [icon,pl,en,key] of entries) {
+    const b=document.createElement("button"),label=document.createElement("b");
+    label.textContent=icon;b.append(label,tr(pl,en));
+    b.onclick=()=>{
+      for(const other of $("legend").children) other.classList.toggle("active",b===other);
+      voice(key);
+    };
+    $("legend").append(b);
+  }
+  voice("intro");log("intro_open");
+}
+$("play").onclick=()=>{
+  KB.stopSpeak();$("helpOverlay").hidden=true;
+  log("intro_close");
+};
+$("help").onclick=help;
+$("levels").onclick=()=>{
+  drag?.cancel();$("picker").hidden=false;
+  $("choose").textContent=tr("Wybierz labirynt","Choose a maze");
+  $("back").textContent=tr("▶ Wróć","▶ Back");$("map").replaceChildren();
+  for (let id=1;id<=24;id++) {
+    const b=document.createElement("button");b.textContent=id;
+    b.classList.toggle("done",done.has(id));b.classList.toggle("active",id===m.level);
+    b.onclick=()=>{
+      $("picker").hidden=true;log("level_pick",{to:id});KB.stopSpeak();
+      if (id!==m.level || won) {review=fastStreak=0;loadLevel(id)}
+    };
+    $("map").append(b);
+  }
+  voice("levels");
+};
+$("back").onclick=()=>{$("picker").hidden=true;KB.stopSpeak()};
+$("lang").onclick=()=>{
+  lang=tr("en","pl");ui();save();log("lang_toggle",{lang});say(won?line:intro());
+};
+$("hint").onclick=giveHint;
+$("reset").onclick=()=>{log("reset");if(won) review=0;loadLevel(m.level,false)};
+$("next").onclick=()=>{if(won) loadLevel(nextLevel)};
+document.addEventListener("pointerdown",unlockSound,{once:true});
+document.addEventListener("visibilitychange",()=>{if(document.hidden) drag?.cancel()});
+loadLevel(validLevel(stored.level)?stored.level:1);
+new ResizeObserver(resize).observe(canvas);
+window.addEventListener("resize",resize);
+requestAnimationFrame(render);
+</script>
+</body>
+</html>

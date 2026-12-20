@@ -1,0 +1,907 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Podróże po Świecie — Realna Mapa Świata i Europy</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: #FFF6E0; color: #3E2A14;
+    font-family: system-ui, -apple-system, sans-serif; overflow: hidden;
+  }
+
+  /* Głosowe intro i legenda */
+  .btn-help, #helpBtn {
+    background: #2D88D8 !important; color: #fff !important;
+    box-shadow: 0 3px 0 #1B5A94 !important; border: none !important;
+  }
+  .v-intro {
+    position: fixed; inset: 0; background: rgba(255,246,224,0.97);
+    display: none; align-items: center; justify-content: center;
+    padding: 52px 12px 12px; z-index: 80;
+  }
+  .v-intro.show { display: flex; }
+  .v-card {
+    background: #fff; border: 4px solid #E5CFA2; border-radius: 26px;
+    padding: 14px 16px; max-width: 480px; width: 96%; max-height: 100%;
+    overflow-y: auto; display: flex; flex-direction: column; align-items: center;
+    gap: 10px; text-align: center; box-shadow: 0 7px 0 #D8BE8C;
+  }
+  .v-head {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px;
+    width: 100%; background: #FFF8E6; border: 3px dashed #E5CFA2;
+    border-radius: 18px; padding: 8px 14px;
+  }
+  .v-demo { font-size: 32px; line-height: 1.1; }
+  .v-title { font-size: 21px; font-weight: 900; color: #3E2A14; }
+  .v-legend { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; width: 100%; }
+  .v-item {
+    border: 2px solid #E5D4B3; border-radius: 16px; background: #FFFDF8;
+    padding: 7px 4px; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 4px; cursor: pointer; box-shadow: 0 3px 0 #E2CCA2;
+  }
+  .v-item:active, .v-item.speaking { transform: scale(0.96); border-color: #2D88D8; background: #EAF4FF; }
+  .v-chip {
+    min-width: 42px; height: 34px; padding: 0 9px; border-radius: 11px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 17px; font-weight: 900; box-shadow: 0 2px 0 rgba(0,0,0,0.16);
+  }
+  .v-lbl { font-size: 12px; font-weight: 800; color: #5A4123; line-height: 1.1; }
+  .v-actions { display: flex; gap: 8px; width: 100%; justify-content: center; margin-top: 2px; }
+  .v-speak {
+    border: none; border-radius: 18px; padding: 11px 14px;
+    font-size: 18px; font-weight: 900; background: #2D88D8; color: #fff;
+    box-shadow: 0 4px 0 #1B5A94; white-space: nowrap;
+  }
+  .v-play {
+    flex: 1; max-width: 240px; border: none; border-radius: 18px; padding: 11px 16px;
+    font-size: 21px; font-weight: 900; background: #43B047; color: #fff;
+    box-shadow: 0 4px 0 #267829; white-space: nowrap;
+  }
+  @media (orientation: landscape) {
+    .v-intro { padding: 10px 14px 10px 70px; }
+    .v-card { max-width: 720px; padding: 10px 14px; gap: 7px; }
+    .v-head { padding: 6px 12px; }
+    .v-demo { font-size: 26px; }
+    .v-title { font-size: 19px; }
+    .v-legend { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 6px; }
+    .v-item { padding: 6px 3px; }
+    .v-chip { min-width: 36px; height: 30px; font-size: 15px; }
+    .v-lbl { font-size: 11px; }
+    .v-speak, .v-play { padding: 9px 16px; font-size: 19px; }
+  }
+
+  [hidden] { display: none !important; }
+  button { cursor: pointer; min-width: 44px; min-height: 44px; color: inherit; font: inherit; }
+  .app, .play, .hud, .row, .map-tools { display: grid; gap: 7px; min-width: 0; min-height: 0; }
+  .app { height: 100%; padding: 7px; grid-template-rows: auto minmax(0,1fr); }
+  .hud { padding-left: 61px; grid-template-columns: minmax(0,1fr) auto; align-items: center; }
+  .row { grid-template-columns: repeat(3,minmax(44px,1fr)); gap: 4px; }
+  #actions { grid-template-columns: repeat(3,44px); }
+  #actions:has([hidden]) { grid-template-columns: repeat(2,44px); }
+  .pill, .say-btn, .next-btn {
+    font-weight: 850; border: 0; border-radius: 13px; padding: 0 2px; font-size: 19px; background: white;
+  }
+  .pill.active { background: #24854e; color: white; }
+  .pill.hint { background: #ffda51; font-size: 16px; }
+  #resetBtn { background: #ead9b7; font-size: 24px; }
+  .tabs { grid-column: 1/-1; }
+  .tabs button { font-size: 14px; }
+  #routes { grid-template-columns: 48px minmax(0,1fr) 48px; align-items: center; text-align: center; font-weight: 850; }
+  .play { grid-template-rows: auto minmax(0,1fr) auto; }
+  .banner, .foot { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .banner {
+    background: white; border: 2px solid #e8d1a2; border-radius: 17px;
+    padding: 7px 9px; color: #173d61; line-height: 1.18;
+  }
+  .caption { flex: 1; min-width: 0; }
+  #progress { font-size: 13px; font-weight: 750; color: #367160; }
+  #bannerTxt { font-size: 20px; font-weight: 900; }
+  .say-btn { background: #dfedfb; color: #12518b; }
+  .map-wrap {
+    min-height: 0; border-radius: 21px; overflow: hidden; border: 3px solid #27668a;
+    background: radial-gradient(ellipse at center, #bcebf9, #6bbde8 73%, #55a7d6);
+    box-shadow: inset 0 0 25px #1a597245;
+  }
+  #worldSvg { display: block; width: 100%; height: 100%; touch-action: none; cursor: pointer; }
+  .graticule { stroke: #ffffff47; stroke-width: 1; pointer-events: none; }
+  .bg-land, .country-shape, .cont-shape {
+    stroke: #365646; stroke-width: .8; stroke-linejoin: round; vector-effect: non-scaling-stroke;
+    pointer-events: fill;
+  }
+  .bg-land { fill: #e2e8cc; stroke: #99ad86; stroke-width: .5; }
+  .water { fill: transparent; pointer-events: fill; }
+  .atlas-label { text-anchor: middle; dominant-baseline: central; pointer-events: all; }
+  #worldSvg .ok { fill: #82e47d; stroke: #125938; stroke-width: 2; }
+  #worldSvg .err { fill: #ff9a89; stroke: #913827; stroke-width: 2; }
+  #worldSvg .pulse { fill: #ffe66b; stroke: #8d5b00; stroke-width: 2; }
+  #waterMark { pointer-events: none; vector-effect: non-scaling-stroke; }
+  .trail { pointer-events: none; fill: none; stroke: #18395d; stroke-width: 3; stroke-dasharray: 6 5; vector-effect: non-scaling-stroke; }
+  .foot { min-height: 64px; }
+  #note { flex: 1; font-size: 15px; font-weight: 720; line-height: 1.26; color: #244762; }
+  .map-tools { grid-template-columns: 44px 44px; gap: 5px; }
+  .map-tools button { color: #1a5987; font-size: 24px; }
+  button:disabled { opacity: .58; }
+  .win { display: none; position: fixed; inset: 0; padding: 56px 20px 20px; text-align: center; }
+  .win.show { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+  #winTxt { font-size: 23px; font-weight: 850; color: #204a87; }
+  .next-btn { padding: 10px 24px; color: white; }
+  @media (orientation: landscape) {
+    .app { grid-template-columns: 166px minmax(0,1fr); grid-template-rows: minmax(0,1fr); gap: 9px; }
+    .hud { padding: 49px 0 0; display: flex; flex-direction: column; justify-content: center; gap: 9px; }
+    .row { width: 100%; justify-content: center; }
+    #scopes { grid-template-columns: 1fr; }
+    #routes { grid-template-columns: 44px 1fr 44px; font-size: 14px; }
+    .banner { padding: 4px 8px; }
+    #bannerTxt { font-size: 18px; }
+    .foot { min-height: 46px; }
+    #note { font-size: 14px; }
+    .v-legend { grid-template-columns: repeat(6,1fr); }
+  }
+  @media (orientation: portrait) {
+    .v-intro { padding-top: 57px; }
+    .v-card { padding: 10px; gap: 8px; }
+    .v-item { padding: 5px 2px; }
+    .v-play, .v-speak { padding-inline: 8px; font-size: 17px; }
+  }
+</style>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🧭 🌍"></script>
+</head>
+<body>
+<div class="app">
+  <div class="hud">
+    <div class="row">
+      <button class="pill" data-mode="explore" aria-label="Odkrywaj Atlas">🧭</button>
+      <button class="pill" data-mode="quiz" aria-label="Quiz">★</button>
+      <button class="pill" data-mode="trip" aria-label="Wyprawy przez granice">✈️</button>
+    </div>
+    <div class="row" id="actions">
+      <button class="pill hint" id="hintBtn" hidden aria-label="Podpowiedź"></button>
+      <button class="pill" id="resetBtn" aria-label="Od nowa">↺</button>
+      <button class="pill btn-help" id="helpBtn" aria-label="Jak grać?">?</button>
+    </div>
+    <div class="row tabs" id="scopes">
+      <button class="pill" data-scope="world">Świat</button>
+      <button class="pill" data-scope="countries">Kraje</button>
+      <button class="pill" data-scope="europe">Europa</button>
+    </div>
+    <div class="row tabs" id="routes" hidden>
+      <button class="pill" id="prevBtn" aria-label="Poprzednia wyprawa">‹</button>
+      <span id="routeNumber"></span>
+      <button class="pill" id="nextBtn" aria-label="Następna wyprawa">›</button>
+    </div>
+  </div>
+  <div class="play">
+    <div class="banner">
+      <div class="caption">
+        <div id="progress"></div>
+        <div id="bannerTxt" aria-live="polite"></div>
+      </div>
+      <button class="say-btn" id="repeatBtn" aria-label="Powtórz">🔉</button>
+    </div>
+    <div class="map-wrap">
+      <svg id="worldSvg" viewBox="0 0 1000 520" preserveAspectRatio="xMidYMid meet" aria-label="Mapa"></svg>
+    </div>
+    <div class="foot">
+      <div id="note" aria-live="polite"></div>
+      <div class="map-tools">
+        <button class="pill" id="minusBtn" aria-label="Oddal mapę">−</button>
+        <button class="pill" id="plusBtn" aria-label="Przybliż mapę">+</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="win" id="win">
+  <div id="winTxt"></div>
+  <button class="next-btn" id="againBtn"></button>
+</div>
+<script src="maps.js"></script>
+<script>
+const KB = {
+  load() {
+    try { if (window.KidsBridge && window.KidsBridge.loadState) return JSON.parse(window.KidsBridge.loadState() || "{}"); } catch (e) {}
+    return {};
+  },
+  save(obj) {
+    try { if (window.KidsBridge && window.KidsBridge.saveState) window.KidsBridge.saveState(JSON.stringify(obj)); } catch (e) {}
+  },
+  logLevel(level, success, mistakes, hints, moves, timeSec) {
+    try { if (window.KidsBridge && window.KidsBridge.logLevel) window.KidsBridge.logLevel(level, !!success, mistakes|0, hints|0, moves|0, Math.max(1, Math.round(timeSec))); } catch (e) {}
+  },
+  logAction(action, detail) {
+    try { if (window.KidsBridge && window.KidsBridge.logAction) window.KidsBridge.logAction(String(action), detail ? JSON.stringify(detail) : ""); } catch (e) {}
+  },
+  report(score, done) {
+    try { if (window.KidsBridge && window.KidsBridge.reportProgress) window.KidsBridge.reportProgress(score|0, !!done); } catch (e) {}
+  },
+  speak(txt, lang = "pl-PL") {
+    try {
+      if (window.KidsBridge) {
+        if (lang !== "pl-PL" && window.KidsBridge.speakLang) { window.KidsBridge.speakLang(String(txt), lang); return; }
+        if (window.KidsBridge.speak) { window.KidsBridge.speak(String(txt)); return; }
+      }
+    } catch (e) {}
+    try {
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(String(txt));
+        u.lang = lang; u.rate = lang.startsWith("en") ? 0.86 : 0.92;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e) {}
+  },
+  speakSeq(items) {
+    try {
+      if (window.KidsBridge && window.KidsBridge.speakSeq) {
+        window.KidsBridge.speakSeq(JSON.stringify(items));
+        return;
+      }
+    } catch (e) {}
+    if (window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+      for (const item of items) {
+        const u = new SpeechSynthesisUtterance(item.text);
+        u.lang = item.lang;
+        window.speechSynthesis.speak(u);
+      }
+    }
+  },
+  stopSpeak() {
+    try { if (window.KidsBridge && window.KidsBridge.stopSpeak) window.KidsBridge.stopSpeak(); } catch (e) {}
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+};
+
+function initVoiceIntro(cfg) {
+  const overlay = document.createElement("div");
+  overlay.id = "voiceIntro"; overlay.className = "v-intro";
+  overlay.innerHTML =
+    '<div class="v-card">' +
+      '<div class="v-head"><div class="v-demo">' + cfg.demo + '</div><div class="v-title">' + cfg.title + '</div></div>' +
+      '<div class="v-legend">' + cfg.legend.map((it, idx) =>
+        '<button class="v-item" data-lidx="' + idx + '">' +
+          '<span class="v-chip" style="background:' + it.bg + ';color:' + it.fg + '">' + it.icon + '</span>' +
+          '<span class="v-lbl">' + it.label + '</span>' +
+        '</button>'
+      ).join("") + '</div>' +
+      '<div class="v-actions">' +
+        '<button class="v-speak" id="vSpeakBtn">🔊 Posłuchaj</button>' +
+        '<button class="v-play" id="vPlayBtn">▶ GRAJ!</button>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(overlay);
+  let activeT = null;
+  overlay.querySelectorAll(".v-item").forEach((btn) => {
+    btn.onclick = () => {
+      const it = cfg.legend[Number(btn.dataset.lidx)];
+      overlay.querySelectorAll(".v-item").forEach((x) => x.classList.remove("speaking"));
+      btn.classList.add("speaking");
+      clearTimeout(activeT); activeT = setTimeout(() => btn.classList.remove("speaking"), 2600);
+      KB.logAction("help_item", { item: it.label });
+      KB.speak(it.say);
+    };
+  });
+  function openHelp() {
+    overlay.classList.add("show");
+    KB.logAction("help_open", {});
+    KB.speak(cfg.speech);
+  }
+  function closeHelp() {
+    KB.stopSpeak();
+    overlay.classList.remove("show");
+    KB.logAction("intro_close", {});
+    KidsStart.resume();
+  }
+  document.getElementById("vSpeakBtn").onclick = () => { KB.logAction("help_replay", {}); KB.speak(cfg.speech); };
+  document.getElementById("vPlayBtn").onclick = closeHelp;
+  const hb = document.getElementById("helpBtn");
+  if (hb) { hb.classList.add("btn-help"); hb.onclick = openHelp; }
+}
+
+const MAPS = window.KIDS_GEO_MAPS;
+const WP = MAPS.europe.worldPts;
+const EP = MAPS.europe.euPts;
+const CONT_COLORS = {
+  eu: "#6BC46D", af: "#F2B63D", as: "#EC8652",
+  na: "#74C98C", sa: "#9ED95A", au: "#E88B94", an: "#EFF6FB"
+};
+
+const COUNTRY_PALETTE = ["#FF8A65","#FFD54F","#81C784","#64B5F6","#BA68C8","#4DD0E1","#F06292","#AED581"];
+
+const LINES = {
+  pl: {
+    eu: "Europa",
+    euFact: "W Europie leży Polska. Na południu Europy wznoszą się Alpy.",
+    af: "Afryka",
+    afFact: "Na północy Afryki leży Sahara, wielka gorąca pustynia.",
+    as: "Azja",
+    asFact: "W Azji leżą Himalaje, najwyższe góry świata.",
+    na: "Ameryka Północna",
+    naFact: "W Ameryce Północnej leżą Kanada, Stany Zjednoczone i Meksyk.",
+    sa: "Ameryka Południowa",
+    saFact: "Przez lasy Ameryki Południowej płynie Amazonka.",
+    au: "Australia",
+    auFact: "Australia to nazwa kraju i kontynentu. Żyją tam kangury.",
+    an: "Antarktyda",
+    anFact: "Na wybrzeżu lodowej Antarktydy mieszkają pingwiny.",
+    oc_atl: "Ocean Atlantycki",
+    oc_atlFact: "Atlantyk oddziela Europę i Afrykę od obu Ameryk.",
+    oc_pac: "Ocean Spokojny",
+    oc_pacFact: "Największy ocean świata widać po obu stronach tej mapy.",
+    oc_ind: "Ocean Indyjski",
+    oc_indFact: "Ocean Indyjski leży między Afryką, Azją i Australią.",
+    oc_arc: "Ocean Arktyczny",
+    oc_arcFact: "Biegun północny leży na oceanie pokrytym lodem.",
+    oc_sou: "Ocean Południowy",
+    oc_souFact: "Ocean Południowy otacza Antarktydę.",
+    pl: "Polska",
+    plFact: "Wisła płynie przez Warszawę aż do Morza Bałtyckiego.",
+    us: "Stany Zjednoczone",
+    usFact: "Rzeka Kolorado wyżłobiła w skałach Wielki Kanion.",
+    ca: "Kanada",
+    caFact: "W kanadyjskich lasach żyją łosie i bobry.",
+    mx: "Meksyk",
+    mxFact: "Na południu Meksyku można zobaczyć piramidy Majów.",
+    br: "Brazylia",
+    brFact: "Brazylia jest największym krajem Ameryki Południowej.",
+    ar: "Argentyna",
+    arFact: "Wzdłuż zachodniej granicy Argentyny ciągną się Andy.",
+    gb: "Wielka Brytania",
+    gbFact: "Przez Londyn płynie rzeka Tamiza.",
+    es: "Hiszpania",
+    esFact: "Hiszpania ma wybrzeże nad Atlantykiem i Morzem Śródziemnym.",
+    it: "Włochy",
+    itFact: "Półwysep w kształcie buta zdaje się kopać wyspę Sycylię.",
+    no: "Norwegia",
+    noFact: "Fiordy to długie, wąskie zatoki między górami.",
+    eg: "Egipt",
+    egFact: "Przez pustynię w Egipcie płynie Nil.",
+    za: "Republika Południowej Afryki",
+    zaFact: "Tu spotykają się Ocean Atlantycki i Ocean Indyjski.",
+    in: "Indie",
+    inFact: "Na północy Indii wznoszą się Himalaje.",
+    cn: "Chiny",
+    cnFact: "W górskich lasach Chin żyją pandy wielkie.",
+    jp: "Japonia",
+    jpFact: "Japonia leży na wyspach. Najwyższa góra to wulkan Fudżi.",
+    de: "Niemcy",
+    deFact: "Niemcy leżą na zachód od Polski. Ich stolicą jest Berlin.",
+    cz: "Czechy",
+    czFact: "Przez Pragę, stolicę Czech, płynie Wełtawa.",
+    sk: "Słowacja",
+    skFact: "Przez Tatry biegnie granica Polski i Słowacji.",
+    ua: "Ukraina",
+    uaFact: "Dniepr płynie przez Kijów do Morza Czarnego.",
+    lt: "Litwa",
+    ltFact: "Na Litwie nad Bałtykiem są wysokie piaszczyste wydmy.",
+    fr: "Francja",
+    frFact: "W Paryżu nad Sekwaną stoi wieża Eiffla.",
+    ie: "Irlandia",
+    ieFact: "Irlandzkie łąki są zielone dzięki częstym deszczom.",
+    se: "Szwecja",
+    seFact: "Z Polski do Szwecji można popłynąć promem przez Bałtyk.",
+    fi: "Finlandia",
+    fiFact: "Między lasami Finlandii błyszczą tysiące jezior.",
+    gr: "Grecja",
+    grFact: "Do Grecji należy wiele wysp. Największą jest Kreta.",
+    is: "Islandia",
+    isFact: "Na Islandii obok lodowców można zobaczyć wulkany.",
+    sea_baltic: "Morze Bałtyckie",
+    sea_balticFact: "Bałtyk leży między Polską a Szwecją.",
+    sea_north: "Morze Północne",
+    sea_northFact: "Morze Północne oddziela Wielką Brytanię od Norwegii.",
+    sea_med: "Morze Śródziemne",
+    sea_medFact: "Morze Śródziemne leży między Europą, Afryką i Azją.",
+    sea_black: "Morze Czarne",
+    sea_blackFact: "Morze Czarne leży między Ukrainą a Turcją.",
+    intro: "Odkrywaj miejsca w atlasie. W quizie znajdź na mapie miejsce, które usłyszysz. Na wyprawie odwiedź kolejne przystanki. Zielony przycisk zaczyna zabawę!",
+    atlas: "Kompas otwiera atlas. Dotknij miejsca, aby poznać jego nazwę i ciekawostkę po polsku i angielsku.",
+    quiz: "Gwiazdka otwiera quiz. Dotknij miejsca na mapie. Po pomyłce usłyszysz kierunek, a pytanie wróci.",
+    trip: "Samolot zabiera cię na dwanaście wypraw. Odwiedzaj miejsca po kolei.",
+    world: "Odkryj siedem kontynentów i pięć oceanów.",
+    countries: "Na tej mapie znajdziesz szesnaście kolorowych krajów świata.",
+    europe: "Odkryj szesnaście krajów Europy i cztery morza.",
+    route: "Strzałki wybierają poprzednią lub następną wyprawę.",
+    zoom: "Plus przybliża mapę. Przesuń ją palcem. Minus oddala.",
+    repeat: "Mały głośnik powtarza zadanie lub ciekawostkę.",
+    hint: "Żarówka podświetla miejsce. Na każdą mapę quizu i każdą wyprawę masz dwie podpowiedzi.",
+    reset: "Okrągła strzałka zaczyna od nowa. Zużyte podpowiedzi nie wracają.",
+    help: KidsStart.pl.help,
+    N: "Szukaj dalej na północ.",
+    S: "Szukaj dalej na południe.",
+    E: "Szukaj dalej na wschód.",
+    W: "Szukaj dalej na zachód.",
+  water: "Inne wody",
+    other: "Inny kraj",
+    found: "To jest",
+    clean: "Wszystkie miejsca odnalezione samodzielnie!",
+    practice: "Trasa ukończona! Spróbuj teraz samodzielnie.",
+    review: "Koniec rundy! Spróbuj teraz samodzielnie.",
+    trip1: "Z Polski przez Niemcy do Francji!",
+    trip2: "Z Europy przez Ocean Atlantycki do Ameryki Północnej!",
+    trip3: "Z Kanady przez Stany Zjednoczone do Meksyku!",
+    trip4: "Ze Szwecji przez Bałtyk i Polskę do Czech!",
+    trip5: "Z Afryki przez Ocean Indyjski do Australii, a potem na Ocean Spokojny!",
+    trip6: "Z Irlandii przez Wielką Brytanię i Morze Północne do Norwegii!",
+    trip7: "Z Hiszpanii przez Francję i Niemcy do Czech, a potem na Słowację!",
+    trip8: "Z Finlandii przez Szwecję, Bałtyk i Litwę do Polski!",
+    trip9: "Z Ameryki Południowej przez Ocean Południowy na Antarktydę. Dalej przez Ocean Indyjski do Azji!",
+    trip10: "Z Niemiec przez Polskę i Ukrainę nad Morze Czarne, a potem do Grecji!",
+    trip11: "Z Islandii przez Norwegię, Szwecję i Finlandię. Przez Bałtyk do Polski!",
+    trip12: "Z Azji przez Ocean Arktyczny do Ameryki Północnej. Dalej przez Atlantyk i Afrykę na Ocean Indyjski!"
+  },
+  en: {
+    eu: "Europe",
+    euFact: "Poland is in Europe. The Alps rise in southern Europe.",
+    af: "Africa",
+    afFact: "The Sahara is a huge hot desert in northern Africa.",
+    as: "Asia",
+    asFact: "The Himalayas in Asia are the highest mountains in the world.",
+    na: "North America",
+    naFact: "Canada, the United States and Mexico are in North America.",
+    sa: "South America",
+    saFact: "The Amazon River flows through the forests of South America.",
+    au: "Australia",
+    auFact: "Australia is the name of a country and a continent. Kangaroos live there.",
+    an: "Antarctica",
+    anFact: "Penguins live on the icy coast of Antarctica.",
+    oc_atl: "Atlantic Ocean",
+    oc_atlFact: "The Atlantic separates Europe and Africa from the Americas.",
+    oc_pac: "Pacific Ocean",
+    oc_pacFact: "The largest ocean in the world appears on both sides of this map.",
+    oc_ind: "Indian Ocean",
+    oc_indFact: "The Indian Ocean lies between Africa, Asia and Australia.",
+    oc_arc: "Arctic Ocean",
+    oc_arcFact: "The North Pole is in an ocean covered with ice.",
+    oc_sou: "Southern Ocean",
+    oc_souFact: "The Southern Ocean surrounds Antarctica.",
+    pl: "Poland",
+    plFact: "The Vistula flows through Warsaw to the Baltic Sea.",
+    us: "United States",
+    usFact: "The Colorado River carved the Grand Canyon out of rock.",
+    ca: "Canada",
+    caFact: "Moose and beavers live in Canadian forests.",
+    mx: "Mexico",
+    mxFact: "You can see Mayan pyramids in southern Mexico.",
+    br: "Brazil",
+    brFact: "Brazil is the largest country in South America.",
+    ar: "Argentina",
+    arFact: "The Andes run along the western border of Argentina.",
+    gb: "United Kingdom",
+    gbFact: "The River Thames flows through London.",
+    es: "Spain",
+    esFact: "Spain has coasts on the Atlantic and the Mediterranean Sea.",
+    it: "Italy",
+    itFact: "The boot-shaped peninsula looks like it is kicking the island of Sicily.",
+    no: "Norway",
+    noFact: "Fjords are long, narrow arms of the sea between mountains.",
+    eg: "Egypt",
+    egFact: "The Nile flows through the desert in Egypt.",
+    za: "South Africa",
+    zaFact: "The Atlantic and Indian Oceans meet here.",
+    in: "India",
+    inFact: "The Himalayas rise in northern India.",
+    cn: "China",
+    cnFact: "Giant pandas live in the mountain forests of China.",
+    jp: "Japan",
+    jpFact: "Japan is a country of islands. Its highest mountain is Mount Fuji, a volcano.",
+    de: "Germany",
+    deFact: "Germany lies west of Poland. Its capital is Berlin.",
+    cz: "Czechia",
+    czFact: "The Vltava River flows through Prague, the capital of Czechia.",
+    sk: "Slovakia",
+    skFact: "The border between Poland and Slovakia runs through the Tatra Mountains.",
+    ua: "Ukraine",
+    uaFact: "The Dnipro River flows through Kyiv to the Black Sea.",
+    lt: "Lithuania",
+    ltFact: "There are tall sand dunes on the Baltic coast of Lithuania.",
+    fr: "France",
+    frFact: "The Eiffel Tower stands by the River Seine in Paris.",
+    ie: "Ireland",
+    ieFact: "Frequent rain keeps the fields of Ireland green.",
+    se: "Sweden",
+    seFact: "You can take a ferry across the Baltic from Poland to Sweden.",
+    fi: "Finland",
+    fiFact: "Thousands of lakes sparkle among the forests of Finland.",
+    gr: "Greece",
+    grFact: "Greece has many islands. The largest is Crete.",
+    is: "Iceland",
+    isFact: "In Iceland you can see volcanoes near glaciers.",
+    sea_baltic: "Baltic Sea",
+    sea_balticFact: "The Baltic Sea lies between Poland and Sweden.",
+    sea_north: "North Sea",
+    sea_northFact: "The North Sea separates Britain from Norway.",
+    sea_med: "Mediterranean Sea",
+    sea_medFact: "The Mediterranean Sea lies between Europe, Africa and Asia.",
+    sea_black: "Black Sea",
+    sea_blackFact: "The Black Sea lies between Ukraine and Turkey.",
+    intro: "Explore the atlas. In the quiz, find the place you hear. On a journey, visit each stop in order. Press green to play!",
+    atlas: "The compass opens the atlas. Touch a place to hear its name and a fact in Polish and English.",
+    quiz: "The star starts a quiz. Touch a place on the map. After a mistake you will hear a direction and the question will come back.",
+    trip: "The plane takes you on twelve journeys. Visit the stops in order.",
+    world: "Explore seven continents and five oceans.",
+    countries: "Find sixteen colourful countries on this map.",
+    europe: "Explore sixteen European countries and four seas.",
+    route: "Use the arrows to choose the previous or next journey.",
+    zoom: "Press plus to zoom in. Drag the map with your finger. Press minus to zoom out.",
+    repeat: "The small speaker repeats the task or the fact.",
+    hint: "The light bulb highlights the place. You have two hints for each quiz map and each journey.",
+    reset: "The round arrow starts over. Used hints do not come back.",
+    help: KidsStart.en.help,
+    N: "Look further north.",
+    S: "Look further south.",
+    E: "Look further east.",
+    W: "Look further west.",
+  water: "Other waters",
+    other: "Another country",
+    found: "This is",
+    clean: "You found every place on your own!",
+    practice: "Route complete! Try on your own now.",
+    review: "Round complete! Try on your own now.",
+    trip1: "From Poland through Germany to France!",
+    trip2: "From Europe across the Atlantic Ocean to North America!",
+    trip3: "From Canada through the United States to Mexico!",
+    trip4: "From Sweden across the Baltic Sea and Poland to Czechia!",
+    trip5: "From Africa across the Indian Ocean to Australia, then into the Pacific Ocean!",
+    trip6: "From Ireland through the United Kingdom and across the North Sea to Norway!",
+    trip7: "From Spain through France, Germany and Czechia to Slovakia!",
+    trip8: "From Finland through Sweden, the Baltic Sea and Lithuania to Poland!",
+    trip9: "From South America across the Southern Ocean to Antarctica. Then across the Indian Ocean to Asia!",
+    trip10: "From Germany through Poland and Ukraine to the Black Sea, then on to Greece!",
+    trip11: "From Iceland through Norway, Sweden and Finland. Cross the Baltic to Poland!",
+    trip12: "From Asia across the Arctic Ocean to North America. Then across the Atlantic and Africa to the Indian Ocean!"
+  }
+};
+
+const SYMBOLS = {
+  world: {
+    eu: "🏰", af: "🦁", as: "🐼", na: "🚀", sa: "🦜", au: "🦘", an: "🐧", oc_atl: "🌊", oc_pac: "🐳", oc_ind: "🐠", oc_arc: "🐻‍❄️", oc_sou: "🧊"
+  },
+  countries: {
+    pl: "🇵🇱", us: "🇺🇸", ca: "🇨🇦", mx: "🇲🇽", br: "🇧🇷", ar: "🇦🇷", gb: "🇬🇧", es: "🇪🇸", it: "🇮🇹", no: "🇳🇴", eg: "🇪🇬", za: "🇿🇦", in: "🇮🇳", cn: "🇨🇳", jp: "🇯🇵", au: "🇦🇺"
+  },
+  europe: {
+    pl: "🇵🇱", de: "🇩🇪", cz: "🇨🇿", sk: "🇸🇰", ua: "🇺🇦", lt: "🇱🇹", fr: "🇫🇷", es: "🇪🇸", it: "🇮🇹", gb: "🇬🇧", ie: "🇮🇪", no: "🇳🇴", se: "🇸🇪", fi: "🇫🇮", gr: "🇬🇷", is: "🇮🇸", sea_baltic: "🏖️", sea_north: "⛵", sea_med: "🐬", sea_black: "🌊"
+  }
+};
+
+function beep(freqs, dur = 0.09) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    let t = audioCtx.currentTime;
+    freqs.forEach((f) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "triangle"; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t + dur); t += dur * 0.85;
+    });
+  } catch (e) {}
+}
+
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+// Każdej trasie odpowiada zapowiedź trip1…trip12 w tabeli lektora.
+const TRIPS = [
+  ["europe", ["pl", "de", "fr"]],
+  ["world", ["eu", "oc_atl", "na"]],
+  ["countries", ["ca", "us", "mx"]],
+  ["europe", ["se", "sea_baltic", "pl", "cz"]],
+  ["world", ["af", "oc_ind", "au", "oc_pac"]],
+  ["europe", ["ie", "gb", "sea_north", "no"]],
+  ["europe", ["es", "fr", "de", "cz", "sk"]],
+  ["europe", ["fi", "se", "sea_baltic", "lt", "pl"]],
+  ["world", ["sa", "oc_sou", "an", "oc_ind", "as"]],
+  ["europe", ["de", "pl", "ua", "sea_black", "gr"]],
+  ["europe", ["is", "no", "se", "fi", "sea_baltic", "pl"]],
+  ["world", ["as", "oc_arc", "na", "oc_atl", "af", "oc_ind"]]
+];
+
+// maps.js dostarcza linie brzegowe i punkty, ale bez granic akwenów.
+// Strefy dotyku pod lądem dzielą wodę między baseny, także po obu stronach Pacyfiku.
+const WATER_ZONES = {
+  oc_arc: "M0 0H1000V60H0Z",
+  oc_sou: "M0 444H1000V520H0Z",
+  oc_pac: "M0 60H225L253 194L285 232L317 276L336 444H0Z M1000 60H810L777 242L815 326L855 444H1000Z",
+  oc_atl: "M225 60H545L550 176L551 444H336L317 276L285 232L253 194Z",
+  oc_ind: "M550 176H740L777 242L815 326L855 444H551Z",
+  sea_north: "M315 158H426V264L342 294L315 228Z",
+  sea_baltic: "M426 70H588V277H426Z",
+  sea_black: "M605 328H797V441H605Z",
+  sea_med: "M201 500L298 408L400 363L605 441H745V560H201Z"
+};
+const $ = id => document.getElementById(id);
+const svg = $("worldSvg");
+const pl = LINES.pl;
+const state = KB.load() || {};
+state.hintsByLevel ||= {};
+let mode = ["quiz", "trip"].includes(state.mode) ? state.mode : "explore";
+let scope = ["countries", "europe"].includes(state.scope) ? state.scope : "world";
+state.scope = scope;
+let route = Number.isInteger(state.route) && TRIPS[state.route] ? state.route : 0;
+let level, path, index, target, mistakes, moves, startedAt, locked, timer;
+const reviews = new Set();
+let drag, zoom = 1, cx, cy, width, height, audioCtx;
+let narration = [];
+const MAX_HINTS = 2;
+
+function point(id) {
+  if (scope === "europe") return EP[id];
+  return id === "oc_pac" ? WP.oc_pac_w : WP[id];
+}
+
+function speak(...keys) {
+  narration = keys.map(key => typeof key === "string"
+    ? { text: pl[key], lang: "pl-PL" }
+    : { text: LINES.en[key.en], lang: "en-US" });
+  if (!$("voiceIntro").classList.contains("show")) KB.speakSeq(narration);
+}
+
+function setView(x, y, scale) {
+  zoom = Math.max(1, Math.min(16, scale));
+  const w = width / zoom, h = height / zoom;
+  cx = Math.max(w / 2, Math.min(width - w / 2, x));
+  cy = Math.max(h / 2, Math.min(height - h / 2, y));
+  svg.setAttribute("viewBox", [cx - w / 2, cy - h / 2, w, h].join(" "));
+  $("minusBtn").disabled = zoom === 1;
+  $("plusBtn").disabled = zoom === 16;
+}
+
+function overview() {
+  setView(width / 2, height / 2, 1);
+}
+
+function renderMap() {
+  const europe = scope === "europe";
+  const map = europe ? MAPS.europe : MAPS.world;
+  [, , width, height] = map.viewBox.split(" ").map(Number);
+  overview();
+  const boundary = europe ? '<rect width="900" height="560"/>' : `<path d="${map.globe}"/>`;
+  let html = `<defs><clipPath id="edge">${boundary}</clipPath>
+    <radialGradient id="ocean"><stop stop-color="#98e1fc"/><stop offset="1" stop-color="#409cd5"/></radialGradient>
+    <pattern id="grid" width="100" height="87" patternUnits="userSpaceOnUse">
+      <path d="M0 87V0H100" fill="none" class="graticule"/>
+    </pattern></defs>
+    <g clip-path="url(#edge)">
+      <rect width="${width}" height="${height}" fill="url(#ocean)" data-bg="water"/>
+      <rect width="${width}" height="${height}" fill="url(#grid)" pointer-events="none"/>`;
+  const ids = Object.keys(SYMBOLS[scope]);
+  for (const id of ids) {
+    if (WATER_ZONES[id]) html += `<path class="water" data-id="${id}" d="${WATER_ZONES[id]}"/>`;
+  }
+  if (scope !== "world") {
+    const land = europe ? [map.bg] : Object.values(map.continents);
+    for (const d of land) html += `<path class="bg-land" data-bg="other" d="${d}"/>`;
+  }
+  ids.forEach((id, i) => {
+    if (WATER_ZONES[id]) return;
+    const continent = scope === "world";
+    const d = continent ? map.continents[id] : map.countries[id];
+    const color = continent ? CONT_COLORS[id] : COUNTRY_PALETTE[i % COUNTRY_PALETTE.length];
+    html += `<path class="${continent ? "cont" : "country"}-shape" data-id="${id}" d="${d}" fill="${color}"/>`;
+  });
+  if (mode === "explore") {
+    for (const id of ids) {
+      const [x, y] = point(id);
+      const size = scope === "countries" && ["gb","pl","es","it","no","jp"].includes(id) ? 14 : 23;
+      html += `<text class="atlas-label" data-id="${id}" x="${x}" y="${y}" font-size="${size}">${SYMBOLS[scope][id]}</text>`;
+    }
+  }
+  svg.innerHTML = html + '<polyline id="trail" class="trail"/><circle id="waterMark" r="0"/></g>';
+}
+
+function mark(id, cls, position) {
+  svg.querySelectorAll(".pulse,.ok,.err").forEach(el => el.classList.remove("pulse", "ok", "err"));
+  const marker = $("waterMark");
+  marker.setAttribute("r", 0);
+  if (!id) return;
+  if (WATER_ZONES[id] || id === "water" || id === "other") {
+    const [x, y] = position || point(id);
+    marker.setAttribute("cx", x);
+    marker.setAttribute("cy", y);
+    marker.setAttribute("r", 8 / svg.getScreenCTM().a);
+    marker.classList.add(cls);
+  } else {
+    svg.querySelector(`[data-id="${id}"]`).classList.add(cls);
+  }
+}
+
+function direction(x, y) {
+  let [tx, ty] = point(target);
+  if (target === "oc_pac" && x > width / 2) [tx, ty] = WP.oc_pac_e;
+  const dx = tx - x, dy = ty - y;
+  return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "E" : "W") : (dy > 0 ? "S" : "N");
+}
+
+function updateHint() {
+  const remaining = MAX_HINTS - (state.hintsByLevel[level] || 0);
+  $("hintBtn").hidden = !level;
+  $("hintBtn").textContent = "💡" + remaining;
+  $("hintBtn").style.opacity = remaining ? "1" : ".5";
+}
+
+function ask() {
+  locked = false;
+  target = path[index];
+  mark();
+  overview();
+  const trip = mode === "trip";
+  $("progress").textContent = (trip ? "Przystanek " : "Quiz · ") + (index + 1) + " / " + path.length;
+  $("bannerTxt").textContent = pl[target];
+  $("note").textContent = trip ? pl["trip" + (route + 1)] : "Dotknij miejsca na mapie. Małe kraje możesz powiększyć.";
+  speak(target);
+}
+
+function finish() {
+  // Pełna trasa kończy próbę również wtedy, gdy jest oznaczona jako ćwiczenie.
+  const hints = KidsHints.finish(state, level, state.hintsByLevel[level], true);
+  KB.save(state);
+  const clean = mistakes === 0 && hints === 0;
+  const result = clean ? "clean" : mode === "trip" ? "practice" : "review";
+  $("winTxt").textContent = pl[result];
+  $("againBtn").textContent = mode === "trip" ? "▶ Następna wyprawa" : "▶ Nowa runda";
+  $("win").classList.add("show");
+  KB.logLevel(level, clean, mistakes, hints, moves, (Date.now() - startedAt) / 1000);
+  KB.report(clean ? path.length : 0, clean);
+  speak(result);
+}
+
+function pick(id, x, y) {
+  if (locked) return;
+  if (mode === "explore") {
+    if (!SYMBOLS[scope][id]) return;
+    mark(id, "ok", [x, y]);
+    $("progress").textContent = SYMBOLS[scope][id] + " " + LINES.en[id];
+    $("bannerTxt").textContent = pl[id];
+    $("note").textContent = pl[id + "Fact"] + " " + LINES.en[id + "Fact"];
+    speak(id, id + "Fact", { en: id }, { en: id + "Fact" });
+    KB.logAction("explore_place", { scope, id });
+    return;
+  }
+  moves++;
+  if (id !== target) {
+    mistakes++;
+    // Jedna powtórka na miejsce, aby trudne pytanie nie wydłużało rundy bez końca.
+    if (mode === "quiz" && !reviews.has(target)) {
+      reviews.add(target);
+      // Oddziel powtórkę od pierwszej próby, nawet gdy pomyłka zamykała rundę.
+      if (index === path.length - 1) path.push(path[index - 1]);
+      path.splice(index + 3, 0, target);
+      $("progress").textContent = "Quiz · " + (index + 1) + " / " + path.length;
+    }
+    const dir = direction(x, y);
+    const arrow = { N: "↑", S: "↓", E: "→", W: "←" }[dir];
+    mark(id, "err", [x, y]);
+    $("note").textContent = pl[id] + " · " + arrow + " " + dir + " · " + pl[dir];
+    speak("found", id, dir, target);
+    KB.logAction("mistake", { level, scope, expected: target, picked: id, direction: dir });
+    beep([260, 210]);
+    return;
+  }
+  locked = true;
+  mark(id, "ok", [x, y]);
+  KB.stopSpeak();
+  beep([523, 659, 784]);
+  KB.logAction("answer", { level, scope, target, ok: true, step: index + 1 });
+  index++;
+  if (mode === "trip") {
+    const trail = $("trail");
+    trail.setAttribute("points", (trail.getAttribute("points") || "") + " " + x + "," + y);
+  }
+  timer = setTimeout(index === path.length ? finish : ask, 530);
+}
+
+// Rozróżnienie dotknięcia od przesunięcia również po wyjściu palca poza SVG.
+svg.onpointerdown = e => {
+  if (locked || drag?.isActive()) return;
+  const hit = e.target.dataset;
+  const id = hit.id || hit.bg;
+  const matrix = svg.getScreenCTM();
+  const { x, y } = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse());
+  const ox = cx, oy = cy;
+  drag = window.KidsSafeDrag.begin(e, {
+    onMove(_, { dx, dy, moved }) {
+      if (moved && zoom > 1) setView(ox - dx / matrix.a, oy - dy / matrix.d, zoom);
+    },
+    onCancel() { setView(ox, oy, zoom); },
+    onEnd(_, { moved, dx, dy }) {
+      if (!moved && Math.hypot(dx, dy) < 6 && id) pick(id, x, y);
+    }
+  });
+};
+new ResizeObserver(() => drag?.cancel()).observe(svg);
+$("plusBtn").onclick = () => setView(cx, cy, zoom * 2);
+$("minusBtn").onclick = () => setView(cx, cy, zoom / 2);
+
+function startSession() {
+  clearTimeout(timer);
+  drag?.cancel();
+  KB.stopSpeak();
+  $("win").classList.remove("show");
+  const trip = mode === "trip";
+  scope = trip ? TRIPS[route][0] : state.scope;
+  level = trip ? 4 + route : mode === "quiz" ? { world: 1, countries: 2, europe: 3 }[scope] : 0;
+  Object.assign(state, { mode, route });
+  KB.save(state);
+  $("scopes").hidden = trip;
+  $("routes").hidden = !trip;
+  $("routeNumber").textContent = "Wyprawa " + (route + 1) + "/" + TRIPS.length;
+  document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+  document.querySelectorAll("[data-scope]").forEach(b => b.classList.toggle("active", b.dataset.scope === scope));
+  locked = false;
+  reviews.clear();
+  index = mistakes = moves = 0;
+  startedAt = Date.now();
+  updateHint();
+  renderMap();
+  KB.logAction("level_start", { level, mode, scope, scored: !!level });
+  if (level) {
+    path = trip ? TRIPS[route][1] : shuffle(Object.keys(SYMBOLS[scope]));
+    const cue = trip ? "trip" + (route + 1) : scope;
+    if (KidsStart.goal(pl[cue], "pl", ask)) speak(cue);
+    else ask();
+  } else {
+    $("progress").textContent = "Odkrywaj Atlas";
+    $("bannerTxt").textContent = "Dotknij miejsca na mapie";
+    $("note").textContent = pl[scope];
+    KidsStart.goal(pl[scope]);
+    speak(scope);
+  }
+}
+
+function changeRoute(step) {
+  route = (route + step + TRIPS.length) % TRIPS.length;
+  startSession();
+}
+
+document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => {
+  if (mode !== b.dataset.mode) { mode = b.dataset.mode; startSession(); }
+});
+document.querySelectorAll("[data-scope]").forEach(b => b.onclick = () => {
+  if (scope !== b.dataset.scope) { state.scope = b.dataset.scope; startSession(); }
+});
+$("prevBtn").onclick = () => changeRoute(-1);
+$("nextBtn").onclick = () => changeRoute(1);
+$("againBtn").onclick = () => mode === "trip" ? changeRoute(1) : startSession();
+$("resetBtn").onclick = () => { KB.logAction("reset", { level, scope }); startSession(); };
+$("repeatBtn").onclick = () => {
+  if (mode === "trip" && !locked) speak("trip" + (route + 1), target);
+  else KB.speakSeq(narration);
+};
+$("hintBtn").onclick = () => {
+  if (!level || locked) return;
+  const used = state.hintsByLevel[level] || 0;
+  if (used >= MAX_HINTS) {
+    KB.logAction("hint_blocked", { level, scope, hintsUsed: used });
+    return;
+  }
+  state.hintsByLevel[level] = used + 1;
+  KB.save(state);
+  updateHint();
+  overview();
+  mark(target, "pulse");
+  KB.logAction("hint", { level, scope, target, hintsUsed: used + 1 });
+  speak(target);
+};
+
+initVoiceIntro({
+  title: "Jak grać?",
+  demo: "🧭 🌍 ✈️",
+  speech: pl.intro,
+  legend: [
+    ["🧭", "Atlas", "atlas"], ["★", "Quiz", "quiz"], ["✈️", "Wyprawy", "trip"],
+    ["Świat", "Oceany", "world"], ["Kraje", "Państwa", "countries"], ["Europa", "Morza", "europe"],
+    ["‹  ›", "Trasa", "route"], ["−  +", "Mapa", "zoom"], ["🔉", "Powtórz", "repeat"],
+    ["💡", "Podpowiedź", "hint", "#ffda51"], ["↺", "Od nowa", "reset"], ["?", "Pomoc", "help", "#2d88d8"]
+  ].map(([icon, label, key, bg]) => ({ icon, label, say: pl[key], bg: bg || "#f5e8cb", fg: "#3e2a14" }))
+});
+startSession();
+
+window.KIDS_STUDIO_CFG = { gameId: "geografia-mario", quickRound: false, lang: "pl-PL", quietPerTap: true, quietWinCheer: true };
+</script>
+<script src="/_shared/kids-studio.js"></script>
+</body>
+</html>

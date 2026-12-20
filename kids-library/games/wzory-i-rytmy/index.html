@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Co dalej? Wzory</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🔵 🟧 🔵"></script>
+<style>
+* { box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent; touch-action:manipulation }
+html, body { margin:0; height:100%; overflow:hidden; font:800 16px system-ui,sans-serif; color:#373055 }
+button, .badge { display:grid; place-items:center; min-width:44px; min-height:44px; padding:0; border:0; border-radius:15px; background:white; color:inherit; font:inherit }
+button { cursor:pointer }
+button:focus-visible { outline:3px solid #1855ae }
+button:active { transform:translateY(2px) }
+[hidden] { display:none !important }
+.app, .play { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; min-height:0; min-width:0; align-items:stretch }
+.app { height:100%; padding:9px 10px 14px; grid-template-rows:auto minmax(0,1fr) }
+.rail { display:flex; align-items:center; padding-left:58px; gap:7px; justify-content:space-between }
+.rail > * { font-size:23px; width:50px; height:48px }
+#skillBadge { width:76px; font-size:17px }
+#hintBtn { background:#ffdf68; display:flex; justify-content:center }
+#hintBtn small { font-size:15px }
+#hintBtn.spent { background:#e4dcc7 }
+#resetBtn { background:#eddbb6; font-size:30px }
+#helpBtn, #vSpeakBtn { background:#2d88d8; color:white }
+.play { grid-template-rows:minmax(0,1fr) auto auto }
+#stage { min-height:0; min-width:0; background:#fffdf9; border:2px solid #e1ccac; border-radius:28px; box-shadow:0 4px #ddc69f;
+  display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto; gap:6px; padding:10px 6px }
+header, #feedback, .choices, .track, .strip, .actions, .demo { display:flex; align-items:center; justify-content:center; gap:6px }
+header { font-size:clamp(17px,5vw,23px); gap:12px }
+#progress { color:#7457ba; letter-spacing:3px; font-size:18px }
+#board { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:0; gap:10px }
+.track { flex-direction:column; gap:9px }
+.strip { gap:5px }
+.units { align-items:flex-start }
+.slot, .choice, #ghost, .mini { width:var(--size); height:var(--size); font-size:calc(var(--size) * .46); line-height:1; display:grid; place-items:center; border-radius:calc(var(--size) * .24); color:#285388; background:#f0ecfc; font-weight:900 }
+.slot { box-shadow:inset 0 -3px #44308012 }
+svg { display:block; width:89%; height:89%; pointer-events:none; overflow:visible }
+.gap { background:#fff2c9; border:2px dashed #c08112; color:#935d00; touch-action:none }
+.gap.filled { border-style:solid }
+.gap.active, .gap.over { border-color:#6745b4; outline:3px solid #ae96eb; outline-offset:0; background:#f8f2ff; color:#593495 }
+.gap.over { background:#dfd3ff }
+.invite::after { content:""; position:absolute; inset:3px; border:3px solid #795ad4; border-radius:inherit; animation:breathe 1.6s ease infinite; pointer-events:none }
+.invite { position:relative }
+@keyframes breathe { 0%,100% { opacity:0 } 50% { opacity:.85 } }
+@media(prefers-reduced-motion:reduce) { .invite::after { animation:none; opacity:0 } }
+.source .slot { background:#e1f4ef }
+#feedback { min-height:38px; font-size:16px; color:#624595 }
+#feedback .mini, .v-item .mini { --size:36px; background:#e8f6e8 }
+#feedback.bad { color:#964500 }
+#stage.good .gap { border-color:#439467; background:#d8f6df }
+#stage.bad .gap { border-color:#c56821; background:#ffebda }
+.choices { gap:9px; padding:6px 0 9px; --size:clamp(54px,21vw,94px) }
+.choice { background:#fff; touch-action:none; cursor:grab; border:2px solid #e8d7b8 }
+#ghost { position:fixed; top:0; left:0; z-index:20; pointer-events:none; background:#fff; box-shadow:0 5px 15px #3a25424d; will-change:transform }
+.green { background:#228454; color:white; box-shadow:0 4px #17643f; font-size:21px; min-height:54px }
+.green:disabled { background:#eae1cd; color:#877c68; box-shadow:0 4px #d5c6a9; cursor:default }
+#voiceIntro { position:fixed; inset:0; background:#fff5def7; z-index:80; display:grid; place-items:center; padding:58px 12px 12px }
+.v-card { width:min(100%,520px); text-align:center; background:white; border:3px solid #dfc79e; border-radius:26px; padding:14px; display:grid; gap:14px }
+.demo { font-size:21px }
+.v-legend { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px }
+.v-item { background:#f5f1fc; min-height:68px; font-size:13px; padding:4px }
+.v-item b { font-size:23px }
+.v-item.speaking { background:#d4eaff }
+.actions button { flex:1; min-height:52px }
+@media(orientation:landscape) {
+  .app { grid-template-columns:66px minmax(0,1fr); grid-template-rows:minmax(0,1fr); padding:7px 12px 11px 6px }
+  .rail { flex-direction:column; padding:50px 0 0; justify-content:center; gap:10px }
+  #skillBadge { width:64px; font-size:15px }
+  .play { grid-template-columns:minmax(0,1fr) 178px; grid-template-rows:minmax(0,1fr) auto }
+  #stage { grid-row:1/3; padding:6px; gap:4px }
+  #board { gap:6px }
+  .track { gap:6px }
+  .choices { display:grid; grid-template-columns:repeat(2,auto); align-content:center; --size:min(21vh,81px); gap:14px 10px }
+  #voiceIntro { padding:8px 12px 8px 70px }
+  .v-card { width:min(100%,700px); padding:10px; gap:9px }
+  .v-legend { grid-template-columns:repeat(5,minmax(0,1fr)) }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="rail">
+    <div class="badge" id="skillBadge"></div>
+    <button class="btn" id="hintBtn" aria-label="Podpowiedź">💡<small></small></button>
+    <button class="btn" id="resetBtn" aria-label="Od nowa">↺</button>
+    <button class="btn" id="helpBtn" aria-label="Jak grać?">?</button>
+  </nav>
+  <main class="play">
+    <section id="stage">
+      <header><span id="goal"></span><span id="progress"></span></header>
+      <div id="board"></div>
+      <div id="feedback" aria-live="polite"></div>
+    </section>
+    <div class="choices" id="choices"></div>
+    <button id="checkBtn" class="green">✓ Sprawdź</button>
+  </main>
+</div>
+<div id="ghost" hidden></div>
+<div id="voiceIntro" role="dialog" aria-modal="true" aria-label="Jak grać?" hidden>
+  <section class="v-card">
+    <div class="demo">Co dalej? Wzory</div>
+    <div class="v-legend"></div>
+    <div class="actions">
+      <button id="vSpeakBtn">🔊 Posłuchaj</button>
+      <button id="vPlayBtn" class="green">▶ GRAJ!</button>
+    </div>
+  </section>
+</div>
+<script src="/_shared/kids-lab-kit.js"></script>
+<script>
+const KB = KidsLab.bridge("wzory-i-rytmy");
+window.KIDS_STUDIO_CFG = { gameId:"wzory-i-rytmy", quickRound:true, lang:"pl-PL" };
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script>
+"use strict";
+const LINES = {
+  pl: {
+    intro:"Popatrz na wzór. Przeciągnij klocki do okienek albo po kolei ich dotykaj. Gdy ułożysz cały wzór, dotknij haczyka. Ułóż dwa wzory z rzędu, żeby zdobyć gwiazdkę!",
+    tile:"Dotknij klocka albo przeciągnij go do okienka. Możesz używać go wiele razy.",
+    gap:"Fioletowa ramka pokazuje, gdzie trafi klocek. Dotknij innego okienka, żeby je poprawić.",
+    check:"Haczyk sprawdza cały wzór. Możesz poprawiać klocki, zanim go dotkniesz.",
+    next:"Strzałka w prawo daje nowy wzór. Po ostatnim poziomie możesz zacząć od początku.",
+    level:"Dwa pełne kółeczka dają gwiazdkę. Liczba obok gwiazdki to poziom.",
+    hint:"Żarówka daje wskazówkę. Masz dwie na każdy poziom.",
+    reset:"Zakręcona strzałka wyjmuje twoje klocki.",
+    help:KidsStart.pl.help,
+    back:"Strzałka w lewo wraca do gier.",
+    repeat:"Jakie dwa klocki będą następne?",
+    repair:"W środku brakuje dwóch klocków. Napraw rytm.",
+    transfer:"Ułóż z pojazdów taki sam rytm jak z owoców.",
+    features:"W tym wzorze zmieniają się i kolory, i kształty. Dokończ go.",
+    grow:"Każdy następny schodek jest dłuższy. Uzupełnij schodki.",
+    numbers:"Odkryj, jak zmieniają się liczby. Wstaw obie brakujące liczby.",
+    unit:"Poszukaj krótkiego kawałka, który wraca od początku.",
+    match:"Znajdź dwa takie same owoce. Pod nimi powinny stać takie same pojazdy.",
+    pair:"Popatrz osobno na rytm kolorów, a potem na rytm kształtów.",
+    steps:"Porównaj sąsiednie schodki. Co zostaje, a co się zmienia?",
+    jumps:"Policz skoki między sąsiednimi liczbami. Czy wszystkie skoki są takie same?",
+    missed:"Rytm się zmienił. Zobacz, który kawałek się powtarza. Spróbuj z nowym wzorem.",
+    missedSteps:"Porównaj swoje schodki z gotowymi. Spróbuj z nowym wzorem.",
+    missedNumbers:"Popatrz na skoki między liczbami. Spróbuj z nowym wzorem.",
+    again:"Jeden wzór gotowy! Ułóż jeszcze jeden.",
+    done:"Wszystkie wzory gotowe! Świetnie wypatrujesz reguły!"
+  },
+  en: {
+    intro:"Look at the pattern. Drag blocks into the spaces or tap them in order. Tap the check mark when you are ready. Complete two patterns in a row to earn a star!",
+    tile:"Tap a block or drag it to a space. You can use it again.",
+    gap:"The purple frame shows where the block goes. Tap a different space to change it.",
+    check:"The check mark tests the whole pattern. You can change your blocks before you check.",
+    next:"The right arrow gives you a new pattern. After the last level you can start again.",
+    level:"Two full circles earn a star. The number by the star is your level.",
+    hint:"The light bulb gives you a clue. There are two clues for each level.",
+    reset:"The curved arrow takes out your blocks.",
+    help:KidsStart.en.help,
+    back:"The left arrow takes you back to the games.",
+    repeat:"Which two blocks come next?",
+    repair:"Two blocks are missing in the middle. Fix the pattern.",
+    transfer:"Use vehicles to match the fruit pattern.",
+    features:"Both colors and shapes change. Finish the pattern.",
+    grow:"Each step is longer. Fill in the staircase.",
+    numbers:"Find out how the numbers change. Fill both spaces.",
+    unit:"Look for a short part that starts over.",
+    match:"Find two matching fruits. The vehicles below them should match too.",
+    pair:"Look at the colors first, then the shapes.",
+    steps:"Compare two steps. What stays the same and what changes?",
+    jumps:"Count the jumps between numbers. Are all the jumps the same size?",
+    missed:"The rhythm changed. Look at the part that repeats. Try a new pattern.",
+    missedSteps:"Compare your steps with the full ones. Try a new pattern.",
+    missedNumbers:"Look at the jumps between numbers. Try a new pattern.",
+    again:"One pattern done! Make one more.",
+    done:"You found all the patterns! Great work!"
+  }
+};
+
+const $ = id => document.getElementById(id);
+const FRUIT = ["apple","pear","plum","orange"];
+const VEHICLES = ["car","boat","train","plane"];
+const SHAPES = ["redRound","blueRound","redSquare","blueSquare"];
+const ART = {
+  apple:'<path fill="#dc3948" d="M32 17C12 5 1 27 13 48Q20 61 32 56Q45 61 52 46C63 20 48 9 32 17Z"/><path fill="#ff7976" d="M15 37Q8 23 25 20Q16 25 15 37"/>',
+  pear:'<path fill="#8bb842" d="M32 12C20 12 23 25 14 33C-1 52 23 63 42 57C57 53 60 41 49 31C40 22 44 12 32 12Z"/><ellipse fill="#c6df62" cx="21" cy="42" rx="6" ry="9"/>',
+  plum:'<ellipse fill="#8048a7" cx="32" cy="36" rx="20" ry="24"/><path d="M32 15Q48 32 33 58" stroke="#572d81" stroke-width="3" fill="none"/><ellipse cx="22" cy="29" rx="5" ry="9" fill="#bf91e5"/>',
+  orange:'<circle cx="32" cy="36" r="24" fill="#f68d16"/><circle cx="30" cy="34" r="20" fill="#ffac27"/><path d="M15 34Q16 22 26 20" fill="none" stroke="#ffe294" stroke-width="5" stroke-linecap="round"/>',
+  car:'<path d="M5 35L13 31L22 18Q24 16 28 16H41L52 31Q61 32 61 41V48H4Z" fill="#d93b51"/><path fill="#cff4ff" d="M19 30L26 20H32V30ZM36 20H40L48 30H36Z"/><rect x="52" y="36" width="8" height="5" rx="2" fill="#ffdb74"/>',
+  train:'<path d="M6 12H33V44H6ZM33 25H55V44H33Z" fill="#328776"/><path d="M4 13H34M43 25V14H51V25M4 45H60" fill="none" stroke="#244255" stroke-width="5"/><path fill="#fff5c9" d="M12 17H26V31H12Z"/><circle cx="55" cy="30" r="5" fill="#ffb400"/>',
+  boat:'<path d="M32 6V46" stroke="#664330" stroke-width="4"/><path d="M28 10L7 39H28Z" fill="#f7ad21"/><path d="M36 13V39H56Z" fill="#ff674d"/><path d="M3 43H61L49 56H14Z" fill="#226aaa"/><path d="M8 58Q14 54 20 58T32 58T44 58T56 58" stroke="#52bce0" stroke-width="4" fill="none"/>',
+  plane:'<path d="M5 31L25 25L27 12Q32 -2 37 12L39 25L60 32V39L38 35L36 49L45 54V59L32 57L19 59V54L28 49L26 35L5 39Z" fill="#5854bc"/><path d="M28 18Q32 13 36 18L36 22Q32 19 28 22Z" fill="#bdeaff"/>'
+};
+const names = ["jabłko","gruszka","śliwka","pomarańcza","auto","łódka","pociąg","samolot","czerwone koło","niebieskie koło","czerwony kwadrat","niebieski kwadrat"];
+const labels = Object.fromEntries([...FRUIT,...VEHICLES,...SHAPES].map((x,i) => [x,names[i]]));
+function picture(x) {
+  if (typeof x === "number") return String(x);
+  let art = ART[x];
+  if (FRUIT.includes(x)) {
+    art += '<path d="M32 17Q31 9 26 5" fill="none" stroke="#71432e" stroke-width="4" stroke-linecap="round"/><path d="M32 12Q36 0 52 4Q45 15 32 12" fill="#42884c"/>';
+  } else if (x === "car" || x === "train") {
+    for (const cx of [17,46]) art += '<circle cx="'+cx+'" cy="48" r="8" fill="#283751"/><circle cx="'+cx+'" cy="48" r="3.5" fill="#cee3ec"/>';
+  } else if (SHAPES.includes(x)) {
+    const shape = x.endsWith("Round") ? '<circle cx="32" cy="31" r="24"/>' : '<rect x="9" y="8" width="46" height="46" rx="7"/>';
+    art = '<g transform="translate(0 4)" fill="'+(x.startsWith("red") ? "#a12444" : "#1d4c96")+'">'+shape+'</g><g fill="'+(x.startsWith("red") ? "#ef4859" : "#287ddd")+'">'+shape+'</g>';
+  }
+  return '<svg viewBox="0 0 64 64" aria-label="'+labels[x]+'">'+art+'</svg>';
+}
+
+function shuffle(items) {
+  const values = [...items];
+  for (let i=values.length-1; i>0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [values[i], values[j]] = [values[j], values[i]];
+  }
+  return values;
+}
+const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+const patterns = [
+  null,
+  ["AB",6,[4,5]], ["AAB",8,[6,7]], ["ABC",8,[6,7]],
+  ["AB",8,[2,5]], ["ABB",9,[3,5]], ["ABAC",10,[3,6]],
+  ["AB",6,[2,3,4,5]], ["AAB",6,[1,2,3,4]], ["ABAC",8,[2,3,4,5,6]]
+];
+
+function numbers(level, previous) {
+  const jumps = level === 13 ? [1] : level === 14 ? [pick([-1,-2])] :
+    level === 15 ? [pick([2,3,4])] : pick([[1,3],[2,-1],[3,1],[1,2]]);
+  const holes = level === 15 ? [3,5] : [4,5];
+  const offsets = [0];
+  for (let i=0; i<5; i++) offsets.push(offsets[i]+jumps[i%jumps.length]);
+  // Każda luka musi pomieścić po trzy dystraktory z dowolnej strony.
+  const lo = Math.max(1-Math.min(...offsets), ...holes.map(i => 4-offsets[i]));
+  const hi = Math.min(30-Math.max(...offsets), ...holes.map(i => 27-offsets[i]));
+  const start = pick(Array.from({length:hi-lo+1},(_,i) => lo+i).filter(x => x !== previous?.values[0]));
+  const values = offsets.map(x => start+x);
+  const trays = holes.map(i => KidsAdaptive.spreadNumberChoices(values[i], {count:4,min:1,max:30}));
+  return { values, holes, trays, jumps, mode:"numbers" };
+}
+
+function puzzle(level, previous) {
+  if (level >= 13) return numbers(level, previous);
+  const transfer = level >= 7 && level <= 9;
+  const pool = shuffle(transfer ? VEHICLES : pick([FRUIT,VEHICLES,SHAPES]));
+  if (pool[0] === previous?.values[0]) pool.push(pool.shift());
+  const decode = (letters, tiles) => [...letters].map(c => tiles["ABCD".indexOf(c)]);
+  let values, holes, unit, source, mode;
+  if (level <= 9) {
+    const [letters,length,missing] = patterns[level];
+    const sequence = letters.repeat(Math.ceil(length/letters.length)).slice(0,length);
+    values = decode(sequence,pool);
+    holes = missing;
+    unit = values.slice(0,letters.length);
+    if (transfer) source = decode(sequence,shuffle(FRUIT));
+    mode = transfer ? "transfer" : level <= 3 ? "repeat" : "repair";
+  } else if (level === 10) {
+    const color = previous ? 1-SHAPES.indexOf(previous.values[0])%2 : pick([0,1]);
+    const shape = pick([[0,0,2],[0,2,2],[2,2,0],[2,0,0]]);
+    values = Array.from({length:8},(_,i) => SHAPES[shape[i%3]+(color+i)%2]);
+    unit = values.slice(0,6);
+    holes = [6,7];
+    mode = "features";
+  } else {
+    values = decode(level === 11 ? "ABBAAABBBB" : "AABABCABCD",pool);
+    holes = level === 11 ? [5,8] : [2,5];
+    mode = "grow";
+  }
+  const tray = shuffle(level === 10 ? SHAPES : pool);
+  return { values, holes, trays:holes.map(() => tray), unit, source, mode };
+}
+
+// Druga próba wymaga przeniesienia reguły na nowy układ, także przy stałym cyklu dotknięć.
+function freshPuzzle(level, previous) {
+  const next = puzzle(level, previous);
+  if (!previous) return next;
+  const first = next.trays[0];
+  const pos = first.indexOf(next.values[next.holes[0]]);
+  if (pos === previous.trays[0].indexOf(previous.values[previous.holes[0]])) {
+    const other = (pos+pick([1,2,3]))%4;
+    [first[pos], first[other]] = [first[other], first[pos]];
+  }
+  return next;
+}
+
+const state = KB.load();
+const LAST = 16;
+const flow = KidsFlow.create({max:LAST, allowSkip:false, state:{
+  level:Math.min(LAST,Math.max(1,Math.trunc(state.curLevel || state.skill) || 1))
+}});
+const guard = KidsAdaptive.createConfidenceGuard();
+state.hintsByLevel ||= {};
+let level = flow.getState().level;
+let review = false, round, active, filled, drag;
+let phase, passed, moves, started, nextLevel;
+const titles = {repeat:"Co dalej?", repair:"Napraw rytm", transfer:"Ten sam rytm", features:"Kolor i kształt", grow:"Schodki", numbers:"Skoki liczb"};
+const clues = {repeat:"unit", repair:"unit", transfer:"match", features:"pair", grow:"steps", numbers:"jumps"};
+const used = () => state.hintsByLevel[level] || 0;
+const say = key => KB.speak(LINES.pl[key]);
+const log = (action,detail={}) => KB.logAction(action,{level,review,...detail});
+const mini = x => '<span class="mini">'+picture(x)+'</span>';
+
+function save() {
+  state.skill = state.curLevel = flow.getState().level;
+  KB.save(state);
+}
+
+function track(items, source=false) {
+  const box = document.createElement("div");
+  box.className = source ? "track source" : "track target";
+  // Na L1–L2 każdy rząd zaczyna rytm od nowa. Od L3 trzeba go śledzić przez koniec rzędu.
+  const units = level <= 2;
+  box.classList.toggle("units",units);
+  const cols = units ? round.unit.length : items.length === 9 ? 3 : items.length/2;
+  let strip;
+  items.forEach((value,i) => {
+    const gap = source ? -1 : round.holes.indexOf(i);
+    const el = document.createElement(gap < 0 ? "div" : "button");
+    el.className = "slot";
+    if (gap < 0) el.innerHTML = picture(value);
+    else {
+      el.classList.add("gap");
+      el.onclick = () => {
+        if (phase !== "play" || drag) return;
+        active = gap;
+        paint();
+      };
+    }
+    if (round.mode === "grow" ? [0,1,3,6].includes(i) : i%cols === 0) {
+      strip = document.createElement("div");
+      strip.className = "strip";
+      box.append(strip);
+    }
+    strip.append(el);
+  });
+  return box;
+}
+
+function resize() {
+  drag?.cancel();
+  const board = $("board");
+  const groups = board.querySelectorAll(".track");
+  const wide = board.clientWidth >= 500 && round.mode !== "grow" && round.values.length <= 8;
+  const cols = wide ? round.values.length : Math.max(...[...board.querySelector(".target").children].map(el => el.childElementCount));
+  for (const group of groups) {
+    group.style.flexDirection = wide ? "row" : "column";
+    group.style.gap = wide ? "5px" : "";
+  }
+  const rows = wide ? 1 : board.querySelector(".target").childElementCount;
+  const width = (board.clientWidth - (cols-1)*5 - 4)/cols;
+  const height = (board.clientHeight - (groups.length-1)*10 - groups.length*(rows-1)*9)/groups.length/rows;
+  board.style.setProperty("--size", Math.floor(Math.min(112,width,height))+"px");
+}
+
+function updateHint() {
+  $("hintBtn").querySelector("small").textContent = 2-used();
+  $("hintBtn").classList.toggle("spent",used() >= 2);
+}
+
+function paint() {
+  const playing = phase === "play";
+  $("stage").className = playing ? "" : phase;
+  $("progress").textContent = "●".repeat(passed)+"○".repeat(2-passed);
+  $("resetBtn").disabled = $("hintBtn").disabled = !playing;
+  document.querySelectorAll(".gap").forEach((el,i) => {
+    const value = filled[i];
+    el.disabled = !playing;
+    el.innerHTML = value == null ? "?" : picture(value);
+    el.setAttribute("aria-label","Okienko "+(i+1)+", "+(labels[value] || value || "puste"));
+    el.classList.toggle("filled",value != null);
+    el.classList.toggle("active",playing && active === i);
+    el.classList.toggle("invite",playing && active === i && level <= 2 && value == null);
+  });
+  const ready = filled.every(x => x != null);
+  const check = $("checkBtn");
+  check.disabled = playing && !ready;
+  check.textContent = playing ? "✓ Sprawdź" : phase === "done" ? "↻ Zagraj od początku" :
+    phase === "bad" ? "▶ Nowy wzór" : "▶ Dalej";
+  const choices = $("choices");
+  choices.replaceChildren();
+  const tray = round.trays[active < 0 ? filled.length-1 : active];
+  for (const value of tray) {
+    const el = document.createElement("button");
+    el.className = "choice";
+    el.innerHTML = picture(value);
+    el.setAttribute("aria-label",labels[value] || String(value));
+    el.disabled = !playing;
+    el.onpointerdown = e => beginDrag(e,value);
+    el.onclick = e => { if (e.detail === 0) put(active,value); };
+    choices.append(el);
+  }
+}
+
+function put(i,value) {
+  if (phase !== "play" || i < 0) return;
+  filled[i] = value;
+  moves++;
+  log("place",{slot:i,value});
+  active = filled.indexOf(null);
+  KidsLab.sfx("tap");
+  paint();
+}
+
+function beginDrag(e,value) {
+  if (drag || phase !== "play") return;
+  const ghost = $("ghost");
+  const size = e.currentTarget.offsetWidth;
+  const slots = [...document.querySelectorAll(".gap")].map(el => el.getBoundingClientRect());
+  function hit(p) {
+    return slots.findIndex(r => p.clientX >= r.left-2 && p.clientX <= r.right+2 &&
+      p.clientY >= r.top-2 && p.clientY <= r.bottom+2);
+  }
+  function stop() {
+    drag = null;
+    ghost.hidden = true;
+    document.querySelector(".over")?.classList.remove("over");
+  }
+  drag = KidsSafeDrag.begin(e,{
+    onMove(p,{moved}) {
+      if (!moved) return;
+      if (ghost.hidden) {
+        ghost.style.setProperty("--size",size+"px");
+        ghost.innerHTML = picture(value);
+        ghost.hidden = false;
+      }
+      ghost.style.transform = "translate3d("+(p.clientX-size/2)+"px,"+(p.clientY-size/2)+"px,0)";
+      const i = hit(p);
+      document.querySelectorAll(".gap").forEach((el,j) => el.classList.toggle("over",j === i));
+    },
+    onEnd(p,{moved}) {
+      stop();
+      put(moved ? hit(p) : active,value);
+    },
+    onCancel:stop
+  });
+}
+
+function startBoard(previous) {
+  round = freshPuzzle(level,previous);
+  phase = "play";
+  active = 0;
+  filled = round.holes.map(() => null);
+  $("goal").textContent = titles[round.mode];
+  $("skillBadge").textContent = (review ? "↻ " : "★ ")+level+"/"+LAST;
+  $("feedback").replaceChildren();
+  $("board").replaceChildren();
+  if (round.source) $("board").append(track(round.source,true));
+  $("board").append(track(round.values));
+  updateHint();
+  paint();
+  resize();
+  // Kolejny level_start oznacza w GameActivity porzucenie poprzedniego poziomu.
+  log(passed ? "pattern_start" : "level_start",{part:passed+1,mode:round.mode});
+}
+
+function startLevel(target, isReview=false) {
+  const previous = target === level ? round : null;
+  level = target;
+  review = isReview;
+  passed = moves = 0;
+  started = performance.now();
+  startBoard(previous);
+  say(round.mode);
+}
+
+function feedback() {
+  const out = $("feedback");
+  if (round.jumps) {
+    out.textContent = "↻  "+round.jumps.map(n => (n>0 ? "+" : "−")+Math.abs(n)).join("   •   ");
+    say("missedNumbers");
+  } else if (round.mode === "grow") {
+    const rows = level === 11 ? [[3,6],[6,10]] : [[1,3],[3,6]];
+    out.innerHTML = rows.map(([a,b]) => round.values.slice(a,b).map(mini).join("")).join(" • ");
+    say("missedSteps");
+  } else {
+    out.innerHTML = "↻ "+round.unit.map(mini).join("");
+    say("missed");
+  }
+}
+
+function assess() {
+  const ok = round.holes.every((slot,i) => round.values[slot] === filled[i]);
+  phase = ok ? "good" : "bad";
+  log("answer",{part:passed+1,picked:filled,ok});
+  nextLevel = level;
+  if (ok) {
+    passed++;
+    if (passed === 2) guard.recordWin();
+    KidsLab.sfx(passed === 2 ? "win" : "good");
+    $("feedback").textContent = passed === 2 ? "★ Brawo!" : "✓ Jeszcze jeden!";
+    if (passed === 1) say("again");
+  } else {
+    passed = 0;
+    feedback();
+  }
+  if (!ok || passed === 2) {
+    const timeSec = Math.max(1,Math.round((performance.now()-started)/1000));
+    const hints = KidsHints.finish(state,level,used(),ok);
+    KB.logLevel(level,ok,ok ? 0 : 1,hints,moves,timeSec);
+    const bounce = !ok && guard.recordMiss().bounceBack;
+    if (!review) {
+      if (bounce) {
+        nextLevel = Math.max(1,level-1);
+        flow.getState().level = nextLevel;
+      }
+      if (ok) {
+        nextLevel = flow.record({level,success:true,hints,timeSec}).level;
+        state.maxUnlocked = Math.max(state.maxUnlocked || 0,level);
+        KB.report(level,level === LAST);
+        if (level === LAST) {
+          phase = "done";
+          $("goal").textContent = "16 / 16 ★";
+          say("done");
+        }
+      }
+      if (nextLevel !== level) log("adapt",{from:level,to:nextLevel,reason:bounce ? "step_down" : "quick_step"});
+    }
+    save();
+  }
+  paint();
+}
+
+$("checkBtn").onclick = () => {
+  if (drag) return;
+  if (phase === "play") {
+    if (filled.every(x => x != null)) assess();
+  } else if (phase === "done") {
+    flow.getState().level = 1;
+    save();
+    startLevel(1);
+  } else if (phase === "good" && passed === 1) {
+    startBoard(round);
+  } else if (review) {
+    startLevel(flow.getState().level);
+  } else if (phase === "good" && nextLevel >= 3 && Math.random() < .2) {
+    startLevel(1+Math.floor(Math.random()*(level-1)),true);
+  } else startLevel(nextLevel);
+};
+$("resetBtn").onclick = () => {
+  drag?.cancel();
+  filled.fill(null);
+  active = 0;
+  $("feedback").replaceChildren();
+  log("reset");
+  paint();
+};
+$("hintBtn").onclick = () => {
+  if (used() >= 2) {
+    log("hint_blocked",{hintsUsed:used()});
+    return;
+  }
+  state.hintsByLevel[level] = used()+1;
+  save();
+  updateHint();
+  log("hint",{hintsUsed:used()});
+  say(clues[round.mode]);
+};
+
+const legend = [
+  ["tile",mini("apple"),"Klocek"], ["gap","□","Okienko"], ["check","✓","Sprawdź"],
+  ["next","▶","Dalej"], ["level","★","Poziom"], ["hint","💡","Wskazówka"],
+  ["reset","↺","Od nowa"], ["help","?","Zasady"], ["back","⬅","Wróć"]
+];
+for (const [key,icon,label] of legend) {
+  const button = document.createElement("button");
+  button.className = "v-item";
+  button.innerHTML = "<b>"+icon+"</b>"+label;
+  button.onclick = () => {
+    document.querySelector(".speaking")?.classList.remove("speaking");
+    button.classList.add("speaking");
+    log("help_item",{item:key});
+    say(key);
+  };
+  document.querySelector(".v-legend").append(button);
+}
+function help() {
+  drag?.cancel();
+  document.querySelector(".app").inert = true;
+  $("voiceIntro").hidden = false;
+  log("help_open");
+  say("intro");
+}
+$("helpBtn").onclick = help;
+$("vSpeakBtn").onclick = () => say("intro");
+$("vPlayBtn").onclick = () => {
+  KB.stopSpeak();
+  document.querySelector(".app").inert = false;
+  document.querySelector(".speaking")?.classList.remove("speaking");
+  $("voiceIntro").hidden = true;
+  log("intro_close");
+};
+startLevel(level);
+new ResizeObserver(resize).observe($("board"));
+</script>
+</body>
+</html>

@@ -1,0 +1,1134 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Popraw Misia!</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🧸 🔎"></script>
+<style>
+*{box-sizing:border-box;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none}
+[hidden]{display:none!important}
+body{margin:0;color:#422c23;font:750 16px/1.2 system-ui,sans-serif;overflow:hidden}
+main{height:100dvh;display:grid;grid-template-rows:58px 27% minmax(0,1fr) 60px;padding:0 7px 8px;gap:4px;
+ background:repeating-linear-gradient(90deg,#ffdc950f 0 25px,#cc804510 26px 49px),linear-gradient(#ffe8b6,#fdcc88)}
+main>*{min-width:0;min-height:0}
+header,nav,#tray{display:flex;align-items:center;justify-content:center;gap:6px}
+header{padding-left:63px}
+#brand{display:none}
+nav{flex:1;max-width:410px}
+button{color:inherit;background:linear-gradient(white,#fff5d8);border:none;cursor:pointer;min-height:44px;min-width:44px;
+ font:inherit;font-size:19px;border-radius:14px;padding:2px 6px;box-shadow:0 3px #a86536,0 5px 7px #53290829,inset 0 1px 2px white}
+button:active{filter:brightness(.91);box-shadow:none}
+button:focus-visible{outline:3px solid #ffac1d}
+nav button{flex:1;padding:0}
+#levels{flex:1.55;font-size:16px;white-space:nowrap}
+#lang{font-size:16px;color:#245176}
+#hintBtn{flex:1.16;background:#ffdc57;font-size:17px}
+#hintBtn[aria-disabled=true]{background:#e8d8ae;color:#77664e}
+#resetBtn{background:#ffedc9;font-size:26px}
+#helpBtn{background:linear-gradient(#71ccff,#3298e3);box-shadow:0 3px #2264a1}
+#room{display:grid;grid-template-columns:45% 1fr;position:relative;align-items:center;isolation:isolate}
+canvas{display:block;width:100%;height:100%;position:absolute;inset:0;cursor:default!important;pointer-events:none}
+#bear{z-index:-1}
+#say{grid-column:2;position:relative;justify-self:stretch;margin:0 2px 8px 0;padding:13px 10px;
+ background:#fffef3;border-radius:22px;box-shadow:0 4px #b9754550;font-size:clamp(15px,4.2vw,21px);line-height:1.27}
+#say:before{content:"";position:absolute;top:57%;left:-12px;border:10px solid transparent;border-right:12px solid #fffef3;border-left:0}
+#board{display:grid;grid-template-rows:39px minmax(0,1fr) 86px;border:7px solid #a85830;border-radius:23px;
+ background:radial-gradient(ellipse at 42% 42%,#27615b,#123e40);color:#fff8da;
+ box-shadow:inset 0 3px 12px #021d23b0,0 3px #75381f,0 -3px #ffbf78;min-height:0}
+#label{display:flex;align-items:center;justify-content:space-between;padding:4px 13px 0;gap:5px;font-size:clamp(15px,4.4vw,20px)}
+#count{font-size:14px;color:#ffe296;white-space:nowrap}
+#stage{position:relative;min-height:0}
+#targets{position:absolute;inset:0}
+#targets button{position:absolute;transform:translate(-50%,-50%);background:transparent;box-shadow:none;border-radius:12px}
+#targets .chosen{outline:3px solid white;outline-offset:-2px;background:#fff2}
+#targets .pulse{animation:pulse .72s infinite alternate}
+@keyframes pulse{from{box-shadow:0 0 0 3px #ffe064}to{box-shadow:0 0 15px 7px #ffc928,inset 0 0 0 4px #fff07c}}
+#targets button,#tray [data-value]{touch-action:none}
+#tray{position:relative;border-radius:0 0 14px 14px;background:#082a2d70;border-top:2px solid #9deedf35;padding:5px;gap:7px;text-align:center}
+#tray button{height:56px;min-width:52px;font-size:26px;color:#422c23;padding:0 5px;position:relative}
+#tray .chosen,#targets .drop{outline:3px solid #86eaff;outline-offset:1px}
+#tray .bubble{width:30%;height:86%;max-width:128px;border-radius:25px;background:#fff8df}
+.bubble:after{content:"";position:absolute;top:-6px;left:45%;border:7px solid transparent;border-bottom:8px solid #fff8df;border-top:none}
+.bubble canvas{position:static;object-fit:contain}
+#actions{display:flex;align-items:stretch;gap:8px;padding:3px 1px}
+#actions button{flex:1;font-size:clamp(15px,4vw,19px);padding:2px}
+#actions #right{flex:1.28;background:#b9e8fc}
+#actions #check{background:#ffdf62}
+#actions button:disabled{filter:saturate(.38);color:#766756;cursor:default}
+#actions .forward,#play{color:white;background:linear-gradient(#62c770,#238455);box-shadow:0 4px #175739;text-shadow:0 2px #1a7150;font-size:19px;padding:0 20px}
+#actions strong{margin:auto;font-size:20px}
+#ghost{position:fixed;pointer-events:none;z-index:4;width:56px;height:56px;font-size:27px;transform:translate(-50%,-70%);opacity:.9}
+#stage,#board,#room,#tray,#actions{min-width:0;min-height:0}
+.shape{display:block;width:34px;height:34px;margin:auto;box-shadow:inset 0 3px #fff5}
+.s0{background:#e9514d;border-radius:50%}
+.s1{background:#328be1;border-radius:6px}
+.s2{background:#ffbf19;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.s3{background:#48bc79;transform:rotate(45deg) scale(.8)}
+dialog{color:inherit;border:4px solid #b96637;background:#fff2cf;border-radius:25px;padding:12px;width:min(94vw,540px);
+ max-width:100%;max-height:calc(100dvh - 65px);margin:auto auto max(6px,calc((100dvh - 500px)/2));text-align:center}
+dialog::backdrop{background:#241611a6}
+h2{font-size:21px;margin:0 0 10px}
+#grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:12px}
+#grid .done{background:#92e4ae}
+#grid .current{outline:3px solid #228dd4}
+#legend{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin:6px 0 12px}
+#legend button{font-size:15px}
+@media(max-width:440px){#grid{grid-template-columns:repeat(4,1fr)}}
+@media(orientation:landscape){
+ main{grid-template-columns:37% minmax(0,1fr);grid-template-rows:108px minmax(0,1fr) 60px;gap:4px 9px;padding-top:5px}
+ header{align-items:flex-end;padding:0 0 6px;position:relative}
+ #brand{display:block;position:absolute;top:11px;left:63px;right:0;text-align:center;color:#884922;font-size:21px}
+ #room{grid-template-columns:1fr;align-items:start}
+ #say{grid-column:1;font-size:15px;margin:0 2px;padding:9px;min-height:54px}
+ #say:before{display:none}
+ #say{border-radius:18px 18px 18px 3px}
+ #board{grid-area:1/2/4/3;grid-template-rows:32px minmax(0,1fr) 82px}
+ #actions button{font-size:15px} #legend{grid-template-columns:repeat(4,1fr);margin:4px 0 9px;gap:6px}
+ dialog{margin:auto auto 6px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<strong id="brand"></strong>
+<nav>
+<button id="levels"></button><button id="lang"></button><button id="hintBtn"></button>
+<button id="resetBtn"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 26 26" style="vertical-align:middle"><title>↺</title><path d="M5 10a9 9 0 1 1 0 7M4 4v7h7" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="helpBtn" aria-label="Jak grać?">?</button>
+</nav>
+</header>
+<section id="room"><canvas id="bear"></canvas><button id="say" aria-live="polite"></button></section>
+<section id="board">
+<div id="label"><span id="title"></span><span id="count"></span></div>
+<div id="stage"><canvas id="scene"></canvas><div id="targets"></div></div>
+<div id="tray"></div>
+</section>
+<div id="actions"></div>
+</main>
+<dialog id="picker"><h2 id="pickTitle"></h2><div id="grid"></div><button id="close"></button></dialog>
+<dialog id="help"><h2 id="how"></h2><div id="legend"></div><button id="play"></button></dialog>
+<script>
+"use strict";
+const KB = {
+  load() {
+    try { return JSON.parse(window.KidsBridge?.loadState?.() ?? localStorage.getItem("popraw-misia")) || {}; }
+    catch { return {}; }
+  },
+  save(state) {
+    const data=JSON.stringify(state);
+    if(window.KidsBridge?.saveState) KidsBridge.saveState(data);
+    else try { localStorage.setItem("popraw-misia",data); } catch {}
+  },
+  logLevel(level, success, mistakes, hints, moves, timeSec) {
+    window.KidsBridge?.logLevel?.(level,success,mistakes,hints,moves,Math.max(1,Math.round(timeSec)));
+  },
+  logAction(action,detail) { window.KidsBridge?.logAction?.(action,JSON.stringify(detail)); },
+  report(score,done) { window.KidsBridge?.reportProgress?.(score,done); },
+  speak(text,lang) {
+    KidsStart.goal(text, lang);
+    if(lang==="en-US" && window.KidsBridge?.speakLang) return KidsBridge.speakLang(text,lang);
+    if(window.KidsBridge?.speak) return KidsBridge.speak(text);
+    if(window.speechSynthesis) {
+      speechSynthesis.cancel();
+      const local=speechSynthesis.getVoices().find(v=>v.localService&&v.lang.startsWith(lang.slice(0,2)));
+      if(!local)return;
+      const voice=new SpeechSynthesisUtterance(text);
+      voice.voice=local;
+      voice.lang=lang;
+      voice.rate=.9;
+      speechSynthesis.speak(voice);
+    }
+  },
+  stopSpeak() { window.KidsBridge?.stopSpeak?.(); window.speechSynthesis?.cancel(); }
+};
+window.KIDS_STUDIO_CFG={gameId:"popraw-misia",lang:"pl-PL",quietPerTap:true,quietWinCheer:true};
+const LINES = {
+  pl: {
+    levels: "Poziomy",
+    lang: "Język",
+    hintBtn: "Podpowiedź",
+    resetBtn: "Od nowa",
+    helpBtn: "Jak grać?",
+    say: "Powtórz",
+    run: "Sprawdź",
+    right: "Miś ma rację!",
+    edit: "Zamień",
+    why: "Dlaczego?",
+    next: "Dalej",
+    play: "GRAJ!",
+    back: "Wróć",
+    intro: "Jesteś moim nauczycielem! Sprawdź moją pracę. Jeśli jest dobrze, pokaż kciuk. Jeśli coś zmienisz, naciśnij ptaszek. Potem naucz mnie swojej zasady.",
+    help_levels: "Wybierz lekcję. Zielone pola to nasze sukcesy.",
+    help_lang: "Tu zmienisz język. W lekcji słów zmieni się też wyraz.",
+    help_hintBtn: "Masz dwie wskazówki na lekcję. Powiem, jak się zastanowić.",
+    help_resetBtn: "Przywróć moją pracę. Wykorzystane wskazówki nie wrócą.",
+    help_helpBtn: KidsStart.pl.help,
+    help_say: "Dotknij chmurki, a powiem to jeszcze raz.",
+    help_edit: "Dotknij części na tablicy, a potem zamiennika na dole. Możesz też przeciągać części z dołu.",
+    help_run: "Po zmianach naciśnij ptaszek. Razem wypróbujemy twój pomysł.",
+    help_right: "Jeśli moja praca jest dobra bez zmian, pokaż kciuk.",
+    help_why: "Wybierz obrazek, który wyjaśnia, dlaczego to działa.",
+    help_next: "Przejdź do następnej lekcji.",
+    help_back: "Wróć do naszej lekcji.",
+    scale: "Waga Misia",
+    pattern: "Rytmy i wzory",
+    word: "Słowa",
+    robot: "Trasa robota",
+    gear: "Koła zębate",
+    clock: "Zegary",
+    red: "Czerwone koło",
+    blue: "Niebieski kwadrat",
+    gold: "Żółty trójkąt",
+    green: "Zielony romb",
+    choose: "Dotknij miejsca na tablicy.",
+    checking: "Zobaczmy, co się stanie.",
+    retry: "Spójrz jeszcze raz. Który obrazek tłumaczy zasadę?",
+    pause: "Zróbmy to powoli, krok po kroku. Spróbujesz jeszcze raz?",
+    miss_scale: "Jedna szalka opadła. Jest cięższa od drugiej.",
+    miss_pattern: "Rzędy nie tworzą naszego wzoru. Porównaj je od lewej.",
+    miss_word: "Tak nie piszemy nazwy z obrazka. Powiedz ją powoli.",
+    miss_robot: "Robot zatrzymał się przed przeszkodą.",
+    lost: "Robot skończył jazdę poza gwiazdką.",
+    miss_gear: "Koła się obracają, ale strzałki nie opisują ich ruchu.",
+    miss_clock: "Te zegary nie pokazują naszych kolejnych godzin.",
+    hint_scale: "Każda liczba to ciężar klocka. Porównaj obie strony.",
+    hint2_scale: "Zacznij od jednego klocka i dolicz ciężar drugiego.",
+    hint_pattern: "Przeczytaj kształty od lewej, jak nuty.",
+    hint2_pattern: "Powiedz rytm na głos. Porównaj koraliki jeden pod drugim.",
+    hint_word: "Powiedz nazwę obrazka tak wolno, jak potrafisz.",
+    hint2_word: "Jak zaczyna się to słowo? Jaki dźwięk słyszysz na końcu?",
+    hint_robot: "Każda strzałka to jedno pole. Zacznij przy robocie w lewym dolnym rogu.",
+    hint2_robot: "Przesuwaj palec po polach. Omijaj mury aż do ostatniej strzałki.",
+    hint_gear: "Zacznij od złotego koła. Wyobraź sobie ruch jednego ząbka.",
+    hint2_gear: "Tam, gdzie zęby się spotykają, jeden ząbek popycha drugi.",
+    hint_clock: "Zacznij od złotej tarczy. Krótka wskazówka pokazuje godzinę.",
+    hint2_clock: "Policz skoki po tarczy. Po dwunastej znów jest pierwsza.",
+    q1: "Czy dwa klocki razem ważą pięć?",
+    q2: "Każdy sznurek to kółko, kwadrat, kółko. Sprawdzisz?",
+    q3: "To kot. Czy dobrze napisałem słowo kot?",
+    q4: "Każdy rząd ma dwie kulki i trójkąt na końcu. Zgadza się?",
+    q5: "Czy robot ominie mury i skończy na gwiazdce?",
+    q6: "Chcę mieć po osiem na każdej szalce. Czy jest równowaga?",
+    q7: "Złote koło napędza resztę. Czy dobrze zaznaczyłem kierunki?",
+    q8: "To lis. Czy tak pisze się lis?",
+    q9: "Zacznij od trzeciej. Czy zawsze mija godzina?",
+    q10: "Na każdym sznurku ma być kwadrat, romb, trójkąt i romb. Sprawdzisz?",
+    q11: "Czy moje cztery kroki prowadzą między murami do gwiazdki?",
+    q12: "Czy z dwóch klocków zrobiłem ciężar dziewięć?",
+    q13: "To robot. Sprawdź wszystkie litery słowa robot.",
+    q14: "Złote koło kręci się w lewo. Czy moje trzy strzałki pasują do ruchu kół?",
+    q15: "Zacznij od dziesiątej. Czy zawsze mijają dwie godziny?",
+    q16: "Czy po pięciu ruchach bez zderzenia robot stanie na gwiazdce?",
+    q17: "Zacznij od ósmej. Czy zawsze mijają trzy godziny?",
+    q18: "Tym razem napęd jest w środku. Sprawdź ruch kół po obu stronach.",
+    why_scale: "Dlaczego jest równo? Która inna para waży tyle samo?",
+    why_pattern: "Dlaczego tak wygląda rytm? Który koralik powtarza się w każdym rzędzie dwa razy?",
+    why_fox: "Dlaczego lis ma taką pierwszą literę? Co zaczyna się tak samo? Lew, kot czy robot?",
+    why_bot: "Dlaczego robot ma taką pierwszą literę? Co zaczyna się tak samo? Kot, rakieta czy lis?",
+    why_robot: "Dlaczego ta droga jest bezpieczna? Pokaż powrót od gwiazdki do startu bez zderzenia.",
+    why_clock: "Dlaczego te godziny pasują? Zrób taki sam skok od szóstej. Którą godzinę dostaniesz?",
+    why_gear: "A gdy złote koło ruszy odwrotnie? Pokaż, jak obróci się z sąsiadem.",
+    why_far: "Zmieńmy kierunek napędu. Jak obrócą się złote koło i ostatnie po prawej?",
+    win_scale: "Teraz rozumiem. Różne pary mogą ważyć tyle samo!",
+    win_pattern: "Już widzę rytm! Każdy rząd powtarza ten sam wzór.",
+    win_word: "Już słyszę! Obie nazwy zaczynają się tak samo.",
+    win_robot: "Rozumiem! Każda strzałka to jeden krok, a ostatni kończy się na gwiazdce.",
+    win_gear: "Ząbki popychają się i sąsiednie koła kręcą się przeciwnie!",
+    win_clock: "Już rozumiem! Za każdym razem liczymy tyle samo godzin.",
+    win_far: "Dziękuję za lekcję! Dwie zmiany kierunku i znów kręcimy się tak samo!"
+  },
+  en: {
+    levels: "Lessons",
+    lang: "Language",
+    hintBtn: "Hint",
+    resetBtn: "Reset",
+    helpBtn: "How to play",
+    say: "Repeat",
+    run: "Check",
+    right: "Teddy is right!",
+    edit: "Replace",
+    why: "Why?",
+    next: "Next",
+    play: "PLAY!",
+    back: "Back",
+    intro: "Be my teacher! Look at my work. Give me a thumbs up if it is right. If you change something, tap the check mark. Then teach me your rule.",
+    help_levels: "Choose a lesson. Green means we did it.",
+    help_lang: "Switch languages. The word lesson will change too.",
+    help_hintBtn: "You have two hints per lesson. I will tell you how to think about it.",
+    help_resetBtn: "Restore my work. Used hints stay used.",
+    help_helpBtn: KidsStart.en.help,
+    help_say: "Tap my bubble to hear me again.",
+    help_edit: "Tap a piece on the board and then a replacement below. You can also drag pieces up from the tray.",
+    help_run: "After your changes tap the check mark. We will try your idea together.",
+    help_right: "If my work needs no changes, give me a thumbs up.",
+    help_why: "Choose the picture that explains why it works.",
+    help_next: "Go to the next lesson.",
+    help_back: "Return to this lesson.",
+    scale: "Teddy’s scales",
+    pattern: "Bead patterns",
+    word: "Words",
+    robot: "Robot trail",
+    gear: "Gears",
+    clock: "Clocks",
+    red: "Red circle",
+    blue: "Blue square",
+    gold: "Yellow triangle",
+    green: "Green diamond",
+    choose: "Tap a spot on the board.",
+    checking: "Let’s see what happens.",
+    retry: "Look again. Which picture explains the rule?",
+    pause: "Let’s slow down and take it step by step. Try again?",
+    miss_scale: "One pan went down. It is heavier than the other.",
+    miss_pattern: "These rows do not follow our pattern. Compare them from the left.",
+    miss_word: "That is not how we spell this picture. Say its name slowly.",
+    miss_robot: "The robot stopped at an obstacle.",
+    lost: "The robot did not finish on the star.",
+    miss_gear: "The gears turn, but the arrows do not match their motion.",
+    miss_clock: "These clocks do not show our times in order.",
+    hint_scale: "Each number is a weight. Compare the two sides.",
+    hint2_scale: "Start with one block and count on by the weight of the other.",
+    hint_pattern: "Read the shapes from the left like music.",
+    hint2_pattern: "Say the rhythm out loud. Compare beads above one another.",
+    hint_word: "Say the name of the picture as slowly as you can.",
+    hint2_word: "How does the word start? What sound do you hear at the end?",
+    hint_robot: "Each arrow moves one square. Start at the bottom left.",
+    hint2_robot: "Trace the squares with your finger. Avoid walls all the way to the last arrow.",
+    hint_gear: "Start with the gold gear. Imagine one tooth moving.",
+    hint2_gear: "Where two gears meet, one tooth pushes another.",
+    hint_clock: "Start at the gold clock. The short hand shows the hour.",
+    hint2_clock: "Count jumps around the clock. One comes after twelve.",
+    q1: "Do the two blocks weigh five together?",
+    q2: "Each string goes circle, square, circle. Can you check?",
+    q3: "Here is a cat. Did I spell cat correctly?",
+    q4: "Each row has two circles and a triangle at the end. Is that right?",
+    q5: "Will the robot avoid the walls and finish on the star?",
+    q6: "I want eight on each pan. Do they balance?",
+    q7: "The gold gear drives the others. Are my arrows right?",
+    q8: "Here is a fox. Is this how you spell fox?",
+    q9: "Starting at three, does each clock show one hour later?",
+    q10: "Each string needs a square, a diamond, a triangle and a diamond. Is that right?",
+    q11: "Do my four steps lead through the walls to the star?",
+    q12: "Did I make nine with two weights?",
+    q13: "It is a robot. Check every letter in the word robot.",
+    q14: "The gold gear turns left at the top. Do my three arrows match the gears?",
+    q15: "Start at ten. Is each clock two hours later?",
+    q16: "Will five moves bring the robot safely to the star?",
+    q17: "Start at eight. Is each clock three hours later?",
+    q18: "This time the drive is in the middle. Check the gears on both sides.",
+    why_scale: "Why are they level? Which other pair weighs the same?",
+    why_pattern: "Why does the pattern look like this? Which bead appears twice in each row?",
+    why_fox: "Why does fox start with that letter? Which starts the same way? Fish, cat or robot?",
+    why_bot: "Why does robot start with that letter? Which starts the same way? Cat, rocket or fox?",
+    why_robot: "Why is this path safe? Show a way back from the star to the start without hitting a wall.",
+    why_clock: "Why do these times work? Make the same jump from six. What time will it be?",
+    why_gear: "What if the gold gear turns the other way? Show how it turns with its neighbour.",
+    why_far: "Reverse the drive. How will the gold gear and the last gear on the right turn?",
+    win_scale: "Now I see. Different pairs can weigh the same!",
+    win_pattern: "I see the rhythm! Each row repeats the same pattern.",
+    win_word: "I hear it! Both names start with the same sound.",
+    win_robot: "I see! Each arrow is one step, and the last one ends on the star.",
+    win_gear: "The teeth push each other, so neighbouring gears turn opposite ways!",
+    win_clock: "I get it! We count the same number of hours each time.",
+    win_far: "Thanks for teaching me! Two changes of direction and we turn the same way again!"
+  }
+};
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const MAX_HINTS = 2;
+const directions=["↑","→","↓","←"], delta=[[0,-1],[1,0],[0,1],[-1,0]];
+const shapes=["red","blue","gold","green"];
+const turns=["↶","Ⅱ","↷"];
+function scale(total,start) {
+  return {type:"scale",total,start,choices:[1,2,3,4,5]};
+}
+function pattern(unit,start) {
+  return {type:"pattern",unit,start,choices:[0,1,2,3]};
+}
+function word(image,goal,start,letters) {
+  return {type:"word",image,goal:[...goal],start:[...start],choices:[...letters]};
+}
+function robot(start,star,walls) {
+  return {type:"robot",start,star,walls,choices:[0,1,2,3]};
+}
+function gear(driver,direction,start) {
+  return {type:"gear",driver,direction,start,choices:[-1,0,1]};
+}
+function clock(first,jump,start,choices) {
+  return {type:"clock",first,jump,start,choices};
+}
+function lesson(n,lang) {
+  const en=lang==="en";
+  switch(n) {
+    case 1:return scale(5,[2,2]);
+    case 2:return pattern([0,1,0],[0,1,0,0,2,0]);
+    case 3:return en?word("cat","CAT","CAP","CAPTN"):word("cat","KOT","KOP","KOPTS");
+    case 4:return pattern([0,0,2],[0,0,2,0,0,2]);
+    case 5:return robot([1,0,0],[2,1],[[1,1],[3,0]]);
+    case 6:return scale(8,[2,4]);
+    case 7:return gear(0,1,[1,1]);
+    case 8:return en?word("fox","FOX","FOX","FOXIA"):word("fox","LIS","LIS","LISOA");
+    case 9:return clock(3,1,[4,6],[2,3,4,5,6]);
+    case 10:return pattern([1,3,2,3],[1,0,2,3,1,3,2,1]);
+    case 11:return robot([0,1,1,0],[2,0],[[0,0],[1,0],[1,2],[2,2]]);
+    case 12:return scale(9,[1,2]);
+    case 13:return word("bot","ROBOT","BOROT","ROBAT");
+    case 14:return gear(0,-1,[1,-1,1]);
+    case 15:return clock(10,2,[11,1],[10,11,12,1,2]);
+    case 16:return robot([1,1,1,0,0],[3,0],[[0,1],[1,0],[2,2],[3,1]]);
+    case 17:return clock(8,3,[11,2],[9,10,11,1,2]);
+    case 18:return gear(1,1,[1,-1,-1]);
+  }
+}
+function route(p,arrows) {
+  let x=0,y=2;
+  const path=[[x,y]];
+  for(const arrow of arrows) {
+    x+=delta[arrow][0]; y+=delta[arrow][1];
+    if(x<0||x>3||y<0||y>2||p.walls.some(([a,b])=>x===a&&y===b))
+      return {path,hit:[x,y],ok:false};
+    path.push([x,y]);
+  }
+  return {path,ok:x===p.star[0]&&y===p.star[1]};
+}
+const gearIndex=i=>i<p.driver?i:i+1;
+const rotation=i=>p.direction*((i-p.driver)%2?-1:1);
+const same=(a,b)=>a.every((v,i)=>v===b[i]);
+function solved() {
+  switch(p.type) {
+    case "scale":return values[0]+values[1]===p.total;
+    case "pattern":return values.every((v,i)=>v===p.unit[i%p.unit.length]);
+    case "word":return same(values,p.goal);
+    case "robot":return route(p,values).ok;
+    case "gear":return values.every((v,i)=>v===rotation(gearIndex(i)));
+    case "clock":return values.every((v,i)=>v===(p.first-1+(i+1)*p.jump)%12+1);
+  }
+}
+// The first illustration explains the rule. Shuffle before showing all three.
+function explanations() {
+  switch(p.type) {
+    case "scale":return [p.total,p.total+1,p.total-1].map(n=>[n-6,6]);
+    case "pattern":return [3,1,2];
+    case "word":return p.image==="bot"?["rocket","cat","fox"]:[state.lang==="en"?"fish":"lion","cat","bot"];
+    case "robot":{
+      // Compare three complete return journeys, including two through walls.
+      const back=values.slice().reverse().map(v=>(v+2)%4);
+      const detours=level===11?[[3,3,2,2],[2,2,3,3]]:[[3,3,3,2,2],[2,3,3,2,3]];
+      return [back,...detours].map(arrows=>{
+        const path=[p.star];
+        for(const v of arrows) {
+          const [x,y]=path.at(-1);
+          path.push([x+delta[v][0],y+delta[v][1]]);
+        }
+        return path;
+      });
+    }
+    case "gear":{
+      const other=-rotation(level===18?3:1);
+      return [other,-other,0].map(v=>[-p.direction,v]);
+    }
+    case "clock":return [p.jump,p.jump%3+1,(p.jump+1)%3+1];
+  }
+}
+function shuffle(arr) {
+  const a=arr.slice();
+  for(let i=a.length-1;i>0;i--) {
+    const j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+const state=KB.load();
+state.lang=state.lang==="en"?"en":"pl";
+state.used=state.used||{};
+state.done=Array.isArray(state.done)?state.done:[];
+const flow=KidsFlow.create({max:18,kind:"mission"});
+const guard=KidsAdaptive.createConfidenceGuard();
+let sceneDirty=true;
+let level,p,values,choices,selected,paint,won,running,trial,started,moves,mistakes;
+let message,changed=0,surprised=0,why=null,drag=null,slow=false;
+const tr=k=>LINES[state.lang][k];
+const used=()=>state.used[level]||0;
+const log=(action,detail={})=>KB.logAction(action,{level,...detail});
+function speak(key) { KB.speak(tr(key),KIDS_STUDIO_CFG.lang); }
+function say(key) {
+  message=key;
+  $("say").textContent=tr(key);
+  speak(key);
+}
+function button(parent,text,action,cls="") {
+  const el=document.createElement("button");
+  el.textContent=text; el.className=cls; el.onclick=action;
+  $(parent).append(el);
+  return el;
+}
+function symbol(v) {
+  if(p.type==="robot")return directions[v];
+  if(p.type==="gear")return turns[v+1];
+  if(p.type==="pattern")return tr(shapes[v]);
+  return String(v);
+}
+function sync() {
+  sceneDirty=true;
+  drag?.cancel();
+  document.documentElement.lang=state.lang;
+  KIDS_STUDIO_CFG.lang=state.lang==="en"?"en-US":"pl-PL";
+  $("brand").textContent=state.lang==="en"?"Teach Teddy!":"Popraw Misia!";
+  $("levels").textContent="▦ "+level+"/18";
+  $("lang").textContent=state.lang.toUpperCase();
+  $("hintBtn").textContent="💡"+(MAX_HINTS-used());
+  $("hintBtn").setAttribute("aria-disabled",String(used()>=MAX_HINTS||won||!!running));
+  for(const id of ["levels","lang","hintBtn","resetBtn","helpBtn"]) $(id).ariaLabel=tr(id);
+  $("title").textContent=tr(p.type)+(p.type==="clock"?"  ·  +"+p.jump:"");
+  $("count").textContent="★ "+state.done.length+"/18";
+  $("say").textContent=tr(message);
+  $("tray").replaceChildren();
+  $("actions").replaceChildren();
+  if(won) {
+    $("tray").textContent="★  ★  ★";
+    button("actions",level===18?"▦ "+tr("levels"):tr("next")+"  ▶",advance,"forward");
+  } else if(running) {
+    $("tray").textContent="●   ●   ●";
+  } else if(why) {
+    const title=document.createElement("strong");
+    title.textContent=tr("why");
+    $("actions").append(title);
+    for(const i of why.order) {
+      const b=button("tray","",()=>answer(i),"bubble");
+      b.ariaLabel=tr("why")+" "+($("tray").childElementCount);
+      const canvas=document.createElement("canvas");
+      canvas.width=p.type==="gear"?220:168;canvas.height=120;
+      b.append(canvas);
+      illustrate(canvas,why.pictures[i]);
+    }
+  } else {
+    for(const v of choices) {
+      const b=button("tray",symbol(v),ev=>{if(ev.detail===0)choose(v);});
+      b.dataset.value=v;
+      if(p.type==="pattern") {
+        const shape=document.createElement("span");
+        shape.className="shape s"+v;
+        b.replaceChildren(shape); b.ariaLabel=symbol(v);
+      }
+      b.classList.toggle("chosen",paint===v);
+      b.onpointerdown=ev=>startDrag(ev,v);
+    }
+    const original=same(values,p.start);
+    const check=button("actions","✓ "+tr("run"),()=>test(false));
+    check.id="check";check.disabled=original;
+    const right=button("actions","👍 "+tr("right"),()=>test(true));
+    right.id="right";right.disabled=!original;
+  }
+  placeTargets();
+}
+function begin(n) {
+  level=state.level=n;
+  moves=mistakes=0; started=performance.now();
+  KB.save(state);
+  p=lesson(level,state.lang);
+  values=p.start.slice();
+  choices=["clock","scale","word"].includes(p.type)?shuffle(p.choices):p.choices;
+  won=slow=false; trial=running=why=selected=paint=null;
+  guard.reset();
+  message="q"+level;
+  changed=surprised=0;
+  sync();say(message);log("level_start");
+}
+function advance() {
+  if(!won)return;
+  if(level===18)return pickLevel();
+  begin(flow.getState().level);
+}
+function finish() {
+  won=true; why=null; changed=performance.now(); guard.recordWin();
+  say("win_"+(level===18?"far":p.type));
+  log("teach",{moves,mistakes,original:same(values,p.start)});
+  if(!state.done.includes(level)) state.done.push(level);
+  const timeSec=(performance.now()-started)/1000;
+  const hints=KidsHints.finish(state,level,used(),true);
+  flow.record({level,success:true,mistakes,hints,timeSec});
+  KB.logLevel(level,true,mistakes,hints,moves,timeSec);
+  KB.report(state.done.length,state.done.length===18);
+  KB.save(state);
+  sync();
+}
+function miss(key) {
+  mistakes++; surprised=performance.now()+1400;
+  if(guard.recordMiss().bounceBack) {
+    slow=true;
+    log("adapt",{reason:"slow_replay"});
+    key="pause";
+  }
+  say(key); log("mistake",{reason:key}); sync();
+}
+function select(i) {
+  if(won||running||why||drag)return;
+  if(paint!==null)return change(i,paint);
+  selected=selected===i?null:i;
+  log("select",{i});
+  sync();
+}
+function choose(v) {
+  if(selected!==null)return change(selected,v);
+  paint=paint===v?null:v;
+  say(paint===null?"q"+level:"choose");
+  sync();
+}
+function change(i,v) {
+  moves++;
+  values[i]=v;
+  selected=paint=trial=null;
+  message="q"+level;
+  log("change",{i,value:v});
+  sync();
+}
+function startDrag(ev,v) {
+  if(drag||!ev.isPrimary)return;
+  const source=ev.currentTarget;
+  let ghost,over;
+  const hit=e=>document.elementFromPoint(e.clientX,e.clientY)?.closest("#targets button");
+  function clear() {
+    ghost?.remove();over?.classList.remove("drop");drag=null;
+  }
+  drag=window.KidsSafeDrag.begin(ev,{
+    onMove(e,{moved}) {
+      if(!moved)return;
+      if(!ghost) {
+        ghost=source.cloneNode(true);ghost.id="ghost";ghost.tabIndex=-1;
+        document.body.append(ghost);
+      }
+      ghost.style.left=e.clientX+"px";ghost.style.top=e.clientY+"px";
+      over?.classList.remove("drop");over=hit(e);over?.classList.add("drop");
+    },
+    onCancel:clear,
+    onEnd(e,{moved}) {
+      const target=hit(e);
+      clear();
+      if(moved&&target)change(Number(target.dataset.index),v);
+      else if(!moved)choose(v);
+    }
+  });
+}
+function test(original) {
+  if(won||why||running||drag||original!==same(values,p.start))return;
+  moves++;
+  selected=paint=null;
+  const stepMs=slow?650:340;
+  trial=p.type==="robot"?route(p,values):{ok:solved()};
+  const steps=trial.path?trial.path.length-1+Number(!!trial.hit):Math.max(3,values.length*.6);
+  running={since:performance.now(),duration:stepMs*steps,stepMs};
+  log(original?"confirm":"check",{values});
+  KB.stopSpeak();message="checking";sync();
+}
+function result() {
+  running=null;
+  if(!trial.ok)return miss(p.type==="robot"&&!trial.hit?"lost":"miss_"+p.type);
+  if(level<6)return finish();
+  why={pictures:explanations(),order:shuffle([0,1,2])};
+  say("why_"+(p.type==="word"?p.image:level===18?"far":p.type));sync();
+}
+function answer(i) {
+  if(!why)return;
+  moves++;log("explain",{choice:i});
+  if(i===0)return finish();
+  why=null;
+  miss("retry");
+}
+$("hintBtn").onclick=()=>{
+  if(used()>=MAX_HINTS) {log("hint_blocked",{hintsUsed:used()});return;}
+  if(won||running)return;
+  state.used[level]=used()+1; KB.save(state);
+  log("hint",{hintsUsed:used()});
+  const key=(used()===1?"hint_":"hint2_")+p.type;
+  if(why)speak(key);else say(key);
+  sync();
+};
+$("resetBtn").onclick=()=>{
+  log("reset");
+  if(!won&&(moves||mistakes)) {
+    const hints=KidsHints.finish(state,level,used(),false);
+    KB.logLevel(level,false,mistakes,hints,moves,(performance.now()-started)/1000);
+  }
+  begin(level);
+};
+$("say").onclick=()=>speak(message);
+$("lang").onclick=()=>{
+  state.lang=state.lang==="pl"?"en":"pl";
+  KB.save(state);log("language",{lang:state.lang});
+  if(p.type==="word")return begin(level);
+  sync();speak(message);
+};
+function openDialog(id) {
+  drag?.cancel();
+  if(running) running.paused=performance.now();
+  $(id).showModal();
+}
+for(const modal of [$("help"),$("picker")]) modal.onclose=()=>{
+  if(running?.paused) {
+    running.since+=performance.now()-running.paused;
+    delete running.paused;
+  }
+};
+function pickLevel() {
+  KB.stopSpeak();log("levels");
+  $("pickTitle").textContent=tr("levels");
+  $("grid").replaceChildren();
+  for(let n=1;n<=18;n++) {
+    const b=button("grid",n,()=>{$("picker").close();begin(n);});
+    b.classList.toggle("current",level===n);
+    b.classList.toggle("done",state.done.includes(n));
+    b.ariaLabel=n+" "+tr(lesson(n,state.lang).type);
+  }
+  $("close").textContent=tr("back");
+  openDialog("picker");
+}
+$("levels").onclick=pickLevel;
+$("close").onclick=()=>$("picker").close();
+$("helpBtn").onclick=()=>{
+  $("how").textContent=tr("helpBtn");
+  $("legend").replaceChildren();
+  KidsStart.replay($("legend"),state.lang,()=>speak("intro"));
+  const icons={levels:"▦",lang:"PL/EN",hintBtn:"💡",resetBtn:"↺",helpBtn:"?",say:"💬",edit:"✋",run:"✓",right:"👍",why:"?",next:"➜",back:"↩"};
+  for(const [id,icon] of Object.entries(icons))
+    button("legend",icon+" "+tr(id),()=>speak("help_"+id));
+  $("play").ariaLabel=tr("help_play");
+  $("play").textContent="▶ "+tr("play");
+  openDialog("help");log("help");speak("intro");
+};
+$("play").onclick=()=>{KB.stopSpeak();$("help").close();};
+$("help").oncancel=()=>KB.stopSpeak();
+document.addEventListener("visibilitychange",()=>{if(document.hidden)KB.stopSpeak();});
+
+// Drawing coordinates are shared by the chalkboard and its touch targets.
+const TAU=Math.PI*2,ink="#43251f",cream="#fff4cc",brass="#ffbf52";
+let c,t,zoom=1,midX=0,topY=0;
+const clamp=x=>Math.max(0,Math.min(x,1));
+const ease=x=>x*x*(3-2*x);
+function fill(color,edge,width=1) {
+  if(color){c.fillStyle=color;c.fill();}
+  if(edge){c.strokeStyle=edge;c.lineWidth=width;c.stroke();}
+}
+function box(x,y,w,h,r,color,edge,width) {
+  c.beginPath();c.roundRect(x,y,w,h,r);fill(color,edge,width);
+}
+function oval(x,y,rx,ry,color,edge,width) {
+  c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);fill(color,edge,width);
+}
+function line(color,width,...points) {
+  c.beginPath();c.moveTo(points[0],points[1]);
+  for(let i=2;i<points.length;i+=2)c.lineTo(points[i],points[i+1]);
+  fill(null,color,width);
+}
+function curve(color,width,x,y,cx,cy,ex,ey) {
+  c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(cx,cy,ex,ey);fill(null,color,width);
+}
+function text(str,x,y,size,color=ink) {
+  c.fillStyle=color;c.font="900 "+size+"px system-ui,sans-serif";
+  c.textAlign="center";c.textBaseline="middle";c.fillText(str,x,y);
+}
+function gradient(y,h,...colors) {
+  const g=c.createLinearGradient(0,y,0,y+h);
+  colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));
+  return g;
+}
+function soft(x,y,r,light,dark) {
+  const g=c.createRadialGradient(x-.24*r,y-.38*r,r*.12,x,y,r);
+  g.addColorStop(0,light);g.addColorStop(1,dark);return g;
+}
+function star(x,y,r,color) {
+  c.beginPath();
+  for(let i=0;i<10;i++){
+    const a=TAU*i/10,d=i%2?r*.49:r;
+    c.lineTo(x+d*Math.sin(a),y-d*Math.cos(a));
+  }
+  c.closePath();fill(color,"#c77d22",1.3);
+}
+function medal(x,y,r) {
+  line("#b33132",r*.47,x-r*.62,y-r*1.5,x,y,x+r*.62,y-r*1.5);
+  oval(x,y,r,r,gradient(y-r,r*2,"#ffffac","#f8b612","#ffdc6b"),"#b56519",3);
+  oval(x,y,r*.79,r*.79,null,"#fff8b6",2);
+  star(x,y,r*.65,"#fff3a0");
+}
+function teddy(w,h) {
+  const side=matchMedia('(orientation:landscape)').matches, headroom=side?$("say").offsetHeight+8:0;
+  const x=side?w*.5:w*.22, size=Math.min((side?w*.73:w*.45)/184,(h-headroom)/211);
+  const y=h-5-size*132-(side?0:Math.max(0,(h-size*211)*.36));
+  const happy=won, wide=t<surprised, clap=happy?(1+Math.sin((t-changed)*.018))*.5:0;
+  const bob=happy?Math.sin(t*.013)*2:Math.sin(t*.003)*1.3;
+  // An arched window, a sunlit sill and a stack of school books.
+  const r=size*80;
+  box(x-r,y-70*size,2*r,190*size,[r,r,4,4],gradient(y-r,r*2,"#80cddd","#eaf8df"),"#fff3d4",6);
+  oval(x-r*.52,y-20*size,13*size,13*size,"#fff1a3");
+  for(const a of [-1,1]) oval(x+a*r*.7,y+r*.67,21*size,30*size,"#81b982");
+  box(0,h-24,w,24,7,gradient(h-24,24,"#f8b974","#a4542e"));
+  if(side) {
+    for(let i=0;i<3;i++) {
+      const left=w-72+i*4;
+      box(left,h-19-13*i,63,12,3,["#357b87","#b45140","#659874"][i]);
+      box(left+8,h-17-13*i,54,7,2,cream);
+    }
+  }
+  c.save();c.translate(x,y+bob*size);c.scale(size,size);
+  const fur=(u,v,d)=>soft(u,v,d,"#f2b467","#9d4c28");
+  oval(0,125,81,8,"#5a241949");
+  oval(0,76,58,56,fur(0,75,64),"#743d25",2);
+  box(-45,64,90,58,23,gradient(64,58,"#55a9bb","#185372"),"#244765",2);
+  for(const s of [-1,1]){
+    line("#276385",16,33*s,46,26*s,80);
+    oval(s*26,77,5,5,brass,"#905329",1);
+    oval(s*45,109,26,22,fur(s*45,103,30),ink,1.4);
+    oval(s*45,111,15,12,"#e8a767");
+  }
+  c.save();c.rotate(happy?.03*Math.sin(t*.012):-.075+.036*Math.sin(t*.002));
+  for(const s of [-1,1]){
+    oval(s*52,-37,24,25,fur(52*s,-40,26),"#793e27",2);
+    oval(s*52,-36,14,15,"#743723");oval(s*52,-32,12,10,"#dc8763");
+  }
+  oval(0,0,68,58,fur(0,-7,77),"#72351f",2);
+  for(let i=-1;i<=1;i++) curve("#a75931",3,i*6-4,-55,i*6-2,-63,i*6+5,-62);
+  for(const s of [-1,1]) {
+    const u=s*27;
+    oval(s*42,17,11,6,"#ec8966");
+    curve(ink,3,u-8,-21-(wide?6:0),u,-25-(wide?8:0),u+8,-21-(wide?6:0));
+    if(happy||t%4200<130)curve(ink,4,u-8,0,u,-13,u+8,0);
+    else {
+      const d=wide?14:10;
+      oval(u,-4,d,d+2,"#ffefd4");
+      oval(u+2,-4,d*.82,d,ink);oval(u+4,-8,3,3,"white");
+    }
+  }
+  oval(0,23,33,23,soft(0,15,35,"#fff2c8","#efb875"));
+  oval(0,12,12,8,gradient(4,16,"#613628","#281712"));
+  oval(-4,9,3,1.6,"#fbdfbf");
+  line(ink,2,0,19,0,24);
+  if(happy||wide) {
+    oval(0,29,happy?12:6,happy?8:7,ink);
+    oval(0,33,happy?8:3,3,"#f48878");
+  } else for(const s of [-1,1])curve(ink,2.4,0,23,s*6,31,s*13,24);
+  c.restore();
+  curve("#a02b26",15,-39,45,0,72,39,45);
+  curve("#ed5742",11,-39,43,0,68,39,43);
+  line("#f26448",11,20,55,33,68,36,82);
+  for(const s of [-1,1]) {
+    const scratch=!happy&&s<0&&t%5700<2800;
+    const px=happy?s*(34-19*clap):scratch?-62+3*Math.sin(t*.018):s*55;
+    const py=happy?79:scratch?-14+6*Math.cos(t*.018):79+bob;
+    curve("#814225",30,s*43,60,s*(scratch?84:60),scratch?27:74,px,py);
+    curve("#be7037",25,s*43,60,s*(scratch?84:60),scratch?27:74,px,py);
+    oval(px,py,17,18,fur(px,py,20),"#854526",1.6);
+    for(let i=-1;i<=1;i++)oval(px+i*6,py-6,2.4,3,"#854526");
+    oval(px,py+4,7,6,"#944c32");
+  }
+  if(level===18&&won)medal(0,86,28);
+  c.restore();
+}
+const colors=["#ef544f","#4da8fb","#ffc947","#56cc86"];
+function shape(v,x,y,r) {
+  c.save();c.translate(x,y);
+  const g=gradient(-r,r*2,["#ff9992","#91deff","#ffec89","#baf799"][v],colors[v],["#b82e36","#1768b7","#dd8e14","#208c61"][v]);
+  if(v===0)oval(0,0,r,r,g,cream,2);
+  if(v===1)box(-r,-r,r*2,r*2,6,g,cream,2);
+  if(v===2){
+    c.beginPath();c.moveTo(0,-r-3);c.lineTo(r+1,r-2);c.lineTo(-r-1,r-2);c.closePath();fill(g,cream,2);
+  }
+  if(v===3){c.rotate(Math.PI/4);box(-r*.8,-r*.8,r*1.6,r*1.6,4,g,cream,2);}
+  oval(0,1,3.8,3.8,"#643828","#fff7",1);
+  c.restore();
+}
+function robotFace(x,y,s) {
+  c.save();c.translate(x,y);c.scale(s,s);
+  line("#ed7745",3,0,-13,0,-19);
+  oval(0,-20,3,3,brass);
+  box(-20,-8,40,16,5,"#f99051");
+  box(-17,-14,34,29,8,gradient(-14,29,"white","#81bdcb"),"#183e4e",1.6);
+  box(-13,-9,26,16,5,"#16344c");
+  for(const d of [-1,1])oval(d*6,-1,2.4,4,"#83fff2");
+  line("#24647a",2,-4,11,4,11);
+  c.restore();
+}
+function picture(image=p.image) {
+  const fox=image==="fox";
+  oval(0,75,70,69,"#ffefc9","#ecaa58",4);
+  if(image==="bot"){robotFace(0,80,2.55);return;}
+  c.save();c.translate(0,78);
+  const fur=fox?"#e76a2a":"#857667";
+  for(const s of [-1,1]) {
+    c.save();c.scale(s,1);
+    c.beginPath();c.moveTo(9,-32);c.quadraticCurveTo(23,-51,44,-56);
+    c.quadraticCurveTo(51,-30,42,-5);c.closePath();fill(fur);
+    line(fox?"#702f24":"#e7aa9c",9,25,-30,39,-44,37,-25);
+    c.restore();
+  }
+  oval(0,0,51,43,soft(0,-10,59,fox?"#ffa452":"#c0bdb4",fur));
+  for(const s of [-1,1]){
+    oval(s*(fox?19:11),17,fox?27:17,fox?19:14,"#fff5de");
+    oval(s*21,-4,6,8,ink);oval(s*21-1,-7,2,2,"white");
+    if(!fox)for(let i=-1;i<=1;i++)line(ink,1.6,s*24,15+i*4,s*55,15+i*10);
+    curve(ink,2,0,21,s*6,28,s*10,20);
+  }
+  oval(0,15,7,5,fox?ink:"#a0574b");
+  if(!fox)for(let i=-1;i<=1;i++)line("#695a4f",5,i*13,-36,i*10,-22);
+  c.restore();
+}
+function tile(x,y,w,h,v,locked=false,active=false) {
+  box(x-w/2,y-h/2+4,w,h,8,locked?"#87532c":"#a76225");
+  box(x-w/2,y-h/2,w,h,8,locked?gradient(y-h/2,h,"#ffd9a3","#efad6d"):gradient(y-h/2,h,"#fffef3",active?"#87e6b5":"#ffdc76"),"#fff4c4",1.6);
+  if(locked)for(const d of [-1,1])oval(x+d*(w/2-6),y-h/2+6,2.5,2.5,"#84502c");
+  text(v,x,y+1,Math.min(h*.63,w/(String(v).length*.78)),ink);
+}
+function tilt() {
+  const diff=values[0]+values[1]-p.total;
+  return trial?Math.sign(diff)*Math.min(29,12+Math.abs(diff)*6)*ease(clamp(progress()*1.7)):0;
+}
+function scales() {
+  const a=tilt();
+  oval(0,217,76,8,"#061f2566");
+  box(-9,92,18,116,8,gradient(92,116,"#ffda78","#a76123"));
+  box(-55,194,110,23,10,gradient(194,23,"#ffeb9a","#c77c23"));
+  line("#583f2a",14,-92,109-a,92,109+a);
+  line(brass,10,-92,106-a,92,106+a);
+  oval(0,107,14,14,brass,ink,2);oval(0,107,6,6,"#87592e");
+  text(!trial?"?":a>0?"<":a<0?">":"=",0,46,32,cream);
+  for(const s of [-1,1]){
+    const x=92*s,y=107+s*a;
+    line("#ffc267",8,x,y,x,y+29);
+    box(x-72,y+19,144,14,7,gradient(y+19,14,"#fff1a0","#cf762c"));
+    if(s<0)tile(x,y-12,65,56,p.total,true);
+    else values.forEach((v,i)=>tile(62+60*i,y-10,55,54,v));
+  }
+}
+function beadPos(i) {
+  const cols=p.unit.length;
+  return [(i%cols-(cols-1)/2)*(cols===4?76:94),64+105*Math.floor(i/cols)];
+}
+function necklace() {
+  const radius=28;
+  for(let i=0;i<values.length;i++) {
+    const [x,y]=beadPos(i);
+    if(i===0||y-beadPos(i-1)[1]>60)line(brass,4,-163,y,x,y);
+    else line(brass,4,...beadPos(i-1),x,y);
+    if(i===values.length-1||beadPos(i+1)[1]-y>60)line(brass,4,x,y,163,y);
+  }
+  values.forEach((v,i)=>shape(v,...beadPos(i),radius));
+}
+function wordWidth(){return values.length===5?54:68;}
+function wordX(i){return (i-(values.length-1)/2)*(values.length===5?62:82);}
+function words() {
+  picture();
+  values.forEach((v,i)=>tile(wordX(i),192,wordWidth(),61,v));
+}
+const gridPos=([x,y])=>[(x-1.5)*52,y*52+30];
+function programX(i){return (i-(values.length-1)*.5)*61;}
+function routeBoard() {
+  for(let x=0;x<4;x++)for(let y=0;y<3;y++){
+    const [u,v]=gridPos([x,y]);
+    box(u-25,v-25,50,50,7,(x+y)%2?"#b5dfcd":"#def0cd");
+  }
+  for(const wall of p.walls) {
+    const [x,y]=gridPos(wall);
+    box(x-24,y-24,48,48,5,"#824431");
+    for(let k=0;k<3;k++){
+      const n=k===1?3:2;
+      for(let j=0;j<n;j++)box(x-22+j*45/n,y-22+k*15,45/n-2,12,2,"#d57450");
+    }
+  }
+  star(...gridPos(p.star),20,"#ffce30");
+  const path=trial?.path||[[0,2]],pos=running?Math.max(0,((running.paused??t)-running.since)/running.stepMs):path.length-1;
+  const k=Math.min(path.length-1,Math.floor(pos)),start=gridPos(path[k]),end=gridPos(path[k+1]||trial?.hit||path[k]);
+  const f=k===path.length-1?Math.sin(Math.PI*clamp(pos-k))*.22:ease(pos-k);
+  for(let i=1;i<=k;i++)line("#299483",6,...gridPos(path[i-1]),...gridPos(path[i]));
+  robotFace(start[0]+(end[0]-start[0])*f,start[1]+(end[1]-start[1])*f,1);
+
+  values.forEach((v,i)=>{
+    const x=programX(i);
+    tile(x,198,51,52,directions[v],false,running&&k===i);
+    if(!running&&trial?.hit&&k===i)box(x-26,171,52,57,9,null,"#ff795a",4);
+  });
+}
+function cog(x,y,r,angle,light,dark) {
+  const count=r/2.5;
+  c.save();c.translate(x,y);c.rotate(angle);
+  c.beginPath();
+  for(let i=0;i<count;i++) {
+    for(const [phase,d] of [[-.5,r-5.8],[-.32,r-5.8],[-.16,r+4.4],[.16,r+4.4],[.32,r-5.8]]) {
+      const a=TAU*(i+phase)/count;
+      c.lineTo(Math.cos(a)*d,Math.sin(a)*d);
+    }
+  }
+  c.closePath();fill(soft(0,0,r,light,dark),light,1.3);
+  oval(0,0,r*.66,r*.66,null,dark,2);
+  if(r>=32)for(let i=0;i<6;i++) {
+    c.rotate(TAU/6);
+    oval(r*.45,0,r*.13,r*.13,"#164346",light,1.4);
+  }
+  oval(0,0,9,9,light,ink,1.3);line(dark,3,-4,0,4,0);
+  c.restore();
+}
+function gearX(i){return (i-values.length/2)*(values.length===2?100:75);}
+function gears() {
+  const r=values.length===2?50:37.5;
+  box(-160,48,320,128,26,"#173e40","#538e86",3);
+  const a=trial?progress()*Math.PI*2:0;
+  for(let i=0;i<=values.length;i++) {
+    const x=gearX(i),gold=i===p.driver;
+    const v=gold?p.direction:values[i<p.driver?i:i-1];
+    const phase=i%2===1&&r===50?Math.PI/20:0;
+    cog(x,111,r,phase+rotation(i)*a,gold?"#fff4a8":"#aae6f5",gold?"#c47e24":"#3682a2");
+    c.save();c.translate(x,111);c.rotate(rotation(i)*a);
+    oval(0,-r*.68,5,5,"#fe7957",cream,1.3);
+    c.restore();
+    tile(x,199,57,51,turns[v+1],gold);
+  }
+}
+function dial(x,y,r,h,gold) {
+  c.save();c.translate(x,y);c.scale(r/60,r/60);
+  oval(0,0,59,59,gold?"#ffbf3e":"#97ddea",cream,1.7);
+  oval(0,0,54,54,"#fff8dc",ink,1.3);
+  for(let i=1;i<=12;i++) {
+    const a=TAU*i/12;
+    text(i,44*Math.sin(a),-44*Math.cos(a),13);
+  }
+  line("#438ea6",3,0,4,0,-34);
+  line("#ba3b24",6,0,0,24*Math.sin(TAU*h/12),-24*Math.cos(TAU*h/12));
+  oval(0,0,4,4,brass,ink,1);
+  c.restore();
+}
+function clocks() {
+  dial(-91,68,65,p.first,true);
+  dial(64,68,65,values[0],false);
+  dial(64,187,49,values[1],false);
+  text("→",-15,67,24,cream);
+  text("↓",139,135,32,cream);
+  text("+"+p.jump,-85,185,34,cream);
+}
+function target(i,x,y,w,h) {
+  const b=button("targets","",()=>select(i));
+  b.dataset.index=i;b.ariaLabel=symbol(values[i]);
+  b.classList.toggle("chosen",selected===i);
+  b.classList.toggle("pulse",level<=2&&!moves&&selected===null&&paint===null);
+  Object.assign(b.style,{left:midX+x*zoom+"px",top:topY+y*zoom+"px",
+    width:Math.max(52,w*zoom)+"px",height:Math.max(52,h*zoom)+"px"});
+}
+function placeTargets() {
+  $("targets").replaceChildren();
+  if(won||running||why)return;
+  values.forEach((v,i)=>{
+    switch(p.type) {
+      case "scale":target(i,62+i*60,97+tilt(),55,54);break;
+      case "pattern":target(i,...beadPos(i),60,60);break;
+      case "word":target(i,wordX(i),192,wordWidth(),65);break;
+      case "robot":target(i,programX(i),198,54,57);break;
+      case "gear":target(i,gearX(gearIndex(i)),145,67,165);break;
+      case "clock":target(i,64,i?187:68,i?98:130,i?98:130);break;
+    }
+  });
+}
+function illustrate(canvas,example) {
+  c=canvas.getContext("2d");
+  c.lineCap=c.lineJoin="round";
+  c.translate(canvas.width/2,60);
+  switch(p.type) {
+    case "scale":
+      text("+",0,0,36);
+      example.forEach((v,i)=>tile(i?51:-51,0,63,69,v));break;
+    case "word":
+      if(example==="rocket") {
+        c.rotate(.57);
+        for(const s of [-1,1])oval(19*s,21,10,19,"#cc4436");
+        oval(0,37,8,18,"#ffab25");
+        oval(0,-8,21,45,"#a4d5e7","#346381",3);
+        oval(0,-16,11,11,"#305d80","white",3);
+      } else if(example==="fish") {
+        c.beginPath();c.moveTo(15,0);c.lineTo(69,-31);c.lineTo(69,31);c.closePath();fill("#ef8029");
+        oval(-10,0,56,35,"#ffa733","#ab541f",3);
+        oval(-37,-6,9,9,"white");oval(-39,-6,5,5,ink);
+        oval(6,5,17,9,"#d46421");
+      } else if(example==="lion") {
+        for(let i=0;i<12;i++)oval(40*Math.cos(i*TAU/12),40*Math.sin(i*TAU/12),18,18,"#af5526");
+        oval(0,0,40,40,brass);
+        for(const s of [-1,1]){
+          oval(18*s,-8,5,7,ink);oval(10*s,15,13,11,cream);
+        }
+        oval(0,6,9,6,ink);
+      } else {
+        c.scale(.8,.8);c.translate(0,-75);picture(example);
+      }
+      break;
+    case "pattern":
+      line("#b1772e",6,-102,0,102,0);
+      shape(example,0,0,41);break;
+    case "clock":dial(0,0,59,6+example,false);break;
+    case "gear":
+      example.forEach((v,i)=>{
+        const x=i?50:-50;
+        cog(x,0,50,i?Math.PI/20:0,i?"#aae6f5":"#fff4a8",i?"#3682a2":"#c47e24");
+        oval(x,0,35,35,cream);text(turns[v+1],x,0,56);
+      });break;
+    case "robot":{
+      const xy=([x,y])=>[(x-1.5)*39,(y-1)*39];
+      box(-79,-59,158,118,10,"#d4ebce");
+      for(const wall of p.walls) {
+        const [x,y]=xy(wall);
+        box(x-17,y-17,34,34,4,"#be5838");
+      }
+      const pts=example.map(xy);
+      line("#146e95",9,...pts.flat());
+      star(...pts[0],15,"#ffd52a");
+      oval(...pts.at(-1),7,7,cream,"#146e95",4);break;
+    }
+  }
+}
+const painters={scale:scales,pattern:necklace,word:words,robot:routeBoard,gear:gears,clock:clocks};
+function progress() {
+  return running?clamp(((running.paused??t)-running.since)/running.duration):1;
+}
+function inspection() {
+  if(!running||p.type==="robot")return;
+  const x=-154+308*progress();
+  const g=c.createLinearGradient(x-23,0,x+23,0);
+  g.addColorStop(0,"#fff8ae00");g.addColorStop(.5,"#fff8ae50");g.addColorStop(1,"#fff8ae00");
+  box(x-23,6,46,224,10,g);
+  line("#fff1a5",2,x,8,x,228);
+}
+function fitCanvas(id) {
+  const canvas=$(id),dpr=Math.min(devicePixelRatio,2);
+  canvas.width=Math.round(canvas.clientWidth*dpr);canvas.height=Math.round(canvas.clientHeight*dpr);
+  const ctx=canvas.getContext("2d");ctx.scale(dpr,dpr);
+  ctx.lineCap=ctx.lineJoin="round";
+}
+function resize() {
+  sceneDirty=true;
+  drag?.cancel();
+  fitCanvas("scene");fitCanvas("bear");
+  const w=$("stage").clientWidth,h=$("stage").clientHeight;
+  zoom=Math.min(w/336,h/238);midX=w/2;topY=(h-238*zoom)/2;
+  placeTargets();
+}
+function draw(now) {
+  t=now;
+  if(running&&!running.paused&&t-running.since>=running.duration) {
+    result();
+  }
+  c=$("bear").getContext("2d");
+  const w=$("bear").clientWidth,h=$("bear").clientHeight;
+  c.clearRect(0,0,w,h);teddy(w,h);
+  if(sceneDirty||running) {
+    c=$("scene").getContext("2d");c.clearRect(0,0,$("stage").clientWidth,$("stage").clientHeight);
+    c.save();c.translate(midX,topY);c.scale(zoom,zoom);
+    painters[p.type]();inspection();
+    c.restore();sceneDirty=false;
+  }
+  requestAnimationFrame(draw);
+}
+begin(Number.isInteger(state.level)&&state.level>=1&&state.level<=18?state.level:1);
+const observer=new ResizeObserver(resize);
+observer.observe($("stage"));observer.observe($("room"));
+resize();requestAnimationFrame(draw);
+</script>
+</body>
+</html>

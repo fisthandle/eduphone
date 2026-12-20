@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Znajdź pary</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: #FFF6E0; color: #3E2A14;
+    font-family: system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+  }
+  .app {
+    display: flex; flex-direction: column; width: 100%; height: 100%;
+    padding: 8px 12px 12px; gap: 10px;
+  }
+  .rail {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-left: 68px; min-height: 46px; gap: 6px;
+  }
+  .pills { display: flex; gap: 5px; }
+  .pill {
+    border: none; border-radius: 14px; padding: 8px 11px;
+    font-size: 16px; font-weight: 900; background: #EAD9B7; color: #3E2A14;
+  }
+  .pill.active { background: #49A867; color: #fff; }
+  .stage {
+    flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
+  }
+  .grid {
+    display: grid; gap: 8px; width: 100%; height: 100%;
+    max-width: 780px; max-height: 560px;
+  }
+  .card {
+    border: none; border-radius: 20px; background: #4A8FE7;
+    box-shadow: 0 5px 0 #3169B3;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 52px; font-weight: 900; color: #fff;
+    transition: transform 0.16s, background-color 0.2s;
+  }
+  .grid.big .card { border-radius: 16px; font-size: 40px; }
+  .card:active { transform: scale(0.95); }
+  .card.open {
+    background: #fff; color: #3E2A14; border: 3px solid #E5CFA2;
+    box-shadow: 0 5px 0 #D9C39A;
+  }
+  .card.matched {
+    background: #DDF3E4; color: #1F5D33; border: 3px solid #49A867;
+    box-shadow: 0 4px 0 #49A867; opacity: 0.82;
+  }
+  .dots-face {
+    display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+    gap: 6px; max-width: 86px;
+  }
+  .dot-pip {
+    width: 17px; height: 17px; border-radius: 50%; background: #E85D5D;
+  }
+  .grid.big .dot-pip { width: 13px; height: 13px; }
+  .win {
+    position: fixed; inset: 0; background: rgba(255,246,224,0.95);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    gap: 18px; z-index: 40;
+  }
+  .win.show { display: flex; }
+  .again {
+    border: none; border-radius: 22px; padding: 18px 40px;
+    font-size: 28px; font-weight: 900; background: #49A867; color: #fff;
+    box-shadow: 0 5px 0 #2F7B47;
+  }
+  @media (orientation: landscape) {
+    .app { flex-direction: row; padding: 8px 14px; gap: 12px; }
+    .rail {
+      flex-direction: column; justify-content: center; align-items: center;
+      padding: 54px 0 6px; width: 108px; flex-shrink: 0; gap: 10px;
+    }
+    .pills { flex-direction: column; width: 100%; }
+    .pill { width: 100%; padding: 8px 6px; font-size: 16px; }
+    .card { font-size: 46px; }
+    .grid.big .card { font-size: 36px; }
+  }
+  .intro { position: fixed; inset: 0; background: rgba(255,246,224,0.97); display: none; flex-direction: column; align-items: center; justify-content: center; padding: 54px 16px 16px; z-index: 60; }
+  .intro.show { display: flex; }
+  .intro-card { background: #fff; border: 4px solid #E5CFA2; border-radius: 28px; padding: 18px 22px; max-width: 450px; width: 92%; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; box-shadow: 0 8px 0 #D8BE8C; }
+  .intro-demo { font-size: 44px; background: #FFF8E6; border: 3px dashed #E5CFA2; border-radius: 20px; padding: 10px 18px; width: 100%; }
+  .intro-title { font-size: 24px; font-weight: 900; }
+  .intro-text { font-size: 16px; font-weight: 700; color: #6B5030; line-height: 1.35; }
+  .intro-play { border: none; border-radius: 22px; padding: 14px 40px; font-size: 24px; font-weight: 900; background: #49A867; color: #fff; box-shadow: 0 5px 0 #2F7B47; }
+
+/* === UNIFIED_VOICE_CSS_START === */
+  /* === Spójny przycisk Pomoc ? i głosowy ekran Jak grać === */
+  .btn-help, #helpBtn {
+    background: #2D88D8 !important; color: #fff !important;
+    box-shadow: 0 3px 0 #1B5A94 !important; border: none !important;
+  }
+  .btn-help:active, #helpBtn:active { transform: scale(0.94); }
+  .v-intro {
+    position: fixed; inset: 0; background: rgba(255,246,224,0.97);
+    display: none; align-items: center; justify-content: center;
+    padding: 52px 12px 12px; z-index: 80;
+  }
+  .v-intro.show { display: flex; }
+  .v-card {
+    background: #fff; border: 4px solid #E5CFA2; border-radius: 26px;
+    padding: 14px 16px; max-width: 480px; width: 96%; max-height: 100%;
+    overflow-y: auto; display: flex; flex-direction: column; align-items: center;
+    gap: 10px; text-align: center; box-shadow: 0 7px 0 #D8BE8C;
+  }
+  .v-head {
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    width: 100%; background: #FFF8E6; border: 3px dashed #E5CFA2;
+    border-radius: 18px; padding: 8px 14px;
+  }
+  .v-demo { font-size: 36px; line-height: 1.1; display: flex; align-items: center; gap: 6px; }
+  .v-demo svg { width: 40px; height: 40px; }
+  .v-title { font-size: 22px; font-weight: 900; color: #3E2A14; }
+  .v-legend {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; width: 100%;
+  }
+  .v-item {
+    border: 2px solid #E5D4B3; border-radius: 16px; background: #FFFDF8;
+    padding: 7px 4px; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 4px; cursor: pointer;
+    box-shadow: 0 3px 0 #E2CCA2; transition: transform 0.1s;
+  }
+  .v-item:active, .v-item.speaking {
+    transform: scale(0.96); border-color: #2D88D8; background: #EAF4FF;
+  }
+  .v-chip {
+    min-width: 42px; height: 34px; padding: 0 9px; border-radius: 11px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 900; box-shadow: 0 2px 0 rgba(0,0,0,0.16);
+  }
+  .v-lbl { font-size: 12px; font-weight: 800; color: #5A4123; line-height: 1.1; }
+  .v-actions { display: flex; gap: 10px; width: 100%; justify-content: center; margin-top: 2px; }
+  .v-speak {
+    border: none; border-radius: 20px; padding: 13px 18px;
+    font-size: 20px; font-weight: 900; background: #2D88D8; color: #fff;
+    box-shadow: 0 4px 0 #1B5A94; display: flex; align-items: center; gap: 6px;
+  }
+  .v-play {
+    flex: 1; max-width: 240px; border: none; border-radius: 20px; padding: 13px 24px;
+    font-size: 24px; font-weight: 900; background: #43B047; color: #fff;
+    box-shadow: 0 4px 0 #267829;
+  }
+  .v-speak:active, .v-play:active { transform: translateY(2px); }
+  @media (orientation: landscape) {
+    .v-intro { padding: 10px 14px 10px 70px; }
+    .v-card { max-width: 720px; padding: 10px 14px; gap: 7px; }
+    .v-head { padding: 6px 12px; }
+    .v-demo { font-size: 28px; }
+    .v-demo svg { width: 32px; height: 32px; }
+    .v-title { font-size: 20px; }
+    .v-legend { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 6px; }
+    .v-item { padding: 6px 3px; }
+    .v-chip { min-width: 36px; height: 30px; font-size: 16px; }
+    .v-lbl { font-size: 11px; }
+    .v-speak, .v-play { padding: 10px 18px; font-size: 20px; }
+  }
+/* === UNIFIED_VOICE_CSS_END === */
+
+
+</style>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🎴 🎴"></script>
+</head>
+<body>
+<div class="app">
+  <div class="rail">
+    <div class="pills">
+      <div class="pill" id="skillBadge" style="background:#fff;border:2px solid #E5CFA2;cursor:default">🐶 6</div>
+    </div>
+    <div class="pills">
+      <button class="pill btn-help" id="helpBtn" aria-label="Jak grać?">?</button>
+    </div>
+  </div>
+  <div class="stage">
+    <div class="grid" id="grid"></div>
+  </div>
+</div>
+<div class="win" id="win">
+  <div style="font-size:96px">🃏🏆</div>
+  <button class="again" id="againBtn">▶</button>
+</div>
+<script>
+const KB = {
+  load() {
+    try {
+      if (window.KidsBridge && window.KidsBridge.loadState) {
+        return JSON.parse(window.KidsBridge.loadState() || "{}");
+      }
+    } catch (e) {}
+    return {};
+  },
+  save(obj) {
+    try {
+      if (window.KidsBridge && window.KidsBridge.saveState) {
+        window.KidsBridge.saveState(JSON.stringify(obj));
+      }
+    } catch (e) {}
+  },
+  logLevel(level, success, mistakes, hints, moves, timeSec) {
+    try {
+      if (window.KidsBridge && window.KidsBridge.logLevel) {
+        window.KidsBridge.logLevel(level, !!success, mistakes|0, hints|0, moves|0, Math.max(1, Math.round(timeSec)));
+      }
+    } catch (e) {}
+  },
+  logAction(action, detail) {
+    try {
+      if (window.KidsBridge && window.KidsBridge.logAction) {
+        window.KidsBridge.logAction(String(action), detail ? JSON.stringify(detail) : "");
+      }
+    } catch (e) {}
+  },
+  report(score, done) {
+    try {
+      if (window.KidsBridge && window.KidsBridge.reportProgress) {
+        window.KidsBridge.reportProgress(score|0, !!done);
+      }
+    } catch (e) {}
+  }
+};
+
+const EMOJIS = ["🐶","🐱","🦊","🦁","🐸","🐙","🦋","🚀","🚂","🍎","🌻","⭐"];
+// Automatyczna drabinka pamięciowa: 6 emo -> 6 cyfry/kropki -> 8 emo -> 8 cyfry -> 12 -> 16!
+const LADDER = [
+  { size: 6, mode: "emo" },
+  { size: 6, mode: "num" },
+  { size: 8, mode: "emo" },
+  { size: 8, mode: "num" },
+  { size: 12, mode: "emo" },
+  { size: 12, mode: "num" },
+  { size: 16, mode: "emo" },
+  { size: 16, mode: "num" }
+];
+
+let state = KB.load();
+let skill = Math.min(LADDER.length, Math.max(1, Number(state.skill) || 1));
+let effSkill = skill;
+let isReviewRound = false;
+let lastWasReview = false;
+let mode = "emo";
+let size = 6;
+let cards = [];
+let flipped = [];
+let matchedPairs = 0;
+let misses = 0;
+let flips = 0;
+let startedAt = Date.now();
+let lock = false;
+let mismatchTimer = null;
+let winTimer = null;
+let seenIds = new Set();
+let audioCtx = null;
+
+function beep(freqs, dur = 0.1) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    let t = audioCtx.currentTime;
+    freqs.forEach((f) => {
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = "triangle";
+      o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.15, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t + dur);
+      t += dur * 0.85;
+    });
+  } catch (e) {}
+}
+
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function saveProgress() {
+  state.skill = skill;
+  state.curLevel = skill;
+  state.maxUnlocked = Math.max(state.maxUnlocked || 0, skill - 1);
+  KB.save(state);
+}
+
+function syncBadge() {
+  const b = document.getElementById("skillBadge");
+  if (!b) return;
+  b.textContent = (mode === "num" ? "1·● " : "🐶 ") + size;
+}
+
+function adaptSkill(memMisses, sec) {
+  const prev = skill;
+  const pairs = size / 2;
+  let reason = "stay";
+  if (memMisses <= 1 && !isReviewRound) {
+    const jump = (memMisses === 0 && sec <= pairs * 3.5 && skill <= 4) ? 2 : 1;
+    skill = Math.min(LADDER.length, skill + jump);
+    reason = jump === 2 ? "fast_track" : "level_up";
+  } else if (memMisses <= Math.max(2, Math.floor(pairs * 0.6))) {
+    reason = "sweet_spot";
+  } else if (memMisses >= pairs + 2) {
+    skill = Math.max(1, skill - 1);
+    reason = "step_down";
+  }
+  saveProgress();
+  KB.logAction("adapt", { from: prev, to: skill, effSkill, size, mode, reason, misses: memMisses, sec: Math.round(sec), review: isReviewRound });
+}
+
+function start() {
+  if (mismatchTimer) { clearTimeout(mismatchTimer); mismatchTimer = null; }
+  if (winTimer) { clearTimeout(winTimer); winTimer = null; }
+  lock = false;
+  flipped = [];
+  matchedPairs = 0;
+  misses = 0;
+  flips = 0;
+  seenIds = new Set();
+  startedAt = Date.now();
+
+  if (skill >= 3 && !lastWasReview && Math.random() < 0.2) {
+    isReviewRound = true;
+    effSkill = Math.max(1, skill - 2);
+  } else {
+    isReviewRound = false;
+    effSkill = skill;
+  }
+  lastWasReview = isReviewRound;
+  const cfg = LADDER[effSkill - 1];
+  size = cfg.size;
+  mode = cfg.mode;
+
+  KB.logAction("level_start", { level: effSkill, skill, mode, size, review: isReviewRound });
+  syncBadge();
+  document.getElementById("win").classList.remove("show");
+  const pairs = size / 2;
+  cards = [];
+
+  if (mode === "emo") {
+    const pool = shuffle([...EMOJIS]).slice(0, pairs);
+    pool.forEach((em, idx) => {
+      cards.push({ id: idx, kind: "emo", val: em, open: false, matched: false, seen: false });
+      cards.push({ id: idx, kind: "emo", val: em, open: false, matched: false, seen: false });
+    });
+  } else {
+    const nums = shuffle([1, 2, 3, 4, 5, 6, 7, 8]).slice(0, pairs);
+    nums.forEach((num) => {
+      cards.push({ id: num, kind: "num", val: num, open: false, matched: false, seen: false });
+      cards.push({ id: num, kind: "dots", val: num, open: false, matched: false, seen: false });
+    });
+  }
+  shuffle(cards);
+  render();
+}
+
+function render() {
+  const land = window.innerWidth > window.innerHeight;
+  let cols, rows;
+  if (size === 6) { cols = land ? 3 : 2; rows = land ? 2 : 3; }
+  else if (size === 8) { cols = land ? 4 : 2; rows = land ? 2 : 4; }
+  else if (size === 12) { cols = land ? 4 : 3; rows = land ? 3 : 4; }
+  else { cols = 4; rows = 4; }
+
+  const grid = document.getElementById("grid");
+  grid.className = "grid" + (size === 16 ? " big" : "");
+  grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+  grid.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+  grid.innerHTML = "";
+
+  cards.forEach((c, idx) => {
+    const btn = document.createElement("button");
+    btn.dataset.idx = String(idx);
+    btn.className = "card" + (c.matched ? " matched" : c.open ? " open" : "");
+    if (!c.open && !c.matched) {
+      btn.textContent = "⭐";
+      btn.style.fontSize = size === 16 ? "30px" : "38px";
+    } else if (c.kind === "dots") {
+      const wrap = document.createElement("div");
+      wrap.className = "dots-face";
+      for (let i = 0; i < c.val; i++) {
+        const p = document.createElement("span");
+        p.className = "dot-pip";
+        wrap.appendChild(p);
+      }
+      btn.appendChild(wrap);
+    } else {
+      btn.textContent = c.val;
+    }
+    btn.onclick = () => tap(idx);
+    grid.appendChild(btn);
+  });
+}
+
+function tap(idx) {
+  if (lock) return;
+  const c = cards[idx];
+  if (c.open || c.matched) return;
+  c.open = true;
+  flipped.push(idx);
+  beep([500], 0.06);
+  render();
+
+  if (flipped.length === 2) {
+    lock = true;
+    flips++;
+    const [a, b] = flipped;
+    if (cards[a].id === cards[b].id) {
+      cards[a].matched = true;
+      cards[b].matched = true;
+      matchedPairs++;
+      KB.logAction("match", { level: effSkill, skill, mode, a, b, pairId: cards[a].id, flips });
+      flipped = [];
+      lock = false;
+      beep([523, 659, 784], 0.1);
+      render();
+      if (matchedPairs === size / 2) {
+        const sec = (Date.now() - startedAt) / 1000;
+        KB.logLevel(effSkill, true, misses, 0, flips, sec);
+        adaptSkill(misses, sec);
+        KB.report(matchedPairs, true);
+        winTimer = setTimeout(() => {
+          winTimer = null;
+          beep([523, 659, 784, 1046], 0.13);
+          document.getElementById("win").classList.add("show");
+        }, 220);
+      }
+    } else {
+      // Licz błąd pamięciowy dopiero gdy partner pierwszej karty a był już wcześniej widziany albo druga karta b była już odkryta.
+      const partnerOfASeen = cards.some((c, i) => i !== a && c.id === cards[a].id && c.seen);
+      if (partnerOfASeen || cards[b].seen) {
+        misses++;
+        KB.logAction("mistake", { level: effSkill, skill, mode, a, b, flips });
+      } else {
+        KB.logAction("miss", { level: effSkill, skill, mode, a, b, flips });
+      }
+      cards[a].seen = true; cards[b].seen = true;
+      seenIds.add(cards[a].id); seenIds.add(cards[b].id);
+      const genCards = cards;
+      mismatchTimer = setTimeout(() => {
+        mismatchTimer = null;
+        if (cards !== genCards) return;
+        cards[a].open = false;
+        cards[b].open = false;
+        flipped = [];
+        lock = false;
+        render();
+      }, 480);
+    }
+  }
+}
+
+function showIntro() {
+  let el = document.getElementById("introModal");
+  if (!el) {
+    el = document.createElement("div"); el.id = "introModal"; el.className = "intro";
+    el.innerHTML = '<div class="intro-card"><div class="intro-demo">🐶 = 🐶 · 3 = ●●●</div><div class="intro-title">Znajdź pary</div><div class="intro-text">Odkrywaj po dwie karty i zapamiętaj, gdzie leżą pary! Tryb 1·● łączy cyfrę z kropkami.</div><button class="intro-play" id="introPlayBtn">▶ GRAJ!</button></div>';
+    document.body.appendChild(el);
+    document.getElementById("introPlayBtn").onclick = () => { el.classList.remove("show"); if (!state.seenIntro) { state.seenIntro = true; KB.save(state); } };
+  }
+  el.classList.add("show");
+}
+
+document.getElementById("helpBtn").onclick = showIntro;
+document.getElementById("againBtn").onclick = start;
+window.addEventListener("resize", render);
+
+start();
+
+
+
+// === UNIFIED_VOICE_JS_START ===
+
+(function() {
+  const FIRST_GOAL = "Znajdź wszystkie pary kart.";
+  const CFG = {"title": "Znajdź pary", "demo": "🐶 = 🐶 · 3 = ●●●", "speech": "Odkryj dwie karty. Jeśli są różne, zapamiętaj ich miejsca i spróbuj ponownie.", "legend": [{"icon": "⭐", "bg": "#4A8FE7", "fg": "#FFFFFF", "label": "Odkrywaj", "say": "Dotknij dwóch kart."}, {"icon": "🐶 6…16", "bg": "#DDF3E4", "fg": "#1E6B38", "label": "Auto-poziom", "say": "Potem połączysz też liczby z kropkami."}, {"icon": "?", "bg": "#2D88D8", "fg": "#FFFFFF", "label": "Pomoc", "say": KidsStart.pl.help}, {"icon": "⬅", "bg": "#EAD9B7", "fg": "#3E2A14", "label": "Wróć", "say": "Strzałka w lewym górnym rogu wraca do wszystkich gier."}]};
+  function kbSpeak(txt) {
+    try {
+      if (window.KidsBridge && window.KidsBridge.speak) {
+        window.KidsBridge.speak(String(txt || ""));
+        return;
+      }
+    } catch (e) {}
+    try {
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(String(txt || ""));
+        u.lang = "pl-PL"; u.rate = 0.92;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e) {}
+  }
+  function kbStop() {
+    try {
+      if (window.KidsBridge && window.KidsBridge.stopSpeak) window.KidsBridge.stopSpeak();
+    } catch (e) {}
+    try {
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+    } catch (e) {}
+  }
+  function logAct(name, det) {
+    try {
+      if (window.KidsBridge && window.KidsBridge.logAction) {
+        window.KidsBridge.logAction(name, det ? JSON.stringify(det) : "");
+      }
+    } catch (e) {}
+  }
+
+  // Usuń stare okno intro jeśli było tworzone wcześniej
+  const old = document.getElementById("introModal");
+  if (old) old.remove();
+
+  const overlay = document.createElement("div");
+  overlay.id = "voiceIntro";
+  overlay.className = "v-intro";
+  const legendHtml = CFG.legend.map((it, idx) =>
+    '<button class="v-item" data-lidx="' + idx + '">' +
+      '<span class="v-chip" style="background:' + it.bg + ';color:' + it.fg + '">' + it.icon + '</span>' +
+      '<span class="v-lbl">' + it.label + '</span>' +
+    '</button>'
+  ).join("");
+  overlay.innerHTML =
+    '<div class="v-card">' +
+      '<div class="v-head">' +
+        '<div class="v-demo">' + CFG.demo + '</div>' +
+        '<div class="v-title">' + CFG.title + '</div>' +
+      '</div>' +
+      '<div class="v-legend">' + legendHtml + '</div>' +
+      '<div class="v-actions">' +
+        '<button class="v-speak" id="vSpeakBtn">🔊 Posłuchaj</button>' +
+        '<button class="v-play" id="vPlayBtn">▶ GRAJ!</button>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(overlay);
+
+  let activeTimer = null;
+  overlay.querySelectorAll(".v-item").forEach((btn) => {
+    btn.onclick = () => {
+      const it = CFG.legend[Number(btn.dataset.lidx)];
+      if (!it) return;
+      overlay.querySelectorAll(".v-item").forEach((x) => x.classList.remove("speaking"));
+      btn.classList.add("speaking");
+      clearTimeout(activeTimer);
+      activeTimer = setTimeout(() => btn.classList.remove("speaking"), 2600);
+      logAct("help_item", { item: it.label });
+      kbSpeak(it.say);
+    };
+  });
+
+  function openHelp() {
+    overlay.classList.add("show");
+    logAct("help_open", {});
+    kbSpeak(CFG.speech);
+  }
+  function closeHelp() {
+    kbStop();
+    overlay.classList.remove("show");
+    logAct("intro_close", {});
+  }
+
+  document.getElementById("vSpeakBtn").onclick = () => {
+    logAct("help_replay", {});
+    kbSpeak(CFG.speech);
+  };
+  document.getElementById("vPlayBtn").onclick = closeHelp;
+
+  const helpBtn = document.getElementById("helpBtn");
+  if (helpBtn) {
+    helpBtn.classList.add("btn-help");
+    helpBtn.onclick = openHelp;
+  }
+
+  KidsStart.goal(FIRST_GOAL);
+  kbSpeak(FIRST_GOAL);
+})();
+
+// === UNIFIED_VOICE_JS_END ===
+
+window.KIDS_STUDIO_CFG = {"gameId": "znajdz-pary", "quickRound": false, "lang": "pl-PL", "quietPerTap": false};
+
+</script>
+<script src="/_shared/kids-studio.js"></script>
+</body>
+</html>

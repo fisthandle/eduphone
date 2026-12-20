@@ -1,0 +1,2033 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Warsztat Elektryka</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🔋 💡"></script>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: radial-gradient(circle at 50% 12%, #FFFDF5 0%, #F6ECD6 65%, #E8D7B7 100%);
+    color: #2B2418; font-family: system-ui, -apple-system, sans-serif; overflow: hidden;
+  }
+  .app {
+    display: flex; flex-direction: column; align-items: stretch;
+    width: 100%; height: 100%; padding: 8px; gap: 7px;
+  }
+  .hud {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-left: 64px; min-height: 44px; gap: 6px; flex-shrink: 0;
+  }
+  .hud-left { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
+  .lvl-pill {
+    border: 2px solid #D6C3A1; border-radius: 13px; background: #FFFDF8;
+    padding: 6px 10px; font-size: 15px; font-weight: 900; color: #2B2418;
+    white-space: nowrap; flex-shrink: 0; cursor: pointer; touch-action: manipulation;
+    box-shadow: 0 3px 0 #C7B698;
+  }
+  .lvl-pill:active { transform: translateY(2px) scale(0.96); }
+  .hud-title {
+    font-size: 15px; font-weight: 900; color: #4A3820;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+  }
+  .hud-pills { display: flex; gap: 5px; align-items: center; flex-shrink: 0; }
+  .pill {
+    border: none; border-radius: 13px; min-width: 40px; height: 40px; padding: 0 9px;
+    font-size: 16px; font-weight: 900; background: #FFFDF8; color: #2B2418;
+    box-shadow: inset 0 2px 2px rgba(255,255,255,0.85), 0 3px 0 #C7B698;
+    display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+    cursor: pointer; touch-action: manipulation; white-space: nowrap;
+  }
+  .pill[hidden] { display: none !important; }
+  .pill:active { transform: translateY(2px) scale(0.96); }
+  .pill.lang { background: #167369; color: #fff; box-shadow: 0 3px 0 #0C4741; font-size: 13px; }
+  .pill.hint { background: #FBD000; color: #3E2A14; box-shadow: 0 3px 0 #C49B00; }
+  .pill.reset { background: #EAD9B7; color: #3E2A14; box-shadow: 0 3px 0 #C6AF82; }
+  .pill.help { background: #2D88D8; color: #fff; box-shadow: 0 3px 0 #1B5A94; }
+
+  .main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 7px; }
+  .scene-wrap {
+    flex: 1.55; min-height: 0; background: #FAF3E3; border: 4px solid #4A3820;
+    border-radius: 24px; overflow: hidden; position: relative;
+    display: flex; align-items: stretch; justify-content: stretch;
+    box-shadow: 0 6px 16px rgba(74,56,32,0.18);
+  }
+  #scene { width: 100%; height: 100%; display: block; touch-action: none; }
+  .status-chip {
+    position: absolute; top: 9px; right: 9px; padding: 5px 11px; border-radius: 999px;
+    font-size: 13.5px; font-weight: 900; max-width: 68%;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    background: rgba(255,255,255,0.94); color: #2B2418;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.14); pointer-events: none;
+  }
+  .status-chip.ok { background: #DDF5E6; color: #13673D; }
+  .status-chip.warn { background: #FFF2D0; color: #9A5507; }
+  .status-chip.danger { background: #FFE4DC; color: #B53314; }
+  .meter-chip {
+    position: absolute; top: 9px; left: 9px; padding: 4px 10px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 900; font-variant-numeric: tabular-nums;
+    background: rgba(34, 48, 66, 0.88); color: #FFE878;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.16); pointer-events: none;
+  }
+  .meter-chip[hidden] { display: none !important; }
+  .steps-chip {
+    position: absolute; bottom: 9px; left: 9px; display: flex; gap: 5px;
+    pointer-events: none;
+  }
+  .steps-chip[hidden] { display: none !important; }
+  .step-pill {
+    padding: 4px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 900;
+    background: rgba(255,253,245,0.93); color: #4A3820; border: 2px solid #D6C3A1;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  }
+  .step-pill.done { background: #DDF5E6; color: #13673D; border-color: #43B047; }
+
+  .controls { display: flex; flex-direction: column; gap: 7px; flex-shrink: 0; }
+  .say-bar {
+    background: #FFFDF8; border: 3px solid #D9C9AA; border-radius: 18px;
+    padding: 7px 10px; display: flex; align-items: center; gap: 8px; min-height: 48px;
+  }
+  #say { flex: 1; font-size: 14px; font-weight: 800; color: #2B2418; line-height: 1.24; }
+  .say-btn {
+    border: none; border-radius: 13px; width: 40px; height: 40px; flex-shrink: 0;
+    background: #2D88D8; color: #fff; font-size: 19px; box-shadow: 0 3px 0 #1B5A94;
+    cursor: pointer; touch-action: manipulation;
+  }
+  .say-btn:active { transform: translateY(2px); }
+
+  .palette {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
+  }
+  .palette.dense .tool-btn { min-height: 54px; padding: 3px 2px; border-radius: 14px; }
+  .palette.dense .t-art { height: 30px; }
+  .palette.dense .t-lbl { font-size: 10.5px; }
+
+  .tool-btn {
+    min-width: 0; min-height: 70px; border: 3px solid #D3C2A3; border-radius: 17px;
+    background: #FFFFFF; padding: 5px 4px; cursor: pointer; touch-action: manipulation;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 2px;
+    box-shadow: inset 0 3px 3px rgba(255,255,255,0.75), 0 4px 0 #C0AE8E;
+    transition: transform 0.1s, background 0.15s, border-color 0.15s;
+  }
+  .tool-btn:active { transform: translateY(2px) scale(0.96); }
+  .tool-btn.sel {
+    background: #FFF2C9; border-color: #D98218;
+    box-shadow: 0 0 0 3px rgba(217,130,24,0.32), 0 4px 0 #A55D0A;
+  }
+  .tool-btn.pulse {
+    animation: hintPulse 0.8s ease-in-out infinite alternate;
+    border-color: #EAB308;
+  }
+  @keyframes hintPulse {
+    from { box-shadow: 0 0 0 0 rgba(251,208,0,0.8), 0 4px 0 #C49B00; }
+    to { box-shadow: 0 0 0 8px rgba(251,208,0,0), 0 4px 0 #C49B00; }
+  }
+  .t-art {
+    height: 40px; width: 100%; display: flex; align-items: center; justify-content: center;
+    pointer-events: none;
+  }
+  .t-art svg { max-width: 100%; max-height: 100%; display: block; }
+  .t-lbl {
+    font-size: 11.5px; font-weight: 900; color: #3A2E1E; text-align: center;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+  }
+
+  .foot { display: flex; align-items: center; gap: 8px; }
+  .next-btn {
+    flex: 1; height: 44px; border: none; border-radius: 16px;
+    background: linear-gradient(180deg, #43B047 0%, #2E8B32 100%);
+    color: #fff; font-size: 18px; font-weight: 900;
+    box-shadow: 0 4px 0 #1E6421; display: flex; align-items: center; justify-content: center; gap: 8px;
+    cursor: pointer; touch-action: manipulation;
+  }
+  .next-btn.ready { animation: readyGlow 0.9s ease-in-out infinite alternate; }
+  @keyframes readyGlow {
+    from { filter: brightness(1); transform: scale(1); }
+    to { filter: brightness(1.08); transform: scale(1.015); }
+  }
+  .next-btn:active { transform: translateY(2px); }
+
+  .overlay {
+    position: fixed; inset: 0; background: rgba(249,242,226,0.97);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    padding: 52px 12px 14px; z-index: 80;
+  }
+  .overlay.show { display: flex; }
+  .modal-card {
+    background: #fff; border: 4px solid #D6C3A1; border-radius: 26px;
+    padding: 13px 15px; width: 96%; max-width: 540px; max-height: 100%;
+    overflow-y: auto; display: flex; flex-direction: column; gap: 9px;
+    box-shadow: 0 7px 0 #BDA883; text-align: center;
+  }
+  .modal-head {
+    display: flex; align-items: center; justify-content: center; gap: 9px;
+    background: #FCF6E8; border: 3px dashed #D6C3A1; border-radius: 18px; padding: 7px 12px;
+  }
+  .modal-title { font-size: 19px; font-weight: 900; color: #2B2418; }
+  .safety-note {
+    background: #FFF2D8; border: 2px solid #E5A030; border-radius: 14px;
+    padding: 7px 10px; font-size: 13px; font-weight: 900; color: #7C3D00; line-height: 1.25;
+  }
+  .v-legend { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; }
+  .v-item {
+    border: 2px solid #DFD0B5; border-radius: 15px; background: #FFFDF8;
+    padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    cursor: pointer; box-shadow: 0 3px 0 #C8B698; min-width: 0;
+  }
+  .v-item.speaking { border-color: #2D88D8; background: #EAF4FF; transform: scale(0.97); }
+  .v-chip {
+    min-width: 40px; height: 32px; padding: 0 8px; border-radius: 10px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 900;
+  }
+  .v-lbl { font-size: 11.5px; font-weight: 800; color: #3B2E1E; text-align: center; }
+  .v-actions { display: flex; gap: 8px; width: 100%; justify-content: center; }
+  .btn-close {
+    flex: 1; max-width: 240px; border: none; border-radius: 18px; padding: 11px 16px;
+    font-size: 19px; font-weight: 900; background: #43B047; color: #fff;
+    box-shadow: 0 4px 0 #267829; white-space: nowrap; cursor: pointer;
+  }
+  .btn-listen {
+    border: none; border-radius: 18px; padding: 11px 14px; font-size: 17px; font-weight: 900;
+    background: #2D88D8; color: #fff; box-shadow: 0 4px 0 #1B5A94; white-space: nowrap; cursor: pointer;
+  }
+  .picker-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; width: 100%;
+  }
+  .p-btn {
+    border: 3px solid #DFD0B5; border-radius: 14px; background: #FFFDF8;
+    padding: 8px 3px; font-size: 16px; font-weight: 900; color: #2B2418;
+    display: flex; flex-direction: column; align-items: center; gap: 1px; cursor: pointer;
+  }
+  .p-btn.done { background: #DDF5E6; border-color: #43B047; }
+  .p-btn.cur { border-color: #D98218; outline: 3px solid #FBD000; }
+  .p-sub { font-size: 10px; font-weight: 800; color: #6B5742; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  @media (max-width: 380px) and (orientation: portrait) {
+    .app { padding: 6px; gap: 5px; }
+    .hud { gap: 4px; min-height: 40px; }
+    .lvl-pill { padding: 5px 7px; font-size: 13px; }
+    .hud-pills { gap: 4px; }
+    .pill { min-width: 35px; height: 36px; padding: 0 6px; font-size: 14px; border-radius: 11px; }
+    .pill.lang { font-size: 12px; }
+    .say-bar { padding: 6px 8px; min-height: 44px; }
+    #say { font-size: 13px; }
+    .tool-btn { min-height: 62px; }
+    .palette.dense .tool-btn { min-height: 50px; }
+    .next-btn { height: 40px; font-size: 16px; }
+  }
+
+  @media (orientation: landscape) {
+    .app { flex-direction: row; padding: 6px 8px; gap: 7px; }
+    .hud {
+      flex-direction: column; justify-content: center; align-items: center;
+      padding-left: 0; padding-top: 52px; width: 68px; gap: 5px;
+    }
+    .hud-left { flex-direction: column; flex: 0; width: 100%; }
+    .lvl-pill { width: 100%; text-align: center; padding: 5px 2px; font-size: 12.5px; }
+    .hud-title { display: none; }
+    .hud-pills { flex-direction: column; width: 100%; gap: 5px; }
+    .pill { width: 100%; min-width: 0; height: 36px; padding: 0 4px; font-size: 14.5px; }
+    .main { flex-direction: row; min-width: 0; }
+    .scene-wrap { flex: 1.55; min-width: 0; }
+    .controls { width: 282px; justify-content: space-between; gap: 5px; min-height: 0; overflow-y: auto; }
+    .say-bar { padding: 5px 8px; min-height: 40px; border-radius: 14px; }
+    #say { font-size: 12.5px; line-height: 1.18; }
+    .say-btn { width: 34px; height: 34px; font-size: 16px; border-radius: 10px; }
+    .palette { gap: 5px; }
+    .palette.dense { gap: 4px; }
+    .tool-btn { min-height: 56px; padding: 4px 3px; border-radius: 14px; }
+    .palette.dense .tool-btn { min-height: 46px; padding: 2px; }
+    .t-art { height: 32px; }
+    .palette.dense .t-art { height: 24px; }
+    .next-btn { height: 38px; font-size: 16px; border-radius: 13px; }
+    .overlay { padding: 8px 14px 8px 70px; }
+    .modal-card { max-width: 680px; padding: 10px 14px; gap: 6px; }
+    .v-legend { grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); }
+    .picker-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+  }
+  button, .v-item { min-height: 44px; }
+  .hud button, .say-btn { min-width: 44px; flex-shrink: 0; }
+  @media (orientation: portrait) and (max-width: 390px) {
+    .hud-title { display: none; }
+    .hud, .hud-pills { gap: 3px; }
+    .hud button { padding-inline: 3px; }
+  }
+  button[aria-disabled="true"] { opacity: .45; }
+  .scene-wrap { min-width: 0; }
+  .tool-btn { position: relative; touch-action: none; }
+  .tool-btn:disabled { opacity: .48; }
+  .qty { position: absolute; top: 0; right: 0; padding: 1px 4px; background: #294966; border-radius: 9px; color: white; font: bold 13px system-ui; }
+  .qty:empty { display: none; }
+  .palette.returning { outline: 4px dashed #ca5029; border-radius: 15px; }
+  .t-art { font: 900 25px system-ui; }
+  .t-art b { position: absolute; left: 0; bottom: 0; font-size: 15px; }
+  .palette, .palette.dense { grid-template-columns: repeat(var(--n), minmax(0,1fr)); }
+  .step-pill.current { border-color: #e19916; }
+  .steps-chip { left: 50%; transform: translateX(-50%); bottom: 5px; white-space: nowrap; gap: 3px; }
+  .step-pill { padding: 3px 5px; }
+  .status-chip, .meter-chip { top: 5px; font-size: 12px; }
+  .status-chip { max-width: 54%; }
+  .next-btn[hidden], .foot:has([hidden]) { display: none; }
+  .v-chip { height: 23px; }
+  .v-item { padding: 3px; }
+  .overlay { padding-top: 60px; }
+  .v-actions { flex-shrink: 0; }
+  #ghost { pointer-events: none; position: fixed; top: 0; left: 0; height: 58px; width: 58px; background: #fff8dfef; border: 2px solid #d98218; border-radius: 15px; padding: 6px; z-index: 20; }
+  #ghost svg { width: 100%; height: 100%; }
+  #ghost b { position: absolute; bottom: 0; left: 0; }
+  @media (orientation: landscape) {
+    .overlay { padding: 6px 12px 10px 72px; }
+    .modal-head { padding: 0; }
+    .modal-card { gap: 5px; padding: 6px 10px; }
+    .v-legend { grid-template-columns: repeat(5,minmax(0,1fr)); }
+    .v-item { flex-direction: row; align-items: center; }
+    .v-chip { padding: 0; min-width: 32px; font-size: 16px; }
+    .palette, .palette.dense { grid-template-columns: repeat(min(var(--n),4), minmax(0,1fr)); }
+    .controls { justify-content: center; overflow: visible; }
+    .say-bar { padding: 3px 6px; }
+    .t-lbl { font-size: 10px; }
+    .picker-grid { grid-template-columns: repeat(6,minmax(0,1fr)); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hud">
+    <div class="hud-left">
+      <button class="lvl-pill" id="btnLevels" aria-label="Wybierz poziom">1/17</button>
+      <div class="hud-title" id="hudTitle">Zamknij obwód!</div>
+    </div>
+    <div class="hud-pills">
+      <button class="pill lang" id="btnLang" data-tool="lang" aria-label="Język">PL</button>
+      <button class="pill hint" id="btnHint" data-tool="hint" aria-label="Podpowiedź">💡2</button>
+      <button class="pill reset" id="btnReset" data-tool="reset" aria-label="Od nowa">↺</button>
+      <button class="pill help" id="btnHelp" data-tool="help" aria-labelledby="helpTitle">?</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="scene-wrap" id="sceneWrap">
+      <canvas id="scene"></canvas>
+      <div class="meter-chip" id="meterChip" hidden>3V · 0.00A</div>
+      <div class="status-chip" id="statusChip">Zamknij obwód ⚡</div>
+      <div class="steps-chip" id="stepsChip" hidden></div>
+    </div>
+
+    <div class="controls">
+      <div class="say-bar">
+        <div id="say">Zapal pierwszą lampkę!</div>
+        <button class="say-btn" id="btnReplaySay" data-tool="say" aria-label="Powtórz głos">🔊</button>
+      </div>
+
+      <div class="palette" id="palette"></div>
+
+      <div class="foot">
+        <button class="next-btn" id="btnNext" data-tool="next">Dalej ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="helpOverlay">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span style="font-size:28px">⚡</span>
+      <span class="modal-title" id="helpTitle">Jak działa Warsztat Elektryka?</span>
+    </div>
+    <div class="safety-note" id="safetyBanner">🔋 Tu bawimy się wyłącznie bezpiecznymi bateriami — prawdziwych gniazdek w ścianie nigdy nie dotykamy!</div>
+    <div class="v-legend" id="helpLegend"></div>
+    <div class="v-actions">
+      <button class="btn-listen" id="btnHelpListen">🔊 Posłuchaj</button>
+      <button class="btn-close" id="btnHelpPlay">▶ GRAJ!</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="pickerOverlay">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span style="font-size:26px">⚡</span>
+      <span class="modal-title" id="pickerTitle">Wybierz poziom (1–17)</span>
+    </div>
+    <div class="picker-grid" id="pickerGrid"></div>
+    <div class="v-actions">
+      <button class="btn-close" id="btnPickerClose">✕ Zamknij</button>
+    </div>
+  </div>
+</div>
+
+<div id="ghost" hidden></div>
+<script>
+// STEM Objective Tag:
+// Domain · Physical Science & Electrical Engineering · Concept: Real DC Modified Nodal Analysis (G*V=I), Ohm's Law, closed loops, conductors vs insulators, DC motor polarity, series vs parallel brightness, independent switched branches, short-circuit thermal fuse protection, series voltage addition (6V) & SPDT two-way staircase wiring · Age band 5–8
+
+const KB = {
+  load() {
+    try { if (window.KidsBridge && window.KidsBridge.loadState) return JSON.parse(window.KidsBridge.loadState() || "{}"); } catch (e) {}
+    try { return JSON.parse(localStorage.getItem("electrician") || "{}"); } catch (_) { return {}; }
+  },
+  save(obj) {
+    try { if (window.KidsBridge && window.KidsBridge.saveState) window.KidsBridge.saveState(JSON.stringify(obj)); else localStorage.setItem("electrician",JSON.stringify(obj)); } catch (e) {}
+  },
+  logLevel(level, success, mistakes, hints, moves, timeSec) {
+    try { if (window.KidsBridge && window.KidsBridge.logLevel) window.KidsBridge.logLevel(level | 0, !!success, mistakes | 0, hints | 0, moves | 0, Math.max(1, Math.round(timeSec))); } catch (e) {}
+  },
+  logAction(action, detail) {
+    try { if (window.KidsBridge && window.KidsBridge.logAction) window.KidsBridge.logAction(String(action), detail ? JSON.stringify(detail) : ""); } catch (e) {}
+  },
+  report(score, done) {
+    try { if (window.KidsBridge && window.KidsBridge.reportProgress) window.KidsBridge.reportProgress(score | 0, !!done); } catch (e) {}
+  },
+  speak(txt, lang = "pl-PL") {
+    KidsStart.goal(txt, lang);
+    try {
+      if (window.KidsBridge) {
+        if (lang !== "pl-PL" && window.KidsBridge.speakLang) { window.KidsBridge.speakLang(String(txt), lang); return; }
+        if (window.KidsBridge.speak) { window.KidsBridge.speak(String(txt)); return; }
+      }
+    } catch (e) {}
+    try {
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(String(txt));
+        u.lang = lang; u.rate = lang.startsWith("en") ? 0.86 : 0.93;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e) {}
+  },
+  stopSpeak() {
+    try { if (window.KidsBridge && window.KidsBridge.stopSpeak) window.KidsBridge.stopSpeak(); } catch (e) {}
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+};
+
+window.KIDS_STUDIO_CFG = { gameId: "warsztat-elektryka", quickRound: false, lang: "pl-PL", quietPerTap: true, quietWinCheer: true };
+
+// Pełna tabela fraz PL + EN parsowana automatycznie przez kids/voice_pack.py
+const LINES = {
+  pl: {
+    intro: "Tu bawimy się tylko bateriami. Nigdy nie dotykaj gniazdek w ścianie! Wybierz część i stuknij pole lub przeciągnij ją na płytkę. Stuknij część, żeby ją obrócić. Przytrzymaj i puść, żeby ją zdjąć.",
+    m1: "Zapal lampkę. Używaj tylko baterii!",
+    m2: "Czy prąd ma drogę z powrotem do baterii? Rozświetl lampkę!",
+    m3: "Znajdź trzy różne wyniki. Kiedy żarówka świeci jasno, kiedy słabo, a kiedy wcale?",
+    m4: "Zbuduj latarkę. Sprawdź, czy możesz ją zapalić i zgasić.",
+    m5: "W warsztacie zgasło światło! Napraw obwód tak, żeby lampka znów świeciła.",
+    m6: "Rozświetl oba pokoje. Masz tylko sześć kawałków przewodu.",
+    m7: "Teraz w obu pokojach ma być naprawdę jasno!",
+    m8: "Zapal i zgaś światło w sypialni. W kuchni ma być cały czas jasno.",
+    m9: "Lampka ma świecić tylko wtedy, gdy włączysz oba klucze. Sprawdź wszystkie cztery ustawienia.",
+    m10: "Dzwonek ma działać przy furtce, przy drzwiach i w obu miejscach naraz. Sprawdź wszystkie ustawienia.",
+    m11: "Sześć woltów! Zapal bezpiecznie jedną lub dwie lampki.",
+    m12: "Wypróbuj wiatr w lewo, a potem niech powieje w prawo, w żagiel!",
+    m13: "Awaria w domu! Przywróć jasne światło we wszystkich trzech pokojach.",
+    m14: "Oba przełączniki mają zmieniać światło. Sprawdź cztery ustawienia.",
+    m15: "Rozkręć wiatrak i rozświetl jasno oba pokoje. Pilnuj zapasu przewodów!",
+    m16: "Oświetl kuchnię. W sypialni włącz i wyłącz światło. Lampki ogrodowe potrzebują razem sześciu woltów.",
+    m17: "To twój wolny warsztat! Co dziś zbudujesz?",
+    win: "Działa! Świetna robota!",
+    levels: "Tu wybierasz zadanie albo wolny warsztat.",
+    lang: "Tu zmieniasz język.",
+    hint: "Masz dwie podpowiedzi na każde zadanie. Szukaj złotych znaków.",
+    reset: "Tu zaczynasz to zadanie od początku.",
+    help: KidsStart.pl.help,
+    repeat: KidsStart.pl.repeat,
+    next: "Zielona strzałka prowadzi do kolejnego zadania.",
+    remove: "Przytrzymaj i puść albo przeciągnij część do pudełka. Śrubki oznaczają stałe części.",
+    rotate: "Strzałka obraca część w pudełku przed położeniem. Tak ustawisz też wyłącznik.",
+    wire: "Niebieskie przewody łączą złote styki. Trójnik ma trzy końce.",
+    bulb: "Im większa moc, tym jaśniej świeci lampka. Stuknij przepaloną, żeby ją wymienić.",
+    battery: "Bateria ma trzy wolty. Stuknij wybity bezpiecznik na baterii, żeby przywrócić zasilanie.",
+    lever: "Stuknij wyłącznik, żeby zmienić jego stan. Przełącznik schodowy wybiera jedną z dwóch dróg.",
+    fan: "Kierunek prądu zmienia kierunek wiatru.",
+    buzzer: "Dzwonek gra, gdy płynie przez niego dostatecznie duży prąd.",
+    material: "Włóż próbkę między styki i obserwuj światło. Możesz zamienić ją na inną."
+  },
+  en: {
+    intro: "Only play with batteries here. Never touch wall outlets! Pick a part and tap a square, or drag it to the board. Tap a part to turn it. Hold and release to take it off.",
+    m1: "Light the bulb. Use only batteries!",
+    m2: "Can the current get back to the battery? Light the bulb!",
+    m3: "Find three different results. When is the bulb bright, dim, or dark?",
+    m4: "Build a flashlight. Check that you can turn it on and off.",
+    m5: "The workshop is dark! Repair the circuit so the light works again.",
+    m6: "Light both rooms with just six pieces of wire.",
+    m7: "Make both rooms really bright!",
+    m8: "Turn the bedroom light on and off. Keep the kitchen bright.",
+    m9: "The light must shine only when both keys are on. Test all four settings.",
+    m10: "Ring from the gate, the door or both. Test all four settings.",
+    m11: "Six volts! Light one or two bulbs safely.",
+    m12: "Try a breeze to the left, then blow right into the sail!",
+    m13: "A power failure! Bring bright light back to all three rooms.",
+    m14: "Both switches must change the light. Try all four settings.",
+    m15: "Spin the fan and make both rooms bright with your limited supply of wires!",
+    m16: "Keep the kitchen lit. Switch the bedroom light. Both garden lamps share six volts.",
+    m17: "Welcome to your own workshop! What will you build?",
+    win: "It works! Great job!",
+    levels: "Pick a challenge or the free workshop.",
+    lang: "Change the language here.",
+    hint: "You have two hints for each challenge. Look for gold marks.",
+    reset: "Start this challenge over.",
+    help: KidsStart.en.help,
+    repeat: KidsStart.en.repeat,
+    next: "The green arrow takes you to the next challenge.",
+    remove: "Hold and release or drag a part back to the tray. Screws mark fixed pieces.",
+    rotate: "Turn the part in the tray before placing it. This works for switches too.",
+    wire: "Blue wires link gold contacts. A tee has three ends.",
+    bulb: "More power makes a brighter light. Tap a burnt bulb to replace it.",
+    battery: "Each battery supplies three volts. Tap a tripped breaker on the battery to restore power.",
+    lever: "Tap a switch to change its state. A stair switch chooses one of two paths.",
+    fan: "The direction of current changes the wind direction.",
+    buzzer: "The bell rings when enough current flows through it.",
+    material: "Put a sample between the contacts and watch the light. You can swap it for another one."
+  }
+};
+
+const names = {
+  wire: ["Przewód","Wire"], bend: ["Kolanko","Elbow"], tee: ["Trójnik","Tee"],
+  battery: ["Bateria","Cell"], bulb: ["Żarówka","Bulb"], switch: ["Włącznik","Switch"],
+  fan: ["Wiatrak","Fan"], buzzer: ["Dzwonek","Bell"], spdt: ["Schody","Stairs"],
+  copper: ["Miedź","Copper"], wood: ["Drewno","Wood"], rubber: ["Guma","Rubber"],
+  pencil: ["Grafit","Graphite"], foil: ["Folia","Foil"], rotate: ["Obróć","Turn"],
+  remove: ["Zdejmij","Remove"], kitchen: ["Kuchnia","Kitchen"], bedroom: ["Sypialnia","Bedroom"],
+  garden: ["Ogród","Garden"], levels: ["Zadania","Levels"], lang: ["Język","Language"],
+  hint: ["Podpowiedź","Hint"], reset: ["Od nowa","Restart"], help: ["Pomoc","Help"],
+  repeat: ["Powtórz","Repeat"],
+  next: ["Dalej","Next"], lever: ["Przełącz","Switch"], material: ["Próbki","Samples"]
+};
+const roomIcons = { kitchen:"🍳", bedroom:"🌙", garden:"🌻" };
+const COMP_SPECS = {
+  wire: { r: 0.02 }, battery: { emf: 3, rInt: 0.25 },
+  bulb: { r: 10, pFull: 0.9 }, switch: { rOn: 0.03, rOff: 1e9 },
+  spdt: { rOn: 0.03 }, fan: { r: 8 }, buzzer: { r: 15, iThresh: 0.12 },
+  copper: { r: 0.04 }, foil: { r: 0.12 }, pencil: { r: 10 },
+  wood: { r: 1e9 }, rubber: { r: 1e9 }
+};
+const FUSE_TRIP_AMPS = 3.2;
+const MAX_HINTS = 2;
+const materials = { copper:1, wood:1, rubber:1, pencil:1, foil:1 };
+const kit = { battery:1, bend:4, wire:2 };
+const splitKit = { ...kit, tee:2 };
+const rooms = { kitchen:1, bedroom:1, switch:1 };
+
+// Only the introductory boards and broken installations have preinstalled parts.
+// A dot is an open socket, a space is outside the introductory track.
+const preset = {
+  "┌":["bend",1], "┐":["bend",2], "└":["bend",0], "┘":["bend",3],
+  "├":["tee",0], "┤":["tee",2], "│":["wire",1], "─":["wire",0],
+  B:["battery",0], L:["bulb",0]
+};
+const LEVELS = [
+  ["Pierwszy blask","First light","light",{wire:1,bend:1}, ["┌B┐",". │","└L."]],
+  ["Droga powrotna","Return path","light",{wire:2,bend:1}, [".B─┐","│  .","└.L┘"]],
+  ["Próbki","Samples","samples",materials, ["┌B─┐","│  │","└L.┘"]],
+  ["Latarka","Flashlight","torch",{bend:1,wire:1,switch:1}, ["┌B─.","│  .","└L.┘"]],
+  ["Awaria","Blackout","repair",{}, ["┌B┐","│ │","├─┤","└L┘"]],
+  ["Dwa pokoje","Two rooms","series",{...kit,bulb:2}],
+  ["Pełny blask","Shine bright","parallel",{...splitKit,bulb:2}],
+  ["Dobranoc","Bedtime","rooms",{...splitKit,...rooms}],
+  ["Dwa klucze","Two keys","and",{...kit,bulb:1,switch:2}],
+  ["Dzwonek","Doorbell","or",{...splitKit,buzzer:1,switch:2}],
+  ["Sześć woltów","Six volts","protect",{...kit,battery:2,bulb:2,pencil:1}],
+  ["Pod żaglami","Sailing","wind",{...kit,fan:1}],
+  ["Trzy pokoje","Three rooms","house",{}, ["┌B─┐","├L─┤","├──┤","├─L┤","└L─┘"]],
+  ["Schody","Staircase","xor",{battery:1,bulb:1,spdt:2,bend:8,wire:8}],
+  ["Na styk","Tight budget","budget",{...kit,wire:1,tee:4,bulb:2,fan:1}],
+  ["Panel domu","Home panel","final",{...kit,wire:4,tee:4,battery:2,...rooms,garden:2}],
+  ["Wolny warsztat 🛠️","Free workshop 🛠️","sandbox",
+    Object.fromEntries([...Object.keys(splitKit),"bulb","switch","spdt","buzzer","fan",...Object.keys(materials)].map(k=>[k,Infinity]))]
+].map(([labelPl,labelEn,goal,stock,layout],i) => {
+  const size = i>=13 ? 6 : 5;
+  const free = i>=5;
+  return { id:i+1,labelPl,labelEn,goal,stock,layout,free,
+    cols:free ? size : layout[0].length, rows:free ? size : layout.length };
+});
+
+function solveMNA(numNodes, edges, spdts) {
+  // Collect active voltage sources (intact batteries)
+  const sources = [];
+  for (let i = 0; i < edges.length; i++) {
+    const e = edges[i];
+    if (e.type === "battery" && !e.tripped) {
+      sources.push({
+        edgeIdx: i,
+        p: e.b, // + terminal
+        n: e.a, // - terminal
+        emf: COMP_SPECS.battery.emf,
+        rInt: COMP_SPECS.battery.rInt
+      });
+    }
+  }
+
+  const N = numNodes;
+  const M = sources.length;
+  const dim = N + M;
+  const A = Array.from({ length: dim }, () => new Float64Array(dim));
+  const z = new Float64Array(dim);
+
+  // Tiny leakage conductance on every node ensures nonsingularity for floating islands
+  for (let i = 0; i < N; i++) A[i][i] = 1e-9;
+
+  // Ground reference at negative terminal of first active battery (exact 0V reference)
+  if (M > 0) {
+    A[sources[0].n][sources[0].n] += 1.0;
+  }
+
+  function stampResistor(a, b, R) {
+    const g = 1.0 / R;
+    A[a][a] += g;
+    A[b][b] += g;
+    A[a][b] -= g;
+    A[b][a] -= g;
+  }
+
+  // Stamp resistive components on edges
+  const edgeRes = new Float64Array(edges.length);
+  for (let i = 0; i < edges.length; i++) {
+    const e = edges[i];
+    if (!e.type || e.type === "battery") continue;
+    if (e.burnt) continue;
+    const R = e.type === "switch" ? (e.on ? COMP_SPECS.switch.rOn : COMP_SPECS.switch.rOff) : COMP_SPECS[e.type].r;
+    edgeRes[i] = R;
+    if (R < 1e8) stampResistor(e.a, e.b, R);
+  }
+
+  // Stamp SPDT 3-terminal staircase switches
+  for (let i = 0; i < spdts.length; i++) {
+    const sw = spdts[i];
+    const targetNode = sw.state === 0 ? sw.t1 : sw.t2;
+    stampResistor(sw.com, targetNode, COMP_SPECS.spdt.rOn);
+  }
+
+  // Stamp batteries as real MNA voltage sources with internal resistance:
+  // KCL at p: -I_src, KCL at n: +I_src; Branch eq: V_p - V_n + rInt * I_src = EMF
+  for (let k = 0; k < M; k++) {
+    const s = sources[k];
+    const row = N + k;
+    A[s.p][row] -= 1.0;
+    A[s.n][row] += 1.0;
+    A[row][s.p] += 1.0;
+    A[row][s.n] -= 1.0;
+    A[row][row] += s.rInt;
+    z[row] = s.emf;
+  }
+
+  // Gaussian elimination with partial pivoting
+  const x = new Float64Array(dim);
+  if (M > 0) {
+    for (let col = 0; col < dim; col++) {
+      let piv = col;
+      let maxAbs = Math.abs(A[col][col]);
+      for (let r = col + 1; r < dim; r++) {
+        const v = Math.abs(A[r][col]);
+        if (v > maxAbs) { maxAbs = v; piv = r; }
+      }
+      if (maxAbs < 1e-12) continue;
+      if (piv !== col) {
+        const tmpRow = A[col]; A[col] = A[piv]; A[piv] = tmpRow;
+        const tmpZ = z[col]; z[col] = z[piv]; z[piv] = tmpZ;
+      }
+      const diag = A[col][col];
+      for (let r = col + 1; r < dim; r++) {
+        const f = A[r][col] / diag;
+        if (Math.abs(f) < 1e-15) continue;
+        for (let c = col; c < dim; c++) A[r][c] -= f * A[col][c];
+        z[r] -= f * z[col];
+      }
+    }
+    for (let r = dim - 1; r >= 0; r--) {
+      let sum = z[r];
+      for (let c = r + 1; c < dim; c++) sum -= A[r][c] * x[c];
+      x[r] = Math.abs(A[r][r]) > 1e-12 ? sum / A[r][r] : 0;
+      if (!Number.isFinite(x[r])) x[r] = 0;
+    }
+  }
+
+  const nodeV = x.slice(0, N);
+  const edgeI = new Float64Array(edges.length); // current flowing from edge.a -> edge.b
+  const edgeP = new Float64Array(edges.length);
+
+  for (let i = 0; i < edges.length; i++) {
+    const e = edges[i];
+    if (!e.type || e.type === "battery") continue;
+    const R = edgeRes[i];
+    if (R > 0 && R < 1e8) {
+      let curr = (nodeV[e.a] - nodeV[e.b]) / R;
+      if (Math.abs(curr) < 1e-4) curr = 0;
+      edgeI[i] = curr;
+      edgeP[i] = curr * curr * R;
+    }
+  }
+
+  for (let k = 0; k < M; k++) {
+    const s = sources[k];
+    let iOut = x[N + k]; // conventional current leaving + terminal
+    if (Math.abs(iOut) < 1e-4) iOut = 0;
+    // Direction from edge.a -> edge.b: a is -, b is +, so internal current a->b is +iOut
+    edgeI[s.edgeIdx] = iOut;
+    edgeP[s.edgeIdx] = iOut * iOut * s.rInt;
+  }
+
+  const spdtI = new Float64Array(spdts.length); // current from com -> active throw
+  for (let i = 0; i < spdts.length; i++) {
+    const sw = spdts[i];
+    const targetNode = sw.state === 0 ? sw.t1 : sw.t2;
+    let curr = (nodeV[sw.com] - nodeV[targetNode]) / COMP_SPECS.spdt.rOn;
+    if (Math.abs(curr) < 1e-4) curr = 0;
+    spdtI[i] = curr;
+  }
+
+  let maxV = 0, minV = 0, maxBattI = 0;
+  for (let i = 0; i < N; i++) {
+    if (nodeV[i] > maxV) maxV = nodeV[i];
+    if (nodeV[i] < minV) minV = nodeV[i];
+  }
+  for (let k = 0; k < M; k++) {
+    const aI = Math.abs(x[N + k]);
+    if (aI > maxBattI) maxBattI = aI;
+  }
+
+  return { nodeV, edgeI, edgeP, spdtI, voltageSpan: maxV - minV, maxBattI };
+}
+
+// =========================================================================
+// SVG TOOL ICONS FOR PALETTE BUTTONS (clean crisp custom vectors)
+// =========================================================================
+function toolSvg(kind) {
+  switch (kind) {
+    case "wire":
+      return `<svg viewBox="0 0 80 42" width="62" height="32" aria-hidden="true">
+        <rect x="10" y="15" width="60" height="12" rx="6" fill="#2B7DE9" stroke="#14458A" stroke-width="3"/>
+        <line x1="20" y1="21" x2="60" y2="21" stroke="#FFE46B" stroke-width="3" stroke-dasharray="6 6" stroke-linecap="round"/>
+        <circle cx="12" cy="21" r="7" fill="#F0B429" stroke="#855808" stroke-width="2.5"/>
+        <circle cx="68" cy="21" r="7" fill="#F0B429" stroke="#855808" stroke-width="2.5"/>
+      </svg>`;
+    case "bulb":
+      return `<svg viewBox="0 0 64 50" width="46" height="36" aria-hidden="true">
+        <circle cx="32" cy="21" r="16" fill="#FFF3A1" stroke="#B67800" stroke-width="3"/>
+        <path d="M26 24 Q29 14 32 22 Q35 14 38 24" fill="none" stroke="#E07000" stroke-width="2.6" stroke-linecap="round"/>
+        <rect x="24" y="34" width="16" height="10" rx="3" fill="#607282" stroke="#2D3A45" stroke-width="2.5"/>
+        <line x1="25" y1="39" x2="39" y2="39" stroke="#CFD8DC" stroke-width="2"/>
+      </svg>`;
+    case "switch":
+      return `<svg viewBox="0 0 80 44" width="62" height="34" aria-hidden="true">
+        <rect x="8" y="24" width="64" height="13" rx="6" fill="#2E9E5B" stroke="#175C33" stroke-width="2.6"/>
+        <line x1="18" y1="25" x2="54" y2="10" stroke="#E59819" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="56" cy="9" r="5.5" fill="#D83A2E" stroke="#7A1710" stroke-width="2"/>
+        <circle cx="18" cy="28" r="5.5" fill="#F0B429" stroke="#855808" stroke-width="2"/>
+        <circle cx="62" cy="28" r="5.5" fill="#F0B429" stroke="#855808" stroke-width="2"/>
+      </svg>`;
+    case "battery":
+      return `<svg viewBox="0 0 84 44" width="64" height="34" aria-hidden="true">
+        <rect x="8" y="8" width="64" height="28" rx="6" fill="#2F4052" stroke="#19232E" stroke-width="2.6"/>
+        <rect x="44" y="8" width="28" height="28" rx="5" fill="#D83A2E" stroke="#19232E" stroke-width="2.6"/>
+        <rect x="72" y="15" width="7" height="14" rx="2" fill="#F0B429" stroke="#855808" stroke-width="2"/>
+        <text x="25" y="27" text-anchor="middle" fill="#FFF" font-size="18" font-weight="900">−</text>
+        <text x="58" y="28" text-anchor="middle" fill="#FFF" font-size="18" font-weight="900">+</text>
+      </svg>`;
+    case "fan":
+      return `<svg viewBox="0 0 56 50" width="44" height="38" aria-hidden="true">
+        <g transform="translate(28,25)">
+          <path d="M0 0 L-7 -19 L7 -19 Z" fill="#2E90E8" stroke="#13467A" stroke-width="2"/>
+          <path d="M0 0 L19 -7 L19 7 Z" fill="#FBD000" stroke="#8A6500" stroke-width="2"/>
+          <path d="M0 0 L7 19 L-7 19 Z" fill="#2E90E8" stroke="#13467A" stroke-width="2"/>
+          <path d="M0 0 L-19 7 L-19 -7 Z" fill="#FBD000" stroke="#8A6500" stroke-width="2"/>
+          <circle cx="0" cy="0" r="6" fill="#FFF" stroke="#1F3B52" stroke-width="2.5"/>
+        </g>
+      </svg>`;
+    case "buzzer":
+      return `<svg viewBox="0 0 68 46" width="52" height="34" aria-hidden="true">
+        <rect x="10" y="7" width="34" height="32" rx="9" fill="#8B48C6" stroke="#4D1F7A" stroke-width="2.8"/>
+        <circle cx="27" cy="23" r="9" fill="#32184C" stroke="#E0C3FC" stroke-width="2"/>
+        <path d="M50 15 Q56 23 50 31 M56 10 Q64 23 56 36" fill="none" stroke="#8B48C6" stroke-width="3" stroke-linecap="round"/>
+      </svg>`;
+    case "copper":
+      return `<svg viewBox="0 0 54 46" width="42" height="36" aria-hidden="true">
+        <circle cx="27" cy="23" r="18" fill="#E69A3B" stroke="#8C4B0C" stroke-width="3"/>
+        <circle cx="27" cy="23" r="13" fill="none" stroke="#FFE0A3" stroke-width="2"/>
+        <text x="27" y="29" text-anchor="middle" fill="#7A3C05" font-size="16" font-weight="900">1</text>
+      </svg>`;
+    case "pencil":
+      return `<svg viewBox="0 0 84 40" width="64" height="30" aria-hidden="true">
+        <polygon points="6,20 18,12 18,28" fill="#F0CFA0" stroke="#7A5226" stroke-width="2"/>
+        <polygon points="6,20 11,17 11,23" fill="#333"/>
+        <rect x="18" y="12" width="48" height="16" fill="#F5C02E" stroke="#8A5E00" stroke-width="2.4"/>
+        <line x1="18" y1="20" x2="66" y2="20" stroke="#D99B00" stroke-width="2"/>
+        <polygon points="78,20 66,12 66,28" fill="#F0CFA0" stroke="#7A5226" stroke-width="2"/>
+        <polygon points="78,20 73,17 73,23" fill="#333"/>
+      </svg>`;
+    case "wood":
+      return `<svg viewBox="0 0 74 44" width="56" height="34" aria-hidden="true">
+        <rect x="9" y="8" width="56" height="28" rx="6" fill="#C78A52" stroke="#6E411A" stroke-width="3"/>
+        <path d="M16 17 Q37 14 58 18 M16 27 Q37 30 58 26" fill="none" stroke="#965D2B" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>`;
+    default:
+      return "";
+  }
+}
+
+// =========================================================================
+// STATE & PERSISTENCE
+// =========================================================================
+const rawState = KB.load();
+const store = {
+  hints: { ...rawState.hints },
+  hintsAtWin: rawState.hintsAtWin,
+  lang: rawState.lang === "en" ? "en" : "pl",
+  levelIdx: Math.max(0, Math.min(LEVELS.length - 1, Number(rawState.levelIdx) || 0)),
+  done: Array.isArray(rawState.done) ? rawState.done : [],
+};
+function persist() { KB.save(store); }
+
+let lang = store.lang;
+window.KIDS_STUDIO_CFG.lang = lang === "en" ? "en-US" : "pl-PL";
+let levelIdx = store.levelIdx;
+let board, level, selectedTool, rotation, stock, sim, edges, fanAngles;
+let moves, mistakes, hintsUsed, missionDone, missionStartMs, seen, tested, lastSayText;
+let overheatActive, hotSince, hintUntil, drag, readySince, flowPhase = 0;
+const $ = id => document.getElementById(id);
+const tr = (pl,en) => lang === "en" ? en : pl;
+const label = key => tr(...names[key]);
+const goalKey = () => "m" + level.id;
+const directions = [[0,-1],[1,0],[0,1],[-1,0]];
+const isLever = p => p.kind === "switch" || p.kind === "spdt";
+const isWire = p => ["wire","bend","tee"].includes(p.kind);
+function part(kind,rot=0,fixed=false) {
+  const shape = {bend:[0,1],tee:[0,1,2],spdt:[3,0,2]}[kind] || [3,1];
+  return { kind, type:roomIcons[kind] ? "bulb" : kind, rot, fixed,
+    ports:shape.map(d=>(d+rot)%4), on:false, burnt:false, tripped:false };
+}
+
+// Adjacent faces share one electrical node. Tees have three resistive arms
+// so each branch gets its own current, including in a short circuit.
+function network() {
+  const nodes = new Map(), edges = [], spdts = [], switches = [];
+  function node(key) {
+    if (!nodes.has(key)) nodes.set(key,nodes.size);
+    return nodes.get(key);
+  }
+  board.forEach((p,i) => {
+    if (!p) return;
+    const x = 2*(i%level.cols), y = 2*Math.floor(i/level.cols);
+    const pins = p.ports.map(d => node((x+directions[d][0])+","+(y+directions[d][1])));
+    p.index = edges.length;
+    const [a,b,c] = pins;
+    if (p.kind === "tee") {
+      const centre = node(x+","+y);
+      for (const pin of pins) edges.push({type:"wire",a:pin,b:centre});
+    } else if (p.kind === "spdt") {
+      p.index = spdts.length;
+      const sw = {com:a,t1:b,t2:c,state:Number(p.on)};
+      spdts.push(sw);
+      switches.push(sw);
+    } else {
+      const edge = {type:isWire(p) ? "wire" : p.type,a,b,on:p.on,burnt:p.burnt,tripped:p.tripped};
+      edges.push(edge);
+      if (isLever(p)) switches.push(edge);
+    }
+  });
+  function solve(mask) {
+    if (mask !== undefined) switches.forEach((sw,j) => {
+      const bit = (mask>>j)&1;
+      if ("state" in sw) sw.state = bit;
+      else sw.on = !!bit;
+    });
+    return solveMNA(nodes.size,edges,spdts);
+  }
+  return {edges,solve};
+}
+
+const power = (s,p) => s.edgeP[p.index];
+const amps = (s,p) => p.kind === "spdt" ? s.spdtI[p.index] : s.edgeI[p.index];
+const bright = (s,p) => power(s,p) >= 0.65;
+const dark = (s,p) => power(s,p) < 0.001;
+const overload = (s,p) => p.type === "bulb" && power(s,p) > 1.21*COMP_SPECS.bulb.pFull;
+const shorted = s => s.maxBattI > FUSE_TRIP_AMPS;
+const byKind = kind => board.filter(p => p?.kind === kind);
+const tests = {torch:2,rooms:2,and:4,or:4,xor:4,final:2};
+let valid, mask, outcomes, faultPath;
+function evaluateGoal(net) {
+  const parts = board.filter(Boolean);
+  const bulbs = parts.filter(p=>p.type === "bulb");
+  const batteries = byKind("battery");
+  const [lamp] = bulbs, [fan] = byKind("fan"), [bell] = byKind("buzzer");
+  const levers = parts.filter(isLever);
+  mask = levers.reduce((n,p,i)=> n | (Number(p.on)<<i),0);
+  const unsafe = s => shorted(s) || bulbs.some(p=>overload(s,p));
+  if (unsafe(sim) || parts.some(p=>p.tripped || p.burnt) || !batteries.length) return false;
+  const goal = level.goal;
+  const allBright = n => bulbs.length===n && bulbs.every(p=>bright(sim,p));
+  const twoSources = s => s.voltageSpan>5 && batteries.length===2 && batteries.every(p=>amps(s,p)>0.20);
+  switch (goal) {
+    case "light": case "repair": return allBright(1);
+    case "samples": {
+      const sample = parts.find(p=>p.kind in materials);
+      if (sample && sample.rot%2===0) {
+        const result = dark(sim,lamp) ? 0 : bright(sim,lamp) ? 2 : 1;
+        seen |= 1<<result;
+        outcomes[sample.kind] = result;
+      }
+      return seen===7;
+    }
+    case "series": return bulbs.length===2 && bulbs.every(p=>power(sim,p)>0.15);
+    case "parallel": return allBright(2);
+    case "house": return allBright(3);
+    case "budget": return allBright(2) && fan && Math.abs(amps(sim,fan))>0.28;
+    case "protect": {
+      const [graphite] = byKind("pencil");
+      return twoSources(sim) && (allBright(2) ||
+        (allBright(1) && graphite && Math.abs(amps(sim,graphite))>0.2));
+    }
+    case "wind":
+      if (fan && amps(sim,fan)<-0.28) seen=1;
+      return seen && fan && amps(sim,fan)>0.28;
+    case "sandbox": return false;
+  }
+
+  // Test the same netlist under every switch setting. Changing any part
+  // clears the child's test record, so disconnected switches cannot pass.
+  const count = tests[goal];
+  if (2**levers.length !== count) return false;
+  const [kitchen] = byKind("kitchen"), [bedroom] = byKind("bedroom");
+  const garden = byKind("garden");
+  for (let m=0;m<count;m++) {
+    const s = net.solve(m);
+    if (unsafe(s)) return false;
+    if (goal==="rooms" || goal==="final") {
+      if (!kitchen || !bedroom || !bright(s,kitchen) || !(m ? bright(s,bedroom) : dark(s,bedroom))) return false;
+      if (goal==="final") {
+        if (garden.length!==2 || !garden.every(p=>bright(s,p)) || !twoSources(s)) return false;
+        // Neither source alone may keep the garden lights bright.
+        for (const p of batteries) {
+          const source = net.edges[p.index];
+          source.tripped = true;
+          const one = net.solve(m);
+          source.tripped = false;
+          if (!garden.every(g=>power(one,g)<0.32)) return false;
+        }
+      }
+    } else if (goal==="or") {
+      if (!bell || (Math.abs(amps(s,bell))>COMP_SPECS.buzzer.iThresh) !== !!m) return false;
+    } else {
+      const on = goal==="and" ? m===3 : goal==="xor" ? m===1 || m===2 : !!m;
+      if (!lamp || !(on ? bright(s,lamp) : dark(s,lamp))) return false;
+    }
+  }
+  tested |= 1<<mask;
+  return tested === (1<<count)-1;
+}
+
+function refresh() {
+  const net = network();
+  edges = net.edges;
+  sim = net.solve();
+  const now = performance.now();
+  overheatActive = shorted(sim);
+  if (!overheatActive) hotSince = 0;
+  else if (!hotSince) hotSince = now;
+  for (const p of board) if (p) {
+    p.overSince = overload(sim,p) ? p.overSince || now : 0;
+  }
+  valid = evaluateGoal(net);
+  readySince = valid ? now : 0;
+  updateBuzzerAudio();
+  syncUi();
+}
+
+function heat(now) {
+  const trip = overheatActive && now-hotSince >= 400;
+  const blown = board.filter(p=>p?.overSince && now-p.overSince>=260);
+  if (!trip && !blown.length) return;
+  if (trip) {
+    faultPath = new Set(board.filter(p=>p && isWire(p) && hottest(p)>1));
+    for (const p of byKind("battery")) if (Math.abs(amps(sim,p))>FUSE_TRIP_AMPS) p.tripped=true;
+    KB.logAction("fuse_trip",{level:level.id});
+  }
+  for (const p of blown) {
+    p.burnt=true;
+    p.flash=now;
+    KB.logAction("bulb_burnt",{level:level.id});
+  }
+  mistakes++;
+  tested=0;
+  playSfx("fuse_pop");
+  refresh();
+}
+function hottest(p) {
+  return p.kind==="tee" ? Math.max(...[0,1,2].map(j=>Math.abs(sim.edgeI[p.index+j]))) : Math.abs(amps(sim,p));
+}
+
+function loadLevel(idx) {
+  drag?.cancel();
+  levelIdx = store.levelIdx = idx;
+  level = LEVELS[idx];
+  board = Array(level.cols*level.rows).fill(null);
+  stock = {...level.stock};
+  const repair = ["repair","house"].includes(level.goal);
+  level.layout?.forEach((row,y)=>[...row].forEach((ch,x)=>{
+    if (!preset[ch]) return;
+    const [kind,rot] = preset[ch];
+    const fixed = !level.free && !(repair && kind==="wire");
+    board[y*level.cols+x] = part(kind,rot,fixed);
+    if (!fixed) stock[kind]=0;
+  }));
+  faultPath = new Set();
+  if (repair) {
+    sim=network().solve();
+    faultPath=new Set(board.filter(p=>p && isWire(p) && hottest(p)>1));
+    for (const p of byKind("battery")) p.tripped=true;
+  }
+  moves=mistakes=seen=tested=rotation=hintUntil=hotSince=0;
+  outcomes={};
+  fanAngles=[];
+  missionDone=false;
+  missionStartMs=Date.now();
+  KB.logAction("level_start",{level:level.id,mode:level.goal,scored:level.goal!=="sandbox"});
+  hintsUsed=store.hints[level.id] || 0;
+  selectedTool=Object.keys(stock).find(k=>stock[k]) || null;
+  buildPalette();
+  updateTransform();
+  refresh();
+  persist();
+  sayKey(goalKey());
+}
+function finishMission() {
+  missionDone=true;
+  silenceBuzzer();
+  if (!store.done.includes(level.id)) store.done.push(level.id);
+  const helpUsed=KidsHints.finish(store,level.id,hintsUsed,true);
+  persist();
+  KB.logLevel(level.id,true,mistakes,helpUsed,moves,(Date.now()-missionStartMs)/1000);
+  KB.report(store.done.length,store.done.length>=16);
+  playSfx("win");
+  sayKey("win");
+  syncUi();
+}
+// WEB AUDIO: PLEASANT SFX + REAL CONTINUOUS BUZZER HUM
+// =========================================================================
+let audioCtx = null;
+let buzzerOsc1 = null, buzzerOsc2 = null, buzzerGain = null;
+
+function ensureAudio() {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+  } catch (_) {}
+  return audioCtx;
+}
+
+function updateBuzzerAudio() {
+  let maxBzI = 0;
+  for (let i = 0; i < edges.length; i++) {
+    if (edges[i].type === "buzzer") {
+      const aI = Math.abs(sim.edgeI[i] || 0);
+      if (aI > maxBzI) maxBzI = aI;
+    }
+  }
+  const active = !missionDone && maxBzI > COMP_SPECS.buzzer.iThresh && !document.hidden &&
+    !document.getElementById("helpOverlay").classList.contains("show") &&
+    !document.getElementById("pickerOverlay").classList.contains("show");
+
+  if (!active) {
+    if (buzzerGain && audioCtx) {
+      try { buzzerGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.03); } catch (_) {}
+    }
+    return;
+  }
+  if (!audioCtx || audioCtx.state !== "running") return;
+  try {
+    if (!buzzerOsc1) {
+      buzzerOsc1 = audioCtx.createOscillator();
+      buzzerOsc2 = audioCtx.createOscillator();
+      buzzerGain = audioCtx.createGain();
+      buzzerOsc1.type = "triangle";
+      buzzerOsc2.type = "sine";
+      buzzerGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+      buzzerOsc1.connect(buzzerGain);
+      buzzerOsc2.connect(buzzerGain);
+      buzzerGain.connect(audioCtx.destination);
+      buzzerOsc1.start();
+      buzzerOsc2.start();
+    }
+    const baseHz = 220 + Math.min(1, maxBzI) * 75;
+    buzzerOsc1.frequency.setTargetAtTime(baseHz, audioCtx.currentTime, 0.04);
+    buzzerOsc2.frequency.setTargetAtTime(baseHz * 2, audioCtx.currentTime, 0.04);
+    buzzerGain.gain.setTargetAtTime(0.042, audioCtx.currentTime, 0.04);
+  } catch (_) {}
+}
+
+function silenceBuzzer() {
+  if (buzzerGain && audioCtx) {
+    try { buzzerGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.02); } catch (_) {}
+  }
+}
+
+document.addEventListener("visibilitychange", () => { if (document.hidden) silenceBuzzer(); });
+window.addEventListener("blur", silenceBuzzer);
+
+function playSfx(kind) {
+  const ac = ensureAudio();
+  if (!ac) return;
+  try {
+    const t = ac.currentTime;
+    const o = ac.createOscillator(), g = ac.createGain();
+    if (kind === "snap") {
+      o.type = "triangle";
+      o.frequency.setValueAtTime(320, t);
+      o.frequency.exponentialRampToValueAtTime(580, t + 0.07);
+      g.gain.setValueAtTime(0.14, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.1);
+    } else if (kind === "switch_on") {
+      o.type = "sine";
+      o.frequency.setValueAtTime(420, t);
+      o.frequency.exponentialRampToValueAtTime(760, t + 0.06);
+      g.gain.setValueAtTime(0.13, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.09);
+    } else if (kind === "switch_off") {
+      o.type = "sine";
+      o.frequency.setValueAtTime(520, t);
+      o.frequency.exponentialRampToValueAtTime(280, t + 0.06);
+      g.gain.setValueAtTime(0.12, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.09);
+    } else if (kind === "pop") {
+      o.type = "sine";
+      o.frequency.setValueAtTime(460, t);
+      o.frequency.exponentialRampToValueAtTime(220, t + 0.08);
+      g.gain.setValueAtTime(0.11, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.11);
+    } else if (kind === "fuse_pop") {
+      o.type = "sawtooth";
+      o.frequency.setValueAtTime(260, t);
+      o.frequency.exponentialRampToValueAtTime(95, t + 0.14);
+      g.gain.setValueAtTime(0.16, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.19);
+    } else if (kind === "clank") {
+      o.type = "sawtooth";
+      o.frequency.setValueAtTime(150, t);
+      o.frequency.exponentialRampToValueAtTime(85, t + 0.14);
+      g.gain.setValueAtTime(0.1, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.17);
+    } else if (kind === "win") {
+      o.type = "triangle";
+      o.frequency.setValueAtTime(523.25, t);
+      o.frequency.setValueAtTime(659.25, t + 0.10);
+      o.frequency.setValueAtTime(783.99, t + 0.20);
+      o.frequency.setValueAtTime(1046.5, t + 0.30);
+      g.gain.setValueAtTime(0.17, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.50);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.52);
+    }
+  } catch (_) {}
+}
+
+function sayKey(key, speak = true) {
+  const txt = (LINES[lang] && LINES[lang][key]) || LINES.pl[key] || "";
+  if (!txt) return;
+  lastSayText = txt;
+  document.getElementById("say").textContent = txt;
+  if (speak) KB.speak(txt, lang === "en" ? "en-US" : "pl-PL");
+}
+function socket(i) {
+  return i>=0 && i<board.length && (level.free ||
+    level.layout[Math.floor(i/level.cols)][i%level.cols]!==" ");
+}
+function select(kind) {
+  selectedTool=kind;
+  rotation=0;
+  syncUi();
+}
+function edit(i,kind,action,from=-1) {
+  if (!socket(i) || missionDone) return;
+  const p=board[i];
+  let changed=true;
+  if (action==="remove") {
+    if (!p || p.fixed) return;
+    stock[p.kind]++;
+    board[i]=null;
+    selectedTool=p.kind;
+    rotation=p.rot;
+  } else if (action==="move") {
+    if (p || !board[from] || board[from].fixed) return;
+    board[i]=board[from];
+    board[from]=null;
+  } else if (!p || (level.goal==="samples" && !p.fixed && kind!==p.kind)) {
+    if (!kind || !stock[kind]) return;
+    if (p) stock[p.kind]++;
+    board[i]=part(kind,rotation);
+    stock[kind]--;
+    if (!stock[kind]) {
+      selectedTool=Object.keys(stock).find(k=>stock[k]) || null;
+      rotation=0;
+    }
+  } else if (action==="drop") return;
+  else if (p.tripped) {
+    p.tripped=false;
+    faultPath.clear();
+  } else if (p.burnt) {
+    p.burnt=false;
+    p.flash=0;
+  } else if (isLever(p)) {
+    p.on=!p.on;
+    changed=false;
+  } else if (!p.fixed && level.goal!=="repair") {
+    board[i]=part(p.kind,(p.rot+1)%4);
+  } else return;
+  if (changed) tested=0;
+  moves++;
+  hintUntil=0;
+  KB.logAction("build",{level:level.id,action,i,part:board[i]?.kind || p.kind});
+  playSfx(changed ? "snap" : p.on ? "switch_on" : "switch_off");
+  sayKey(goalKey(),false);
+  refresh();
+}
+function hit(ev) {
+  const box=canvas.getBoundingClientRect();
+  const x=Math.floor((ev.clientX-box.left-offX)/scale);
+  const y=Math.floor((ev.clientY-box.top-offY)/scale);
+  return x>=0 && x<level.cols && y>=0 && y<level.rows ? y*level.cols+x : -1;
+}
+let hover=-1, holding=-1, downAt=0;
+function startDrag(ev,kind=null) {
+  if (drag || missionDone || !ev.isPrimary || ev.button!==0) return;
+  const from = kind ? -1 : hit(ev);
+  if (kind ? !stock[kind] : !socket(from)) return;
+  const p=board[from];
+  ensureAudio();
+  const ghost=$("ghost");
+  const angle=kind ? (kind===selectedTool ? rotation : 0) : p?.rot;
+  downAt=performance.now();
+  holding=p && !p.fixed ? from : -1;
+  function clear() {
+    drag=null;
+    hover=holding=-1;
+    ghost.hidden=true;
+    $("palette").classList.remove("returning");
+  }
+  drag=window.KidsSafeDrag.begin(ev,{
+    slop:9,
+    onMove(m,{moved}) {
+      if (!moved) return;
+      holding=-1;
+      if (!kind && (!p || p.fixed)) return;
+      hover=hit(m);
+      if (ghost.hidden) ghost.innerHTML=art(kind || p.kind);
+      ghost.hidden=false;
+      ghost.style.transform="translate("+(m.clientX-29)+"px,"+(m.clientY-62)+"px) rotate("+angle*90+"deg)";
+      $("palette").classList.toggle("returning", !!p && $("palette").contains(document.elementFromPoint(m.clientX,m.clientY)));
+    },
+    onCancel:clear,
+    onEnd(u,{moved}) {
+      const i=hit(u), held=holding>=0 && performance.now()-downAt>=520;
+      clear();
+      if (kind) {
+        if (selectedTool!==kind) select(kind);
+        if (moved) edit(i,kind,"drop");
+      } else if (!moved && i===from) edit(from,selectedTool,held || selectedTool==="remove" ? "remove" : "tap");
+      else if (moved && p && !p.fixed) {
+        if ($("palette").contains(document.elementFromPoint(u.clientX,u.clientY))) edit(from,null,"remove");
+        else edit(i,null,"move",from);
+      }
+    }
+  });
+}
+function art(k) {
+  if (roomIcons[k]) return toolSvg("bulb")+"<b>"+roomIcons[k]+"</b>";
+  if (k==="bend" || k==="tee" || k==="spdt") {
+    const path=k==="bend" ? "M30 3V20H55" : k==="tee" ? "M30 3V37 M30 20H55" : "M5 20H30V3 M30 32V37";
+    return '<svg viewBox="0 0 60 40" width="54" height="36"><path d="'+path+'" stroke="'+(k==="spdt"?"#238052":"#286dcc")+'" fill="none" stroke-width="9" stroke-linecap="round"/><circle cx="30" cy="20" r="5" fill="#ffc946"/></svg>';
+  }
+  if (k==="foil" || k==="rubber") return '<svg viewBox="0 0 60 40" width="54" height="36"><rect x="4" y="10" width="52" height="20" rx="6" fill="'+(k==="foil"?"#bbc7d7":"#403854")+'" stroke="#2e3645" stroke-width="2"/><path d="M12 16h34" stroke="white" opacity=".65" stroke-width="3"/></svg>';
+  return toolSvg(k);
+}
+function buildPalette() {
+  const host=$("palette");
+  host.replaceChildren();
+  const keys=[...Object.keys(stock),"rotate","remove"];
+  host.style.setProperty("--n",Math.min(keys.length,5));
+  host.className="palette"+(keys.length>6 ? " dense" : "");
+  for (const k of keys) {
+    const btn=document.createElement("button");
+    btn.id="tool_"+k;
+    btn.className="tool-btn";
+    btn.innerHTML='<span class="t-art">'+(k==="rotate"?"↻":k==="remove"?"🗑️":art(k))+'</span><span class="t-lbl">'+label(k)+'</span><span class="qty"></span>';
+    if (k==="rotate") btn.onclick=()=>{ rotation=(rotation+1)%4; syncUi(); };
+    else if (k==="remove") btn.onclick=()=>select("remove");
+    else btn.onpointerdown=e=>startDrag(e,k);
+    host.appendChild(btn);
+  }
+}
+function syncUi() {
+  const sandbox=level.goal==="sandbox", n=tests[level.goal];
+  document.documentElement.lang=lang;
+  $("btnLevels").textContent=level.id+"/17";
+  $("hudTitle").textContent=tr(level.labelPl,level.labelEn);
+  $("btnLang").textContent=lang.toUpperCase();
+  $("btnHint").hidden=sandbox || missionDone;
+  $("btnHint").textContent="💡"+(MAX_HINTS-hintsUsed);
+  $("btnHint").setAttribute("aria-disabled",String(hintsUsed>=MAX_HINTS));
+  $("btnNext").hidden=!missionDone;
+  $("btnNext").textContent=label("next")+" ▶";
+  $("btnHelpPlay").textContent=tr("▶ GRAJ!","▶ PLAY!");
+  $("btnHelpListen").textContent=tr("🔊 Posłuchaj","🔊 Listen");
+  $("btnPickerClose").textContent=tr("✕ Zamknij","✕ Close");
+  $("helpTitle").textContent=tr("Jak grać?","How to play");
+  $("pickerTitle").textContent=label("levels");
+  $("safetyBanner").textContent=tr("🔋 Tylko baterie! Nigdy nie dotykaj gniazdek.","🔋 Batteries only! Never touch wall outlets.");
+  $("meterChip").hidden=false;
+  $("meterChip").textContent=sim.voltageSpan.toFixed(1)+" V · "+sim.maxBattI.toFixed(2)+" A";
+  const chip=$("statusChip");
+  const tripped=board.some(p=>p?.tripped), burnt=board.some(p=>p?.burnt);
+  chip.className="status-chip"+(tripped || burnt || overheatActive ? " danger" : valid ? " ok" : "");
+  chip.textContent=overheatActive ? tr("🔥 Zwarcie","🔥 Short") :
+    tripped ? tr("⚡ Bezpiecznik","⚡ Breaker") : burnt ? tr("💥 Przepalona","💥 Burnt") :
+    valid ? "✓ "+tr("Działa","It works") : tr(level.labelPl,level.labelEn);
+  const steps=$("stepsChip");
+  steps.replaceChildren();
+  const add=(text,done,current=false)=>{
+    const el=document.createElement("span");
+    el.className="step-pill"+(done?" done":"")+(current?" current":"");
+    el.textContent=(done?"✓ ":"")+text;
+    steps.appendChild(el);
+  };
+  if (n) for (let m=0;m<n;m++) {
+    const bits=m.toString(2).padStart(n===4?2:1,"0").split("").reverse().join("");
+    const lit=level.goal==="and" ? m===3 : level.goal==="xor" ? m===1||m===2 : !!m;
+    add(bits+" "+(lit ? level.goal==="or"?"🔔":"💡":"○"), tested&(1<<m), mask===m);
+  }
+  if (level.goal==="samples") ["🌑","🌗","☀️"].forEach((icon,j)=>add(icon,seen&(1<<j)));
+  if (level.goal==="wind") {
+    add("←",seen);
+    add("→ ⛵",valid);
+  }
+  steps.hidden=!steps.childElementCount;
+  for (const k of [...Object.keys(stock),"remove","rotate"]) {
+    const b=$("tool_"+k);
+    const active=k===selectedTool;
+    b.classList.toggle("sel",active);
+    b.classList.toggle("pulse",active && level.id<=2 && !moves);
+    b.querySelector(".t-art").style.transform="rotate("+(active ? rotation*90 : 0)+"deg)";
+    b.querySelector(".qty").textContent=k in outcomes ? ["🌑","🌗","☀️"][outcomes[k]] :
+      Number.isFinite(stock[k]) ? stock[k] : "";
+    b.disabled=k in stock && !stock[k] || k==="rotate" && (!selectedTool || selectedTool==="remove");
+  }
+}
+function giveHint() {
+  if (missionDone || level.goal==="sandbox") return;
+  if (hintsUsed>=MAX_HINTS) {
+    KB.logAction("hint_blocked",{level:level.id,hintsUsed});
+    playSfx("clank");
+    return;
+  }
+  store.hints[level.id]=++hintsUsed;
+  persist();
+  KB.logAction("hint",{level:level.id,hintsUsed});
+  hintUntil=performance.now()+6500;
+  playSfx("snap");
+  const clues=[
+    ["🟡 ↔ 🟡","👆 ↻"],["🔋 → 💡 → 🔋","🟡 ↔ 🟡"],["🌑 · 🌗 · ☀️","✏️ ≠ 🪵"],
+    ["🔋 → 🔘 → 💡","🔘 0 ↔ 1"],["🔥 → ⚡","💡 ↔ 🔋"],["🔋 → 💡 → 💡","💡 → 🔋"],
+    ["💡  +  💡","⚡ ┬ → 💡 / 💡 → ┴"],["🍳 ☀️ · 🌙 ○","🔘 → 🌙"],
+    ["🔘 1 + 🔘 1","🔋 → 🔘 → 🔘 → 💡"],["🔘 1 + 🔘 0","┬ → 🔘 / 🔘 → ┴"],
+    ["6 V ≠ 3 V","6 V = 3 V + 3 V"],["← 🌀 →","🔋 ↻ ↻"],
+    ["🔥 → ⚡","🍳 · 🌙 · 💡"],["0 1 · 1 0","⇆ ═ ⇆"],["💡 ☀️ · 🌀 · 💡 ☀️","┬ ┬ · ┴ ┴"],
+    ["🍳 3 V · 🌙 3 V","🌻 + 🌻 = 6 V"]
+  ];
+  $("say").textContent=clues[levelIdx][hintsUsed-1];
+  syncUi();
+}
+function buildHelpLegend() {
+  const host=$("helpLegend");
+  host.replaceChildren();
+  const icons={levels:"1/17",lang:"PL/EN",hint:"💡²",reset:"↺",help:"?",repeat:"🔊",next:"▶",rotate:"↻",remove:"🗑️",
+    wire:"└ ├ ─",bulb:"💡",battery:"🔋",lever:"🔘",fan:"🌀",buzzer:"🔔",material:"✏️"};
+  for (const [key,icon] of Object.entries(icons)) {
+    const btn=document.createElement("button");
+    btn.className="v-item";
+    btn.innerHTML='<span class="v-chip">'+icon+'</span><span class="v-lbl">'+label(key)+'</span>';
+    btn.onclick=()=>{
+      host.querySelector(".speaking")?.classList.remove("speaking");
+      btn.classList.add("speaking");
+      sayKey(key);
+    };
+    host.appendChild(btn);
+  }
+}
+function openHelp() {
+  drag?.cancel();
+  silenceBuzzer();
+  buildHelpLegend();
+  $("helpOverlay").classList.add("show");
+  sayKey("intro");
+}
+function closeHelp() {
+  KB.stopSpeak();
+  $("helpOverlay").classList.remove("show");
+  sayKey(missionDone ? "win" : goalKey(),false);
+  KB.logAction("intro_close",{level:level.id});
+  updateBuzzerAudio();
+}
+function openPicker() {
+  drag?.cancel();
+  silenceBuzzer();
+  const grid = document.getElementById("pickerGrid");
+  grid.innerHTML = "";
+  LEVELS.forEach((lv, i) => {
+    const b = document.createElement("button");
+    const done = store.done.includes(lv.id);
+    b.className = "p-btn" + (done ? " done" : "") + (i === levelIdx ? " cur" : "");
+    const ico = lv.goal === "sandbox" ? "🛠️" : (done ? "⭐" : "▶");
+    const shortLbl = (lang === "en" ? lv.labelEn : lv.labelPl).replace(/[!🛠️]/g, "").trim();
+    b.innerHTML = `<span>${lv.id} ${ico}</span><span class="p-sub">${shortLbl}</span>`;
+    b.onclick = () => {
+      document.getElementById("pickerOverlay").classList.remove("show");
+      KB.logAction("level_pick", { level: lv.id });
+      loadLevel(i);
+    };
+    grid.appendChild(b);
+  });
+  document.getElementById("pickerOverlay").classList.add("show");
+}
+const canvas=$("scene"), ctx=canvas.getContext("2d");
+let cw,ch,scale,offX,offY;
+function updateTransform() {
+  if (!level) return;
+  const lower=tests[level.goal] || ["samples","wind"].includes(level.goal) ? 36 : 5;
+  scale=Math.min((cw-6)/level.cols,(ch-40-lower)/level.rows);
+  offX=(cw-level.cols*scale)/2;
+  offY=40+(ch-40-lower-level.rows*scale)/2;
+}
+function resizeCanvas() {
+  const dpr=Math.min(2,window.devicePixelRatio || 1);
+  cw=canvas.clientWidth;
+  ch=canvas.clientHeight;
+  canvas.width=Math.round(cw*dpr);
+  canvas.height=Math.round(ch*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  updateTransform();
+}
+new ResizeObserver(resizeCanvas).observe($("sceneWrap"));
+canvas.onpointerdown=e=>startDrag(e);
+canvas.oncontextmenu=e=>e.preventDefault();
+function drawCurrentBeads(x1, y1, x2, y2, curr, isHot) {
+  const aI = Math.abs(curr);
+  if (aI < 0.02) return;
+  const dx = x2 - x1, dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  if (len < 10) return;
+  const dir = curr >= 0 ? 1 : -1;
+  const count = Math.max(1, Math.round(len / 25));
+  const speed = aI * 95 * count / len;
+  const shift = ((flowPhase * speed * dir) % 1 + 1) % 1;
+
+  for (let k = 0; k < count; k++) {
+    const u = ((k + shift) / count);
+    const px = x1 + dx * u;
+    const py = y1 + dy * u;
+    const r = isHot ? 5.6 : (3.6 + Math.min(2.0, aI * 1.6));
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(px, py, r + 2.4, 0, Math.PI * 2);
+    ctx.fillStyle = isHot ? "rgba(255,95,0,0.45)" : "rgba(255,220,40,0.45)";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, Math.PI * 2);
+    ctx.fillStyle = isHot ? "#FFEA70" : "#FFF380";
+    ctx.fill();
+    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = isHot ? "#D83A00" : "#C97A00";
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawBrassTerminal(x, y, energized) {
+  ctx.save();
+  ctx.translate(x, y);
+  // Soft shadow
+  ctx.beginPath();
+  ctx.arc(0, 2.5, 13.5, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(65,42,14,0.22)";
+  ctx.fill();
+  // Outer brass collar
+  const g = ctx.createRadialGradient(-4, -4, 2, 0, 0, 13);
+  g.addColorStop(0, energized ? "#FFFBD0" : "#FFF0A8");
+  g.addColorStop(0.6, energized ? "#F6BD24" : "#DC9F24");
+  g.addColorStop(1, "#8A5B0B");
+  ctx.beginPath();
+  ctx.arc(0, 0, 12.5, 0, Math.PI * 2);
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = "#5C3A06";
+  ctx.stroke();
+  // Inner snap stud
+  ctx.beginPath();
+  ctx.arc(0, 0, 5.2, 0, Math.PI * 2);
+  ctx.fillStyle = "#FFF7CC";
+  ctx.fill();
+  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = "#8A5B0B";
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawFixedRivet(x, y) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.beginPath();
+  for (let k = 0; k < 6; k++) {
+    const a = (k * Math.PI) / 3;
+    const rx = Math.cos(a) * 5.2, ry = Math.sin(a) * 5.2;
+    if (k === 0) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
+  }
+  ctx.closePath();
+  ctx.fillStyle = "#B0BEC5";
+  ctx.fill();
+  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = "#37474F";
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawComponent(e,timeSec) {
+  const ang=e.rot*Math.PI/2, curr=amps(sim,e), power=sim.edgeP[e.index];
+  ctx.save();
+  ctx.rotate(ang);
+  ctx.strokeStyle="#bf8521";
+  ctx.lineWidth=9;
+  ctx.lineCap="round";
+  ctx.beginPath();
+  ctx.moveTo(-50,0);
+  ctx.lineTo(50,0);
+  ctx.stroke();
+  if (e.type === "battery") {
+    // The local positive terminal points right before rotation.
+    ctx.save();
+    const bw = 76, bh = 38;
+    // Shadow
+    ctx.fillStyle = "rgba(40,25,10,0.18)";
+    ctx.beginPath(); ctx.roundRect(-bw / 2, -bh / 2 + 3, bw, bh, 8); ctx.fill();
+    // Negative dark slate half
+    ctx.fillStyle = "#2E4053";
+    ctx.beginPath(); ctx.roundRect(-bw / 2, -bh / 2, bw * 0.56, bh, [8, 0, 0, 8]); ctx.fill();
+    // Positive crimson half
+    ctx.fillStyle = "#D83A2E";
+    ctx.beginPath(); ctx.roundRect(0, -bh / 2, bw * 0.5, bh, [0, 8, 8, 0]); ctx.fill();
+    // Crisp frame
+    ctx.strokeStyle = e.tripped ? "#E53935" : "#1A252F";
+    ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.roundRect(-bw / 2, -bh / 2, bw, bh, 8); ctx.stroke();
+    // Brass positive button cap
+    ctx.fillStyle = "#F5C23B";
+    ctx.strokeStyle = "#8A5B0B";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(bw / 2 - 1, -9, 8, 18, 3); ctx.fill(); ctx.stroke();
+    // Gold center stripe "3V"
+    ctx.fillStyle = "#FBD000";
+    ctx.fillRect(-10, -bh / 2 + 2, 20, bh - 4);
+    ctx.restore();
+
+    // Keep polarity and voltage readable in every orientation.
+    const plusX = 24, minusX = -24;
+    ctx.save();
+    ctx.translate(plusX, 0); ctx.rotate(-ang);
+    ctx.fillStyle = "#FFF"; ctx.font = "900 18px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("+", 0, 1);
+    ctx.restore();
+    ctx.save();
+    ctx.translate(minusX, 0); ctx.rotate(-ang);
+    ctx.fillStyle = "#FFF"; ctx.font = "900 18px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("−", 0, 1);
+    ctx.restore();
+    ctx.save();
+    ctx.rotate(-ang);
+    ctx.fillStyle = "#3E2A14"; ctx.font = "900 13px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("3V", 0, 1);
+    ctx.restore();
+
+    // Built-in thermal breaker popped indicator
+    if (e.tripped) {
+      ctx.save();
+      ctx.translate(0, -28);
+      ctx.rotate(-ang);
+      ctx.fillStyle = "#FF3D00"; ctx.strokeStyle = "#7F1700"; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.roundRect(-24, -12, 48, 24, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#FFF"; ctx.font = "900 11px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("⚡ ↺", 0, 1);
+      ctx.restore();
+    }
+  } else if (e.type === "bulb") {
+    const pFull = COMP_SPECS.bulb.pFull;
+    const norm = Math.min(1.15, power / pFull);
+    // Snap socket plate
+    ctx.fillStyle = "#3E5366";
+    ctx.strokeStyle = "#1B2836";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.roundRect(-30, -17, 60, 34, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    // Draw upright Edison bulb centered above socket!
+    ctx.save();
+    ctx.rotate(-ang);
+    const bulbR = 25;
+    // Real power-driven multi-layer warm light glow halo!
+    if (norm > 0.04) {
+      const glowR = bulbR + 14 + norm * 48;
+      const rg = ctx.createRadialGradient(0, 0, 4, 0, 0, glowR);
+      if (norm < 0.45) {
+        // Dim orange glow (series bulbs or pencil graphite!)
+        rg.addColorStop(0, `rgba(255,190,65,${0.85 * Math.min(1, norm * 2.2)})`);
+        rg.addColorStop(0.55, `rgba(255,145,25,${0.32 * Math.min(1, norm * 2)})`);
+        rg.addColorStop(1, "rgba(255,145,25,0)");
+      } else {
+        // Dazzling bright sunny glow (single or parallel full power!)
+        const a = Math.min(1, norm);
+        rg.addColorStop(0, `rgba(255,252,180,${0.98 * a})`);
+        rg.addColorStop(0.42, `rgba(255,220,60,${0.62 * a})`);
+        rg.addColorStop(1, "rgba(255,200,30,0)");
+      }
+      ctx.fillStyle = rg;
+      ctx.beginPath();
+      ctx.arc(0, 0, glowR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Sunburst rays when bright!
+      if (norm >= 0.72) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(255,196,0,${0.55 * Math.min(1, norm)})`;
+        ctx.lineWidth = 3;
+        ctx.lineCap = "round";
+        const rays = 8;
+        for (let k = 0; k < rays; k++) {
+          const ra = (k * Math.PI * 2) / rays + timeSec * 0.4;
+          const rIn = bulbR + 5;
+          const rOut = bulbR + 13 + Math.sin(timeSec * 5 + k) * 3;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(ra) * rIn, Math.sin(ra) * rIn);
+          ctx.lineTo(Math.cos(ra) * rOut, Math.sin(ra) * rOut);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    // Glass dome
+    const glassGrad = ctx.createRadialGradient(-6, -6, 2, 0, 0, bulbR);
+    if (norm >= 0.75) {
+      glassGrad.addColorStop(0, "#FFFFFF");
+      glassGrad.addColorStop(0.55, "#FFF275");
+      glassGrad.addColorStop(1, "#F7B500");
+    } else if (norm >= 0.08) {
+      glassGrad.addColorStop(0, "#FFE2A6");
+      glassGrad.addColorStop(0.65, "#F5A642");
+      glassGrad.addColorStop(1, "#C97524");
+    } else {
+      glassGrad.addColorStop(0, "#F5FAFC");
+      glassGrad.addColorStop(1, "#C4D3DC");
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, bulbR, 0, Math.PI * 2);
+    ctx.fillStyle = glassGrad;
+    ctx.fill();
+    ctx.lineWidth = 2.8;
+    ctx.strokeStyle = "#3E5366";
+    ctx.stroke();
+
+    // Tungsten filament coil inside glass
+    ctx.beginPath();
+    ctx.moveTo(-7, 9);
+    ctx.lineTo(-5, -2);
+    ctx.quadraticCurveTo(-2, -9, 0, -1);
+    ctx.quadraticCurveTo(2, -9, 5, -2);
+    ctx.lineTo(7, 9);
+    ctx.strokeStyle = norm >= 0.7 ? "#FFF" : (norm >= 0.08 ? "#FF6D00" : "#546E7A");
+    ctx.lineWidth = norm >= 0.08 ? 3 : 2;
+    ctx.lineCap = "round";
+    ctx.stroke();
+
+    // Specular glass highlight
+    ctx.beginPath();
+    ctx.arc(-7, -8, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,255,255,0.62)";
+    ctx.fill();
+
+    if (power > 0.05 && ["series","parallel","sandbox","protect"].includes(level.goal)) {
+      ctx.fillStyle="#67431d";
+      ctx.font="900 15px system-ui";
+      ctx.textAlign="center";
+      ctx.fillText(power.toFixed(2)+" W",0,42);
+    }
+    ctx.restore();
+  } else if (e.type === "switch") {
+    // Chunky green snap housing with pivoted copper knife-blade lever
+    ctx.fillStyle = e.on ? "#2E9E5B" : "#5E7180";
+    ctx.strokeStyle = e.on ? "#14542E" : "#2D3A45";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.roundRect(-36, -15, 72, 30, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    // Contact posts inside housing
+    ctx.fillStyle = "#F2B82E";
+    ctx.strokeStyle = "#7D5006";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(-22, 2, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(22, 2, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // Pivoted copper lever blade!
+    ctx.save();
+    ctx.translate(-22, 2);
+    ctx.rotate(e.on ? 0 : -0.62);
+    ctx.strokeStyle = "#FFE082";
+    ctx.lineWidth = 7;
+    ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(44, 0); ctx.stroke();
+    ctx.strokeStyle = "#B56A00";
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+    // Red/green tactile knob
+    ctx.beginPath();
+    ctx.arc(44, 0, 7.5, 0, Math.PI * 2);
+    ctx.fillStyle = e.on ? "#43D154" : "#E53935";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#FFF";
+    ctx.stroke();
+    ctx.restore();
+
+    // Tiny ON/OFF label
+    ctx.save();
+    ctx.translate(0, 24);
+    ctx.rotate(-ang);
+    ctx.fillStyle = e.on ? "#13673D" : "#5D4037";
+    ctx.font = "900 14px system-ui";
+    ctx.textAlign = "center";
+    ctx.fillText(e.on ? "ON" : "OFF", 0, 0);
+    ctx.restore();
+  } else if (e.type === "fan") {
+    // Teal motor base
+    ctx.fillStyle = "#1E88A8";
+    ctx.strokeStyle = "#0F4C5E";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.roundRect(-28, -16, 56, 32, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    // Spinning 4-blade propeller (upright center)
+    ctx.save();
+    ctx.rotate(-ang);
+    const aI = Math.abs(curr);
+    // Airflow wind streaks when spinning!
+    if (aI > 0.1) {
+      const dir = curr > 0 ? 1 : -1;
+      ctx.strokeStyle = "rgba(46,144,232,0.52)";
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = "round";
+      for (let k = 0; k < 3; k++) {
+        const a0 = (timeSec * 3.5 * dir) + (k * Math.PI * 2) / 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 35, a0, a0 + 0.65);
+        ctx.stroke();
+      }
+    }
+    ctx.save();
+    ctx.rotate(fanAngles[e.index] || 0);
+    for (let k = 0; k < 4; k++) {
+      ctx.rotate(Math.PI / 2);
+      ctx.fillStyle = k % 2 === 0 ? "#2E90E8" : "#FBD000";
+      ctx.strokeStyle = "#17384B";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-8, -28);
+      ctx.lineTo(8, -28);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, 7.5, 0, Math.PI * 2);
+    ctx.fillStyle = "#FFF";
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.restore();
+  } else if (e.type === "buzzer") {
+    const active = Math.abs(curr) > COMP_SPECS.buzzer.iThresh;
+    ctx.fillStyle = "#8B48C6";
+    ctx.strokeStyle = "#4A1C75";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.roundRect(-28, -20, 56, 40, 11);
+    ctx.fill();
+    ctx.stroke();
+    // Speaker cone
+    ctx.beginPath();
+    ctx.arc(0, 0, 12 + (active ? Math.sin(timeSec * 36) * 1.4 : 0), 0, Math.PI * 2);
+    ctx.fillStyle = "#2E124A";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#E5C8FF";
+    ctx.stroke();
+    // Animated sound wave arcs when buzzing!
+    if (active) {
+      ctx.save();
+      ctx.rotate(-ang);
+      for (let k = 0; k < 2; k++) {
+        const phase = (timeSec * 2.5 + k * 0.5) % 1;
+        ctx.strokeStyle = `rgba(139,72,198,${(1 - phase) * 0.85})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 22 + phase * 22, -Math.PI * 0.72, -Math.PI * 0.28);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  } else if (e.type === "copper") {
+    // Copper coin clamped between brass alligator clips
+    ctx.fillStyle = "#E69A3B";
+    ctx.strokeStyle = "#8A4A0B";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, 22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = "#FFE2A6";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 16, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.save();
+    ctx.rotate(-ang);
+    ctx.fillStyle = "#7A3C05";
+    ctx.font = "900 17px system-ui";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("Cu", 0, 1);
+    ctx.restore();
+  } else if (e.type === "pencil") {
+    // Yellow graphite pencil sharpened on BOTH ends (real resistor 10 Ohm!)
+    ctx.fillStyle = "#F0CFA0";
+    ctx.strokeStyle = "#7A5226";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-40, 0); ctx.lineTo(-26, -10); ctx.lineTo(-26, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(40, 0); ctx.lineTo(26, -10); ctx.lineTo(26, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Graphite tips
+    ctx.fillStyle = "#2E2E2E";
+    ctx.beginPath(); ctx.moveTo(-40, 0); ctx.lineTo(-33, -5); ctx.lineTo(-33, 5); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(40, 0); ctx.lineTo(33, -5); ctx.lineTo(33, 5); ctx.closePath(); ctx.fill();
+    // Hex barrel
+    ctx.fillStyle = "#F5C02E";
+    ctx.strokeStyle = "#8A5E00";
+    ctx.lineWidth = 2.4;
+    ctx.fillRect(-26, -10, 52, 20);
+    ctx.strokeRect(-26, -10, 52, 20);
+    ctx.strokeStyle = "#D49500";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-26, 0); ctx.lineTo(26, 0); ctx.stroke();
+  } else if (e.type === "wood") {
+    // Textured wooden toy block (insulator!)
+    ctx.fillStyle = "#C78A52";
+    ctx.strokeStyle = "#6E411A";
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.roundRect(-32, -16, 64, 32, 7);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = "#965D2B";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-24, -6); ctx.quadraticCurveTo(0, -10, 24, -5);
+    ctx.moveTo(-24, 6); ctx.quadraticCurveTo(0, 10, 24, 5);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle=e.kind==="rubber" ? "#403854" : "#bbc7d7";
+    ctx.strokeStyle="#2e3645";
+    ctx.beginPath();
+    ctx.roundRect(-33,-14,66,28,6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle="#ffffff99";
+    ctx.fillRect(-24,-9,48,3);
+  }
+  ctx.restore();
+  if (roomIcons[e.kind]) badge(roomIcons[e.kind],-28,-27);
+  if (e.burnt) {
+    badge("✖",0,0,"#59261c");
+    const age=(performance.now()-e.flash)/1000;
+    if (age<0.85) {
+      ctx.save();
+      ctx.globalAlpha=1-age/0.85;
+      if (age<0.16) badge("💥",0,0);
+      for (let k=0;k<4;k++) {
+        ctx.fillStyle="#55576794";
+        ctx.beginPath();
+        ctx.arc(Math.sin(k*2+age*7)*10,-12-age*(30+k*17),4+age*9,0,2*Math.PI);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+  if (e.kind==="fan" && Math.abs(curr)>0.1) badge(curr>0?"→":"←",0,36);
+}
+function badge(text,x,y,color="#1f4059") {
+  ctx.fillStyle=color;
+  ctx.font="900 24px system-ui";
+  ctx.textAlign="center";
+  ctx.textBaseline="middle";
+  ctx.fillText(text,x,y);
+}
+function leg(d,start,end,current,hot,sw=false) {
+  const [x,y]=directions[d];
+  ctx.beginPath();
+  ctx.moveTo(x*start,y*start);
+  ctx.lineTo(x*end,y*end);
+  ctx.lineCap="round";
+  ctx.lineWidth=19;
+  ctx.strokeStyle=hot ? "#9c2413" : sw ? "#114f46" : "#1a4178";
+  ctx.stroke();
+  ctx.lineWidth=14;
+  ctx.strokeStyle=hot ? "#ff4a26" : sw ? "#329a75" : "#3383da";
+  ctx.stroke();
+  ctx.lineWidth=4;
+  ctx.strokeStyle=hot ? "#ffb742" : "#ffffff54";
+  ctx.stroke();
+  drawCurrentBeads(x*start,y*start,x*end,y*end,current,hot);
+}
+function loose(i,d) {
+  const [dx,dy]=directions[d], x=i%level.cols+dx;
+  return x<0 || x>=level.cols || !board[i+dx+dy*level.cols]?.ports.includes((d+2)%4);
+}
+function drawScene(now) {
+  const t=now/1000;
+  ctx.clearRect(0,0,cw,ch);
+  ctx.save();
+  ctx.translate(offX,offY);
+  ctx.scale(scale/100,scale/100);
+  const pulse=0.5+0.5*Math.sin(t*5);
+  board.forEach((p,i)=>{
+    if (!socket(i)) return;
+    ctx.save();
+    ctx.translate(100*(i%level.cols)+50,100*Math.floor(i/level.cols)+50);
+    const hint=now<hintUntil && (p ? faultPath.has(p) || p.burnt || p.tripped ||
+      p.ports.some(d=>loose(i,d)) || (isLever(p) && tested) : !level.free);
+    const teach=level.id<=2 && !missionDone && (!p || (!p.fixed && p.ports.some(d=>loose(i,d))));
+    ctx.beginPath();
+    ctx.roundRect(-47,-47,94,94,15);
+    ctx.fillStyle=i===hover ? "#bdebc6" : p?.fixed ? "#e5d7bc" : p ? "#fffbf2" : "#f2e7d2";
+    ctx.fill();
+    ctx.lineWidth=hint || teach ? 4+pulse*3 : 2;
+    ctx.strokeStyle=hint || teach ? "#ecaa17" : p ? "#cbb894" : "#caba9b";
+    if (!p) ctx.setLineDash([6,6]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if (p) {
+      const current=amps(sim,p);
+      const hot=overheatActive && hottest(p)>1;
+      if (isWire(p)) {
+        p.ports.forEach((d,j)=>{
+          const a=p.kind==="tee" ? sim.edgeI[p.index+j] : j ? -current : current;
+          leg(d,50,0,a,hot && Math.abs(a)>1);
+        });
+      } else if (p.kind==="spdt") {
+        p.ports.forEach((d,j)=>{
+          const active=j===0 || j===1+Number(p.on);
+          leg(d,50,active ? 0 : 32,active ? (j ? -current : current) : 0,hot,true);
+        });
+        drawBrassTerminal(0,0,!!current);
+        badge(p.on?"1":"0",directions[(p.rot+1)%4][0]*28,directions[(p.rot+1)%4][1]*28);
+      } else {
+        drawComponent(p,t);
+        p.ports.forEach((d,j)=>{
+          const [x,y]=directions[d];
+          drawCurrentBeads(50*x,50*y,27*x,27*y,j ? -current : current,hot);
+        });
+      }
+      p.ports.forEach(d=>{
+        const [x,y]=directions[d];
+        ctx.save();
+        ctx.translate(x*43,y*43);
+        ctx.scale(0.52,0.52);
+        drawBrassTerminal(0,0,!loose(i,d));
+        ctx.restore();
+      });
+      if (p.fixed) drawFixedRivet(34,34);
+      if (teach) badge("↻",25,-24);
+      if (holding===i) {
+        ctx.beginPath();
+        ctx.arc(0,0,40,-Math.PI/2,2*Math.PI*Math.min(1,(now-downAt)/520)-Math.PI/2);
+        ctx.strokeStyle="#d73b24";
+        ctx.lineWidth=6;
+        ctx.stroke();
+        if (now-downAt>=520) badge("🗑️",0,0);
+      }
+    } else {
+      badge(teach && !moves?"☝️":"+",0,0,"#b19b7c");
+    }
+    ctx.restore();
+  });
+  ctx.restore();
+}
+let lastTs=0;
+function loop(ts) {
+  const dt=Math.min(.05,(ts-lastTs)/1000);
+  lastTs=ts;
+  flowPhase+=dt;
+  for (const p of board) if (p?.kind==="fan") {
+    fanAngles[p.index]=(fanAngles[p.index] || 0)+amps(sim,p)*15*dt;
+  }
+  heat(ts);
+  if (valid && !missionDone && !drag && ts-readySince>=750 && !document.querySelector(".overlay.show")) finishMission();
+  drawScene(ts);
+  requestAnimationFrame(loop);
+}
+// =========================================================================
+document.getElementById("btnLevels").onclick = openPicker;
+document.getElementById("btnPickerClose").onclick = () => {
+  document.getElementById("pickerOverlay").classList.remove("show");
+  updateBuzzerAudio();
+};
+document.getElementById("btnHint").onclick = () => giveHint();
+document.getElementById("btnReset").onclick = () => {
+  KB.logAction("reset", { level: LEVELS[levelIdx].id });
+  loadLevel(levelIdx);
+};
+document.getElementById("btnNext").onclick = () => loadLevel(levelIdx + 1);
+document.getElementById("btnHelp").onclick = () => openHelp();
+document.getElementById("btnHelpListen").onclick = () => sayKey("intro");
+document.getElementById("btnHelpPlay").onclick = () => closeHelp();
+document.getElementById("btnReplaySay").onclick = () => {
+  if (lastSayText) KB.speak(lastSayText, lang === "en" ? "en-US" : "pl-PL");
+};
+document.getElementById("btnLang").onclick = () => {
+  lang = lang === "pl" ? "en" : "pl";
+  store.lang = lang;
+  window.KIDS_STUDIO_CFG.lang = lang === "en" ? "en-US" : "pl-PL";
+  persist();
+  KB.logAction("lang_toggle", { lang });
+  buildPalette();
+  syncUi();
+  sayKey(goalKey());
+};
+
+resizeCanvas();
+loadLevel(levelIdx);
+requestAnimationFrame(loop);
+</script>
+<script src="/_shared/kids-studio.js"></script>
+</body>
+</html>

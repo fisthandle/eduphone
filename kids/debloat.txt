@@ -1,0 +1,26 @@
+# Pakiety ukrywane przez Device Ownera (setApplicationHidden): kids/kidsctl.sh debloat.
+# Android 17 nie pozwala powłoce ADB odinstalować aplikacji systemowej dla użytkownika.
+# Cofnięcie: kids/kidsctl.sh restore.
+# Usługi Google Play, Sklep Play, WebView, aparat, telefon, kontakty i zegar zostają.
+com.google.android.youtube
+com.google.android.apps.youtube.music
+com.android.chrome
+com.google.android.gm
+com.google.android.apps.maps
+com.google.android.apps.photos
+com.google.android.apps.docs
+com.google.android.apps.tachyon
+com.google.android.apps.messaging
+com.google.android.calendar
+com.google.android.videos
+com.google.android.apps.recorder
+com.google.android.apps.weather
+com.google.android.apps.tips
+com.google.android.projection.gearhead
+com.google.android.googlequicksearchbox
+com.google.android.apps.magicportrait
+com.google.android.apps.pixel.creativeassistant
+com.google.android.apps.pixel.nowplaying
+com.google.android.apps.pixel.familyspace
+com.google.android.apps.retaildemo.preload
+com.google.android.apps.safetyhub

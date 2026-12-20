@@ -1,0 +1,2782 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Teatr Cieni i Słońce</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🔦 🦕"></script>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: radial-gradient(circle at 50% 12%, #FFF9EE 0%, #F4E9D4 65%, #E7D6B8 100%);
+    color: #2B2418; font-family: system-ui, -apple-system, sans-serif; overflow: hidden;
+  }
+  .app {
+    display: flex; flex-direction: column; align-items: stretch;
+    width: 100%; height: 100%; padding: 8px; gap: 7px;
+  }
+  .hud {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-left: 64px; min-height: 44px; gap: 6px; flex-shrink: 0;
+  }
+  .hud-left { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
+  .lvl-pill {
+    border: 2px solid #D6C3A1; border-radius: 13px; background: #FFFDF8;
+    padding: 6px 10px; font-size: 15px; font-weight: 900; color: #2B2418;
+    white-space: nowrap; flex-shrink: 0; cursor: pointer;
+    box-shadow: 0 3px 0 #C7B698;
+  }
+  .hud-title {
+    font-size: 15px; font-weight: 900; color: #4A3820;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+  }
+  .hud-pills { display: flex; gap: 5px; align-items: center; flex-shrink: 0; }
+  .pill {
+    border: none; border-radius: 13px; min-width: 40px; height: 40px; padding: 0 9px;
+    font-size: 16px; font-weight: 900; background: #FFFDF8; color: #2B2418;
+    box-shadow: inset 0 2px 2px rgba(255,255,255,0.85), 0 3px 0 #C7B698;
+    display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+    cursor: pointer; touch-action: manipulation; white-space: nowrap;
+  }
+  .pill:active { transform: translateY(2px) scale(0.96); }
+  .pill.lang { background: #167369; color: #fff; box-shadow: 0 3px 0 #0C4741; font-size: 13px; }
+  .pill.hint { background: #FBD000; color: #3E2A14; box-shadow: 0 3px 0 #C49B00; }
+  .pill.reset { background: #EAD9B7; color: #3E2A14; box-shadow: 0 3px 0 #C6AF82; }
+  .pill.help { background: #2D88D8; color: #fff; box-shadow: 0 3px 0 #1B5A94; }
+  [hidden] { display: none !important; }
+
+  .main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 7px; }
+  .scene-wrap {
+    flex: 1.85; min-height: 0; background: #1E1929; border: 4px solid #4A3820;
+    border-radius: 24px; overflow: hidden; position: relative;
+    display: flex; align-items: stretch; justify-content: stretch;
+    box-shadow: 0 6px 16px rgba(74,56,32,0.18);
+  }
+  #scene { width: 100%; height: 100%; display: block; touch-action: none; }
+  .status-chip {
+    position: absolute; top: 10px; right: 10px; padding: 5px 12px; border-radius: 999px;
+    font-size: 13.5px; font-weight: 900;
+    background: rgba(255,253,245,0.94); color: #2B2418;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.18); pointer-events: none;
+    max-width: calc(100% - 20px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .status-chip.ok { background: #DDF5E6; color: #13673D; }
+  .status-chip.warn { background: #FFE8D6; color: #A63C0A; }
+
+  .controls { display: flex; flex-direction: column; gap: 7px; flex-shrink: 0; }
+  .say-bar {
+    background: #FFFDF8; border: 3px solid #D9C9AA; border-radius: 18px;
+    padding: 7px 10px; display: flex; align-items: center; gap: 8px; min-height: 48px;
+  }
+  #say { flex: 1; font-size: 14px; font-weight: 800; color: #2B2418; line-height: 1.24; }
+  .say-btn {
+    border: none; border-radius: 13px; width: 40px; height: 40px; flex-shrink: 0;
+    background: #2D88D8; color: #fff; font-size: 19px; box-shadow: 0 3px 0 #1B5A94;
+    cursor: pointer; touch-action: manipulation;
+  }
+  .say-btn:active { transform: translateY(2px); }
+
+  .ctx-bar {
+    display: flex; align-items: stretch; gap: 6px; width: 100%;
+  }
+  .ctx-btn {
+    flex: 1; min-width: 0; min-height: 46px; border: 3px solid #D3C2A3; border-radius: 16px;
+    background: #FFFFFF; color: #2B2418; padding: 6px 8px; cursor: pointer;
+    touch-action: manipulation; font-size: 14px; font-weight: 900;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+    box-shadow: inset 0 2px 2px rgba(255,255,255,0.75), 0 4px 0 #C0AE8E;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .ctx-btn:active { transform: translateY(2px) scale(0.97); }
+  .ctx-btn.sel {
+    background: #FFF2C9; border-color: #D98218; color: #4A2800;
+    box-shadow: 0 0 0 3px rgba(217,130,24,0.28), 0 4px 0 #A55D0A;
+  }
+  .step { flex: 1 1 auto; padding: 6px 3px; text-align: center; font-size: 15px; font-weight: 850; }
+  .step.current { background: #FFF2C9; border-radius: 12px; color: #7A3E00; }
+  .step.done { color: #13673D; }
+  .ctx-btn.pulse {
+    animation: hintPulse 0.8s ease-in-out infinite alternate;
+    border-color: #EAB308;
+  }
+  @keyframes hintPulse {
+    from { box-shadow: 0 0 0 0 rgba(251,208,0,0.78), 0 4px 0 #C49B00; }
+    to { box-shadow: 0 0 0 8px rgba(251,208,0,0), 0 4px 0 #C49B00; }
+  }
+
+  .foot { display: flex; align-items: center; gap: 8px; }
+  .next-btn {
+    flex: 1; height: 46px; border: none; border-radius: 16px;
+    background: linear-gradient(180deg, #43B047 0%, #2E8B32 100%);
+    color: #fff; font-size: 18px; font-weight: 900;
+    box-shadow: 0 4px 0 #1E6421; display: flex; align-items: center; justify-content: center; gap: 8px;
+    cursor: pointer; touch-action: manipulation;
+  }
+  .next-btn:active { transform: translateY(2px); }
+
+  .overlay {
+    position: fixed; inset: 0; background: rgba(249,242,226,0.97);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    padding: 54px 12px 14px; z-index: 80;
+  }
+  .overlay.show { display: flex; }
+  .modal-card {
+    background: #fff; border: 4px solid #D6C3A1; border-radius: 26px;
+    padding: 14px 16px; width: 96%; max-width: 520px; max-height: 100%;
+    overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+    box-shadow: 0 7px 0 #BDA883; text-align: center;
+  }
+  .modal-head {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    background: #FCF6E8; border: 3px dashed #D6C3A1; border-radius: 18px; padding: 8px 12px;
+  }
+  .modal-title { font-size: 19px; font-weight: 900; color: #2B2418; }
+  .v-legend { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; width: 100%; }
+  .v-item {
+    border: 2px solid #DFD0B5; border-radius: 16px; background: #FFFDF8;
+    padding: 7px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    cursor: pointer; box-shadow: 0 3px 0 #C8B698; min-width: 0;
+  }
+  .v-item.speaking { border-color: #2D88D8; background: #EAF4FF; transform: scale(0.97); }
+  .v-chip {
+    min-width: 42px; height: 34px; padding: 0 9px; border-radius: 11px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 17px; font-weight: 900;
+  }
+  .v-lbl { font-size: 11.5px; font-weight: 800; color: #3B2E1E; text-align: center; }
+  .v-actions { display: flex; gap: 8px; width: 100%; justify-content: center; }
+  .btn-close {
+    flex: 1; max-width: 240px; border: none; border-radius: 18px; padding: 11px 16px;
+    font-size: 19px; font-weight: 900; background: #43B047; color: #fff; box-shadow: 0 4px 0 #267829; white-space: nowrap;
+    cursor: pointer;
+  }
+  .btn-listen {
+    border: none; border-radius: 18px; padding: 11px 14px; font-size: 17px; font-weight: 900;
+    background: #2D88D8; color: #fff; box-shadow: 0 4px 0 #1B5A94; white-space: nowrap;
+    cursor: pointer;
+  }
+  .picker-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; width: 100%;
+  }
+  .p-btn {
+    border: 3px solid #DFD0B5; border-radius: 14px; background: #FFFDF8;
+    padding: 8px 3px; font-size: 16px; font-weight: 900; color: #2B2418;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
+  }
+  .p-btn.done { background: #DDF5E6; border-color: #43B047; }
+  .p-btn.cur { border-color: #D98218; outline: 3px solid #FBD000; }
+  .p-sub { font-size: 12px; opacity: 0.88; }
+
+  @media (max-width: 390px) {
+    .app { padding: 6px; gap: 5px; }
+    .hud { gap: 4px; }
+    .lvl-pill { padding: 5px 8px; font-size: 13.5px; }
+    .pill { min-width: 35px; height: 37px; padding: 0 7px; font-size: 14.5px; }
+    .pill.lang { font-size: 12px; }
+    .say-bar { padding: 6px 8px; min-height: 44px; }
+    #say { font-size: 13px; }
+    .ctx-btn { min-height: 44px; font-size: 12.5px; padding: 4px 6px; }
+    .next-btn { height: 42px; font-size: 16px; }
+  }
+
+  @media (orientation: portrait) {
+    .ctx-bar { flex-wrap: wrap; }
+    .ctx-btn { flex-basis: auto; }
+  }
+
+  @media (orientation: landscape) {
+    .app { flex-direction: row; padding: 6px 8px; gap: 8px; }
+    .hud {
+      flex-direction: column; justify-content: center; align-items: center;
+      padding-left: 0; padding-top: 52px; width: 66px; gap: 5px;
+    }
+    .hud-left { flex-direction: column; flex: 0; width: 100%; }
+    .lvl-pill { width: 100%; text-align: center; padding: 6px 3px; font-size: 13px; }
+    .hud-title { display: none; }
+    .hud-pills { flex-direction: column; width: 100%; gap: 5px; }
+    .pill { width: 100%; min-width: 0; height: 37px; padding: 0 4px; font-size: 14.5px; }
+    .main { flex-direction: row; min-width: 0; }
+    .scene-wrap { flex: 1; min-width: 0; }
+    .controls { width: 226px; justify-content: space-between; gap: 6px; min-height: 0; overflow-y: auto; }
+    .say-bar { padding: 6px 8px; min-height: 42px; }
+    #say { font-size: 12.5px; line-height: 1.2; }
+    .say-btn { width: 36px; height: 36px; font-size: 17px; }
+    .ctx-bar { flex-wrap: wrap; gap: 5px; }
+    .ctx-btn { flex: 1 1 46%; min-height: 44px; font-size: 12.5px; padding: 4px 5px; }
+    .next-btn { height: 40px; font-size: 16px; }
+    .overlay { padding: 10px 14px 10px 72px; }
+    .modal-card { max-width: 680px; padding: 10px 14px; gap: 7px; }
+    .v-legend { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); }
+    .picker-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  }
+  button, .v-item { min-height: 44px; }
+  .hud button, .say-btn { min-width: 44px; flex-shrink: 0; }
+  @media (max-width: 480px) { .hud-title { display: none; } }
+  @media (orientation: portrait) and (max-width: 390px) {
+    .hud, .hud-pills { gap: 3px; }
+    .hud button { padding-inline: 3px; }
+  }
+  button[aria-disabled="true"] { opacity: .45; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hud">
+    <div class="hud-left">
+      <button class="lvl-pill" id="btnLevels" aria-label="Wybierz poziom">1/14</button>
+      <div class="hud-title" id="hudTitle">Dino gigant</div>
+    </div>
+    <div class="hud-pills">
+      <button class="pill lang" id="btnLang" data-tool="lang" aria-label="Język">PL</button>
+      <button class="pill hint" id="btnHint" data-tool="hint" aria-label="Podpowiedź">💡2</button>
+      <button class="pill reset" id="btnReset" data-tool="reset" aria-label="Od nowa">↺</button>
+      <button class="pill help" id="btnHelp" data-tool="help" aria-labelledby="helpTitle">?</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="scene-wrap" id="sceneWrap">
+      <canvas id="scene"></canvas>
+      <div class="status-chip" id="statusChip">Dopasuj cień</div>
+    </div>
+
+    <div class="controls">
+      <div class="say-bar">
+        <div id="say">Powiększ cień dinozaura do rozmiaru ramki.</div>
+        <button class="say-btn" id="btnReplaySay" data-tool="say" aria-label="Powtórz głos">🔊</button>
+      </div>
+
+      <div class="ctx-bar" id="ctxBar" hidden></div>
+
+      <div class="foot">
+        <button class="next-btn" id="btnNext" data-tool="next">Dalej ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="helpOverlay">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span style="font-size:28px">🔦☀️🌙</span>
+      <span class="modal-title" id="helpTitle">Jak działa Teatr Cieni i Słońce?</span>
+    </div>
+    <div class="v-legend" id="helpLegend"></div>
+    <div class="v-actions">
+      <button class="btn-listen" id="btnHelpListen">🔊 Posłuchaj</button>
+      <button class="btn-close" id="btnHelpPlay">▶ GRAJ!</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="pickerOverlay">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span style="font-size:24px">🔦☀️🌙</span>
+      <span class="modal-title" id="pickerTitle">Wybierz zadanie (1–14)</span>
+    </div>
+    <div class="picker-grid" id="pickerGrid"></div>
+    <div class="v-actions">
+      <button class="btn-close" id="btnPickerClose">✕ Zamknij</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// STEM Objective Tag:
+// Domain · Physical Science (Optics) & Earth-Space Astronomy · Concept: Point/finite-aperture light projection, shadow magnification H = h*(D/d), umbra & penumbra, additive RGB colored shadows, solar elevation L = h/tan(alpha) at 52 deg N, working sundial, and 3D spherical Moon phase illumination · Age band 5–8
+
+const KB = {
+  load() {
+    try { if (window.KidsBridge && window.KidsBridge.loadState) return JSON.parse(window.KidsBridge.loadState() || "{}"); } catch (e) {}
+    return {};
+  },
+  save(obj) {
+    try { if (window.KidsBridge && window.KidsBridge.saveState) window.KidsBridge.saveState(JSON.stringify(obj)); } catch (e) {}
+  },
+  logLevel(level, success, mistakes, hints, moves, timeSec) {
+    try { if (window.KidsBridge && window.KidsBridge.logLevel) window.KidsBridge.logLevel(level | 0, !!success, mistakes | 0, hints | 0, moves | 0, Math.max(1, Math.round(timeSec))); } catch (e) {}
+  },
+  logAction(action, detail) {
+    try { if (window.KidsBridge && window.KidsBridge.logAction) window.KidsBridge.logAction(String(action), detail ? JSON.stringify(detail) : ""); } catch (e) {}
+  },
+  report(score, done) {
+    try { if (window.KidsBridge && window.KidsBridge.reportProgress) window.KidsBridge.reportProgress(score | 0, !!done); } catch (e) {}
+  },
+  speak(txt, lang = "pl-PL") {
+    KidsStart.goal(txt, lang);
+    try {
+      if (window.KidsBridge) {
+        if (lang !== "pl-PL" && window.KidsBridge.speakLang) { window.KidsBridge.speakLang(String(txt), lang); return; }
+        if (window.KidsBridge.speak) { window.KidsBridge.speak(String(txt)); return; }
+      }
+    } catch (e) {}
+    try {
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(String(txt));
+        u.lang = lang; u.rate = lang.startsWith("en") ? 0.86 : 0.93;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e) {}
+  },
+  stopSpeak() {
+    try { if (window.KidsBridge && window.KidsBridge.stopSpeak) window.KidsBridge.stopSpeak(); } catch (e) {}
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+};
+
+window.KIDS_STUDIO_CFG = { gameId: "teatr-cieni", quickRound: false, lang: "pl-PL", quietPerTap: true, quietWinCheer: true, ownHintLimitVoice: true };
+
+// Pełna tabela fraz PL + EN parsowana automatycznie przez kids/voice_pack.py
+const LINES = {
+  pl: {
+    title: "Teatr Cieni i Słońce",
+    intro: "Przeciągaj przedmioty i obserwuj cienie.",
+    m1_intro: "Powiększ cień dinozaura do rozmiaru ramki.",
+    m2_intro: "Niech cień rakiety trafi do ramki.",
+    m3_intro: "Zrób mały, wyraźny cień kotka.",
+    m4_intro: "Dopasuj cienie domku i drzewa.",
+    m5_intro: "Zrób dwa osobne cienie żyrafy.",
+    m6_intro: "Dopasuj kolory cieni do ramek.",
+    m7_intro: "Schowaj misia w cieniu drzewa.",
+    m8_intro: "Zacień piaskownicę, zostaw kwiaty w słońcu.",
+    m9_intro: "Osłoń misia i pieska, zostaw kwiatom słońce.",
+    m10_intro: "Zacień piaskownicę rano i po południu.",
+    m11_intro: "Ustaw kolejno dziewiątą, dwunastą i szesnastą.",
+    m12_intro: "Pokaż pełnię, a potem nów.",
+    m13_intro: "Pokaż pierwszą i ostatnią kwadrę Księżyca.",
+    m14_intro: "Poeksperymentuj ze światłem i cieniem.",
+    win_theater: "Brawo! Świetnie wyczułeś odległość i kąt światła — cień pasuje idealnie!",
+    win_rgb: "W cieniu świeci tylko druga latarka!",
+    win_sun: "Wspaniale! W ogrodzie panuje idealny cień — każdy jest zadowolony!",
+    win_sundial: "Cień zmienia kierunek w ciągu dnia!",
+    win_moon: "Brawo astronomie! Zobacz, jak kąt patrzenia z Ziemi tworzy wszystkie fazy Księżyca!",
+    win_generic: "Świetny plan! Wszystko pasuje idealnie!",
+    step_ok: "Super! Zaliczone — teraz następny cel!",
+    sun_flower_shaded: "Ups! Cień parasola zasłania słoneczniki — kwiatki potrzebują pełnego słońca!",
+    am_only: "Sprawdź cień po południu.",
+    pm_only: "Sprawdź cień rano.",
+    rgb_swapped: "Cienie zamieniły się miejscami.",
+    hint_drag: "Spójrz na złotą migającą podpowiedź na planszy — tam warto przesunąć element!",
+    hint_done: "Podpowiedzi na ten poziom już się skończyły — sprawdź dokładnie promienie i spróbuj jeszcze raz!",
+    leg_drag: "Chwyć palcem latarkę, pacynkę, Słońce, parasol albo Księżyc i przesuwaj po planszy!",
+    leg_levels: "Tutaj wybierzesz dowolny z czternastu poziomów: teatr cieni, ogród i kosmos.",
+    leg_hint: "Żółta żarówka pokaże migającą podpowiedź na planszy — maksymalnie dwa razy na poziom.",
+    leg_reset: "Strzałka ustawia bieżący poziom od nowa, żeby wypróbować inny pomysł.",
+    leg_lang: "Ten przycisk przełącza język gry i lektora między polskim a angielskim.",
+    leg_help: KidsStart.pl.help,
+    leg_repeat: KidsStart.pl.repeat,
+    leg_next: "Zielony przycisk przenosi cię do kolejnego zadania."
+  },
+  en: {
+    title: "Shadow Theater & Sun",
+    intro: "Drag objects and watch the shadows.",
+    m1_intro: "Grow the dinosaur’s shadow to fit.",
+    m2_intro: "Fit the rocket’s shadow into the frame.",
+    m3_intro: "Make a tiny, sharp cat shadow.",
+    m4_intro: "Match the house and tree shadows.",
+    m5_intro: "Make two separate giraffe shadows.",
+    m6_intro: "Match shadow colors to the frames.",
+    m7_intro: "Put Teddy in the tree’s shade.",
+    m8_intro: "Shade the sandbox, keep the flowers sunny.",
+    m9_intro: "Shade both friends, keep the flowers sunny.",
+    m10_intro: "Shade the sandbox morning and afternoon.",
+    m11_intro: "Show nine, noon, then four o’clock.",
+    m12_intro: "Show a full moon, then new moon.",
+    m13_intro: "Show the first and last quarter moons.",
+    m14_intro: "Play with light and shadows.",
+    win_theater: "Awesome! You mastered light distance and angle — the shadow fits perfectly!",
+    win_rgb: "Only the other flashlight lights each shadow!",
+    win_sun: "Wonderful! Cool shade right where it is needed, and sunny flowers too!",
+    win_sundial: "Shadows change direction throughout the day!",
+    win_moon: "Great astronomer! Look how our viewing angle from Earth creates every Moon phase!",
+    win_generic: "Great plan! Everything lines up perfectly!",
+    step_ok: "Nice! That target is done — now try the next one!",
+    sun_flower_shaded: "Oops! Your umbrella shadow is covering the sunflowers — they need bright sun!",
+    am_only: "Check the afternoon shadow.",
+    pm_only: "Check the morning shadow.",
+    rgb_swapped: "Each shadow is in the opposite frame.",
+    hint_drag: "Look at the pulsing golden guide on stage — try moving your piece there!",
+    hint_done: "No more hints for this level — follow the light rays and try again!",
+    leg_drag: "Touch and drag any flashlight, puppet, Sun, umbrella, tree, or Moon across the stage!",
+    leg_levels: "Pick any of the fourteen levels: shadow theater, sunny garden, or space.",
+    leg_hint: "The yellow bulb flashes a visual guide on stage — up to two hints per level.",
+    leg_reset: "The reset arrow starts the current level fresh to test a new idea.",
+    leg_lang: "This button switches the game and voice between Polish and English.",
+    leg_help: KidsStart.en.help,
+    leg_repeat: KidsStart.en.repeat,
+    leg_next: "The green button moves you to the next challenge."
+  }
+};
+
+const UI_TEXT = {
+  pl: {
+    next: "Dalej ▶", helpTitle: "Jak działa Teatr Cieni i Słońce?", pickerTitle: "Wybierz zadanie (1–14)",
+    listen: "🔊 Posłuchaj", play: "▶ GRAJ!", close: "✕ Zamknij",
+    morning: "🌅 Rano (9:45)", afternoon: "🌇 Popołudnie (14:15)",
+    earthView: "Widok z Ziemi", targetLbl: "Cel",
+    modeTheater: "🔦 Teatr", modeGarden: "☀️ Ogród", modeSpace: "🌙 Kosmos",
+    rgbToggle: "🎨 Dwie barwy", nextPuppet: "🎭 Pacynka",
+    phase_full: "Pełnia 🌕", phase_new: "Nów 🌑", phase_first_quarter: "I Kwadra 🌓", phase_last_quarter: "Ostatnia Kwadra 🌗",
+    legDrag: "Przeciągnij", legLevels: "Poziomy", legHint: "Podpowiedź", legReset: "Od nowa", legLang: "Język", legNext: "Dalej"
+  },
+  en: {
+    next: "Next ▶", helpTitle: "How Shadow Theater & Sun Work", pickerTitle: "Choose Level (1–14)",
+    listen: "🔊 Listen", play: "▶ PLAY!", close: "✕ Close",
+    morning: "🌅 Morning (9:45)", afternoon: "🌇 Afternoon (14:15)",
+    earthView: "View from Earth", targetLbl: "Goal",
+    modeTheater: "🔦 Theater", modeGarden: "☀️ Garden", modeSpace: "🌙 Space",
+    rgbToggle: "🎨 Two colors", nextPuppet: "🎭 Puppet",
+    phase_full: "Full Moon 🌕", phase_new: "New Moon 🌑", phase_first_quarter: "1st Quarter 🌓", phase_last_quarter: "Last Quarter 🌗",
+    legDrag: "Drag", legLevels: "Levels", legHint: "Hint", legReset: "Reset", legLang: "Language", legNext: "Next"
+  }
+};
+
+// Stałe fizyczne i geometria sceny (wirtualny układ 560x340 — czyste skalowanie w pionie i poziomie)
+const WORLD_W = 560, WORLD_H = 340;
+const WALL_X = 470, SCREEN_TOP = 26, SCREEN_BOT = 302, BULB_R = 9;
+const GROUND_Y = 264;
+const EARTH_X = 216, EARTH_Y = 172, EARTH_R = 34, MOON_ORBIT_R = 112, MOON_R = 20;
+const INSET_X = 468, INSET_Y = 176, INSET_R = 54;
+const MAX_HINTS = 2;
+
+const PUPPET_SHAPES = ["dino", "rocket", "cat", "house", "tree", "giraffe"];
+
+// 14 zweryfikowanych poziomów w 3 rozdziałach
+const MISSIONS = [
+  // Rozdział 1: Teatr Cieni (L1-L6)
+  {
+    id: 1, chapter: "theater", icon: "🦕",
+    labelPl: "Dino gigant", labelEn: "Giant Dino",
+    lamps: [{ id: "L1", x: 72, y: 172, dragX: false, dragY: false, color: "warm" }],
+    puppets: [{ id: "P1", shape: "dino", x: 372, y: 172, h: 56, dragX: true, dragY: false, minX: 144, maxX: 416, minY: 172, maxY: 172 }],
+    targets: [{ top: 76, bot: 268, shape: "dino", color: "gold", tol: 24 }],
+    hint: { kind: "puppet", idx: 0, x: 188, y: 172 }
+  },
+  {
+    id: 2, chapter: "theater", icon: "🚀",
+    labelPl: "Rakieta w górę", labelEn: "Rocket Up High",
+    lamps: [{ id: "L1", x: 125, y: 112, dragX: true, dragY: true, minX: 54, maxX: 192, minY: 62, maxY: 278, color: "warm" }],
+    puppets: [{ id: "P1", shape: "rocket", x: 290, y: 175, h: 54, dragX: false, dragY: false }],
+    targets: [{ top: 58, bot: 164, shape: "rocket", color: "gold", tol: 24 }],
+    hint: { kind: "lamp", idx: 0, x: 96, y: 244 }
+  },
+  {
+    id: 3, chapter: "theater", icon: "🐱",
+    labelPl: "Mały ostry kotek", labelEn: "Tiny Sharp Kitty",
+    lamps: [{ id: "L1", x: 72, y: 172, dragX: false, dragY: false, color: "warm" }],
+    puppets: [{ id: "P1", shape: "cat", x: 175, y: 172, h: 58, dragX: true, dragY: false, minX: 144, maxX: 422, minY: 172, maxY: 172 }],
+    targets: [{ top: 136, bot: 208, shape: "cat", color: "gold", tol: 18 }],
+    hint: { kind: "puppet", idx: 0, x: 393, y: 172 }
+  },
+  {
+    id: 4, chapter: "theater", icon: "🏰",
+    labelPl: "Dwie pacynki", labelEn: "Two Puppets",
+    lamps: [{ id: "L1", x: 70, y: 172, dragX: false, dragY: false, color: "warm" }],
+    puppets: [
+      { id: "P1", shape: "house", x: 365, y: 224, h: 54, dragX: true, dragY: true, minX: 155, maxX: 414, minY: 94, maxY: 248 },
+      { id: "P2", shape: "tree",  x: 388, y: 122, h: 56, dragX: true, dragY: true, minX: 155, maxX: 414, minY: 94, maxY: 248 }
+    ],
+    targets: [
+      { top: 178, bot: 286, shape: "house", puppetIdx: 0, color: "gold", tol: 24 },
+      { top: 52,  bot: 166, shape: "tree",  puppetIdx: 1, color: "gold", tol: 24 }
+    ],
+    hint: [
+      { kind: "puppet", idx: 0, x: 270, y: 202 },
+      { kind: "puppet", idx: 1, x: 266, y: 141 }
+    ]
+  },
+  {
+    id: 5, chapter: "theater", icon: "🦒",
+    labelPl: "Dwie latarki", labelEn: "Two Flashlights",
+    lamps: [
+      { id: "L1", x: 105, y: 144, dragX: true, dragY: true, minX: 54, maxX: 192, minY: 54, maxY: 286, color: "warm" },
+      { id: "L2", x: 105, y: 200, dragX: true, dragY: true, minX: 54, maxX: 192, minY: 54, maxY: 286, color: "amber" }
+    ],
+    puppets: [{ id: "P1", shape: "giraffe", x: 295, y: 172, h: 56, dragX: false, dragY: false }],
+    targets: [
+      { top: 42,  bot: 146, shape: "giraffe", color: "gold", tol: 24 },
+      { top: 198, bot: 302, shape: "giraffe", color: "gold", tol: 24 }
+    ],
+    hint: [
+      { kind: "lamp", idx: 0, x: 95, y: 83 },
+      { kind: "lamp", idx: 1, x: 95, y: 261 }
+    ]
+  },
+  {
+    id: 6, chapter: "theater", icon: "🌈",
+    labelPl: "Kolorowe cienie", labelEn: "Color Shadows",
+    rgbMode: true,
+    lamps: [
+      { id: "L1", x: 105, y: 142, dragX: true, dragY: true, minX: 54, maxX: 192, minY: 54, maxY: 286, color: "red" },
+      { id: "L2", x: 105, y: 202, dragX: true, dragY: true, minX: 54, maxX: 192, minY: 54, maxY: 286, color: "blue" }
+    ],
+    puppets: [{ id: "P1", shape: "cat", x: 295, y: 172, h: 56, dragX: false, dragY: false }],
+    targets: [
+      { top: 44,  bot: 148, shape: "cat", color: "blue", tol: 24 },
+      { top: 196, bot: 300, shape: "cat", color: "red", tol: 24 }
+    ],
+    hint: [
+      { kind: "lamp", idx: 0, x: 95, y: 260 },
+      { kind: "lamp", idx: 1, x: 95, y: 84 }
+    ]
+  },
+
+  // Rozdział 2: Słońce w Ogrodzie (L7-L11)
+  {
+    id: 7, chapter: "garden", icon: "🧸",
+    labelPl: "Poranek i południe", labelEn: "Morning vs Noon",
+    sunDrag: true, sunHourInit: 12.0,
+    blockers: [{ kind: "tree", x: 180, h: 96, r: 42, drag: false }],
+    zones: [{ kind: "teddy", x: 345, w: 50, wantShade: true }],
+    hint: { kind: "sun", hour: 7.5 }
+  },
+  {
+    id: 8, chapter: "garden", icon: "🏖️",
+    labelPl: "Piaskownica i kwiatki", labelEn: "Sandbox & Flowers",
+    sunDrag: false, sunHourInit: 9.5,
+    blockers: [{ kind: "umbrella", x: 425, h: 68, r: 48, drag: true, color: "red", minX: 74, maxX: 486 }],
+    zones: [
+      { kind: "sandbox", x: 240, w: 64, wantShade: true },
+      { kind: "flowers", x: 370, w: 56, wantShade: false }
+    ],
+    hint: { kind: "blocker", idx: 0, x: 196 }
+  },
+  {
+    id: 9, chapter: "garden", icon: "🐶",
+    labelPl: "Dwa parasole", labelEn: "Two Umbrellas",
+    sunDrag: false, sunHourInit: 13.7,
+    blockers: [
+      { kind: "umbrella", x: 228, h: 66, r: 45, drag: true, color: "red",  minX: 72, maxX: 488 },
+      { kind: "umbrella", x: 342, h: 66, r: 45, drag: true, color: "blue", minX: 72, maxX: 488 }
+    ],
+    zones: [
+      { kind: "teddy",   x: 132, w: 48, wantShade: true },
+      { kind: "flowers", x: 280, w: 64, wantShade: false },
+      { kind: "puppy",   x: 428, w: 48, wantShade: true }
+    ],
+    hint: [
+      { kind: "blocker", idx: 0, x: 155 },
+      { kind: "blocker", idx: 1, x: 451 }
+    ]
+  },
+  {
+    id: 10, chapter: "garden", icon: "🌳",
+    labelPl: "Dwie pory dnia", labelEn: "Morning & Afternoon",
+    sunDrag: false, sunHourInit: 9.75, dualTime: true, amHour: 9.75, pmHour: 14.25,
+    blockers: [{ kind: "tree", x: 132, h: 64, r: 68, drag: true, minX: 96, maxX: 464 }],
+    zones: [{ kind: "sandbox", x: 280, w: 44, wantShade: true }],
+    hint: { kind: "blocker", idx: 0, x: 280 }
+  },
+  {
+    id: 11, chapter: "garden", icon: "🕰️",
+    labelPl: "Zegar słoneczny", labelEn: "Garden Sundial",
+    sunDrag: true, sunHourInit: 11.0, sundial: true,
+    sundialTargets: [9, 12, 16],
+    blockers: [], zones: []
+  },
+
+  // Rozdział 3: Ziemia, Księżyc i Swobodny Teatr (L12-L14)
+  {
+    id: 12, chapter: "space", icon: "🌕",
+    labelPl: "Pełnia i nów", labelEn: "Full & New Moon",
+    moonInit: -1.1,
+    phaseTargets: ["full", "new"]
+  },
+  {
+    id: 13, chapter: "space", icon: "🌓",
+    labelPl: "Kwadry Księżyca", labelEn: "Quarter Moons",
+    moonInit: 0.25,
+    phaseTargets: ["first_quarter", "last_quarter"]
+  },
+  {
+    id: 14, chapter: "sandbox", icon: "🛠️",
+    labelPl: "Swobodny teatr", labelEn: "Free Shadow Lab"
+  }
+];
+
+const PHASE_SPECS = {
+  full:          { angle: 0,             tol: 0.34 },
+  new:           { angle: Math.PI,       tol: 0.34 },
+  first_quarter: { angle: Math.PI / 2,   tol: 0.34 },
+  last_quarter:  { angle: -Math.PI / 2,  tol: 0.34 }
+};
+
+// Deterministyczne gwiazdy i pyłki kurzu (100% stabilne, zero migotania losowego przy resize)
+const STARS = Array.from({ length: 58 }, (_, i) => ({
+  x: ((i * 97 + 31) % 540) + 10,
+  y: ((i * 61 + 19) % 320) + 10,
+  r: (i % 5 === 0) ? 2.1 : ((i % 2 === 0) ? 1.3 : 0.9),
+  ph: i * 0.77
+}));
+const DUST = Array.from({ length: 24 }, (_, i) => ({
+  u: ((i * 37 + 13) % 100) / 100,
+  v: ((i * 53 + 29) % 100) / 100,
+  sp: 0.4 + (i % 5) * 0.14
+}));
+
+const rawState = KB.load();
+const store = {
+  hints: { ...rawState.hints },
+  hintsAtWin: { ...rawState.hintsAtWin },
+  lang: rawState.lang === "en" ? "en" : "pl",
+  missionIdx: Math.max(0, Math.min(MISSIONS.length - 1, Number(rawState.missionIdx) || 0)),
+  done: MISSIONS.filter(m => m.chapter !== "sandbox" && Array.isArray(rawState.done)
+    && rawState.done.includes(m.id)).map(m => m.id)
+};
+function persist() { KB.save(store); }
+
+let lang = store.lang;
+window.KIDS_STUDIO_CFG.lang = lang === "en" ? "en-US" : "pl-PL";
+let missionIdx = store.missionIdx;
+let missionDone = false;
+let missionStartMs = Date.now();
+let moves = 0, mistakes = 0, hintsUsed = 0;
+let lastSayText = "";
+let hintUntil = 0;
+let winHoldMs = 0;
+let lastFeedbackAt = 0;
+
+// Stan symulacji aktywnej misji
+let sim = {
+  mode: "theater", // theater | garden | space
+  rgbMode: false,
+  lamps: [],
+  puppets: [],
+  targets: [],
+  sunHour: 12.0,
+  dualTimeSlot: "am",
+  testedAm: true,
+  testedPm: false,
+  blockers: [],
+  zones: [],
+  sundialStep: 0,
+  moonAngle: 0,
+  phaseStep: 0,
+  sandboxMode: "theater",
+  sandboxPuppetCycle: 0
+};
+
+let dragState = null; // { kind, idx, grabDx, grabDy, origX, origY, origHour, origAngle }
+
+// Delikatna synteza WebAudio (współgra z AmbientMusic)
+let audioCtx = null;
+function playSfx(kind) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const t = audioCtx.currentTime;
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    if (kind === "grab") {
+      o.type = "sine"; o.frequency.setValueAtTime(360, t); o.frequency.exponentialRampToValueAtTime(480, t + 0.06);
+      g.gain.setValueAtTime(0.09, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+    } else if (kind === "drop") {
+      o.type = "triangle"; o.frequency.setValueAtTime(290, t); o.frequency.exponentialRampToValueAtTime(220, t + 0.07);
+      g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+    } else if (kind === "step") {
+      o.type = "triangle"; o.frequency.setValueAtTime(523, t); o.frequency.setValueAtTime(659, t + 0.09);
+      g.gain.setValueAtTime(0.14, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+    } else if (kind === "warn") {
+      o.type = "sine"; o.frequency.setValueAtTime(210, t); o.frequency.exponentialRampToValueAtTime(155, t + 0.14);
+      g.gain.setValueAtTime(0.1, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+    } else {
+      o.type = "triangle";
+      o.frequency.setValueAtTime(523, t); o.frequency.setValueAtTime(659, t + 0.11); o.frequency.setValueAtTime(784, t + 0.22);
+      g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.44);
+    }
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t + (kind === "win" ? 0.46 : 0.28));
+  } catch (_) {}
+}
+
+function sayKey(key, speak = true) {
+  const txt = (LINES[lang] && LINES[lang][key]) || LINES.pl[key] || "";
+  if (!txt) return;
+  lastSayText = txt;
+  document.getElementById("say").textContent = txt;
+  if (speak) KB.speak(txt, lang === "en" ? "en-US" : "pl-PL");
+}
+
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+function angleDiff(a, b) {
+  let d = (a - b) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return Math.abs(d);
+}
+
+// =========================================================================
+// FIZYKA 1: Projekcja punktowa ze skończoną aperturą (umbra + półcień)
+// =========================================================================
+function projectShadow(lamp, puppet) {
+  const dx = Math.max(18, puppet.x - lamp.x);
+  const M = (WALL_X - lamp.x) / dx;
+  const yTop = puppet.y - puppet.h / 2;
+  const yBot = puppet.y + puppet.h / 2;
+  const syTop = lamp.y + (yTop - lamp.y) * M;
+  const syBot = lamp.y + (yBot - lamp.y) * M;
+  // Dokładne krawędzie półcienia (penumbra) i cienia pełnego (umbra) dla średnicy żarówki 2*BULB_R
+  const penTop = (lamp.y + BULB_R) + (yTop - (lamp.y + BULB_R)) * M;
+  const umbTop = (lamp.y - BULB_R) + (yTop - (lamp.y - BULB_R)) * M;
+  const umbBot = (lamp.y + BULB_R) + (yBot - (lamp.y + BULB_R)) * M;
+  const penBot = (lamp.y - BULB_R) + (yBot - (lamp.y - BULB_R)) * M;
+  return {
+    M, syTop, syBot, penTop, umbTop, umbBot, penBot,
+    penWidth: Math.max(1, (M - 1) * BULB_R * 2),
+    height: syBot - syTop,
+    center: (syTop + syBot) / 2,
+    lamp, puppet
+  };
+}
+
+// =========================================================================
+// FIZYKA 2: Przesilenie czerwcowe na 52°N. Godziny czasu słonecznego.
+// =========================================================================
+const DEG = Math.PI / 180;
+const LATITUDE = 52 * DEG;
+const DECLINATION = 23.44 * DEG;
+const hourAngle = hour => (hour - 12) * 15 * DEG;
+function solarGeometry(tHour) {
+  const h = clamp(tHour, 7.0, 17.0);
+  const H = hourAngle(h);
+  const meridian = Math.cos(DECLINATION) * Math.cos(H);
+  const alphaRad = Math.asin(Math.sin(LATITUDE) * Math.sin(DECLINATION) + Math.cos(LATITUDE) * meridian);
+  const south = Math.sin(LATITUDE) * meridian - Math.cos(LATITUDE) * Math.sin(DECLINATION);
+  const azimuthRad = Math.atan2(Math.cos(DECLINATION) * Math.sin(H), south);
+  const alphaDeg = alphaRad / DEG;
+  // Poziome przesunięcie palca odpowiada czasowi. Promienie i cień zależą od kąta.
+  const sunX = 280 + 224 * (h - 12) / 5;
+  const sunY = 315 - 4.4 * alphaDeg;
+  return { alphaDeg, alphaRad, azimuthRad, sunX, sunY };
+}
+
+function blockerShadowInterval(blocker, tHour) {
+  const sg = solarGeometry(tHour);
+  const L = Math.min(340, blocker.h / Math.tan(sg.alphaRad));
+  const dx = -L * Math.sin(sg.azimuthRad); // Słońce po lewej (rano, az<0) => cień w prawo (+X)
+  const dz = L * Math.cos(sg.azimuthRad);
+  if (blocker.kind === "tree") {
+    const canopyCenter = blocker.x + dx;
+    const left = Math.min(blocker.x - 10, canopyCenter - blocker.r);
+    const right = Math.max(blocker.x + 10, canopyCenter + blocker.r);
+    return { left, right, center: canopyCenter, dx, dz, r: blocker.r };
+  }
+  // Parasol: poziomy dysk rzutowany równoległymi promieniami => identyczna szerokość 2*r przesunięta o dx
+  const center = blocker.x + dx;
+  return { left: center - blocker.r, right: center + blocker.r, center, dx, dz, r: blocker.r };
+}
+
+function zoneShadeFraction(zone, tHour) {
+  const zL = zone.x - zone.w / 2;
+  const zR = zone.x + zone.w / 2;
+  const segs = sim.blockers
+    .map(b => blockerShadowInterval(b, tHour))
+    .map(s => [Math.max(zL, s.left), Math.min(zR, s.right)])
+    .filter(seg => seg[1] > seg[0])
+    .sort((a, b) => a[0] - b[0]);
+  if (!segs.length) return 0;
+  let covered = 0, curL = segs[0][0], curR = segs[0][1];
+  for (let i = 1; i < segs.length; i++) {
+    if (segs[i][0] <= curR) curR = Math.max(curR, segs[i][1]);
+    else { covered += curR - curL; curL = segs[i][0]; curR = segs[i][1]; }
+  }
+  covered += curR - curL;
+  return clamp(covered / zone.w, 0, 1);
+}
+
+function formatClock(tHour) {
+  const totalMin = Math.round(tHour * 60);
+  const hh = Math.floor(totalMin / 60);
+  const mm = totalMin % 60;
+  return String(hh).padStart(2, "0") + ":" + String(mm).padStart(2, "0");
+}
+
+// =========================================================================
+// Sprawdzanie celu misji (deterministyczne, bez przypadkowych zaliczeń)
+// =========================================================================
+function evaluateGoal() {
+  const m = MISSIONS[missionIdx];
+  if (m.chapter === "sandbox") return { ok: false, reason: "sandbox" };
+
+  if (m.chapter === "theater") {
+    const projs = [];
+    for (let li = 0; li < sim.lamps.length; li++) {
+      for (let pi = 0; pi < sim.puppets.length; pi++) {
+        projs.push({ li, pi, p: projectShadow(sim.lamps[li], sim.puppets[pi]) });
+      }
+    }
+    if (m.id === 4) {
+      // Dwie pacynki do dwóch konkretnych ramek
+      const ok0 = projs.some(x => x.pi === 0 && Math.abs(x.p.syTop - sim.targets[0].top) <= sim.targets[0].tol && Math.abs(x.p.syBot - sim.targets[0].bot) <= sim.targets[0].tol);
+      const ok1 = projs.some(x => x.pi === 1 && Math.abs(x.p.syTop - sim.targets[1].top) <= sim.targets[1].tol && Math.abs(x.p.syBot - sim.targets[1].bot) <= sim.targets[1].tol);
+      return { ok: ok0 && ok1, matched: [ok0, ok1], reason: ok0 && ok1 ? "ok" : "aim" };
+    }
+    if (m.id === 5 || m.id === 6) {
+      // L5 akceptuje obie kolejności. W L6 w cieniu świeci druga lampa.
+      const fits = (pr, target) => Math.abs(pr.syTop - target.top) <= target.tol
+        && Math.abs(pr.syBot - target.bot) <= target.tol;
+      const matched = sim.targets.map(target => projs.some(({li, p}) =>
+        fits(p, target) && (!sim.rgbMode || sim.lamps[1 - li].color === target.color)));
+      const ok = matched.every(Boolean);
+      const swapped = sim.rgbMode && !ok && sim.targets.every(target => projs.some(({p}) => fits(p, target)));
+      return { ok, matched, reason: ok ? "ok" : (swapped ? "rgb_swapped" : "aim") };
+    }
+    // L1, L2, L3: 1 latarka, 1 pacynka, 1 ramka
+    const pr = projectShadow(sim.lamps[0], sim.puppets[0]);
+    const tg = sim.targets[0];
+    const ok = Math.abs(pr.syTop - tg.top) <= tg.tol && Math.abs(pr.syBot - tg.bot) <= tg.tol;
+    return { ok, matched: [ok], reason: ok ? "ok" : "aim" };
+  }
+
+  if (m.chapter === "garden") {
+    if (m.sundial) {
+      const wantH = m.sundialTargets[sim.sundialStep];
+      const okStep = Math.abs(sim.sunHour - wantH) <= 0.35;
+      return { ok: okStep, stepMode: true, wantH, reason: okStep ? "ok" : "dial" };
+    }
+    if (m.dualTime) {
+      const amOk = sim.testedAm && zoneShadeFraction(sim.zones[0], m.amHour) >= 0.85;
+      const pmOk = sim.testedPm && zoneShadeFraction(sim.zones[0], m.pmHour) >= 0.85;
+      return {
+        ok: amOk && pmOk,
+        amOk, pmOk,
+        reason: (amOk && pmOk) ? "ok" : (amOk ? "am_only" : (pmOk ? "pm_only" : "aim"))
+      };
+    }
+    let flowerShaded = false;
+    let allOk = true;
+    for (const z of sim.zones) {
+      const f = zoneShadeFraction(z, sim.sunHour);
+      if (z.wantShade) {
+        if (f < 0.84) allOk = false;
+      } else {
+        if (f > 0.12) { allOk = false; flowerShaded = true; }
+      }
+    }
+    return { ok: allOk, flowerShaded, reason: allOk ? "ok" : (flowerShaded ? "flower_shaded" : "aim") };
+  }
+
+  if (m.chapter === "space") {
+    const wantKey = m.phaseTargets[sim.phaseStep];
+    const spec = PHASE_SPECS[wantKey];
+    const okStep = angleDiff(sim.moonAngle, spec.angle) <= spec.tol;
+    return { ok: okStep, stepMode: true, wantKey, reason: okStep ? "ok" : "orbit" };
+  }
+  return { ok: false, reason: "aim" };
+}
+
+// =========================================================================
+// Ładowanie misji i budowa kontekstowych przycisków
+// =========================================================================
+function setupSandbox(mode) {
+  sim.sandboxMode = mode;
+  sim.mode = mode;
+  if (mode === "theater") {
+    sim.rgbMode = false;
+    sim.lamps = [{ id: "L1", x: 86, y: 172, dragX: true, dragY: true, minX: 54, maxX: 192, minY: 56, maxY: 284, color: "warm" }];
+    sim.puppets = [
+      { id: "P1", shape: PUPPET_SHAPES[sim.sandboxPuppetCycle % PUPPET_SHAPES.length], x: 250, y: 148, h: 56, dragX: true, dragY: true, minX: 148, maxX: 416, minY: 84, maxY: 252 },
+      { id: "P2", shape: PUPPET_SHAPES[(sim.sandboxPuppetCycle + 1) % PUPPET_SHAPES.length], x: 345, y: 206, h: 54, dragX: true, dragY: true, minX: 148, maxX: 416, minY: 84, maxY: 252 }
+    ];
+    sim.targets = [];
+  } else if (mode === "garden") {
+    sim.sunHour = 10.0;
+    sim.blockers = [
+      { kind: "tree", x: 185, h: 86, r: 48, drag: true, minX: 84, maxX: 476 },
+      { kind: "umbrella", x: 355, h: 66, r: 46, drag: true, color: "red", minX: 74, maxX: 486 }
+    ];
+    sim.zones = [
+      { kind: "teddy", x: 265, w: 48, wantShade: true },
+      { kind: "flowers", x: 430, w: 56, wantShade: false }
+    ];
+  } else {
+    sim.moonAngle = 0.7;
+  }
+  buildCtxBar();
+  syncUi();
+}
+
+function loadMission(idx, silent = false) {
+  missionIdx = ((idx % MISSIONS.length) + MISSIONS.length) % MISSIONS.length;
+  store.missionIdx = missionIdx;
+  persist();
+  const m = MISSIONS[missionIdx];
+  missionDone = false;
+  missionStartMs = Date.now();
+  moves = 0; mistakes = 0;
+  hintsUsed = Math.min(MAX_HINTS, Math.max(0, store.hints[m.id] | 0));
+  hintUntil = 0; winHoldMs = 0; lastFeedbackAt = 0;
+  dragState = null;
+
+  sim.rgbMode = !!m.rgbMode;
+  sim.sundialStep = 0;
+  sim.phaseStep = 0;
+  sim.dualTimeSlot = "am";
+  sim.testedAm = true;
+  sim.testedPm = false;
+
+  if (m.chapter === "theater") {
+    sim.mode = "theater";
+    sim.lamps = m.lamps.map(l => ({ ...l }));
+    sim.puppets = m.puppets.map(p => ({ ...p }));
+    sim.targets = m.targets.map(t => ({ ...t }));
+  } else if (m.chapter === "garden") {
+    sim.mode = "garden";
+    sim.sunHour = m.sunHourInit;
+    sim.blockers = (m.blockers || []).map(b => ({ ...b }));
+    sim.zones = (m.zones || []).map(z => ({ ...z }));
+  } else if (m.chapter === "space") {
+    sim.mode = "space";
+    sim.moonAngle = m.moonInit;
+  } else {
+    setupSandbox("theater");
+  }
+
+  KB.logAction("level_start", { level: m.id, chapter: m.chapter, mode: m.chapter === "sandbox" ? "sandbox" : "puzzle", scored: m.chapter !== "sandbox" });
+  buildCtxBar();
+  syncUi();
+  sayKey("m" + m.id + "_intro", !silent);
+}
+
+function buildCtxBar() {
+  const m = MISSIONS[missionIdx];
+  const bar = document.getElementById("ctxBar");
+  const t = UI_TEXT[lang];
+  bar.innerHTML = "";
+
+  if (m.chapter === "garden" && m.dualTime) {
+    bar.hidden = false;
+    const bAm = document.createElement("button");
+    bAm.id = "btnSlotAm";
+    bAm.className = "ctx-btn" + (sim.dualTimeSlot === "am" ? " sel" : "");
+    bAm.textContent = t.morning;
+    bAm.onclick = () => {
+      sim.dualTimeSlot = "am"; sim.sunHour = m.amHour; sim.testedAm = true;
+      playSfx("grab"); KB.logAction("time_toggle", { level: m.id, slot: "am" });
+      buildCtxBar(); syncUi();
+    };
+    const bPm = document.createElement("button");
+    bPm.id = "btnSlotPm";
+    bPm.className = "ctx-btn" + (sim.dualTimeSlot === "pm" ? " sel" : "");
+    bPm.textContent = t.afternoon;
+    bPm.onclick = () => {
+      sim.dualTimeSlot = "pm"; sim.sunHour = m.pmHour; sim.testedPm = true;
+      playSfx("grab"); KB.logAction("time_toggle", { level: m.id, slot: "pm" });
+      buildCtxBar(); syncUi();
+    };
+    bar.appendChild(bAm);
+    bar.appendChild(bPm);
+    return;
+  }
+
+  if (m.sundial || m.chapter === "space") {
+    bar.hidden = false;
+    const step = m.sundial ? sim.sundialStep : sim.phaseStep;
+    const goals = m.sundial ? m.sundialTargets.map(hr => hr + ":00") : m.phaseTargets.map(pk => t["phase_" + pk]);
+    goals.forEach((goal, i) => {
+      const chip = document.createElement("span");
+      const done = i < step || missionDone;
+      chip.className = "step" + (done ? " done" : i === step ? " current" : "");
+      chip.textContent = (done ? "✅ " : i === step ? "🎯 " : "") + goal;
+      bar.appendChild(chip);
+    });
+    return;
+  }
+
+  if (m.chapter === "sandbox") {
+    bar.hidden = false;
+    const mkBtn = (lbl, active, fn) => {
+      const b = document.createElement("button");
+      b.className = "ctx-btn" + (active ? " sel" : "");
+      b.textContent = lbl;
+      b.onclick = fn;
+      bar.appendChild(b);
+    };
+    mkBtn(t.modeTheater, sim.sandboxMode === "theater", () => { playSfx("grab"); setupSandbox("theater"); });
+    mkBtn(t.modeGarden,  sim.sandboxMode === "garden",  () => { playSfx("grab"); setupSandbox("garden"); });
+    mkBtn(t.modeSpace,   sim.sandboxMode === "space",   () => { playSfx("grab"); setupSandbox("space"); });
+    if (sim.sandboxMode === "theater") {
+      mkBtn(t.rgbToggle, sim.rgbMode, () => {
+        sim.rgbMode = !sim.rgbMode;
+        if (sim.rgbMode) {
+          sim.lamps = [
+            { id: "L1", x: 94, y: 120, dragX: true, dragY: true, minX: 54, maxX: 192, minY: 54, maxY: 286, color: "red" },
+            { id: "L2", x: 94, y: 224, dragX: true, dragY: true, minX: 54, maxX: 192, minY: 54, maxY: 286, color: "blue" }
+          ];
+        } else {
+          sim.lamps = [{ id: "L1", x: 86, y: 172, dragX: true, dragY: true, minX: 54, maxX: 192, minY: 56, maxY: 284, color: "warm" }];
+        }
+        playSfx("step"); buildCtxBar(); syncUi();
+      });
+      mkBtn(t.nextPuppet, false, () => {
+        sim.sandboxPuppetCycle++;
+        sim.puppets[0].shape = PUPPET_SHAPES[sim.sandboxPuppetCycle % PUPPET_SHAPES.length];
+        sim.puppets[1].shape = PUPPET_SHAPES[(sim.sandboxPuppetCycle + 1) % PUPPET_SHAPES.length];
+        playSfx("grab"); syncUi();
+      });
+    }
+    return;
+  }
+
+  bar.hidden = true;
+}
+
+function syncUi() {
+  const t = UI_TEXT[lang];
+  const m = MISSIONS[missionIdx];
+  document.getElementById("btnLevels").textContent = (missionIdx + 1) + "/" + MISSIONS.length;
+  document.getElementById("hudTitle").textContent = lang === "en" ? m.labelEn : m.labelPl;
+  document.getElementById("btnLang").textContent = lang.toUpperCase();
+  document.getElementById("btnNext").textContent = t.next;
+  document.getElementById("btnNext").hidden = !missionDone;
+  document.getElementById("helpTitle").textContent = t.helpTitle;
+  document.getElementById("pickerTitle").textContent = t.pickerTitle;
+  document.getElementById("btnHelpListen").textContent = t.listen;
+  document.getElementById("btnHelpPlay").textContent = t.play;
+  document.getElementById("btnPickerClose").textContent = t.close;
+
+  const hb = document.getElementById("btnHint");
+  hb.hidden = m.chapter === "sandbox";
+  const remH = Math.max(0, MAX_HINTS - hintsUsed);
+  hb.textContent = remH > 0 ? "💡" + remH : "💡";
+  hb.setAttribute("aria-disabled", String(remH === 0));
+
+  const g = evaluateGoal();
+  const chip = document.getElementById("statusChip");
+  chip.className = "status-chip";
+  if (m.chapter === "sandbox") {
+    chip.classList.add("ok");
+    chip.textContent = lang === "en" ? "Free Lab 🛠️" : "Swobodna zabawa 🛠️";
+  } else if (missionDone) {
+    chip.classList.add("ok");
+    chip.textContent = lang === "en" ? "Matched! ✨" : "Idealnie! ✨";
+  } else if (m.chapter === "theater") {
+    if (!dragState && g.reason === "rgb_swapped") {
+      chip.classList.add("warn");
+      chip.textContent = lang === "en" ? "Colors reversed 🌈" : "Kolory odwrotnie 🌈";
+    } else if (g.ok) {
+      chip.classList.add("ok");
+      chip.textContent = lang === "en" ? "Hold it! ✨" : "Super, trzymaj! ✨";
+    } else {
+      const pr = projectShadow(sim.lamps[0], sim.puppets[0]);
+      chip.textContent = (lang === "en" ? "Shadow " : "Cień ") + pr.M.toFixed(1) + "×";
+    }
+  } else if (m.chapter === "garden") {
+    const sg = solarGeometry(sim.sunHour);
+    if (m.sundial) {
+      chip.textContent = "☀️ 🎯 " + m.sundialTargets[sim.sundialStep] + ":00";
+      if (g.ok && !dragState) chip.classList.add("ok");
+    } else if (m.dualTime) {
+      const mark = (checked, ok) => !checked || dragState ? "?" : ok ? "✅" : "☀️";
+      chip.textContent = "🌅 " + mark(sim.testedAm, g.amOk) + "  🌇 " + mark(sim.testedPm, g.pmOk);
+      if (g.ok && !dragState) chip.classList.add("ok");
+      document.getElementById("btnSlotPm").classList.toggle("pulse", !dragState && g.amOk && !sim.testedPm);
+      document.getElementById("btnSlotAm").classList.toggle("pulse", !dragState && g.pmOk && !sim.testedAm);
+    } else if (g.flowerShaded) {
+      chip.classList.add("warn");
+      chip.textContent = lang === "en" ? "Flowers need sun! 🌻" : "Kwiatki chcą słońca! 🌻";
+    } else if (g.ok) {
+      chip.classList.add("ok");
+      chip.textContent = lang === "en" ? "Cool shade! 😎" : "Idealny cień! 😎";
+    } else {
+      chip.textContent = "☀️ " + formatClock(sim.sunHour) + " · " + Math.round(sg.alphaDeg) + "°";
+    }
+  } else if (m.chapter === "space") {
+    const pct = Math.round(((1 + Math.cos(sim.moonAngle)) / 2) * 100);
+    const wantKey = m.phaseTargets[sim.phaseStep];
+    chip.textContent = t["phase_" + wantKey] + " · " + pct + "%";
+    if (g.ok) chip.classList.add("ok");
+  }
+}
+
+function finishMission() {
+  if (missionDone) return;
+  missionDone = true;
+  const m = MISSIONS[missionIdx];
+  if (!store.done.includes(m.id)) store.done.push(m.id);
+  const attemptHints = KidsHints.finish(store, m.id, hintsUsed, true);
+  persist();
+  const sec = (Date.now() - missionStartMs) / 1000;
+  KB.logLevel(m.id, true, mistakes, attemptHints, moves, sec);
+  KB.report(store.done.length, store.done.length >= MISSIONS.length - 1);
+  playSfx("win");
+  const winKey = m.id === 6 ? "win_rgb"
+    : (m.chapter === "theater" ? "win_theater"
+    : (m.sundial ? "win_sundial"
+    : (m.chapter === "garden" ? "win_sun"
+    : (m.chapter === "space" ? "win_moon" : "win_generic"))));
+  sayKey(winKey, false);
+  buildCtxBar();
+  syncUi();
+}
+
+function giveHint() {
+  const m = MISSIONS[missionIdx];
+  if (missionDone || m.chapter === "sandbox") return;
+  if (hintsUsed >= MAX_HINTS) {
+    playSfx("warn");
+    KB.logAction("hint_blocked", { level: m.id, hintsUsed });
+    sayKey("hint_done");
+    return;
+  }
+  store.hints[m.id] = ++hintsUsed;
+  persist();
+  hintUntil = Date.now() + 6500;
+  playSfx("step");
+  KB.logAction("hint", { level: m.id, hintsUsed });
+  sayKey(m.sundial ? "m11_intro" : "hint_drag");
+  syncUi();
+}
+
+function openPicker() {
+  const grid = document.getElementById("pickerGrid");
+  grid.innerHTML = "";
+  MISSIONS.forEach((m, i) => {
+    const b = document.createElement("button");
+    const done = store.done.includes(m.id);
+    b.className = "p-btn" + (done ? " done" : "") + (i === missionIdx ? " cur" : "");
+    b.innerHTML = `<span>${m.icon} ${m.id}</span><span class="p-sub">${done ? "⭐" : "▶"}</span>`;
+    b.onclick = () => {
+      document.getElementById("pickerOverlay").classList.remove("show");
+      KB.logAction("level_pick", { level: m.id });
+      loadMission(i);
+    };
+    grid.appendChild(b);
+  });
+  document.getElementById("pickerOverlay").classList.add("show");
+}
+
+function buildHelpLegend() {
+  const host = document.getElementById("helpLegend");
+  host.innerHTML = "";
+  const t = UI_TEXT[lang];
+  const items = [
+    { ico: "👆", bg: "#FFF2C9", fg: "#6B3F00", lbl: t.legDrag,   key: "leg_drag" },
+    { ico: "1/14", bg: "#F4E9D4", fg: "#2B2418", lbl: t.legLevels, key: "leg_levels" },
+    { ico: "💡", bg: "#FBD000", fg: "#3E2A14", lbl: t.legHint,   key: "leg_hint" },
+    { ico: "↺",  bg: "#EAD9B7", fg: "#3E2A14", lbl: t.legReset,  key: "leg_reset" },
+    { ico: "PL", bg: "#167369", fg: "#FFFFFF", lbl: t.legLang,   key: "leg_lang" },
+    { ico: "?", bg: "#1767ac", fg: "#fff", lbl: lang === "en" ? "Help" : "Pomoc", key: "leg_help" },
+    { ico: "🔊", bg: "#98dcff", fg: "#173848", lbl: lang === "en" ? "Repeat" : "Powtórz", key: "leg_repeat" },
+    { ico: "▶",  bg: "#43B047", fg: "#FFFFFF", lbl: t.legNext,   key: "leg_next" }
+  ];
+  items.forEach((it) => {
+    const btn = document.createElement("button");
+    btn.className = "v-item";
+    btn.innerHTML = `<span class="v-chip" style="background:${it.bg};color:${it.fg}">${it.ico}</span><span class="v-lbl">${it.lbl}</span>`;
+    btn.onclick = () => {
+      host.querySelectorAll(".v-item").forEach(el => el.classList.remove("speaking"));
+      btn.classList.add("speaking");
+      sayKey(it.key);
+    };
+    host.appendChild(btn);
+  });
+}
+
+function openHelp() {
+  buildHelpLegend();
+  document.getElementById("helpOverlay").classList.add("show");
+  sayKey("intro");
+}
+
+function closeHelp() {
+  KB.stopSpeak();
+  document.getElementById("helpOverlay").classList.remove("show");
+  sayKey("m" + MISSIONS[missionIdx].id + "_intro", false);
+  KB.logAction("intro_close", { level: MISSIONS[missionIdx].id });
+}
+
+// =========================================================================
+// Canvas + Bezpieczny dotyk (KidsSafeDrag + duże strefy chwytu >= 52px)
+// =========================================================================
+const canvas = document.getElementById("scene");
+const ctx = canvas.getContext("2d");
+let cw = 560, ch = 340, scale = 1, offX = 0, offY = 0;
+
+function updateTransform() {
+  scale = Math.min(cw / WORLD_W, ch / WORLD_H);
+  offX = (cw - WORLD_W * scale) / 2;
+  offY = (ch - WORLD_H * scale) / 2;
+}
+
+function resizeCanvas() {
+  const wrap = document.getElementById("sceneWrap");
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cw = Math.max(240, Math.round(wrap.clientWidth));
+  ch = Math.max(170, Math.round(wrap.clientHeight));
+  canvas.width = Math.round(cw * dpr);
+  canvas.height = Math.round(ch * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  updateTransform();
+}
+new ResizeObserver(resizeCanvas).observe(document.getElementById("sceneWrap"));
+resizeCanvas();
+
+function clientToWorld(ev) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: (ev.clientX - rect.left - offX) / scale,
+    y: (ev.clientY - rect.top - offY) / scale
+  };
+}
+
+function startSafeDrag(ev, opts) {
+  if (window.KidsSafeDrag && window.KidsSafeDrag.begin) {
+    return window.KidsSafeDrag.begin(ev, opts);
+  }
+  // Identyczny fallback bezpieczeństwa dla podglądu offline bez _shared/kids-studio.js
+  if (!ev || ev.isPrimary === false) return null;
+  const pid = ev.pointerId;
+  let active = true;
+  const cleanup = () => {
+    if (!active) return;
+    active = false;
+    window.removeEventListener("pointermove", onMove, true);
+    window.removeEventListener("pointerup", onUp, true);
+    window.removeEventListener("pointercancel", onCancel, true);
+    window.removeEventListener("blur", onBlur, true);
+  };
+  const onMove = (m) => { if (active && m.pointerId === pid && opts.onMove) opts.onMove(m); };
+  const onUp = (u) => { if (!active || u.pointerId !== pid) return; try { if (opts.onEnd) opts.onEnd(u); } finally { cleanup(); } };
+  const onCancel = (c) => { if (!active || (c && c.pointerId !== undefined && c.pointerId !== pid)) return; try { if (opts.onCancel) opts.onCancel(c); } finally { cleanup(); } };
+  const onBlur = () => onCancel(null);
+  window.addEventListener("pointermove", onMove, true);
+  window.addEventListener("pointerup", onUp, true);
+  window.addEventListener("pointercancel", onCancel, true);
+  window.addEventListener("blur", onBlur, true);
+  return { cancel: () => onCancel(null) };
+}
+
+function pickDraggable(wx, wy) {
+  const m = MISSIONS[missionIdx];
+  const grabR = Math.max(46, 54 / Math.max(0.45, scale));
+  let best = null, bestD = grabR;
+
+  if (sim.mode === "theater") {
+    sim.lamps.forEach((l, idx) => {
+      if (!l.dragX && !l.dragY) return;
+      const d = Math.hypot(wx - l.x, wy - l.y);
+      if (d < bestD) { bestD = d; best = { kind: "lamp", idx, grabDx: l.x - wx, grabDy: l.y - wy, origX: l.x, origY: l.y }; }
+    });
+    sim.puppets.forEach((p, idx) => {
+      if (!p.dragX && !p.dragY) return;
+      const d = Math.hypot(wx - p.x, wy - p.y);
+      if (d < bestD) { bestD = d; best = { kind: "puppet", idx, grabDx: p.x - wx, grabDy: p.y - wy, origX: p.x, origY: p.y }; }
+    });
+  } else if (sim.mode === "garden") {
+    const canSun = m.chapter === "sandbox" || !!m.sunDrag;
+    if (canSun) {
+      const sg = solarGeometry(sim.sunHour);
+      const d = Math.hypot(wx - sg.sunX, wy - sg.sunY);
+      if (d < Math.max(grabR, 62)) {
+        bestD = d;
+        best = { kind: "sun", idx: 0, origHour: sim.sunHour };
+      }
+    }
+    sim.blockers.forEach((b, idx) => {
+      if (!b.drag) return;
+      const cy = GROUND_Y - b.h * 0.65;
+      const d = Math.hypot(wx - b.x, wy - cy);
+      if (d < Math.max(bestD, 58)) {
+        bestD = d;
+        best = { kind: "blocker", idx, grabDx: b.x - wx, origX: b.x };
+      }
+    });
+  } else if (sim.mode === "space") {
+    const mx = EARTH_X + Math.cos(sim.moonAngle) * MOON_ORBIT_R;
+    const my = EARTH_Y + Math.sin(sim.moonAngle) * MOON_ORBIT_R;
+    const dMoon = Math.hypot(wx - mx, wy - my);
+    const dOrbit = Math.abs(Math.hypot(wx - EARTH_X, wy - EARTH_Y) - MOON_ORBIT_R);
+    if (dMoon < Math.max(grabR, 66) || (dOrbit < 34 && wx < 380)) {
+      best = { kind: "moon", idx: 0, origAngle: sim.moonAngle };
+    }
+  }
+  return best;
+}
+
+function applyDragAt(wx, wy) {
+  if (!dragState) return;
+  if (dragState.kind === "lamp") {
+    const l = sim.lamps[dragState.idx];
+    if (l.dragX) l.x = clamp(wx + dragState.grabDx, l.minX, l.maxX);
+    if (l.dragY) l.y = clamp(wy + dragState.grabDy, l.minY, l.maxY);
+  } else if (dragState.kind === "puppet") {
+    const p = sim.puppets[dragState.idx];
+    if (p.dragX) p.x = clamp(wx + dragState.grabDx, p.minX, p.maxX);
+    if (p.dragY) p.y = clamp(wy + dragState.grabDy, p.minY, p.maxY);
+  } else if (dragState.kind === "sun") {
+    // Rzutuj pozycję palca bezpośrednio na naturalny łuk Słońca 7:00 .. 17:00
+    sim.sunHour = clamp(12 + (wx - 280) * 5 / 224, 7, 17);
+  } else if (dragState.kind === "blocker") {
+    const b = sim.blockers[dragState.idx];
+    b.x = clamp(wx + dragState.grabDx, b.minX, b.maxX);
+  } else if (dragState.kind === "moon") {
+    sim.moonAngle = Math.atan2(wy - EARTH_Y, wx - EARTH_X);
+  }
+}
+
+function giveGentleFeedbackAfterDrop() {
+  const m = MISSIONS[missionIdx];
+  if (missionDone || m.chapter === "sandbox") return;
+  const now = Date.now();
+  if (now - lastFeedbackAt < 3200) return;
+  const g = evaluateGoal();
+  if (g.ok) return;
+  if (g.reason === "flower_shaded") {
+    mistakes++; lastFeedbackAt = now; playSfx("warn"); sayKey("sun_flower_shaded", false);
+  } else if (g.reason === "rgb_swapped") {
+    mistakes++; lastFeedbackAt = now; playSfx("warn"); sayKey("rgb_swapped", false);
+  } else if (m.dualTime && g.reason === "am_only" && sim.dualTimeSlot === "am") {
+    lastFeedbackAt = now; sayKey("am_only", false);
+  } else if (m.dualTime && g.reason === "pm_only" && sim.dualTimeSlot === "pm") {
+    lastFeedbackAt = now; sayKey("pm_only", false);
+  }
+}
+
+canvas.addEventListener("pointerdown", (ev) => {
+  if (ev.isPrimary === false) return;
+  const pt = clientToWorld(ev);
+  const picked = pickDraggable(pt.x, pt.y);
+  if (!picked) return;
+  dragState = picked;
+  playSfx("grab");
+  applyDragAt(pt.x, pt.y);
+
+  startSafeDrag(ev, {
+    captureEl: canvas,
+    slop: 4,
+    onMove(mEv) {
+      const p = clientToWorld(mEv);
+      applyDragAt(p.x, p.y);
+    },
+    onEnd() {
+      const m = MISSIONS[missionIdx];
+      moves++;
+      playSfx("drop");
+      KB.logAction("drag_end", { level: m.id, kind: dragState ? dragState.kind : "" });
+      if (m.dualTime && dragState?.kind === "blocker" && sim.blockers[dragState.idx].x !== dragState.origX) {
+        sim.testedAm = sim.dualTimeSlot === "am";
+        sim.testedPm = sim.dualTimeSlot === "pm";
+      }
+      dragState = null;
+      giveGentleFeedbackAfterDrop();
+      syncUi();
+    },
+    onCancel() {
+      // KidsSafeDrag kontrakt: pointercancel/blur ZAWSZE cofa element!
+      if (dragState) {
+        if (dragState.kind === "lamp") {
+          sim.lamps[dragState.idx].x = dragState.origX;
+          sim.lamps[dragState.idx].y = dragState.origY;
+        } else if (dragState.kind === "puppet") {
+          sim.puppets[dragState.idx].x = dragState.origX;
+          sim.puppets[dragState.idx].y = dragState.origY;
+        } else if (dragState.kind === "sun") {
+          sim.sunHour = dragState.origHour;
+        } else if (dragState.kind === "blocker") {
+          sim.blockers[dragState.idx].x = dragState.origX;
+        } else if (dragState.kind === "moon") {
+          sim.moonAngle = dragState.origAngle;
+        }
+      }
+      dragState = null;
+      syncUi();
+    }
+  });
+});
+
+// =========================================================================
+// RYSOWANIE SYLWETEK PACYNEK (gładkie krzywe Béziera, zero kanciastych wielokątów!)
+// Znormalizowane w pudełku [-0.5 .. +0.5] x [-0.5 .. +0.5]
+// =========================================================================
+function tracePuppetPath(shape, cx, cy, w, h) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(w, h);
+  ctx.beginPath();
+  if (shape === "dino") {
+    // Przyjazny Brontozaur z długą szyją i ogonem
+    ctx.moveTo(-0.46, 0.44);
+    ctx.quadraticCurveTo(-0.28, 0.36, -0.18, 0.24);
+    ctx.lineTo(-0.18, 0.48);
+    ctx.lineTo(-0.04, 0.48);
+    ctx.lineTo(-0.02, 0.28);
+    ctx.lineTo(0.12, 0.28);
+    ctx.lineTo(0.14, 0.48);
+    ctx.lineTo(0.28, 0.48);
+    ctx.lineTo(0.28, 0.14);
+    ctx.bezierCurveTo(0.32, -0.08, 0.28, -0.26, 0.44, -0.34);
+    ctx.bezierCurveTo(0.50, -0.44, 0.38, -0.50, 0.24, -0.48);
+    ctx.bezierCurveTo(0.12, -0.46, 0.14, -0.22, 0.08, -0.06);
+    ctx.bezierCurveTo(-0.10, -0.14, -0.26, -0.02, -0.34, 0.18);
+    ctx.quadraticCurveTo(-0.42, 0.32, -0.48, 0.40);
+    ctx.closePath();
+  } else if (shape === "rocket") {
+    // Klasyczna rakieta ze statecznikami
+    ctx.moveTo(0, -0.50);
+    ctx.bezierCurveTo(0.22, -0.30, 0.26, -0.02, 0.22, 0.26);
+    ctx.lineTo(0.42, 0.44);
+    ctx.lineTo(0.20, 0.38);
+    ctx.lineTo(0.14, 0.50);
+    ctx.lineTo(-0.14, 0.50);
+    ctx.lineTo(-0.20, 0.38);
+    ctx.lineTo(-0.42, 0.44);
+    ctx.lineTo(-0.22, 0.26);
+    ctx.bezierCurveTo(-0.26, -0.02, -0.22, -0.30, 0, -0.50);
+    ctx.closePath();
+  } else if (shape === "cat") {
+    // Siedzący kotek ze sterczącymi uszkami i zakręconym ogonem
+    ctx.moveTo(-0.30, 0.48);
+    ctx.bezierCurveTo(-0.36, 0.20, -0.28, -0.04, -0.22, -0.18);
+    ctx.lineTo(-0.26, -0.48);
+    ctx.lineTo(-0.08, -0.34);
+    ctx.lineTo(0.08, -0.34);
+    ctx.lineTo(0.26, -0.48);
+    ctx.lineTo(0.22, -0.18);
+    ctx.bezierCurveTo(0.28, -0.04, 0.26, 0.16, 0.22, 0.32);
+    ctx.bezierCurveTo(0.36, 0.24, 0.44, 0.04, 0.38, -0.12);
+    ctx.bezierCurveTo(0.46, -0.14, 0.50, 0.06, 0.44, 0.26);
+    ctx.bezierCurveTo(0.38, 0.42, 0.26, 0.48, 0.14, 0.48);
+    ctx.closePath();
+  } else if (shape === "house") {
+    // Domek z kominem i stromym dachem
+    ctx.moveTo(0, -0.50);
+    ctx.lineTo(0.16, -0.34);
+    ctx.lineTo(0.16, -0.48);
+    ctx.lineTo(0.30, -0.48);
+    ctx.lineTo(0.30, -0.20);
+    ctx.lineTo(0.48, -0.04);
+    ctx.lineTo(0.38, -0.04);
+    ctx.lineTo(0.38, 0.50);
+    ctx.lineTo(-0.38, 0.50);
+    ctx.lineTo(-0.38, -0.04);
+    ctx.lineTo(-0.48, -0.04);
+    ctx.closePath();
+  } else if (shape === "tree") {
+    // Korona drzewa i pień
+    ctx.moveTo(-0.11, 0.50);
+    ctx.lineTo(-0.11, 0.16);
+    ctx.bezierCurveTo(-0.44, 0.16, -0.48, -0.14, -0.28, -0.22);
+    ctx.bezierCurveTo(-0.32, -0.46, -0.08, -0.52, 0, -0.48);
+    ctx.bezierCurveTo(0.08, -0.52, 0.32, -0.46, 0.28, -0.22);
+    ctx.bezierCurveTo(0.48, -0.14, 0.44, 0.16, 0.11, 0.16);
+    ctx.lineTo(0.11, 0.50);
+    ctx.closePath();
+  } else {
+    // Żyrafa z długą szyją i rożkami
+    ctx.moveTo(-0.34, 0.48);
+    ctx.lineTo(-0.28, 0.14);
+    ctx.lineTo(-0.38, 0.26);
+    ctx.lineTo(-0.42, 0.20);
+    ctx.lineTo(-0.28, 0.02);
+    ctx.bezierCurveTo(-0.16, -0.04, 0.04, -0.04, 0.10, -0.08);
+    ctx.lineTo(0.14, -0.42);
+    ctx.lineTo(0.12, -0.50);
+    ctx.lineTo(0.18, -0.50);
+    ctx.lineTo(0.20, -0.44);
+    ctx.lineTo(0.36, -0.40);
+    ctx.lineTo(0.34, -0.32);
+    ctx.lineTo(0.24, -0.30);
+    ctx.lineTo(0.22, 0.08);
+    ctx.lineTo(0.26, 0.48);
+    ctx.lineTo(0.14, 0.48);
+    ctx.lineTo(0.10, 0.18);
+    ctx.lineTo(-0.12, 0.18);
+    ctx.lineTo(-0.20, 0.48);
+    ctx.closePath();
+  }
+  ctx.restore();
+}
+
+function traceWindow(shape, cx, cy, w, h) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(w, h);
+  if (shape === "rocket") {
+    ctx.moveTo(0.10, -0.06);
+    ctx.arc(0, -0.06, 0.10, 0, Math.PI * 2);
+  } else if (shape === "house") {
+    ctx.rect(-0.14, 0.08, 0.28, 0.22);
+  }
+  ctx.restore();
+}
+
+function drawFlashlight(l, isDragging, timeSec) {
+  ctx.save();
+  ctx.translate(l.x, l.y);
+
+  // Delikatna aura dotyku dla przesuwalnej latarki
+  if (l.dragX || l.dragY) {
+    const pulse = 1 + Math.sin(timeSec * 3.8) * 0.06;
+    ctx.beginPath();
+    ctx.arc(0, 0, (isDragging ? 38 : 30) * pulse, 0, Math.PI * 2);
+    ctx.fillStyle = isDragging ? "rgba(255,220,90,0.28)" : "rgba(255,225,130,0.13)";
+    ctx.fill();
+    ctx.lineWidth = isDragging ? 2.8 : 1.8;
+    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = isDragging ? "#FFD54F" : "rgba(255,225,140,0.55)";
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  const bodyCol = l.color === "red" ? "#E53955" : (l.color === "blue" ? "#1E88E5" : (l.color === "amber" ? "#E07A22" : "#3A546E"));
+  const darkCol = l.color === "red" ? "#8E162B" : (l.color === "blue" ? "#0D47A1" : (l.color === "amber" ? "#8B4108" : "#1E2F40"));
+  const bulbCol = l.color === "red" ? "#FF5C77" : (l.color === "blue" ? "#4CD4FF" : "#FFF3A8");
+
+  // Świecąca poświata wokół soczewki
+  const glow = ctx.createRadialGradient(14, 0, 2, 14, 0, 32);
+  glow.addColorStop(0, bulbCol);
+  glow.addColorStop(0.45, l.color === "red" ? "rgba(255,60,110,0.45)" : (l.color === "blue" ? "rgba(40,210,255,0.45)" : "rgba(255,225,110,0.48)"));
+  glow.addColorStop(1, "rgba(255,225,110,0)");
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(14, 0, 32, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Rączka latarki
+  ctx.fillStyle = bodyCol;
+  ctx.strokeStyle = darkCol;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.roundRect(-30, -10, 32, 20, 6);
+  ctx.fill();
+  ctx.stroke();
+
+  // Prążki antypoślizgowe i przycisk
+  ctx.strokeStyle = "rgba(255,255,255,0.32)";
+  ctx.lineWidth = 1.8;
+  for (let gx = -22; gx <= -8; gx += 5) {
+    ctx.beginPath(); ctx.moveTo(gx, -7); ctx.lineTo(gx, 7); ctx.stroke();
+  }
+  ctx.fillStyle = "#FFD54F";
+  ctx.beginPath();
+  ctx.roundRect(-14, -13, 10, 4, 2);
+  ctx.fill();
+
+  // Mosiężny klosz reflektora
+  ctx.beginPath();
+  ctx.moveTo(2, -10);
+  ctx.lineTo(15, -16);
+  ctx.lineTo(15, 16);
+  ctx.lineTo(2, 10);
+  ctx.closePath();
+  ctx.fillStyle = "#D4A146";
+  ctx.fill();
+  ctx.strokeStyle = "#6E4A12";
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+
+  // Soczewka z rzeczywistą średnicą apertury (2*BULB_R)
+  ctx.beginPath();
+  ctx.ellipse(15, 0, 4.2, 13.5, 0, 0, Math.PI * 2);
+  ctx.fillStyle = bulbCol;
+  ctx.fill();
+  ctx.strokeStyle = "#FFF";
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+// =========================================================================
+// RENDER ROZDZIAŁU 1: TEATR CIENI (prawdziwa optyka + penumbra + RGB)
+// =========================================================================
+function drawTheater(timeSec, vis) {
+  // Przytulna wieczorna sypialnia (pełne tło bez pasów letterboxa w pionie i poziomie!)
+  const bg = ctx.createLinearGradient(vis.x, vis.y, vis.x + vis.w, vis.y + vis.h);
+  bg.addColorStop(0, "#1D1A2F");
+  bg.addColorStop(0.62, "#2A2440");
+  bg.addColorStop(1, "#352A47");
+  ctx.fillStyle = bg;
+  ctx.fillRect(vis.x, vis.y, vis.w, vis.h);
+
+  // Delikatna tapeta w gwiazdki w głębi pokoju
+  ctx.fillStyle = "rgba(255,244,200,0.08)";
+  for (let i = 0; i < 24; i++) {
+    const sx = vis.x + ((i * 67 + 20) % Math.max(430, vis.w - 110));
+    const sy = vis.y + ((i * 43 + 18) % Math.max(275, SCREEN_BOT - vis.y - 16));
+    ctx.beginPath(); ctx.arc(sx, sy, 1.8, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Drewniana scena / szyna na dole (rozciąga się do dolnej krawędzi ekranu)
+  const floorH = Math.max(WORLD_H - SCREEN_BOT, vis.y + vis.h - SCREEN_BOT);
+  const floorG = ctx.createLinearGradient(0, SCREEN_BOT, 0, SCREEN_BOT + floorH);
+  floorG.addColorStop(0, "#8B5E34");
+  floorG.addColorStop(1, "#4E2F15");
+  ctx.fillStyle = floorG;
+  ctx.fillRect(vis.x, SCREEN_BOT, vis.w, floorH);
+  ctx.fillStyle = "#B07D48";
+  ctx.fillRect(vis.x, SCREEN_BOT, vis.w, 4);
+
+  // Prowadnica na podłodze dla pacynek
+  ctx.fillStyle = "rgba(38,22,10,0.45)";
+  ctx.beginPath();
+  ctx.roundRect(132, SCREEN_BOT + 12, 298, 9, 4.5);
+  ctx.fill();
+
+  // Stożki światła z każdej latarki + unoszące się pyłki kurzu
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  sim.lamps.forEach((l) => {
+    const cone = ctx.createLinearGradient(l.x + 14, l.y, WALL_X, l.y);
+    if (l.color === "red") {
+      cone.addColorStop(0, "rgba(255,44,44,0.42)");
+      cone.addColorStop(1, "rgba(255,44,44,0.06)");
+    } else if (l.color === "blue") {
+      cone.addColorStop(0, "rgba(44,90,255,0.42)");
+      cone.addColorStop(1, "rgba(44,90,255,0.06)");
+    } else {
+      cone.addColorStop(0, "rgba(255,228,125,0.34)");
+      cone.addColorStop(1, "rgba(255,220,120,0.05)");
+    }
+    ctx.fillStyle = cone;
+    ctx.beginPath();
+    ctx.moveTo(l.x + 14, l.y - 13);
+    ctx.lineTo(WALL_X, SCREEN_TOP);
+    ctx.lineTo(WALL_X, SCREEN_BOT);
+    ctx.lineTo(l.x + 14, l.y + 13);
+    ctx.closePath();
+    ctx.fill();
+
+    // Delikatne pyłki tańczące w promieniu latarki
+    ctx.fillStyle = l.color === "red" ? "rgba(255,190,210,0.35)" : (l.color === "blue" ? "rgba(180,245,255,0.35)" : "rgba(255,245,190,0.35)");
+    for (const d of DUST) {
+      const px = l.x + 24 + d.u * (WALL_X - l.x - 40);
+      const frac = (px - l.x) / (WALL_X - l.x);
+      const topY = l.y - 12 + (SCREEN_TOP - (l.y - 12)) * frac;
+      const botY = l.y + 12 + (SCREEN_BOT - (l.y + 12)) * frac;
+      const py = topY + d.v * (botY - topY) + Math.sin(timeSec * d.sp + d.u * 9) * 4;
+      ctx.beginPath(); ctx.arc(px, py, 1.3, 0, Math.PI * 2); ctx.fill();
+    }
+  });
+  ctx.restore();
+
+  // Promienie styczne (górny i dolny promień + stożek cienia za pacynką!)
+  const allProjs = [];
+  sim.lamps.forEach((l, li) => {
+    sim.puppets.forEach((p, pi) => {
+      if (p.x <= l.x) return; // W swobodnej zabawie pacynka może stać za latarką.
+      const pr = projectShadow(l, p);
+      allProjs.push({ li, pi, pr });
+
+      // Ciemny stożek cienia za pacynką aż do ściany (wyraźnie widać powiększanie!)
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y - p.h / 2);
+      ctx.lineTo(WALL_X, clamp(pr.syTop, SCREEN_TOP - 40, SCREEN_BOT + 40));
+      ctx.lineTo(WALL_X, clamp(pr.syBot, SCREEN_TOP - 40, SCREEN_BOT + 40));
+      ctx.lineTo(p.x, p.y + p.h / 2);
+      ctx.closePath();
+      if (sim.rgbMode) {
+        ctx.fillStyle = l.color === "red" ? "rgba(30,75,255,0.16)" : "rgba(255,45,40,0.16)";
+      } else {
+        ctx.fillStyle = sim.lamps.length > 1 ? "rgba(18,14,32,0.22)" : "rgba(12,10,24,0.36)";
+      }
+      ctx.fill();
+
+      // Dwa subtelne złote promienie graniczne (latarka -> krawędź pacynki -> ściana)
+      ctx.strokeStyle = l.color === "red" ? "rgba(255,110,150,0.42)" : (l.color === "blue" ? "rgba(95,225,255,0.42)" : "rgba(255,226,118,0.44)");
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(l.x + 14, l.y); ctx.lineTo(WALL_X, clamp(pr.syTop, 8, WORLD_H - 8));
+      ctx.moveTo(l.x + 14, l.y); ctx.lineTo(WALL_X, clamp(pr.syBot, 8, WORLD_H - 8));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    });
+  });
+
+  // Ekran projekcyjny po prawej (szeroka kremowa ściana teatru cieni, x = 446..548)
+  const scrL = 446, scrW = 102, scrCx = scrL + scrW / 2;
+  ctx.save();
+  // Rama teatru (drewniana + aksamitna zasłona u góry)
+  ctx.fillStyle = "#5C3A1D";
+  ctx.beginPath();
+  ctx.roundRect(scrL - 6, SCREEN_TOP - 8, scrW + 12, SCREEN_BOT - SCREEN_TOP + 12, 12);
+  ctx.fill();
+
+  // Płótno ekranu oświetlone przez latarki
+  ctx.beginPath();
+  ctx.roundRect(scrL, SCREEN_TOP, scrW, SCREEN_BOT - SCREEN_TOP, 8);
+  const scrGrad = ctx.createLinearGradient(scrL, SCREEN_TOP, scrL + scrW, SCREEN_BOT);
+  if (sim.rgbMode) {
+    // Czerwone i niebieskie światło bez zielonego dają magentę.
+    scrGrad.addColorStop(0, "#FA30F6");
+    scrGrad.addColorStop(1, "#D622DD");
+  } else {
+    scrGrad.addColorStop(0, "#FFF9E4");
+    scrGrad.addColorStop(1, "#F8E7B8");
+  }
+  ctx.fillStyle = scrGrad;
+  ctx.fill();
+  ctx.clip();
+
+  // Projekcja prawdziwych sylwetek cieni z półcieniem (penumbra) na ekranie!
+  // Przy 2 latarkach: rysujemy każdy półcień (oświetlony drugą latarką!), a potem głęboką czarną umbrę w miejscu nakładania!
+  allProjs.forEach(({ pr }) => {
+    const shH = Math.max(12, pr.syBot - pr.syTop);
+    const shW = clamp(shH * 0.68, 22, scrW - 10);
+    const shCy = (pr.syTop + pr.syBot) / 2;
+    const blur = clamp(pr.penWidth * 0.45, 0.5, 16);
+
+    let fillCol = "rgba(30,24,42,0.88)";
+    let penCol = "rgba(30,24,42,0.34)";
+    if (sim.rgbMode) {
+      // Minimum kanałów usuwa wkład zasłoniętej lampy tylko raz, nawet
+      // przy dwóch pacynkach. Przecięcie obu masek zostawia ciemność.
+      ctx.globalCompositeOperation = "darken";
+      fillCol = pr.lamp.color === "red" ? "#151AFF" : "#FF1A15";
+      penCol = pr.lamp.color === "red" ? "rgba(21,26,255,0.34)" : "rgba(255,26,21,0.34)";
+    } else if (sim.lamps.length > 1) {
+      // Dwie ciepłe latarki: pojedynczy cień jest oświetlony drugą latarką -> miękki szarobrązowy półcień!
+      fillCol = "rgba(56,44,64,0.48)";
+      penCol = "rgba(56,44,64,0.20)";
+    }
+
+    // Zewnętrzna miękka otoczka półcienia (rośnie gdy pacynka jest bliżej latarki!)
+    if (blur > 2.2) {
+      ctx.fillStyle = penCol;
+      tracePuppetPath(pr.puppet.shape, scrCx, shCy, shW + blur * 0.9, shH + blur * 1.15);
+      traceWindow(pr.puppet.shape, scrCx, shCy, shW, shH);
+      ctx.fill("evenodd");
+    }
+    // Właściwy cień
+    ctx.fillStyle = fillCol;
+    tracePuppetPath(pr.puppet.shape, scrCx, shCy, shW, shH);
+    traceWindow(pr.puppet.shape, scrCx, shCy, shW, shH);
+    ctx.fill("evenodd");
+  });
+  ctx.globalCompositeOperation = "source-over";
+
+  // Dwie ciepłe latarki w misji z żyrafą.
+  if (!sim.rgbMode && sim.lamps.length === 2 && sim.puppets.length === 1) {
+    const p0 = allProjs[0].pr, p1 = allProjs[1].pr;
+    const ovTop = Math.max(p0.syTop, p1.syTop);
+    const ovBot = Math.min(p0.syBot, p1.syBot);
+    if (ovBot > ovTop + 4) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(scrL, ovTop, scrW, ovBot - ovTop);
+      ctx.clip();
+      const shH = Math.max(12, p0.syBot - p0.syTop);
+      const shW = clamp(shH * 0.68, 22, scrW - 10);
+      ctx.fillStyle = "rgba(18,14,28,0.92)";
+      tracePuppetPath(p0.puppet.shape, scrCx, (p0.syTop + p0.syBot) / 2, shW, shH);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // Złote / kolorowe przerywane ramki CELU na ekranie
+  const g = evaluateGoal();
+  sim.targets.forEach((tg, ti) => {
+    const matched = g.matched && g.matched[ti];
+    const tH = tg.bot - tg.top;
+    const tW = clamp(tH * 0.68, 26, scrW - 10);
+    const tCy = (tg.top + tg.bot) / 2;
+    const strokeCol = matched ? "#22A947"
+      : (tg.color === "blue" ? "#1235FF" : (tg.color === "red" ? "#FF160F" : "#E09A00"));
+
+    // Ramka przedziału wysokości celu
+    ctx.save();
+    ctx.setLineDash([6, 4]);
+    ctx.lineWidth = matched ? 3.5 : 2.6;
+    ctx.strokeStyle = strokeCol;
+    ctx.beginPath();
+    ctx.roundRect(scrL + 5, tg.top, scrW - 10, tH, 9);
+    if (sim.rgbMode) {
+      // Bez barwnego wypełnienia, żeby ramka nie zmieniała koloru światła.
+      ctx.save();
+      ctx.strokeStyle = "#FFF";
+      ctx.lineWidth = 8;
+      ctx.stroke();
+      ctx.restore();
+      ctx.lineWidth = 5;
+    } else {
+      ctx.fillStyle = matched ? "rgba(34,169,71,0.12)" : "rgba(251,208,0,0.10)";
+      ctx.fill();
+    }
+    ctx.stroke();
+
+    // Delikatny przerywany obrys docelowej sylwetki
+    ctx.lineWidth = 2.0;
+    ctx.globalAlpha = matched ? 0.9 : 0.72;
+    tracePuppetPath(tg.shape, scrCx, tCy, tW, tH);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (matched) {
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#1E8E3E";
+      ctx.beginPath(); ctx.arc(scrL + scrW - 15, tg.top + 14, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#FFF";
+      ctx.font = "900 12px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("✓", scrL + scrW - 15, tg.top + 14.5);
+    }
+    ctx.restore();
+  });
+
+  ctx.restore(); // koniec clipa ekranu
+
+  // Ozdobna bordowa kurtyna u góry ekranu (teatrzyk!)
+  ctx.fillStyle = "#A32238";
+  for (let cx = scrL - 4; cx < scrL + scrW; cx += 18) {
+    ctx.beginPath();
+    ctx.arc(cx + 9, SCREEN_TOP - 2, 10, 0, Math.PI);
+    ctx.fill();
+  }
+
+  // Podpowiedź wizualna (duch docelowej pozycji — NIGDY nie przesuwa za dziecko!)
+  const now = Date.now();
+  if (now < hintUntil) {
+    const m = MISSIONS[missionIdx];
+    const hints = Array.isArray(m.hint) ? m.hint : (m.hint ? [m.hint] : []);
+    const pulse = 0.55 + 0.45 * Math.sin(timeSec * 7.5);
+    hints.forEach((h) => {
+      ctx.save();
+      ctx.strokeStyle = `rgba(255,215,40,${pulse})`;
+      ctx.fillStyle = `rgba(255,215,40,${0.18 * pulse})`;
+      ctx.lineWidth = 3.2;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, 26 + pulse * 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // Strzałka od aktualnego obiektu do ducha!
+      const obj = h.kind === "lamp" ? sim.lamps[h.idx] : sim.puppets[h.idx];
+      if (obj && Math.hypot(h.x - obj.x, h.y - obj.y) > 22) {
+        ctx.strokeStyle = `rgba(255,220,70,${0.75 * pulse})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(obj.x, obj.y);
+        ctx.lineTo(h.x, h.y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
+  }
+
+  // Drewniane pacynki na patyczkach (środek sceny)
+  sim.puppets.forEach((p, idx) => {
+    const isDrag = dragState && dragState.kind === "puppet" && dragState.idx === idx;
+    const pw = p.h * 0.72;
+
+    // Patyczek drewniany i podstawka na szynie
+    ctx.strokeStyle = "#C89B62";
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y + p.h * 0.35);
+    ctx.lineTo(p.x, SCREEN_BOT + 15);
+    ctx.stroke();
+    ctx.fillStyle = "#9C6B3B";
+    ctx.beginPath();
+    ctx.roundRect(p.x - 16, SCREEN_BOT + 10, 32, 11, 5);
+    ctx.fill();
+
+    // Delikatna aureola chwytu, gdy pacynka jest przesuwalna
+    if (p.dragX || p.dragY) {
+      const pulse = 1 + Math.sin(timeSec * 3.5 + idx) * 0.06;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, (isDrag ? 42 : 34) * pulse, 0, Math.PI * 2);
+      ctx.fillStyle = isDrag ? "rgba(255,220,90,0.26)" : "rgba(255,235,170,0.12)";
+      ctx.fill();
+      ctx.lineWidth = isDrag ? 2.8 : 1.8;
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = isDrag ? "#FFD54F" : "rgba(255,235,170,0.52)";
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    // Drewniana figurka wycinana ze sklejki
+    ctx.save();
+    const wood = ctx.createLinearGradient(p.x - pw / 2, p.y - p.h / 2, p.x + pw / 2, p.y + p.h / 2);
+    wood.addColorStop(0, "#F3C784");
+    wood.addColorStop(1, "#C98D46");
+    ctx.fillStyle = wood;
+    ctx.strokeStyle = "#6B421A";
+    ctx.lineWidth = 2.4;
+    tracePuppetPath(p.shape, p.x, p.y, pw, p.h);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    traceWindow(p.shape, p.x, p.y, pw, p.h);
+    ctx.fillStyle = "#2A2440";
+    ctx.fill();
+    ctx.restore();
+  });
+
+  // Latarki po lewej
+  sim.lamps.forEach((l, idx) => {
+    const isDrag = dragState && dragState.kind === "lamp" && dragState.idx === idx;
+    drawFlashlight(l, isDrag, timeSec);
+  });
+}
+
+// =========================================================================
+// RENDER ROZDZIAŁU 2: SŁOŃCE W OGRODZIE (niebo, chmury, drzewa, parasole, zegar)
+// =========================================================================
+function lerpColor(c1, c2, t) {
+  const k = clamp(t, 0, 1);
+  const r = Math.round(c1[0] + (c2[0] - c1[0]) * k);
+  const g = Math.round(c1[1] + (c2[1] - c1[1]) * k);
+  const b = Math.round(c1[2] + (c2[2] - c1[2]) * k);
+  return `rgb(${r},${g},${b})`;
+}
+
+function drawGarden(timeSec, vis) {
+  const m = MISSIONS[missionIdx];
+  const sg = solarGeometry(sim.sunHour);
+  const elevT = clamp((sg.alphaDeg - 12) / 50, 0, 1); // 0 = świt/zachód, 1 = południe
+
+  // Dynamiczny gradient nieba (różowy poranek -> błękitne południe -> złocisty zachód!) — pełne tło!
+  const isEvening = sim.sunHour > 12;
+  const topLow = isEvening ? [75, 102, 178] : [108, 138, 198];
+  const topHigh = [44, 152, 240];
+  const botLow = isEvening ? [255, 146, 86] : [255, 182, 148];
+  const botHigh = [194, 236, 255];
+
+  const skyTop = Math.min(0, vis.y);
+  const sky = ctx.createLinearGradient(0, skyTop, 0, GROUND_Y);
+  sky.addColorStop(0, lerpColor(topLow, topHigh, elevT));
+  sky.addColorStop(1, lerpColor(botLow, botHigh, elevT));
+  ctx.fillStyle = sky;
+  ctx.fillRect(vis.x, skyTop, vis.w, GROUND_Y - skyTop);
+
+  // Łuk orbity Słońca na niebie (widoczny gdy można przeciągać Słońce)
+  if (m.sunDrag || m.chapter === "sandbox") {
+    ctx.save();
+    ctx.beginPath();
+    for (let hh = 7; hh <= 17.05; hh += 0.25) {
+      const p = solarGeometry(hh);
+      if (hh === 7) ctx.moveTo(p.sunX, p.sunY); else ctx.lineTo(p.sunX, p.sunY);
+    }
+    ctx.strokeStyle = "rgba(255,250,210,0.45)";
+    ctx.lineWidth = 2.6;
+    ctx.setLineDash([7, 7]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  // Delikatne chmurki przesuwające się powoli po niebie
+  ctx.fillStyle = `rgba(255,255,255,${0.55 + elevT * 0.3})`;
+  [[115, 76, 22], [355, 62, 26], [465, 98, 18]].forEach(([bx, by, br], i) => {
+    const cx = ((bx + timeSec * (3 + i)) % (WORLD_W + 80)) - 40;
+    ctx.beginPath();
+    ctx.arc(cx, by, br, 0, Math.PI * 2);
+    ctx.arc(cx + br * 0.9, by + 3, br * 0.78, 0, Math.PI * 2);
+    ctx.arc(cx - br * 0.85, by + 4, br * 0.72, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Słońce z promieniami i aureolą dotyku
+  const isSunDrag = dragState && dragState.kind === "sun";
+  ctx.save();
+  ctx.translate(sg.sunX, sg.sunY);
+  const sunGlow = ctx.createRadialGradient(0, 0, 8, 0, 0, isSunDrag ? 58 : 46);
+  sunGlow.addColorStop(0, "rgba(255,248,170,0.95)");
+  sunGlow.addColorStop(0.5, "rgba(255,210,70,0.42)");
+  sunGlow.addColorStop(1, "rgba(255,210,70,0)");
+  ctx.fillStyle = sunGlow;
+  ctx.beginPath(); ctx.arc(0, 0, isSunDrag ? 58 : 46, 0, Math.PI * 2); ctx.fill();
+
+  // Kręcące się promyki
+  ctx.save();
+  ctx.rotate(timeSec * 0.4);
+  ctx.strokeStyle = "#FFD54F";
+  ctx.lineWidth = 3.2;
+  ctx.lineCap = "round";
+  for (let k = 0; k < 10; k++) {
+    const a = (k * Math.PI * 2) / 10;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * 24, Math.sin(a) * 24);
+    ctx.lineTo(Math.cos(a) * 32, Math.sin(a) * 32);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  ctx.beginPath();
+  ctx.arc(0, 0, 21, 0, Math.PI * 2);
+  ctx.fillStyle = elevT < 0.35 ? "#FFB347" : "#FFE14D";
+  ctx.fill();
+  ctx.strokeStyle = "#F59E0B";
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
+
+  // Uśmiechnięte oczka na Słońcu
+  ctx.fillStyle = "#8B4500";
+  ctx.beginPath(); ctx.arc(-6, -2, 2.2, 0, Math.PI * 2); ctx.arc(6, -2, 2.2, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, 2, 5.5, 0.15 * Math.PI, 0.85 * Math.PI); ctx.strokeStyle = "#8B4500"; ctx.lineWidth = 2; ctx.stroke();
+
+  if (m.sunDrag || m.chapter === "sandbox") {
+    ctx.beginPath();
+    ctx.setLineDash([5, 5]);
+    ctx.arc(0, 0, isSunDrag ? 36 : 30, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(255,255,255,0.85)";
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.restore();
+
+  // Odległe zielone pagórki za ogrodem (rozciągnięte na pełną szerokość ekranu)
+  ctx.fillStyle = "#7DC46E";
+  ctx.beginPath();
+  ctx.moveTo(vis.x, GROUND_Y);
+  ctx.lineTo(0, GROUND_Y - 12);
+  ctx.quadraticCurveTo(130, GROUND_Y - 38, 280, GROUND_Y - 12);
+  ctx.quadraticCurveTo(430, GROUND_Y - 42, WORLD_W, GROUND_Y - 10);
+  ctx.lineTo(vis.x + vis.w, GROUND_Y);
+  ctx.closePath();
+  ctx.fill();
+
+  // Słoneczny trawnik (rozciąga się aż do dolnej krawędzi ekranu)
+  const grassH = Math.max(WORLD_H - GROUND_Y + 6, vis.y + vis.h - GROUND_Y + 10);
+  const grass = ctx.createLinearGradient(0, GROUND_Y - 6, 0, GROUND_Y + grassH);
+  grass.addColorStop(0, "#64B956");
+  grass.addColorStop(1, "#357B32");
+  ctx.fillStyle = grass;
+  ctx.fillRect(vis.x, GROUND_Y - 6, vis.w, grassH);
+
+  // Równoległe promienie słoneczne (delikatne pasma pokazujące kąt padania!)
+  ctx.save();
+  ctx.strokeStyle = "rgba(255,246,175,0.22)";
+  ctx.lineWidth = 2;
+  const dirX = -Math.sin(sg.azimuthRad);
+  const dirY = Math.tan(sg.alphaRad);
+  const norm = Math.hypot(dirX, dirY) || 1;
+  const rx = (dirX / norm) * 260, ry = (dirY / norm) * 260;
+  for (let bx = 40; bx <= WORLD_W - 40; bx += 78) {
+    ctx.beginPath();
+    ctx.moveTo(bx - rx * 0.7, GROUND_Y - ry * 0.7);
+    ctx.lineTo(bx, GROUND_Y);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Cienie na trawie rzucane przez drzewa i parasole (rzeczywista geometria L = h/tan(α))
+  sim.blockers.forEach((b) => {
+    const sh = blockerShadowInterval(b, sim.sunHour);
+    ctx.save();
+    ctx.fillStyle = "rgba(20,52,32,0.44)";
+    ctx.beginPath();
+    ctx.roundRect(sh.left, GROUND_Y - 5, Math.max(16, sh.right - sh.left), 26, 13);
+    ctx.fill();
+    // Głębsze centrum cienia
+    ctx.fillStyle = "rgba(16,42,26,0.24)";
+    ctx.beginPath();
+    ctx.ellipse((sh.left + sh.right) / 2, GROUND_Y + 8, Math.max(12, (sh.right - sh.left) * 0.46), 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+
+  // Strefy w ogrodzie (koc z misiem, piaskownica, słoneczniki, szczeniaczek)
+  sim.zones.forEach((z) => {
+    const shaded = zoneShadeFraction(z, sim.sunHour) >= 0.84;
+    const tooShaded = !z.wantShade && zoneShadeFraction(z, sim.sunHour) > 0.12;
+    drawGardenZone(z, shaded, tooShaded, timeSec);
+  });
+
+  // Zegar słoneczny (L11)
+  if (m.sundial) {
+    drawSundial(m, timeSec);
+  }
+
+  // Przeszkody / elementy rzucające cień (dęby, parasole plażowe)
+  sim.blockers.forEach((b, idx) => {
+    const isDrag = dragState && dragState.kind === "blocker" && dragState.idx === idx;
+    if (b.kind === "tree") drawOakTree(b, sg, isDrag, timeSec);
+    else drawBeachUmbrella(b, sg, isDrag, timeSec);
+  });
+
+  // Podpowiedź wizualna na planszy ogrodowej
+  if (!m.sundial && Date.now() < hintUntil) {
+    const pulse = 0.55 + 0.45 * Math.sin(timeSec * 7.5);
+    const hints = Array.isArray(m.hint) ? m.hint : (m.hint ? [m.hint] : []);
+    hints.forEach((h) => {
+      if (h.kind === "sun") {
+        const tSg = solarGeometry(h.hour);
+        drawHintRing(tSg.sunX, tSg.sunY, 30, pulse);
+      } else if (h.kind === "blocker") {
+        drawHintRing(h.x, GROUND_Y - 46, 30, pulse);
+      }
+    });
+  }
+}
+
+function drawHintRing(x, y, r, pulse) {
+  ctx.save();
+  ctx.strokeStyle = `rgba(255,215,0,${pulse})`;
+  ctx.fillStyle = `rgba(255,220,40,${0.22 * pulse})`;
+  ctx.lineWidth = 3.5;
+  ctx.setLineDash([6, 5]);
+  ctx.beginPath();
+  ctx.arc(x, y, r + pulse * 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+}
+
+function drawOakTree(b, sg, isDrag, timeSec) {
+  const x = b.x, yBase = GROUND_Y + 6;
+  const yTop = yBase - b.h;
+  ctx.save();
+  if (b.drag) {
+    const pulse = 1 + Math.sin(timeSec * 3.5) * 0.05;
+    ctx.beginPath();
+    ctx.arc(x, yTop + 12, (isDrag ? b.r + 14 : b.r + 7) * pulse, 0, Math.PI * 2);
+    ctx.strokeStyle = isDrag ? "#FFD54F" : "rgba(255,248,200,0.68)";
+    ctx.lineWidth = isDrag ? 3.2 : 2;
+    ctx.setLineDash([6, 5]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  // Pień dębu
+  ctx.fillStyle = "#7D4E24";
+  ctx.strokeStyle = "#4A2C10";
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(x - 12, yBase);
+  ctx.quadraticCurveTo(x - 8, yBase - b.h * 0.45, x - 9, yTop + 14);
+  ctx.lineTo(x + 9, yTop + 14);
+  ctx.quadraticCurveTo(x + 8, yBase - b.h * 0.45, x + 12, yBase);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Gęsta korona liściasta z rozjaśnieniem po stronie Słońca
+  const sunShift = clamp((sg.sunX - x) / 220, -1, 1) * 14;
+  const r = b.r;
+  const puffs = [
+    [0, 0, r * 0.72],
+    [-r * 0.56, r * 0.14, r * 0.52],
+    [r * 0.56, r * 0.14, r * 0.52],
+    [-r * 0.32, -r * 0.34, r * 0.48],
+    [r * 0.32, -r * 0.34, r * 0.48]
+  ];
+  puffs.forEach(([px, py, pr]) => {
+    const g = ctx.createRadialGradient(x + px + sunShift * 0.6, yTop + py - pr * 0.3, 4, x + px, yTop + py, pr);
+    g.addColorStop(0, "#7AD154");
+    g.addColorStop(0.68, "#3B9C3E");
+    g.addColorStop(1, "#246B2A");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x + px, yTop + py, pr, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.restore();
+}
+
+function drawBeachUmbrella(b, sg, isDrag, timeSec) {
+  const x = b.x, yBase = GROUND_Y + 6;
+  const yTop = yBase - b.h;
+  const r = b.r;
+  ctx.save();
+  if (b.drag) {
+    const pulse = 1 + Math.sin(timeSec * 3.5) * 0.05;
+    ctx.beginPath();
+    ctx.arc(x, yTop + 8, (isDrag ? r + 12 : r + 5) * pulse, 0, Math.PI * 2);
+    ctx.fillStyle = isDrag ? "rgba(255,220,80,0.22)" : "rgba(255,255,255,0.10)";
+    ctx.fill();
+    ctx.strokeStyle = isDrag ? "#FFD54F" : "rgba(255,255,255,0.72)";
+    ctx.lineWidth = isDrag ? 3 : 2;
+    ctx.setLineDash([6, 5]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  // Drewniany maszt
+  ctx.strokeStyle = "#8C5A2B";
+  ctx.lineWidth = 5;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(x, yBase);
+  ctx.lineTo(x, yTop - 6);
+  ctx.stroke();
+
+  // Pasiasta czasza parasola plażowego
+  const cMain = b.color === "blue" ? "#1E88E5" : "#E53935";
+  const cAlt = b.color === "blue" ? "#FFE066" : "#FFFDF8";
+  const cEdge = b.color === "blue" ? "#0D47A1" : "#8E1B18";
+  const panels = 6;
+  for (let i = 0; i < panels; i++) {
+    const x0 = x - r + (2 * r * i) / panels;
+    const x1 = x - r + (2 * r * (i + 1)) / panels;
+    ctx.beginPath();
+    ctx.moveTo(x, yTop - 22);
+    ctx.quadraticCurveTo((x + x0) / 2, yTop - 16, x0, yTop + 4);
+    ctx.quadraticCurveTo((x0 + x1) / 2, yTop - 2, x1, yTop + 4);
+    ctx.quadraticCurveTo((x + x1) / 2, yTop - 16, x, yTop - 22);
+    ctx.closePath();
+    ctx.fillStyle = i % 2 === 0 ? cMain : cAlt;
+    ctx.fill();
+    ctx.strokeStyle = cEdge;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+  }
+  // Czubek parasola
+  ctx.fillStyle = "#FFD54F";
+  ctx.beginPath(); ctx.arc(x, yTop - 23, 4.5, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawGardenZone(z, shaded, tooShaded, timeSec) {
+  const x = z.x, y = GROUND_Y + 8;
+  ctx.save();
+  if (z.kind === "sandbox") {
+    const hw = z.w / 2;
+    // Drewniana rama piaskownicy + ciepły piasek
+    ctx.fillStyle = "#B87A3D";
+    ctx.strokeStyle = "#6E421A";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.roundRect(x - hw - 4, y - 5, z.w + 8, 22, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = shaded ? "#D6BC84" : "#F8DC88";
+    ctx.beginPath(); ctx.roundRect(x - hw, y - 2, z.w, 15, 4); ctx.fill();
+    // Wiaderko i łopatka
+    ctx.fillStyle = "#E53935";
+    ctx.fillRect(x - 12, y - 10, 11, 11);
+    ctx.fillStyle = "#FFD54F";
+    ctx.fillRect(x + 6, y - 7, 10, 5);
+    // Odznaka stanu nad piaskownicą
+    drawZoneBadge(x, y - 26, shaded ? "😎" : "🥵", shaded);
+  } else if (z.kind === "teddy") {
+    // Koc piknikowy w kratkę
+    ctx.fillStyle = "#FFFDF8";
+    ctx.strokeStyle = "#D62828";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(x - 28, y - 2, 56, 17, 5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "rgba(214,40,40,0.45)";
+    for (let kx = x - 24; kx < x + 22; kx += 12) ctx.fillRect(kx, y - 1, 6, 15);
+    // Miś siedzący na kocyku
+    ctx.fillStyle = "#B97A42";
+    ctx.strokeStyle = "#6B3E16";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(x, y - 6, 12, 11, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x - 9, y - 24, 5, 0, Math.PI * 2); ctx.arc(x + 9, y - 24, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y - 18, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#E6B88A";
+    ctx.beginPath(); ctx.ellipse(x, y - 15, 5, 3.8, 0, 0, Math.PI * 2); ctx.fill();
+    // Oczka (szczęśliwe w cieniu, zmrużone w skwarze)
+    ctx.fillStyle = "#2B1808";
+    if (shaded) {
+      ctx.fillRect(x - 7, y - 21, 5.5, 3.5); ctx.fillRect(x + 1.5, y - 21, 5.5, 3.5); // okularki przeciwsłoneczne!
+    } else {
+      ctx.beginPath(); ctx.arc(x - 4, y - 20, 1.5, 0, Math.PI * 2); ctx.arc(x + 4, y - 20, 1.5, 0, Math.PI * 2); ctx.fill();
+    }
+    drawZoneBadge(x, y - 40, shaded ? "😎" : "🥵", shaded);
+  } else if (z.kind === "puppy") {
+    // Szczeniaczek na trawie
+    ctx.fillStyle = "#E7C18E";
+    ctx.strokeStyle = "#7D5428";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(x, y - 3, 14, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Machający ogonek w cieniu
+    const wag = shaded ? Math.sin(timeSec * 12) * 5 : 0;
+    ctx.beginPath(); ctx.moveTo(x + 12, y - 5); ctx.lineTo(x + 20, y - 12 + wag); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x - 8, y - 14, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Klapnięte uszko
+    ctx.fillStyle = "#8B5A2B";
+    ctx.beginPath(); ctx.ellipse(x - 15, y - 12, 4, 7, 0.25, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#2B1808";
+    ctx.beginPath(); ctx.arc(x - 10, y - 15, 1.6, 0, Math.PI * 2); ctx.arc(x - 4, y - 15, 1.6, 0, Math.PI * 2); ctx.fill();
+    drawZoneBadge(x, y - 34, shaded ? "🐾" : "🥵", shaded);
+  } else if (z.kind === "flowers") {
+    // Słoneczniki (promienieją w słońcu, pochylają główki gdy trafią w cień!)
+    const droop = tooShaded ? 7 : 0;
+    [-16, 0, 16].forEach((dx, i) => {
+      const fx = x + dx;
+      const fy = y - 26 + (i === 1 ? -4 : 0) + droop;
+      ctx.strokeStyle = "#2D8A38";
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(fx, y + 8);
+      ctx.quadraticCurveTo(fx + (tooShaded ? 4 : 0), y - 8, fx, fy);
+      ctx.stroke();
+      // Płatki
+      ctx.fillStyle = tooShaded ? "#C7A742" : "#FFD52E";
+      for (let p = 0; p < 8; p++) {
+        const a = (p * Math.PI * 2) / 8 + timeSec * (tooShaded ? 0 : 0.4);
+        ctx.beginPath();
+        ctx.ellipse(fx + Math.cos(a) * 8, fy + Math.sin(a) * 8, 4.5, 2.8, a, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = "#6B3E16";
+      ctx.beginPath(); ctx.arc(fx, fy, 5.5, 0, Math.PI * 2); ctx.fill();
+    });
+    drawZoneBadge(x, y - 48, tooShaded ? "☁️" : "☀️", !tooShaded);
+  }
+  ctx.restore();
+}
+
+function drawZoneBadge(x, y, emoji, happy) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, 13, 0, Math.PI * 2);
+  ctx.fillStyle = happy ? "#DDF5E6" : "#FFF3CD";
+  ctx.fill();
+  ctx.strokeStyle = happy ? "#2E9E47" : "#E09A00";
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+  ctx.font = "14px system-ui";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(emoji, x, y + 1);
+  ctx.restore();
+}
+
+function drawSundial(m, timeSec) {
+  const cx = 280, cy = 242, rx = 153, ry = 82;
+  ctx.save();
+  // Kamienny postument zegara słonecznego
+  ctx.fillStyle = "#C7BEB0";
+  ctx.strokeStyle = "#7D7364";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(cx - 44, cy + 44, 88, 36, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  // Eliptyczna kamienna tarcza (widok z przodu i lekko z góry)
+  const dialG = ctx.createRadialGradient(cx, cy - 12, 10, cx, cy, rx);
+  dialG.addColorStop(0, "#FFFDF5");
+  dialG.addColorStop(1, "#E5DCCB");
+  ctx.fillStyle = dialG;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#8C7A5B";
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  // Złota wewnętrzna obwódka
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx - 10, ry - 7, 0, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(184,134,42,0.5)";
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  // Podziałka godzin 7 .. 17 współliniowa ze środkiem gnomonu (px, py)
+  // Zegar poziomy, widok ku południu. Rano Słońce jest po lewej, a cień po prawej.
+  const px = cx, py = cy - 24;
+  const dialPt = (hr, frac) => {
+    const a = Math.atan(Math.sin(LATITUDE) * Math.tan(hourAngle(hr)));
+    return { x: px - Math.sin(a) * rx * frac, y: py + Math.cos(a) * (ry + 12) * frac };
+  };
+  // Pokaż pierwszą kreskę. Kolejne dziecko odnajduje samo lub z podpowiedzią.
+  const guiding = sim.sundialStep === 0 || Date.now() < hintUntil;
+  const wantH = !missionDone && guiding ? m.sundialTargets[sim.sundialStep] : -1;
+
+  for (let hr = 7; hr <= 17; hr++) {
+    const pNum = dialPt(hr, 0.82);
+    const pTick0 = dialPt(hr, 0.22);
+    const pTick1 = dialPt(hr, 0.66);
+    const isWant = hr === wantH;
+    const isPast = m.sundialTargets.indexOf(hr) >= 0 && (m.sundialTargets.indexOf(hr) < sim.sundialStep || missionDone);
+
+    ctx.strokeStyle = isWant ? "rgba(217,130,24,0.65)" : "rgba(120,100,70,0.25)";
+    ctx.lineWidth = isWant ? 2.2 : 1.2;
+    ctx.beginPath();
+    ctx.moveTo(pTick0.x, pTick0.y);
+    ctx.lineTo(pTick1.x, pTick1.y);
+    ctx.stroke();
+
+    if (isWant || isPast) {
+      ctx.beginPath();
+      ctx.arc(pNum.x, pNum.y, isWant ? 14 + Math.sin(timeSec * 6) * 1.4 : 12.5, 0, Math.PI * 2);
+      ctx.fillStyle = isPast ? "#DDF5E6" : "rgba(251,208,0,0.48)";
+      ctx.fill();
+      ctx.strokeStyle = isPast ? "#2E9E47" : "#D98218";
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+    }
+    ctx.fillStyle = isPast ? "#13673D" : (isWant ? "#7A3E00" : "#5C4B32");
+    ctx.font = (isWant ? "900 16px" : "800 15px") + " system-ui";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(String(hr), pNum.x, pNum.y);
+  }
+
+  // Cień wskazuje godzinę słoneczną na podziałce.
+  const pTip = dialPt(sim.sunHour, 0.68);
+  ctx.save();
+  ctx.fillStyle = "rgba(32,26,20,0.72)";
+  ctx.beginPath();
+  ctx.moveTo(px - 5, py);
+  ctx.lineTo(pTip.x, pTip.y);
+  ctx.lineTo(px + 5, py);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Krawędź gnomonu jest równoległa do osi Ziemi i skierowana na północ.
+  ctx.fillStyle = "#D4A146";
+  ctx.strokeStyle = "#704C12";
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(px, py);
+  ctx.lineTo(px - 3, py - 22);
+  ctx.lineTo(px + 3, py + 16);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+// =========================================================================
+// RENDER ROZDZIAŁU 3: ZIEMIA, KSIĘŻYC I FAZY 3D (Światło Słońca z lewej!)
+// =========================================================================
+function drawSpace(timeSec, vis) {
+  const m = MISSIONS[missionIdx];
+  const t = UI_TEXT[lang];
+
+  // Głębokie kosmiczne tło na cały ekran
+  const bg = ctx.createLinearGradient(vis.x, vis.y, vis.x + vis.w, vis.y + vis.h);
+  bg.addColorStop(0, "#101B3B");
+  bg.addColorStop(0.5, "#0B132B");
+  bg.addColorStop(1, "#070C1D");
+  ctx.fillStyle = bg;
+  ctx.fillRect(vis.x, vis.y, vis.w, vis.h);
+
+  // Migoczące gwiazdy rozłożone na całym ekranie
+  for (let i = 0; i < STARS.length; i++) {
+    const s = STARS[i];
+    const sx = vis.x + ((s.x / WORLD_W) * vis.w);
+    const sy = vis.y + ((s.y / WORLD_H) * vis.h);
+    const a = 0.45 + 0.55 * Math.sin(timeSec * 1.9 + s.ph);
+    ctx.fillStyle = `rgba(255,252,235,${a.toFixed(2)})`;
+    ctx.beginPath(); ctx.arc(sx, sy, s.r, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Złoty brzeg Słońca na samej lewej krawędzi + równoległe promienie słoneczne z LEWEJ!
+  const sunEdge = ctx.createRadialGradient(vis.x - 28, EARTH_Y, 16, vis.x - 28, EARTH_Y, 128);
+  sunEdge.addColorStop(0, "rgba(255,244,155,0.95)");
+  sunEdge.addColorStop(0.45, "rgba(255,190,65,0.38)");
+  sunEdge.addColorStop(1, "rgba(255,190,65,0)");
+  ctx.fillStyle = sunEdge;
+  ctx.fillRect(vis.x, vis.y, 125, vis.h);
+
+  ctx.save();
+  ctx.strokeStyle = "rgba(255,232,120,0.22)";
+  ctx.lineWidth = 2;
+  for (let ry = 36; ry <= WORLD_H - 36; ry += 42) {
+    ctx.beginPath();
+    ctx.moveTo(vis.x + 6, ry);
+    ctx.lineTo(355, ry);
+    ctx.stroke();
+    // Drobny grot strzałki promienia słonecznego
+    ctx.beginPath();
+    ctx.moveTo(46, ry - 4); ctx.lineTo(54, ry); ctx.lineTo(46, ry + 4);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Orbita Księżyca wokół Ziemi
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(EARTH_X, EARTH_Y, MOON_ORBIT_R, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(180,212,255,0.28)";
+  ctx.lineWidth = 2.4;
+  ctx.setLineDash([7, 7]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+
+  // Podpowiedź na orbicie (duch docelowej pozycji Księżyca)
+  if (Date.now() < hintUntil && m.chapter === "space") {
+    const wantKey = m.phaseTargets[sim.phaseStep];
+    const spec = PHASE_SPECS[wantKey];
+    const hx = EARTH_X + Math.cos(spec.angle) * MOON_ORBIT_R;
+    const hy = EARTH_Y + Math.sin(spec.angle) * MOON_ORBIT_R;
+    const pulse = 0.55 + 0.45 * Math.sin(timeSec * 7.5);
+    drawHintRing(hx, hy, 28, pulse);
+  }
+
+  // Linia wzroku z Ziemi do Księżyca
+  const mx = EARTH_X + Math.cos(sim.moonAngle) * MOON_ORBIT_R;
+  const my = EARTH_Y + Math.sin(sim.moonAngle) * MOON_ORBIT_R;
+  ctx.save();
+  ctx.strokeStyle = "rgba(130,220,255,0.42)";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([4, 5]);
+  ctx.beginPath(); ctx.moveTo(EARTH_X, EARTH_Y); ctx.lineTo(mx, my); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+
+  // ZIEMIA w centrum orbity (zawsze lewa połowa oświetlona dniem, prawa w nocy!)
+  ctx.save();
+  ctx.translate(EARTH_X, EARTH_Y);
+  // Błękitna poświata atmosfery
+  const atm = ctx.createRadialGradient(0, 0, EARTH_R - 4, 0, 0, EARTH_R + 10);
+  atm.addColorStop(0, "rgba(75,185,255,0.45)");
+  atm.addColorStop(1, "rgba(75,185,255,0)");
+  ctx.fillStyle = atm;
+  ctx.beginPath(); ctx.arc(0, 0, EARTH_R + 10, 0, Math.PI * 2); ctx.fill();
+
+  ctx.beginPath(); ctx.arc(0, 0, EARTH_R, 0, Math.PI * 2); ctx.clip();
+  // Ocean dzienny
+  ctx.fillStyle = "#2684E6";
+  ctx.fillRect(-EARTH_R, -EARTH_R, EARTH_R * 2, EARTH_R * 2);
+  // Stylizowane kontynenty
+  ctx.fillStyle = "#48B85C";
+  ctx.beginPath(); ctx.ellipse(-12, -10, 14, 9, -0.3, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(-10, 12, 11, 13, 0.2, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(12, -4, 13, 12, 0.4, 0, Math.PI * 2); ctx.fill();
+  // Nocna połowa po PRAWEJ (odwrócona od Słońca!)
+  ctx.fillStyle = "rgba(8,14,34,0.74)";
+  ctx.fillRect(0, -EARTH_R, EARTH_R, EARTH_R * 2);
+  // Światełka miast po stronie nocnej
+  ctx.fillStyle = "rgba(255,220,115,0.85)";
+  [[10, -8], [16, 4], [12, 13], [21, -2]].forEach(([cx, cy]) => {
+    ctx.beginPath(); ctx.arc(cx, cy, 1.5, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(EARTH_X, EARTH_Y, EARTH_R, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(180,225,255,0.5)"; ctx.lineWidth = 1.6; ctx.stroke();
+
+  // KSIĘŻYC na orbicie (ZAWSZE lewa połowa oświetlona przez Słońce z lewej!)
+  const isMoonDrag = dragState && dragState.kind === "moon";
+  ctx.save();
+  ctx.translate(mx, my);
+  const pulse = 1 + Math.sin(timeSec * 3.8) * 0.06;
+  ctx.beginPath();
+  ctx.arc(0, 0, (isMoonDrag ? 34 : 28) * pulse, 0, Math.PI * 2);
+  ctx.fillStyle = isMoonDrag ? "rgba(255,235,140,0.22)" : "rgba(255,255,255,0.08)";
+  ctx.fill();
+  ctx.strokeStyle = isMoonDrag ? "#FFD54F" : "rgba(255,245,200,0.52)";
+  ctx.lineWidth = isMoonDrag ? 2.6 : 1.8;
+  ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]);
+
+  ctx.save();
+  ctx.beginPath(); ctx.arc(0, 0, MOON_R, 0, Math.PI * 2); ctx.clip();
+  // Jasna strona (zawsze lewa!)
+  ctx.fillStyle = "#F5EED8";
+  ctx.fillRect(-MOON_R, -MOON_R, MOON_R * 2, MOON_R * 2);
+  // Ciemna strona (zawsze prawa!)
+  ctx.fillStyle = "#263047";
+  ctx.fillRect(0, -MOON_R, MOON_R, MOON_R * 2);
+  // Subtelne kraterki
+  ctx.fillStyle = "rgba(110,104,92,0.25)";
+  ctx.beginPath(); ctx.arc(-7, -5, 4, 0, Math.PI * 2); ctx.arc(-5, 7, 3, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(0, 0, MOON_R, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(255,250,230,0.5)"; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.restore();
+
+  // =======================================================================
+  // OKIENKO "WIDOK Z ZIEMI" po prawej — dokładna faza sferyczna 3D!
+  // =======================================================================
+  const cardX = 382, cardY = 44, cardW = 166, cardH = 256;
+  ctx.save();
+  ctx.fillStyle = "rgba(16,26,54,0.92)";
+  ctx.strokeStyle = "rgba(130,185,255,0.45)";
+  ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.roundRect(cardX, cardY, cardW, cardH, 20); ctx.fill(); ctx.stroke();
+
+  // Nagłówek okienka
+  ctx.fillStyle = "#D6E8FF";
+  ctx.font = "900 13px system-ui";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("🔭 " + t.earthView, cardX + cardW / 2, cardY + 22);
+
+  // Główny tarcza Księżyca widziana z Ziemi
+  draw3DMoonPhase(INSET_X, INSET_Y - 12, INSET_R, sim.moonAngle);
+
+  // Podpis procentowy i nazwa bieżącej fazy
+  const illum = Math.round(((1 + Math.cos(sim.moonAngle)) / 2) * 100);
+  ctx.fillStyle = "#FFF4C2";
+  ctx.font = "900 13.5px system-ui";
+  ctx.fillText(illum + "%", INSET_X, INSET_Y + INSET_R + 12);
+
+  // Mini cel fazy na dole karty (w misjach L12/L13)
+  if (m.chapter === "space" && !missionDone) {
+    const wantKey = m.phaseTargets[sim.phaseStep];
+    const spec = PHASE_SPECS[wantKey];
+    const g = evaluateGoal();
+    ctx.fillStyle = g.ok ? "rgba(46,160,72,0.28)" : "rgba(255,215,60,0.16)";
+    ctx.strokeStyle = g.ok ? "#43D154" : "#FBD000";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(cardX + 12, cardY + cardH - 54, cardW - 24, 42, 12); ctx.fill(); ctx.stroke();
+
+    draw3DMoonPhase(cardX + 34, cardY + cardH - 33, 14, spec.angle);
+    ctx.fillStyle = "#FFF";
+    ctx.font = "900 11.5px system-ui";
+    ctx.textAlign = "left";
+    ctx.fillText(t.targetLbl + ":", cardX + 55, cardY + cardH - 40);
+    ctx.fillStyle = "#FFE57F";
+    ctx.fillText(t["phase_" + wantKey].replace(/\s*[\u{1F300}-\u{1FAFF}]/gu, ""), cardX + 55, cardY + cardH - 25);
+  }
+  ctx.restore();
+}
+
+function draw3DMoonPhase(cx, cy, R, phi) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  // Ciemna tarcza Księżyca (światło popielate)
+  ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2);
+  ctx.fillStyle = "#1E2740";
+  ctx.fill();
+  ctx.clip();
+
+  // Kratery po ciemnej stronie
+  ctx.fillStyle = "rgba(10,14,26,0.35)";
+  ctx.beginPath(); ctx.arc(-R * 0.28, -R * 0.18, R * 0.22, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(R * 0.22, R * 0.24, R * 0.16, 0, Math.PI * 2); ctx.fill();
+
+  // Dokładna analityczna geometria terminatora 3D dla fazy phi
+  // f = (1 + cos(phi)) / 2: 0 = Nów (phi=pi), 0.5 = Kwadra (phi=+-pi/2), 1 = Pełnia (phi=0)
+  // rightLit = sin(phi) >= 0 (phi = +pi/2 => Pierwsza Kwadra D, prawa połowa oświetlona!)
+  const c = Math.cos(phi);
+  const s = Math.sin(phi);
+  const rightLit = s >= 0;
+  const rx = Math.abs(c) * R;
+
+  if (c > -0.999) {
+    ctx.beginPath();
+    if (c > 0.999) {
+      ctx.arc(0, 0, R + 0.5, 0, Math.PI * 2);
+    } else if (rightLit) {
+      // Prawy brzeg jasny (-pi/2 -> +pi/2)
+      ctx.arc(0, 0, R + 0.5, -Math.PI / 2, Math.PI / 2, false);
+      // Terminator od +pi/2 z powrotem do -pi/2
+      ctx.ellipse(0, 0, Math.max(0.5, rx), R + 0.5, 0, Math.PI / 2, -Math.PI / 2, c < 0);
+    } else {
+      // Lewy brzeg jasny (+pi/2 -> -pi/2 przez lewo)
+      ctx.arc(0, 0, R + 0.5, Math.PI / 2, -Math.PI / 2, false);
+      // Terminator od -pi/2 z powrotem do +pi/2
+      ctx.ellipse(0, 0, Math.max(0.5, rx), R + 0.5, 0, -Math.PI / 2, Math.PI / 2, c < 0);
+    }
+    ctx.closePath();
+
+    const moonG = ctx.createRadialGradient(-R * 0.2, -R * 0.2, R * 0.1, 0, 0, R);
+    moonG.addColorStop(0, "#FFFDF0");
+    moonG.addColorStop(0.75, "#F3E8C4");
+    moonG.addColorStop(1, "#D8C99E");
+    ctx.fillStyle = moonG;
+    ctx.fill();
+
+    // Delikatne morza księżycowe na oświetlonej tarczy
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = "rgba(150,140,115,0.24)";
+    ctx.beginPath(); ctx.ellipse(-R * 0.25, -R * 0.22, R * 0.26, R * 0.20, -0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(R * 0.18, -R * 0.08, R * 0.22, R * 0.16, 0.4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(R * 0.08, R * 0.30, R * 0.18, R * 0.14, 0.1, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // Zewnętrzna obwódka okręgu Księżyca
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(210,228,255,0.45)";
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+}
+
+// =========================================================================
+// Pętla 60 FPS
+// =========================================================================
+function drawScene(timeSec) {
+  ctx.clearRect(0, 0, cw, ch);
+  const vis = { x: -offX / scale, y: -offY / scale, w: cw / scale, h: ch / scale };
+
+  ctx.save();
+  ctx.translate(offX, offY);
+  ctx.scale(scale, scale);
+
+  if (sim.mode === "theater") drawTheater(timeSec, vis);
+  else if (sim.mode === "garden") drawGarden(timeSec, vis);
+  else drawSpace(timeSec, vis);
+
+  ctx.restore();
+}
+
+let lastTs = 0, lastSyncTs = 0;
+function loop(ts) {
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+
+  const m = MISSIONS[missionIdx];
+  if (!missionDone && m.chapter !== "sandbox") {
+    const g = evaluateGoal();
+    if (g.ok && !dragState) {
+      winHoldMs += dt * 1000;
+      const needHold = g.stepMode ? 550 : 650;
+      if (winHoldMs >= needHold) {
+        winHoldMs = 0;
+        if (m.sundial && sim.sundialStep < m.sundialTargets.length - 1) {
+          sim.sundialStep++;
+          playSfx("step");
+          KB.logAction("sundial_step", { level: m.id, step: sim.sundialStep });
+          sayKey("step_ok", false);
+          buildCtxBar(); syncUi();
+        } else if (m.chapter === "space" && sim.phaseStep < m.phaseTargets.length - 1) {
+          sim.phaseStep++;
+          playSfx("step");
+          KB.logAction("moon_step", { level: m.id, step: sim.phaseStep });
+          sayKey("step_ok", false);
+          buildCtxBar(); syncUi();
+        } else {
+          finishMission();
+        }
+      }
+    } else {
+      winHoldMs = 0;
+    }
+  }
+
+  drawScene(ts / 1000);
+  if (ts - lastSyncTs > 220) {
+    lastSyncTs = ts;
+    syncUi();
+  }
+  requestAnimationFrame(loop);
+}
+
+// Zdarzenia przycisków HUD
+document.getElementById("btnLevels").onclick = openPicker;
+document.getElementById("btnPickerClose").onclick = () => document.getElementById("pickerOverlay").classList.remove("show");
+document.getElementById("btnHint").onclick = () => giveHint();
+document.getElementById("btnReset").onclick = () => {
+  KB.logAction("reset", { level: MISSIONS[missionIdx].id });
+  loadMission(missionIdx, true);
+};
+document.getElementById("btnNext").onclick = () => loadMission(missionIdx + 1);
+document.getElementById("btnHelp").onclick = () => openHelp();
+document.getElementById("btnHelpListen").onclick = () => sayKey("intro");
+document.getElementById("btnHelpPlay").onclick = () => closeHelp();
+document.getElementById("btnReplaySay").onclick = () => {
+  if (lastSayText) KB.speak(lastSayText, lang === "en" ? "en-US" : "pl-PL");
+};
+document.getElementById("btnLang").onclick = () => {
+  lang = lang === "pl" ? "en" : "pl";
+  store.lang = lang;
+  window.KIDS_STUDIO_CFG.lang = lang === "en" ? "en-US" : "pl-PL";
+  persist();
+  KB.logAction("lang_toggle", { lang });
+  buildCtxBar();
+  syncUi();
+  sayKey("m" + MISSIONS[missionIdx].id + "_intro");
+};
+
+document.addEventListener("visibilitychange", () => { if (document.hidden) KB.stopSpeak(); });
+window.addEventListener("pagehide", () => KB.stopSpeak());
+
+loadMission(missionIdx);
+requestAnimationFrame(loop);
+</script>
+<script src="/_shared/kids-studio.js"></script>
+</body>
+</html>

@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; frame-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Misiofon — Domowe Centrum Edukacyjne dla dzieci w wieku 5–7 lat</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23F2B632'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='38'%3E%F0%9F%A7%B8%3C/text%3E%3C/svg%3E">
+  <meta name="description" content="Gry edukacyjne dla dzieci w wieku 5–7 lat. Liczenie, język, odkrywanie przyrody i pomysły na wspólną zabawę poza ekranem.">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">🧸</div>
+        <div class="brand-text">
+          <h1>Misiofon</h1>
+          <p>Zabawy dla dzieci · 5–7 lat · PL i EN</p>
+        </div>
+      </div>
+
+      <nav class="top-controls" aria-label="Sterowanie launcherem">
+        <div class="seg" role="tablist" aria-label="Tryb katalogu">
+          <button class="seg-btn" id="modeShelfBtn" role="tab" aria-selected="false" title="Mały wybór gier na dziś">
+            🏠 Półka
+          </button>
+          <button class="seg-btn active" id="modeAllBtn" role="tab" aria-selected="true" title="Pełna biblioteka do wypróbowania">
+            🎮 Wszystkie <span class="ctrl-lbl">(<span id="countAllTop">…</span>)</span>
+          </button>
+        </div>
+
+        <button class="ctrl-btn" id="musicBtn" aria-pressed="false" title="Cicha muzyka klasyczna w tle (z wyciszaniem pod lektora)">
+          🎵 <span class="ctrl-lbl">Muzyka</span>
+        </button>
+
+        <button class="ctrl-btn" id="voiceBtn" aria-pressed="true" title="Włącz lub wycisz lektora PL/EN">
+          🔊 <span class="ctrl-lbl">Lektor</span>
+        </button>
+
+        <button class="ctrl-btn accent" id="parentBtn" aria-label="Panel rodzica" title="Zabawy poza ekranem i postępy w grach">
+          📊 <span class="ctrl-lbl">Panel Rodzica</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- Przygoda wybrana w katalogu -->
+    <section class="hero" aria-label="Wspólna przygoda">
+      <article class="adventure-card" id="adventureCard">
+        <div class="adventure-badge">✨ Wspólna przygoda</div>
+        <div class="adventure-body">
+          <img class="adventure-icon" id="advIcon" alt="" width="112" height="112">
+          <div class="adventure-copy">
+            <h2 id="advTitle"></h2>
+            <p id="advSub"></p>
+            <div class="adventure-actions">
+              <button class="primary-btn" id="advPlayBtn">▶ Zagraj teraz</button>
+              <button class="ghost-btn" id="advPhoneBtn">📱 Uruchom w ramce telefonu</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <aside class="manifesto-card">
+        <div class="manifesto-head">
+          <h3>Jak się razem bawić?</h3>
+          <span class="pill-soft">Dla rodzica</span>
+        </div>
+        <ul class="pillars">
+          <li><strong>Wybierzcie jedną grę.</strong> Na półce jest siedem propozycji z różnych dziedzin.</li>
+          <li><strong>Daj czas na pomysł.</strong> Przed ruchem zapytaj „Jak myślisz, co się stanie?”. Odpowiedź można pokazać palcem.</li>
+          <li><strong>Odłóżcie ekran.</strong> W panelu rodzica znajdziesz zabawę do każdej gry i trudniejszy wariant na później.</li>
+        </ul>
+        <div class="stats-strip" id="statsStrip">
+          <div class="stat"><strong id="statGames">…</strong><span>gier</span></div>
+          <div class="stat"><strong id="statVoice">…</strong><span>nagrań PL/EN</span></div>
+          <div class="stat"><strong id="statPlayed">0</strong><span>wygranych łącznie</span></div>
+          <div class="stat"><strong id="statMastered">0</strong><span>gry z podstawami</span></div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Wyprawy tematyczne -->
+    <section class="expeditions-section" aria-label="Wyprawy tematyczne">
+      <div class="section-head">
+        <h2>🧭 Wyprawy tematyczne</h2>
+        <span class="hint-muted">Wybierz temat, aby otworzyć grę</span>
+      </div>
+      <div class="expeditions-row" id="expeditionsRow"></div>
+    </section>
+
+    <!-- Filtry i katalog -->
+    <section class="catalog-section" aria-label="Biblioteka gier">
+      <div class="catalog-head">
+        <div class="catalog-title-wrap">
+          <h2 id="catalogHeading">Biblioteka gier i laboratoriów</h2>
+          <p id="catalogSub">Wybierz grę myszką lub dotykiem.</p>
+        </div>
+        <div class="search-wrap" id="searchWrap">
+          <input type="search" id="searchInput" placeholder="Szukaj gry (dźwig, prąd)…" aria-label="Szukaj gry">
+        </div>
+      </div>
+
+      <div class="filters-bar" id="filtersBar">
+        <div class="chip-group" id="catChips" role="group" aria-label="Kategorie">
+          <button class="chip active" data-cat="all">Wszystkie</button>
+          <button class="chip" data-cat="fizyka">⚙️ Fizyka i Maszyny</button>
+          <button class="chip" data-cat="logika">🧩 Logika i Strategie</button>
+          <button class="chip" data-cat="matematyka">🔢 Matematyka</button>
+          <button class="chip" data-cat="swiat">🌍 Świat, Biologia i Kosmos</button>
+          <button class="chip" data-cat="jezyk">📖 Czytanie i EN</button>
+          <button class="chip" data-cat="tworczosc">🎨 Tworzę i LEGO</button>
+        </div>
+        <div class="chip-group stage-group" id="stageChips" role="group" aria-label="Etap zabawy">
+          <button class="chip small active" data-stage="0">Wszystkie etapy</button>
+          <button class="chip small" data-stage="1">Na start</button>
+          <button class="chip small" data-stage="2">Krok dalej</button>
+          <button class="chip small" data-stage="3">Wyzwanie</button>
+          <button class="chip small" data-stage="4">Łączę pomysły</button>
+        </div>
+      </div>
+
+      <div class="games-grid" id="gamesGrid"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>
+      <strong>Misiofon</strong> — gry bez reklam. Zapis tej wersji pozostaje w przeglądarce na tym urządzeniu.
+      <span id="musicNowPlaying" class="now-playing"></span>
+    </p>
+  </footer>
+
+  <!-- Nakładka gry 1:1 (Pełny ekran lub ramka smartfona Pixel 8a Pion/Poziom) -->
+  <div class="player-overlay" id="playerOverlay" hidden aria-modal="true" role="dialog" aria-label="Ekran gry">
+    <div class="player-bar">
+      <div class="player-game-info">
+        <img id="playerIcon" alt="" width="34" height="34">
+        <div>
+          <strong id="playerTitle">Gra</strong>
+          <span id="playerMeta">Fizyka · Na start</span>
+        </div>
+      </div>
+
+      <div class="view-switcher" role="group" aria-label="Widok urządzenia">
+        <button class="view-btn active" data-view="desktop" id="viewDesktopBtn" title="Pełny ekran gry dla myszki i tabletu">
+          🖥️ Pełny ekran
+        </button>
+        <button class="view-btn" data-view="phone-port" id="viewPortBtn" title="Widok smartfona Pixel 8a w pionie (411×840)">
+          📱 Telefon (pion)
+        </button>
+        <button class="view-btn" data-view="phone-land" id="viewLandBtn" title="Widok smartfona Pixel 8a w poziomie (840×385)">
+          📱 Poziom
+        </button>
+      </div>
+
+      <div class="player-actions">
+        <button class="bar-btn" id="playerMusicBtn" title="Muzyka klasyczna w tle">🎵</button>
+        <button class="bar-btn" id="playerVoiceBtn" title="Lektor PL/EN">🔊</button>
+        <button class="bar-btn" id="playerTelemetryBtn" title="Podgląd telemetrii na żywo">📊</button>
+        <button class="bar-btn close" id="playerCloseBtn" title="Wróć do katalogu (Esc)">✕ Zamknij</button>
+      </div>
+    </div>
+
+    <div class="player-stage view-desktop" id="playerStage">
+      <div class="device-shell" id="deviceShell">
+        <div class="device-camera" aria-hidden="true"></div>
+        <div class="device-screen" id="deviceScreen">
+          <button class="native-back-btn" id="nativeBackBtn" title="Wstecz do półki Misiofonu" aria-label="Wstecz">⬅</button>
+          <iframe
+            id="gameFrame"
+            title="Aktywna gra Misiofon"
+            sandbox="allow-scripts allow-same-origin"
+            allow="autoplay"
+          ></iframe>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Panel Rodzica i Podgląd Telemetrii na żywo -->
+  <div class="drawer-backdrop" id="parentBackdrop" hidden></div>
+  <aside class="parent-drawer" id="parentDrawer" hidden aria-label="Panel Rodzica">
+    <div class="drawer-head">
+      <div>
+        <h2>Panel rodzica</h2>
+        <p>Zabawy i postępy z tej przeglądarki</p>
+      </div>
+      <button class="bar-btn close" id="parentCloseBtn" aria-label="Zamknij panel">✕</button>
+    </div>
+
+    <div class="drawer-tabs">
+      <button class="dtab active" data-tab="live">Po grze</button>
+      <button class="dtab" data-tab="graph">Postępy</button>
+      <button class="dtab" data-tab="about">O projekcie</button>
+    </div>
+
+    <div class="drawer-body">
+      <div class="tab-pane active" id="paneLive">
+        <section class="lesson-card" id="lessonCard" aria-labelledby="lessonHeading">
+          <label for="lessonGame" id="lessonHeading">Zabawa poza ekranem</label>
+          <select id="lessonGame"></select>
+          <p data-lesson="goal" class="lesson-goal"></p>
+          <h3>Na początek</h3>
+          <p data-lesson="home"></p>
+          <h3>Co można zauważyć</h3>
+          <p data-lesson="observe"></p>
+          <details id="lessonChallenge">
+            <summary>Gdy dziecko chce więcej</summary>
+            <p data-lesson="challenge"></p>
+          </details>
+          <p id="lessonRecent" hidden></p>
+        </section>
+        <div class="kpi-row">
+          <div class="kpi"><strong id="kpiWins">0</strong><span>Udane próby</span></div>
+          <div class="kpi"><strong id="kpiClean">0</strong><span>Bez 💡 i do 1 błędu</span></div>
+          <div class="kpi"><strong id="kpiBlocked">0</strong><span>Próby po limicie 💡</span></div>
+        </div>
+        <div class="pane-head-row">
+          <h3>Ostatnie zdarzenia</h3>
+          <button class="mini-danger" id="resetDemoBtn">↺ Reset demo</button>
+        </div>
+        <div class="event-log" id="eventLog">
+          <div class="empty-msg">Uruchom dowolną grę, kliknij podpowiedź albo przejdź poziom — zdarzenia pojawią się tu w czasie rzeczywistym.</div>
+        </div>
+      </div>
+
+      <div class="tab-pane" id="paneGraph">
+        <p class="pane-intro">
+          Liczą się wygrane bez podpowiedzi i z najwyżej jednym błędem.
+          Oznaczenie „Podstawy w grze” wymaga <strong>4 takich wygranych w ostatnich 6 próbach</strong>
+          na co najmniej 2 poziomach albo <strong>3 różnych poziomów w co najmniej 2 dniach</strong> — raz zdobyte zostaje, a karta dalej pokazuje ostatnie 6 prób.
+          Powiązane gry mogą pojawić się na półce wcześniej. Etapy pomagają dobrać wyzwanie.
+        </p>
+        <div class="mastery-list" id="masteryList"></div>
+      </div>
+
+      <div class="tab-pane" id="paneAbout">
+        <div class="about-block">
+          <h3>Wspólna zabawa na ekranie i poza nim</h3>
+          <p>W grach dziecko może budować, porównywać i poprawiać swoje rozwiązania.
+            Zmieńcie jeden warunek i sprawdźcie, co zadziała w domu. Czas ani wynik gry
+            nie wystarczą, by ocenić rozumienie zadania.</p>
+          <h3>Jak działa ta wersja?</h3>
+          <ul>
+            <li>W przeglądarce znajdziesz te same gry co na telefonie. Pełny katalog służy do przeglądania, a półka podsuwa mniejszy wybór.</li>
+            <li>Na telefonie gry działają offline. Strona ma osobny, lokalny zapis. Brak konta i synchronizacji wyników między urządzeniami.</li>
+            <li>W grach z żarówką są dwie podpowiedzi na poziom. Po wygranej można rozwiązać zadanie ponownie bez pomocy. Limit pozostaje wykorzystany.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <script src="assets/voice-key.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

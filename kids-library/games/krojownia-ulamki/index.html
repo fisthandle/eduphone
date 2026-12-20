@@ -1,0 +1,1321 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Krojownia ułamków</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🍕 🍰"></script>
+<style>
+* { box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent }
+[hidden] { display:none !important }
+html, body { height:100%; margin:0; overflow:hidden; color:#43291e; font:800 15px system-ui,sans-serif }
+main { height:100%; display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:9px; padding:6px 7px 10px }
+header, footer, .tools, .actions, #shapes { display:flex; align-items:center; gap:6px; min-width:0 }
+header { padding-left:72px; justify-content:space-between }
+button { min-width:44px; min-height:44px; padding:4px 8px; border:0; background:#fffef8; border-radius:14px;
+  color:inherit; font:inherit; touch-action:manipulation; box-shadow:inset 0 0 0 1px #84502521,0 3px #be9969; cursor:pointer }
+button:active { transform:translateY(2px) }
+button:disabled { opacity:.55 }
+#title { flex:1; text-align:center; font-size:17px }
+#btnLevels { white-space:nowrap; padding:4px 9px }
+#btnLang { background:#167369; color:white; font-size:14px }
+#btnHint { background:#ffda33 }
+#btnReset { background:#ecdbb9; font-size:24px }
+#btnHelp, #listen { background:#2887d5; color:white; font-size:20px }
+#sceneWrap { position:relative; border:3px solid #774126; border-radius:24px; overflow:hidden; box-shadow:0 4px 0 #b8844c }
+canvas { display:block; width:100%; height:100%; touch-action:none }
+footer { flex-direction:column; align-items:stretch; gap:8px }
+#say { background:#fffdf6; font-size:14px; line-height:1.26; padding:5px 9px; min-height:62px; display:flex; align-items:center; gap:8px; text-align:left }
+#say span { flex:1 }
+.tools button, .actions button, #shapes button { flex:1; white-space:nowrap }
+.tools button { font-size:14px; padding:4px }
+#shapes button { font-size:22px }
+button[aria-pressed=true], #btnNext, #btnHelpPlay, #btnPickerClose, #btnLevels.free {
+  background:linear-gradient(#46a864,#218152); color:white; box-shadow:0 3px #15593c }
+#btnNext { font-size:18px }
+.overlay { position:fixed; inset:0; background:#44211399; display:grid; place-items:center; padding:10px; backdrop-filter:blur(4px) }
+.panel { background:#fff8e6; border:3px solid #f6cf92; border-radius:24px; width:min(100%,520px);
+  display:grid; gap:10px; padding:14px; max-height:100%; overflow:auto; text-align:center }
+h2 { font-size:20px; margin:0 }
+#helpLegend, #levels { display:grid; gap:7px; grid-template-columns:repeat(3,minmax(0,1fr)) }
+#helpLegend button { font-size:12px; line-height:1.3; padding:5px 1px }
+#helpLegend b { display:block; font-size:19px }
+#levels { grid-template-columns:repeat(5,minmax(0,1fr)) }
+#levels button { padding:3px; font-size:17px }
+#levels small { display:block; font-size:12px }
+#levels button:last-child { grid-column:1/-1; font-size:14px }
+.done { background:#d3f3d9 }
+.current { outline:3px solid #df8627 }
+@media(max-width:600px) {
+  #title { display:none }
+  header { gap:4px }
+  header button { flex:1 }
+  #btnLevels, #btnHint { flex:1.35; padding:4px }
+}
+@media(orientation:landscape) and (max-height:540px) {
+  main { gap:6px; padding:4px 6px 7px; grid-template-columns:66px minmax(0,1fr); grid-template-rows:minmax(0,1fr) auto }
+  header { grid-row:1/3; flex-direction:column; padding:54px 0 0; justify-content:flex-start; align-items:stretch; gap:9px }
+  header button { padding:4px !important }
+  #title { display:none }
+  footer { flex-direction:row; align-items:center }
+  .tools, #shapes { flex:1.1 }
+  #say { flex:1; min-height:54px; font-size:13px }
+  #btnNext { flex:.65 }
+  .panel { gap:7px; padding:9px; width:min(100%,660px) }
+  #helpLegend { grid-template-columns:repeat(5,minmax(0,1fr)) }
+  #levels { grid-template-columns:repeat(8,minmax(0,1fr)) }
+  #levels small { display:inline; margin-left:4px }
+  h2 { font-size:17px }
+}
+#check { background:#218152; color:white }
+@keyframes invite { 50% { filter:brightness(1.23); box-shadow:0 0 0 3px #ffd659 } }
+@media(prefers-reduced-motion:no-preference) {
+  .invite [aria-pressed=true] { animation:invite 1.8s ease-in-out infinite }
+}
+button[aria-disabled="true"] { opacity: .45; }
+</style>
+</head>
+<body>
+<main>
+  <header class="hud">
+    <button class="pill" id="btnLevels">1/17</button>
+    <div id="title"></div>
+    <button class="pill" id="btnLang" data-tool="lang">PL</button>
+    <button class="pill" id="btnHint" data-tool="hint">💡2</button>
+    <button class="pill" id="btnReset" data-tool="reset">↺</button>
+    <button class="pill" id="btnHelp" data-tool="help" aria-label="Jak grać?">?</button>
+  </header>
+  <section id="sceneWrap"><canvas id="scene"></canvas></section>
+  <footer>
+    <button id="say" data-tool="say">🔉 <span id="message" aria-live="polite"></span></button>
+    <div id="shapes" hidden></div>
+    <div class="tools" id="tools">
+      <button id="cut"></button><button id="check" hidden></button><button id="move"></button><button id="undo"></button>
+    </div>
+    <button id="btnNext" hidden></button>
+  </footer>
+</main>
+<section id="helpOverlay" class="overlay" hidden>
+  <div class="panel">
+    <h2 id="helpTitle"></h2>
+    <div id="helpLegend"></div>
+    <div class="actions"><button id="listen">🔊</button><button id="btnHelpPlay"></button></div>
+  </div>
+</section>
+<section id="pickerOverlay" class="overlay" hidden>
+  <div class="panel">
+    <h2 id="pickerTitle"></h2><div id="levels"></div><button id="btnPickerClose"></button>
+  </div>
+</section>
+<script>
+// STEM · Equivalent areas, equal shares, comparison, composition and complements · 5–8
+const KB = {
+  load() {
+    try { if (window.KidsBridge && window.KidsBridge.loadState) return JSON.parse(window.KidsBridge.loadState() || "{}"); } catch (e) {}
+    return {};
+  },
+  save(obj) {
+    try { if (window.KidsBridge && window.KidsBridge.saveState) window.KidsBridge.saveState(JSON.stringify(obj)); } catch (e) {}
+  },
+  logLevel(level, success, mistakes, hints, moves, timeSec) {
+    try { if (window.KidsBridge && window.KidsBridge.logLevel) window.KidsBridge.logLevel(level | 0, !!success, mistakes | 0, hints | 0, moves | 0, Math.max(1, Math.round(timeSec))); } catch (e) {}
+  },
+  logAction(action, detail) {
+    try { if (window.KidsBridge && window.KidsBridge.logAction) window.KidsBridge.logAction(String(action), detail ? JSON.stringify(detail) : ""); } catch (e) {}
+  },
+  report(score, done) {
+    try { if (window.KidsBridge && window.KidsBridge.reportProgress) window.KidsBridge.reportProgress(score | 0, !!done); } catch (e) {}
+  },
+  speak(txt, lang = "pl-PL") {
+    KidsStart.goal(txt, lang);
+    try {
+      if (window.KidsBridge) {
+        if (lang !== "pl-PL" && window.KidsBridge.speakLang) { window.KidsBridge.speakLang(String(txt), lang); return; }
+        if (window.KidsBridge.speak) { window.KidsBridge.speak(String(txt)); return; }
+      }
+    } catch (e) {}
+    try {
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(String(txt));
+        u.lang = lang; u.rate = lang.startsWith("en") ? 0.86 : 0.93;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e) {}
+  },
+  stopSpeak() {
+    try { if (window.KidsBridge && window.KidsBridge.stopSpeak) window.KidsBridge.stopSpeak(); } catch (e) {}
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+};
+
+window.KIDS_STUDIO_CFG = { gameId: "krojownia-ulamki", quickRound: false, lang: "pl-PL", quietPerTap: true, quietWinCheer: true, ownHintLimitVoice: true };
+const LINES = {
+  pl: {
+    hint_done: "To już obie podpowiedzi. Teraz Twoja kolej!",
+    intro: "Przeciągnij palcem przez przysmak. Nożyczkami kroisz, a łapką przenosisz porcje. Dotknij obrazka, żeby usłyszeć, co robi.",
+    m1_intro: "Podziel ciasto po równo między dwa misie.",
+    m2_intro: "Podziel pizzę sprawiedliwie między dwa misie.",
+    m3_intro: "Cztery misie! Pokrój czekoladę na cztery równe części.",
+    m4_intro: "Podziel tort na ćwiartki. Każdy miś chce jedną czwartą.",
+    m5_intro: "Trzy misie budują półki. Podziel deskę na trzy równe części.",
+    m6_intro: "Podziel tort na trzy równe kawałki. Każde cięcie biegnie od środka do brzegu.",
+    m7_intro: "Dwa misie chcą po połowie czekolady. Obie połówki mają być prostokątami.",
+    m8_intro: "Tym razem obie połówki czekolady mają być trójkątami.",
+    m9_intro: "Wypełnij połowę formy tortem. Sam wybierz wielkość kawałków.",
+    m10_intro: "Wypełnij dwie trzecie formy pizzą.",
+    m11_intro: "Wypełnij trzy czwarte formy tortem.",
+    m12_intro: "Dwie trzecie czy trzy piąte? Z jednego tortu podaj większą porcję i sprawdź.",
+    m13_intro: "Trzy czwarte czy dwie trzecie? Z jednego tortu podaj większą porcję i sprawdź.",
+    m14_intro: "Jedna trzecia czy dwie piąte? Z jednego tortu podaj większą porcję i sprawdź.",
+    m15_intro: "W formie jest już ćwiartka. Dopełnij ją do całości.",
+    m16_intro: "Dwa torty i cztery misie! Rozdziel oba torty sprawiedliwie.",
+    m17_intro: "Wolna krojownia! Wybierz kształt i tnij. Dotknij kawałka, żeby sprawdzić jego pole.",
+    uneven: "Kawałki mają różne pola. Możesz cofnąć ostatnie cięcie.",
+    again: "Cofnij ostatnie cięcie i spróbuj jeszcze raz.",
+    rectangle: "Połówki powinny być prostokątami. Spójrz na ich rogi.",
+    diagonal: "Czy obie połówki mają po trzy boki?",
+    share: "Teraz przeciągnij kawałki na talerze misiów.",
+    form: "Możesz kroić dalej albo przenosić kawałki łapką do formy.",
+    other: "Ta porcja jest za duża. Możesz ją zmniejszyć.",
+    compare: "Porównaj, ile miejsca zajmują porcje na dwóch jednakowych tortach.",
+    single: "Wybierz kawałki z jednego tortu. Możesz odłożyć poprzednie.",
+    tryCompare: "Ta porcja nie pasuje. Porównaj obie jeszcze raz.",
+    guide: "Poprowadź palec wzdłuż przerywanej linii.",
+    across: "Przeciągnij palcem przez kawałek, od brzegu do brzegu.",
+    radial: "Zacznij pośrodku tortu. Tnij do brzegu.",
+    win: "Brawo! Każdy ma tyle samo. To sprawiedliwy podział!",
+    triWin: "Tak! Trójkąt i prostokąt mogą mieć takie samo pole. Oba to połówki!",
+    half: "Udało się! Forma jest w połowie pełna.",
+    build4: "Udało się! Masz trzy czwarte tortu.",
+    build3: "Dwie trzecie gotowe! Jeszcze jedna trzecia da całość.",
+    big: "Dobra robota! Na talerzu jest większa porcja.",
+    whole: "Jedna czwarta i trzy czwarte dają całość!",
+    final: "Każdy miś dostał po pół tortu. Udało się!",
+    leg_check: "Sprawdź, czy na talerzu jest większa z dwóch porcji.",
+    leg_levels: "Tu wybierasz zadanie albo swobodną pracownię.",
+    leg_lang: "Tu zmieniasz język gry.",
+    leg_hint: "Pokażę ci drogę. Masz dwie podpowiedzi.",
+    leg_reset: "Zacznij to zadanie od początku.",
+    leg_help: "Posłuchaj, jak grać.",
+    leg_cut: "Wybierz nożyczki i przeciągnij linię cięcia.",
+    leg_move: "Łapką przenoś kawałki na talerz lub z powrotem.",
+    leg_undo: "Cofnij ostatni ruch, żeby spróbować inaczej.",
+    leg_say: "Posłuchaj jeszcze raz wskazówki pod planszą.",
+    leg_next: "Po sukcesie strzałka zabierze cię dalej.",
+    leg_shapes: "W pracowni wybierz tort, pizzę, czekoladę albo deskę. Dostaniesz nowy kształt.",
+    leg_play: "Zielony przycisk zamyka pomoc. Do dzieła!"
+  },
+  en: {
+    hint_done: "You’ve used both hints. Now it’s your turn!",
+    intro: "Swipe across the treat. Use the scissors to cut and the hand to move pieces. Tap a picture to hear what it does.",
+    m1_intro: "Share the cake equally between two bears.",
+    m2_intro: "Share the pizza equally between two bears.",
+    m3_intro: "Four bears! Cut the chocolate into four equal pieces.",
+    m4_intro: "Cut the cake into quarters. Each bear wants one quarter.",
+    m5_intro: "Three bears are making shelves. Cut the plank into three equal pieces.",
+    m6_intro: "Make three equal slices of cake. Each cut runs from the centre to the edge.",
+    m7_intro: "Two bears each want half the chocolate. Make both halves rectangles.",
+    m8_intro: "This time make both halves of the chocolate triangles.",
+    m9_intro: "Fill half the mould with cake. You choose the size of the pieces.",
+    m10_intro: "Fill two thirds of the mould with pizza.",
+    m11_intro: "Fill three quarters of the mould with cake.",
+    m12_intro: "Two thirds or three fifths? Serve the larger portion from one cake and check.",
+    m13_intro: "Three quarters or two thirds? Serve the larger portion from one cake and check.",
+    m14_intro: "One third or two fifths? Serve the larger portion from one cake and check.",
+    m15_intro: "The mould already holds one quarter. Fill it up to make a whole.",
+    m16_intro: "Two cakes and four bears! Share both cakes fairly.",
+    m17_intro: "Free workshop! Choose a shape and cut. Tap a piece to check its area.",
+    uneven: "The pieces have different areas. You can undo the last cut.",
+    again: "Undo the last cut and try again.",
+    rectangle: "The halves should be rectangles. Look at their corners.",
+    diagonal: "Do both halves have three sides?",
+    share: "Now drag the pieces onto the bears' plates.",
+    form: "Keep cutting or use the hand to move pieces into the mould.",
+    other: "That portion is too big. You can make it smaller.",
+    compare: "Compare how much space the portions take up on two cakes of the same size.",
+    single: "Choose pieces from one cake. You can put the others back.",
+    tryCompare: "That portion doesn't match. Compare the two again.",
+    guide: "Slide your finger along the dotted line.",
+    across: "Swipe across a piece, from edge to edge.",
+    radial: "Start in the centre of the cake. Cut to the rim.",
+    win: "Well done! Everyone has the same amount. That is a fair share!",
+    triWin: "Yes! A triangle and a rectangle can have equal areas. Both are halves!",
+    half: "You did it! The mould is half full.",
+    build4: "You did it! You have three quarters of a cake.",
+    build3: "Two thirds! One more third would make a whole.",
+    big: "Well done! The larger portion is on the plate.",
+    whole: "One quarter and three quarters make a whole!",
+    final: "Each bear got half a cake. You did it!",
+    leg_check: "Check whether the plate holds the larger portion.",
+    leg_levels: "Pick a challenge or the free workshop.",
+    leg_lang: "Switch the language of the game.",
+    leg_hint: "I will show you the way. You have two hints.",
+    leg_reset: "Start this challenge over.",
+    leg_help: "Listen to how to play.",
+    leg_cut: "Choose the scissors and draw a cutting line.",
+    leg_move: "Use the hand to move pieces to a plate or back again.",
+    leg_undo: "Undo the last move to try a different way.",
+    leg_say: "Hear the message under the board again.",
+    leg_next: "When you finish, the arrow takes you to the next challenge.",
+    leg_shapes: "In the workshop choose cake, pizza, chocolate or wood to get a new shape.",
+    leg_play: "The green button closes help. Let's play!"
+  }
+};
+
+// Local units: the disc has radius one. Boundaries run clockwise on the canvas.
+// A straight edge has sweep zero. Circular edges retain their exact angle.
+const PI = Math.PI, TAU = 2*PI, EPS = 1e-9, MAX_HINTS = 2;
+const point = (x,y) => ({x,y});
+const origin = point(0,0);
+const polar = (a,r=1) => point(Math.cos(a)*r, Math.sin(a)*r);
+const add = (a,b) => point(a.x+b.x,a.y+b.y);
+const sub = (a,b) => point(a.x-b.x,a.y-b.y);
+const mul = (a,k) => point(a.x*k,a.y*k);
+const dot = (a,b) => a.x*b.x+a.y*b.y;
+const cross = (a,b) => a.x*b.y-a.y*b.x;
+const angle = a => Math.atan2(a.y,a.x);
+const lengthOf = a => Math.hypot(a.x,a.y);
+const wrap = a => ((a%TAU)+TAU)%TAU;
+const clamp = (x,a,b) => Math.max(a,Math.min(x,b));
+const edge = (a,b,sweep=0) => ({a,b,sweep});
+function rectangle(h) {
+  const v = [point(-1,-h),point(1,-h),point(1,h),point(-1,h)];
+  return v.map((a,i)=>edge(a,v[(i+1)%4]));
+}
+function sector(start,sweep) {
+  const a=polar(start), b=polar(start+sweep);
+  return sweep>=TAU-EPS ? [edge(a,a,TAU)] : [edge(origin,a),edge(a,b,sweep),edge(b,origin)];
+}
+// Shoelace plus signed circular segments. First moments use the same
+// decomposition: replace the triangle under each chord with its circular sector.
+function measure(edges) {
+  let area=0, moment=origin;
+  for (const {a,b,sweep} of edges) {
+    if (sweep) {
+      area += sweep/2;
+      moment = add(moment,polar(angle(a)+sweep/2,2*Math.sin(sweep/2)/3));
+    } else {
+      const t=cross(a,b)/2;
+      area += t;
+      moment = add(moment,mul(add(a,b),t/3));
+    }
+  }
+  return {area,center:mul(moment,1/(area || 1))};
+}
+function at(e,t) {
+  if (t===0) return e.a;
+  if (t===1) return e.b;
+  return e.sweep ? polar(angle(e.a)+t*e.sweep) : add(e.a,mul(sub(e.b,e.a),t));
+}
+// Sutherland–Hodgman clipping against n·p >= d. An arc can cross the
+// plane twice, so split it at both analytical roots before testing its side.
+function clip(edges,n,d) {
+  const out=[];
+  function append(e) {
+    const prev=out.at(-1);
+    if (prev && lengthOf(sub(prev.b,e.a))>EPS) out.push(edge(prev.b,e.a));
+    out.push(e);
+  }
+  for (const e of edges) {
+    const ts=[0,1];
+    if (e.sweep) {
+      if (Math.abs(d)<1) {
+        const half=Math.acos(d), base=angle(n)-angle(e.a);
+        ts.push(wrap(base+half)/e.sweep,wrap(base-half)/e.sweep);
+      }
+    } else {
+      const a=dot(e.a,n)-d, b=dot(e.b,n)-d;
+      if (a*b<0) ts.push(a/(a-b));
+    }
+    ts.sort((a,b)=>a-b);
+    for (let i=1;i<ts.length;i++) {
+      const lo=ts[i-1],hi=ts[i];
+      if (hi>1 || hi-lo<EPS || dot(at(e,(hi+lo)/2),n)<d-EPS) continue;
+      append(edge(at(e,lo),at(e,hi),e.sweep*(hi-lo)));
+    }
+  }
+  if (out.length && lengthOf(sub(out.at(-1).b,out[0].a))>EPS) out.push(edge(out.at(-1).b,out[0].a));
+  return out;
+}
+function split(edges,n,d) {
+  return [clip(edges,n,d),clip(edges,mul(n,-1),-d)];
+}
+function pathOf(edges) {
+  const path=new Path2D();
+  path.moveTo(edges[0].a.x,edges[0].a.y);
+  for (const {a,b,sweep} of edges) {
+    if (sweep) path.arc(0,0,1,angle(a),angle(a)+sweep);
+    else path.lineTo(b.x,b.y);
+  }
+  path.closePath();
+  return path;
+}
+function label(value) {
+  if (!value) return "0";
+  for (let d=1;d<=24;d++) {
+    const n=Math.round(d*value);
+    if (n && Math.abs(value-n/d)<1e-7) return d===1?String(n):n+"/"+d;
+  }
+  return (value*100).toFixed(1)+"%";
+}
+const fair = (actual,target) => Math.abs(actual-target)<=target*.035+EPS;
+const shapes = {
+  sponge:{h:.65}, pizza:{h:1, round:true}, chocolate:{h:.68}, cake:{h:1, round:true},
+  plank:{h:.34}, square:{h:1}
+};
+// Sharing challenges specify a number of equal portions. Moulds measure area.
+const levels = [
+  null,
+  {kind:"sponge",n:2,friends:2,flex:true}, {kind:"pizza",n:2,friends:2,flex:true},
+  {kind:"chocolate",n:4,friends:4}, {kind:"cake",n:4,friends:4},
+  {kind:"plank",n:3,friends:3}, {kind:"cake",n:3,friends:3,radial:true},
+  {kind:"square",n:2,friends:2,axis:"rectangle"}, {kind:"square",n:2,friends:2,axis:"diagonal"},
+  {kind:"cake",goal:1/2}, {kind:"pizza",goal:2/3}, {kind:"cake",goal:3/4},
+  {kind:"cake",compare:[[2,3],[3,5]]}, {kind:"cake",compare:[[3,4],[2,3]]},
+  {kind:"cake",compare:[[1,3],[2,5]]}, {kind:"cake",goal:3/4,base:1/4},
+  {kind:"cake",n:2,friends:4,double:true,flex:true}, {kind:"cake",free:true}
+];
+const last=levels.length-1;
+const $ = id => document.getElementById(id);
+const canvas=$("scene"), ctx=canvas.getContext("2d");
+const saved=KB.load() || {};
+const hintsByLevel = {...saved.hints};
+const done=new Set((Array.isArray(saved.done)?saved.done:[]).filter(i=>Number.isInteger(i)&&i>=1&&i<last));
+let lang=saved.lang==="en"?"en":"pl";
+const tr=(pl,en)=>lang==="pl"?pl:en;
+const tools=["cake","pizza","chocolate","plank"];
+let level, mission, kind, shape, pieces, rays, historyStack, mode, won, hints, mistakes, moves, startTime;
+let message, guide, drag, controller, assisted, picked, comparisonOrder;
+let width,height,board,plates,stations,texture,background,crumbs=[],frame,ac;
+const log = (action,detail={}) => KB.logAction(action,{level,...detail});
+const save = () => KB.save({hints:hintsByLevel,hintsAtWin:saved.hintsAtWin,lang,done:[...done],level});
+const introKey = () => "m"+level+"_intro";
+const portion = i => pieces.filter(p=>p.plate===i);
+const sum = list => list.reduce((s,p)=>s+p.value,0);
+const count = id => pieces.filter(p=>p.id===id).length;
+const ready = () => !!mission.compare || (!mission.free && count(0)>=(mission.n || 2) && (!mission.double || count(1)>=2));
+const canCut = id => !mission.compare && (mission.free || mission.flex || mission.goal || count(id)<mission.n);
+const targetArea = () => mission.goal || 1/mission.n;
+const fraction = ([n,d]) => n/d;
+const larger = () => Math.max(...mission.compare.map(fraction));
+function piece(id,edges,offset=origin,axis="") {
+  const {center,area}=measure(edges);
+  return {id,edges,path:pathOf(edges),value:area/(shape.round?PI:4*shape.h),center,offset,axis,plate:-1};
+}
+function initialPieces() {
+  if (mission.compare) return comparisonOrder.flatMap(([,n],id)=>
+    Array.from({length:n},(_,i)=>{
+      const start=-PI/2+i*TAU/n;
+      return piece(id,sector(start,TAU/n),polar(start+PI/n,.042));
+    }));
+  return Array.from({length:mission.double?2:1},(_,id)=>piece(id,shape.round?sector(-PI/2,TAU):rectangle(shape.h)));
+}
+function checkCuts() {
+  if (mission.compare || mission.goal || mission.flex) return null;
+  if (pieces.some(p=>!fair(p.value,1/mission.n))) return "uneven";
+  if (mission.axis && pieces.some(p=>p.axis!==mission.axis)) return mission.axis;
+  return null;
+}
+function solved() {
+  if (!ready() || checkCuts()) return false;
+  if (mission.compare) return fair(sum(portion(0)),larger());
+  if (!mission.goal && pieces.some(p=>p.plate<0)) return false;
+  return plates.every((_,i)=>fair(sum(portion(i)),targetArea()));
+}
+function actionKey() {
+  if (mission.free || mission.compare || !ready()) return introKey();
+  return checkCuts() || (mission.goal?"form":"share");
+}
+function speak(key) {
+  KB.stopSpeak();
+  KB.speak(LINES[lang][key],window.KIDS_STUDIO_CFG.lang);
+}
+function say(key,voice=true) {
+  message=key;
+  $("message").textContent=LINES[lang][key];
+  if (voice) speak(key);
+}
+function miss(key) {
+  mistakes++;
+  guard.recordMiss();
+  log("mistake",{reason:key,mistakes});
+  say(key);
+}
+function finish() {
+  won=true;
+  const seconds=(performance.now()-startTime)/1000;
+  guard.recordWin();
+  done.add(level);
+  const used=KidsHints.finish(saved,level,hints,true);
+  save();
+  KB.logLevel(level,true,mistakes,used,moves,seconds);
+  KB.report(done.size,done.size===last-1);
+  say(mission.compare?"big":({8:"triWin",9:"half",10:"build3",11:"build4",15:"whole",16:"final"})[level] || "win");
+  sound(true);
+}
+function snapshot() {
+  historyStack.push({pieces,rays,mode});
+  moves++;
+  guide=null;
+  picked=null;
+}
+function undo() {
+  cancelDrag();
+  if (!historyStack.length || won) return;
+  ({pieces,rays,mode}=historyStack.pop());
+  moves++;
+  guide=picked=null;
+  log("undo");
+  say(actionKey(),false);
+  sync();
+}
+function loadLevel(i,reset=false) {
+  cancelDrag();
+  level=i;
+  mission=levels[i];
+  hints=Math.min(MAX_HINTS,Math.max(0,hintsByLevel[i]|0));
+  if (!reset) {
+    assisted=false;
+    guard.reset();
+    if (mission.compare) comparisonOrder=Math.random()<.5?mission.compare:mission.compare.slice().reverse();
+    kind=mission.kind;
+  }
+  shape=shapes[kind];
+  rays=[];
+  pieces=initialPieces();
+  historyStack=[];
+  mode=mission.compare?"move":"cut";
+  won=false;
+  mistakes=moves=0;
+  guide=picked=null;
+  crumbs=[];
+  startTime=performance.now();
+  log("level_start",{kind,mode:mission.free?"sandbox":"puzzle",scored:!mission.free});
+  say(introKey());
+  sync(false);
+  resize();
+  save();
+}
+
+function nearest(items,score) {
+  return items.reduce((best,p)=>score(p)<score(best)?p:best);
+}
+function toLocal(p,id) {
+  const s=stations[id];
+  return mul(sub(p,s),1/s.r);
+}
+function toScreen(p,id) {
+  const s=stations[id];
+  return add(s,mul(p,s.r));
+}
+// Six equal sectors can start at any diameter. After the first stroke,
+// rotate the two remaining magnetic directions and the guide with it.
+function sixthAngles() {
+  const diameter=pieces[0].edges.find(e=>!e.sweep && Math.abs(cross(e.a,e.b))<EPS);
+  const first=diameter?angle(sub(diameter.b,diameter.a)):PI/2;
+  return [first,first+PI/3,first+2*PI/3];
+}
+function snap(a,b,id) {
+  const vector=sub(b,a), mid=mul(add(a,b),.5);
+  const reach=assisted ? .22 : .125;
+  if (mission.radial) {
+    const end=lengthOf(a)>lengthOf(b)?a:b;
+    const first=rays[0]??angle(end), theta=wrap(angle(end)-first);
+    const step=TAU/3, ideal=Math.round(theta/step)*step;
+    const t=Math.abs(theta-ideal)<(assisted ? .5 : .29)?ideal:theta;
+    return {id,ray:wrap(first+t),a:origin,b:polar(first+t,1.08)};
+  }
+  let t=angle(vector);
+  const angles=[0,30,45,60,90,120,135,150].map(v=>v*PI/180);
+  if (mission.goal && pieces.length>1) {
+    const relative=sixthAngles();
+    angles.push(...relative,relative[0]+PI/2);
+  }
+  const distance=x=>Math.abs(Math.sin(t-x));
+  const best=nearest(angles,distance);
+  if (distance(best)<(assisted ? .26 : .15)) t=best;
+  const n=polar(t+PI/2), dir=polar(t);
+  let d=dot(mid,n);
+  const anchors=[origin];
+  if (!shape.round) {
+    for (const e of rectangle(shape.h)) anchors.push(e.a,at(e,.5));
+    if (kind==="plank") anchors.push(point(-1/3,0),point(1/3,0));
+  }
+  for (const p of pieces.filter(p=>p.id===id)) {
+    if (pieces.length>1) anchors.push(p.center);
+    for (const e of p.edges) if (!e.sweep) anchors.push(at(e,.5));
+  }
+  const anchor=nearest(anchors,p=>Math.abs(dot(p,n)-d));
+  if (Math.abs(dot(anchor,n)-d)<reach) d=dot(anchor,n);
+  const base=mul(n,d), extent=shape.round?1.12:1.55;
+  const axis=Math.abs(Math.sin(2*t))<EPS?"rectangle":Math.abs(Math.abs(Math.cos(t))-Math.SQRT1_2)<EPS?"diagonal":"";
+  return {id,n,d,dir,axis,a:add(base,mul(dir,-extent)),b:add(base,mul(dir,extent)),
+    from:Math.min(dot(a,dir),dot(b,dir)),to:Math.max(dot(a,dir),dot(b,dir))};
+}
+function slice(line) {
+  const {id,n,d,axis}=line;
+  let next=[], nextRays=rays;
+  if (mission.radial) {
+    if (rays.some(t=>Math.abs(Math.sin((t-line.ray)/2))<.035)) return miss("radial");
+    nextRays=[...rays,line.ray].sort((a,b)=>a-b);
+    next=nextRays.map((t,i)=>{
+      const sweep=(nextRays[i+1]??(nextRays[0]+TAU))-t;
+      return piece(id,sector(t,sweep),nextRays.length===1?origin:polar(t+sweep/2,.055));
+    });
+  } else {
+    for (const p of pieces) {
+      if (p.id!==id || p.plate!==-1) { next.push(p); continue; }
+      const halves=split(p.edges,n,d);
+      const seam=halves[0].filter(e=>!e.sweep && Math.abs(dot(e.a,n)-d)<EPS && Math.abs(dot(e.b,n)-d)<EPS);
+      const touched=seam.some(e=>{
+        const a=dot(e.a,line.dir), b=dot(e.b,line.dir);
+        return Math.min(a,b)<line.to+.035 && Math.max(a,b)>line.from-.035;
+      });
+      if (!touched || halves.some(edges=>measure(edges).area<.002)) { next.push(p); continue; }
+      halves.forEach((edges,i)=>{
+        const shift=add(p.offset,mul(n,i?-.041:.041));
+        next.push(piece(id,edges,mul(shift,Math.min(1,.105/(lengthOf(shift)||1))),axis));
+      });
+    }
+  }
+  if (next.length===pieces.length && !mission.radial) return say("across");
+  snapshot();
+  const now=performance.now();
+  for (const p of next) if (!pieces.includes(p)) p.born=now;
+  pieces=next;
+  rays=nextRays;
+  scatter(line,now);
+  sound(false);
+  log("cut",{id,shares:pieces.map(p=>+p.value.toFixed(5))});
+  if (ready()) {
+    if (!mission.goal && (!mission.flex || pieces.length===mission.friends)) mode="move";
+    const error=checkCuts();
+    if (error) miss(error); else say(actionKey());
+  } else say(introKey(),false);
+  sync();
+}
+function serve(p,index) {
+  if (index===p.plate) return;
+  if (index>=0) {
+    const list=portion(index);
+    if (mission.compare) {
+      if (list.some(q=>q.id!==p.id)) return say("single");
+    } else if (sum(list)+p.value>targetArea()*1.035+EPS) {
+      miss("other");
+      return;
+    }
+  }
+  snapshot();
+  pieces=pieces.map(q=>q===p?{...q,plate:index}:q);
+  log("serve",{plate:index,share:p.value,total:index<0?0:sum(portion(index))});
+  if (!mission.compare && solved()) finish();
+  else if (index>=0 && ready() && checkCuts()) say(checkCuts());
+  else say(actionKey(),false);
+  sync();
+}
+function hint() {
+  if (won || mission.free) return;
+  if (hints>=MAX_HINTS) { log("hint_blocked"); say("hint_done"); return; }
+  cancelDrag();
+  hintsByLevel[level]=++hints;
+  save();
+  log("hint",{hints});
+  const moreCuts=mission.goal && mode==="cut" && mission.goal!==1/2;
+  if (ready() && !moreCuts) {
+    if (checkCuts()) { guide={undo:true}; say("again"); }
+    else { guide={plate:true}; say(mission.compare?"compare":actionKey()); }
+  } else {
+    const id=stations.findIndex((_,i)=>mission.goal || count(i)<mission.n);
+    const first=rays[0]??-PI/2;
+    const [diameter]=sixthAngles();
+    const candidates=mission.radial?[first,first+TAU/3,first+2*TAU/3]:
+      mission.axis==="diagonal"?[PI/4]:mission.goal===2/3?sixthAngles():
+      mission.goal?[diameter,diameter+PI/2]:[PI/2,0];
+    const distances=kind==="plank"?[-1/3,1/3]:[0];
+    const options=[];
+    for (const a of candidates) for (const x of distances) {
+      const v=polar(a,1.18), mid=point(x,0);
+      if (mission.radial) {
+        if (!rays.some(t=>Math.abs(Math.sin((t-angle(v))/2))<.01)) options.push({id,a:origin,b:v});
+      } else {
+        const l=snap(sub(mid,v),add(mid,v),id);
+        if (pieces.some(p=>p.id===id && p.plate<0 && split(p.edges,l.n,l.d).every(h=>measure(h).area>.002))) {
+          options.push({...l,a:sub(mid,v),b:add(mid,v)});
+        }
+      }
+    }
+    guide=options[0] || (mission.goal?{plate:true}:{undo:true});
+    say(guide.undo?"again":guide.plate?"form":"guide");
+  }
+  sync();
+}
+function cancelDrag() {
+  controller?.cancel();
+  drag=null;
+}
+function eventPoint(ev) {
+  const rect=canvas.getBoundingClientRect();
+  return point(ev.clientX-rect.left,ev.clientY-rect.top);
+}
+function hitPiece(pos) {
+  const available=pieces.filter(p=>p.plate<0);
+  for (const p of available) {
+    const q=sub(toLocal(pos,p.id),p.offset);
+    if (ctx.isPointInPath(p.path,q.x,q.y)) return p;
+  }
+  const near=available.filter(p=>lengthOf(sub(pos,toScreen(add(p.center,p.offset),p.id)))<26);
+  return near.length?nearest(near,p=>lengthOf(sub(pos,toScreen(add(p.center,p.offset),p.id)))):null;
+}
+function plateAt(pos) {
+  if (!plates.length) return -1;
+  const closest=nearest(plates,p=>lengthOf(sub(p,pos)));
+  return lengthOf(sub(closest,pos))<=closest.r+22?plates.indexOf(closest):-1;
+}
+function startDrag(ev) {
+  if (!ev.isPrimary || ev.button!==0 || drag || won) return;
+  const start=eventPoint(ev);
+  const plate=plateAt(start);
+  if (mode==="move") {
+    const p=plate>=0?portion(plate).at(-1):hitPiece(start);
+    if (!p) return;
+    drag={p,start,pos:start};
+  } else {
+    const station=nearest(stations,s=>lengthOf(sub(start,s)));
+    const id=stations.indexOf(station);
+    if (!canCut(id)) return;
+    drag={id,start,pos:start};
+  }
+  function update(e) {
+    drag.pos=eventPoint(e);
+    if (!drag.p && lengthOf(sub(drag.pos,start))>12) {
+      drag.line=snap(toLocal(start,drag.id),toLocal(drag.pos,drag.id),drag.id);
+    } else drag.line=null;
+  }
+  controller=window.KidsSafeDrag.begin(ev,{
+    onMove(e) { update(e); schedulePaint(); },
+    onCancel() { drag=null; paint(); },
+    onEnd(e) {
+      update(e);
+      const {p,id,pos,line}=drag;
+      drag=null;
+      if (p) {
+        const target=plateAt(pos);
+        if (target>=0 || pos.x<board.w && pos.y<board.h) serve(p,target);
+      } else if (line) {
+        const a=toLocal(start,id),b=toLocal(pos,id);
+        if (mission.radial && (Math.min(lengthOf(a),lengthOf(b))>.36 || Math.max(lengthOf(a),lengthOf(b))<.6)) say("radial");
+        else slice(line);
+      } else if (mission.free) {
+        picked=hitPiece(start);
+        if (picked) $("message").textContent=tr("Pole","Area")+" = "+label(picked.value)+"  ·  "+(100*picked.value).toFixed(2)+"%";
+      } else say(actionKey());
+      schedulePaint();
+    }
+  });
+  schedulePaint();
+}
+
+// Paint the food once. Every cut clips the same texture, including fruit and grain.
+function layer(w,h,ratio=1) {
+  const c=document.createElement("canvas");
+  c.width=Math.round(w*ratio);
+  c.height=Math.round(h*ratio);
+  const g=c.getContext("2d");
+  g.scale(ratio,ratio);
+  return g;
+}
+function oval(g,x,y,rx,ry,color,rotation=0) {
+  g.beginPath();
+  g.ellipse(x,y,rx,ry,rotation,0,TAU);
+  g.fillStyle=color;
+  g.fill();
+}
+function box(g,x,y,w,h,r,color) {
+  g.beginPath();
+  g.roundRect(x,y,w,h,r);
+  g.fillStyle=color;
+  g.fill();
+}
+function gradient(g,y,h,...colors) {
+  const fill=g.createLinearGradient(0,y,0,y+h);
+  colors.forEach((c,i)=>fill.addColorStop(i/(colors.length-1),c));
+  return fill;
+}
+function text(g,s,x,y,size,color="#502b1e") {
+  g.font="900 "+size+"px system-ui,sans-serif";
+  g.textAlign="center";
+  g.textBaseline="middle";
+  g.fillStyle=color;
+  g.fillText(s,x,y);
+}
+function ribbon(s,x,y,size=16,bg="#fff9e9",fg="#502b1e") {
+  ctx.font="900 "+size+"px system-ui,sans-serif";
+  const w=ctx.measureText(s).width+16;
+  box(ctx,x-w/2,y-size*.75+2,w,size*1.5,12,"#66311744");
+  box(ctx,x-w/2,y-size*.75,w,size*1.5,12,bg);
+  text(ctx,s,x,y,size,fg);
+}
+function randomStream(seed) {
+  return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+}
+function grain(g,x,y,w,h) {
+  const rand=randomStream(175);
+  g.save();
+  g.translate(x,y);
+  for (let i=0;i<95;i++) {
+    const v=rand()*h, a=rand()*w, bend=rand()*h*.12;
+    g.beginPath();
+    g.moveTo(a-w*.55,v);
+    g.bezierCurveTo(a-w*.22,v+bend,a-w*.03,v-bend,a+w*.21,v);
+    g.bezierCurveTo(a+w*.34,v+bend*.5,a+w*.45,v,a+w*.6,v-bend*.3);
+    g.strokeStyle=i%3?"#8e411715":"#fff7bd48";
+    g.lineWidth=.5+rand()*1.7;
+    g.stroke();
+  }
+  for (const [u,v] of [[.14,.24],[.81,.73]]) {
+    for (let i=1;i<6;i++) {
+      g.beginPath();
+      g.ellipse(u*w,v*h,w*.018*i,h*.006*i,-.04,0,TAU);
+      g.strokeStyle="#92460f22";
+      g.stroke();
+    }
+  }
+  g.restore();
+}
+function berry(g,x,y,size,rotation) {
+  g.save();
+  g.translate(x,y);
+  g.rotate(rotation);
+  g.scale(size,size);
+  oval(g,1,7,33,40,"#77222d44");
+  g.beginPath();
+  g.moveTo(0,40);
+  g.bezierCurveTo(-13,40,-54,-20,-22,-33);
+  g.bezierCurveTo(-7,-41,10,-39,23,-32);
+  g.bezierCurveTo(51,-19,15,40,0,40);
+  g.fillStyle=gradient(g,-36,76,"#ff9983","#f23742","#ae1536");
+  g.fill();
+  oval(g,-18,-12,6,13,"#fff8dd75",.34);
+  for (let j=0;j<4;j++) for (let i=0;i<4-j;i++) {
+    oval(g,(i-(3-j)/2)*12,-17+j*13,1.8,3,"#ffe7a9",.22);
+  }
+  for (let i=-2;i<=2;i++) oval(g,i*7,-31+Math.abs(i)*2,6,15,i%2?"#447434":"#71a541",-i*.64);
+  g.restore();
+}
+function foodTexture() {
+  const g=layer(800,800), rand=randomStream(428);
+  g.translate(400,400);
+  const h=400*shape.h;
+  if (kind==="plank") {
+    g.fillStyle=gradient(g,-h,2*h,"#fff0bd","#f2c07d","#ffdf9a");
+    g.fillRect(-400,-h,800,2*h);
+    grain(g,-400,-h,800,2*h);
+  } else if (kind==="chocolate" || kind==="square") {
+    g.fillStyle="#421b12";
+    g.fillRect(-400,-400,800,800);
+    const cols=kind==="square"?4:6,w=800/cols,l=2*h/4;
+    for (let i=0;i<cols;i++) for (let j=0;j<4;j++) {
+      const x=-400+w*i,y=-h+l*j;
+      box(g,x+3,y+3,w-6,l-6,13,gradient(g,y,l,"#dd9b72","#853c26","#542514"));
+      box(g,x+15,y+15,w-30,l-30,10,gradient(g,y,l,"#863f2a","#ba6e46","#8a4329"));
+      box(g,x+18,y+17,w-37,5,3,"#ffcf9c88");
+      oval(g,x+w/2,y+l/2,13,21,"#5a281955",.7);
+      oval(g,x+w/2-2,y+l/2-3,10,19,"#e397652e",.7);
+    }
+  } else if (kind==="pizza") {
+    oval(g,0,0,400,400,gradient(g,-400,800,"#ffe199","#de7924","#b54c1b"));
+    oval(g,0,0,366,366,"#bc3e1a");
+    oval(g,0,0,349,349,gradient(g,-350,700,"#fff2a1","#ffbf3d","#ffdf76"));
+    for (let i=0;i<310;i++) {
+      const q=polar(rand()*TAU,Math.sqrt(rand())*390), r=3+rand()*11;
+      oval(g,q.x,q.y,r,r*.75,i%3?"#b7541636":"#fff9b178",rand()*PI);
+    }
+    for (let i=0;i<13;i++) {
+      const a=i*2.4, q=polar(a,Math.sqrt((i+.6)/13)*307);
+      oval(g,q.x,q.y+4,46,46,"#ad421d77");
+      oval(g,q.x,q.y,44,44,"#af2922");
+      oval(g,q.x,q.y-2,39,39,"#e75436");
+      for (let j=0;j<10;j++) {
+        const spot=add(q,polar(rand()*TAU,rand()*34));
+        oval(g,spot.x,spot.y,4,4,j%2?"#ffb566":"#b33124");
+      }
+      g.save();
+      const leaf=polar(a+.48,125+rand()*177);
+      g.translate(leaf.x,leaf.y);
+      g.rotate(a);
+      oval(g,0,0,18,35,"#326c32",.5);
+      oval(g,5,-2,13,32,"#65a841",.5);
+      oval(g,31,5,13,27,"#4b8c2f",-.72);
+      g.restore();
+    }
+  } else {
+    g.fillStyle=gradient(g,-h,2*h,"#fff6dd","#ffe4c2","#e9ac72");
+    g.fillRect(-400,-400,800,800);
+    const round=kind==="cake";
+    if (round) {
+      oval(g,0,0,386,386,"#ffd8cc");
+      oval(g,0,0,355,355,gradient(g,-350,700,"#ffe5df","#ffb5ab","#ee867e"));
+    } else {
+      box(g,-384,-h+16,768,2*h-32,32,"#d07832");
+      box(g,-377,-h+23,754,2*h-46,26,gradient(g,-h,2*h,"#ffdd8f","#ee9242","#e08234"));
+    }
+    for (let i=0;i<330;i++) {
+      const x=(rand()-.5)*760,y=(rand()-.5)*h*1.86;
+      oval(g,x,y,rand()*4+1,rand()*4+1,i%2?"#fffcef88":"#9d362525");
+    }
+    const spots=[];
+    if (round) {
+      for (let i=0;i<36;i++) spots.push(polar(i*TAU/36,345));
+    } else {
+      for (let i=-6;i<=6;i++) for (const side of [-1,1]) spots.push(point(i*57,side*205));
+      for (let j=-3;j<=3;j++) for (const side of [-1,1]) spots.push(point(side*342,j*51));
+    }
+    for (const p of spots) {
+      oval(g,p.x,p.y+6,32,31,"#86311848");
+      for (let i=0;i<6;i++) {
+        const q=add(p,polar(i*PI/3,13));
+        oval(g,q.x,q.y,14,20,i%2?"#fffdf2":"#ffeed5",i*PI/3);
+      }
+      oval(g,p.x,p.y,14,14,"#fffdf7");
+    }
+    for (let i=0;i<8;i++) {
+      const a=(i+.5)*PI/4;
+      const p=round?polar(a,245):point((i%4-1.5)*155,i<4?-94:94);
+      berry(g,p.x,p.y,1.62,round?a-PI/2:(i%2 ? .35 : -.35));
+      const q=round?polar(a+.19,181):add(p,point(49,33));
+      oval(g,q.x,q.y,23,23,"#473452");
+      oval(g,q.x-3,q.y-5,16,15,"#5e5784");
+      oval(g,q.x-8,q.y-10,6,4,"#9c98bc");
+    }
+  }
+  return g.canvas;
+}
+function layout() {
+  const wide=width>height*1.24;
+  const total=mission.friends || 1;
+  const cols=wide?(total>2?2:1):(total===4 && height>width*1.42?2:total);
+  const rows=Math.ceil(total/cols);
+  const tray=mission.free?0:wide?Math.min(width*.41,height*(cols/rows)*1.25):Math.min(height*.43,width/cols*rows*1.32);
+  board={w:width-(wide?tray:0),h:height-(wide?0:tray)};
+  const cw=(wide?tray:width)/cols, ch=(wide?height:tray)/rows;
+  plates=mission.free?[]:Array.from({length:total},(_,i)=>({
+    x:(wide?board.w:0)+cw*((i%cols)+.5+(i===2 && total===3 && cols===2 ? .5 : 0)),
+    y:(wide?0:board.h)+ch*(Math.floor(i/cols)+.5)+3,
+    r:Math.min(cw*.425,ch*.345)
+  }));
+  const two=mission.double || mission.compare, horizontal=board.w>board.h;
+  const w=(board.w-12)/(two && horizontal?2:1), h=(board.h-38)/(two && !horizontal?2:1);
+  stations=Array.from({length:two?2:1},(_,id)=>({
+    x:6+w*(horizontal?id+.5:.5),y:31+h*(horizontal ? .5 : id+.5),
+    r:Math.min(w*.415,h*.41/shape.h)*(mission.compare?1.12:1)
+  }));
+}
+function resize() {
+  cancelDrag();
+  const rect=canvas.getBoundingClientRect();
+  const ratio=Math.min(2,window.devicePixelRatio || 1);
+  width=rect.width; height=rect.height;
+  canvas.width=Math.round(width*ratio);
+  canvas.height=Math.round(height*ratio);
+  layout();
+  texture=foodTexture();
+  const g=layer(width,height,ratio);
+  g.fillStyle="#eaf4e1";
+  g.fillRect(0,0,width,height);
+  for (let i=0;i<Math.max(width,height);i+=28) {
+    g.fillStyle="#439a8b21";
+    g.fillRect(i,0,14,height);
+    g.fillRect(0,i,width,14);
+  }
+  const {w,h}=board;
+  box(g,3,6,w-6,h-6,23,"#965328");
+  box(g,3,1,w-6,h-8,23,gradient(g,0,h,"#ffd998","#eeb070","#e89f60"));
+  g.clip();
+  grain(g,0,0,w,h);
+  for (const [offset,color] of [[11,"#ab623444"],[13,"#fff2c961"]]) {
+    g.beginPath(); g.roundRect(offset,offset,w-2*offset,h-6-2*offset,17);
+    g.strokeStyle=color; g.lineWidth=2; g.stroke();
+  }
+  background=g.canvas;
+  paint();
+}
+
+function bear(x,y,r,i) {
+  const fur=["#b56836","#ce8f51","#754339","#ffcf92"][i];
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(r,r);
+  for (const side of [-1,1]) {
+    oval(ctx,side*.73,-.48,.37,.37,fur);
+    oval(ctx,side*.73,-.48,.22,.22,"#f1a289");
+  }
+  oval(ctx,0,0,.98,.85,fur);
+  oval(ctx,0,.32,.5,.38,"#ffdfb4");
+  for (const side of [-1,1]) {
+    oval(ctx,side*.38,-.1,.11,.14,"#382127");
+    oval(ctx,side*.41,-.15,.036,.042,"white");
+    oval(ctx,side*.62,.18,.15,.08,"#ef927d");
+    ctx.beginPath();
+    ctx.moveTo(0,.27); ctx.quadraticCurveTo(side*.12,.52,side*.26,.36);
+    ctx.strokeStyle="#502821"; ctx.lineWidth=.055; ctx.stroke();
+  }
+  oval(ctx,0,.18,.17,.12,"#442626");
+  ctx.restore();
+}
+function drawPiece(p,x,y,r,center=origin) {
+  ctx.save();
+  ctx.translate(x-center.x*r,y-center.y*r);
+  ctx.scale(r,r);
+  ctx.save();
+  ctx.translate(0,Math.min(7,r*.07)/r);
+  ctx.fillStyle=kind==="chocolate" || kind==="square"?"#462218":"#9d5328";
+  ctx.fill(p.path);
+  ctx.restore();
+  ctx.clip(p.path);
+  ctx.drawImage(texture,-1,-1,2,2);
+  ctx.strokeStyle="#80412477";
+  ctx.lineWidth=2/r;
+  ctx.stroke(p.path);
+  ctx.restore();
+}
+function drawPlate(p,i) {
+  const {x,y,r}=p, list=portion(i).filter(q=>q!==drag?.p);
+  const glow=(guide?.plate && (mission.compare || sum(list)<targetArea())) || (drag?.p && plateAt(drag.pos)===i);
+  const tint=["#4189a4","#bd6974","#698648","#8469a9"][i];
+  oval(ctx,x,y+5,r,r,"#41351d40");
+  oval(ctx,x,y,r,r,glow?"#ffbb19":tint);
+  oval(ctx,x,y,r-3,r-3,"#fffdf4");
+  oval(ctx,x,y,r*.79,r*.79,gradient(ctx,y-r*.8,r*1.6,"#d4e5e1","#fffefd"));
+  if (mission.goal || mission.compare || (mission.flex && list.length>1)) {
+    const base=mission.base || 0;
+    const ring=(from,to,color)=>{
+      ctx.beginPath(); ctx.moveTo(x,y);
+      ctx.arc(x,y,r*.74,-PI/2+from*TAU,-PI/2+to*TAU);
+      ctx.closePath(); ctx.fillStyle=color; ctx.fill();
+    };
+    if (!mission.compare) ring(0,targetArea()+base,"#ffda79");
+    if (base) ring(0,base,"#437b9d");
+    let filled=base;
+    for (const [j,q] of list.entries()) {
+      ring(filled,Math.min(1,filled+q.value),j%2?"#399b83":"#176f5e");
+      filled+=q.value;
+    }
+    ribbon(label(filled),x,y+r*.86,14);
+  } else {
+    bear(x,y-r*.89,Math.min(25,r*.35),i);
+    for (const q of list) drawPiece(q,x,y,r*(shape.round ? .69 : .64),q.center);
+    const value=sum(list), goal=targetArea();
+    const barWidth=r*1.52;
+    const left=x-barWidth/2, bottom=y+r*.86;
+    box(ctx,left,bottom,barWidth,9,5,"#c0cbc3");
+    box(ctx,left,bottom,barWidth*clamp(value/(goal*1.45),0,1),9,5,fair(value,goal)?"#26955b":"#e67c34");
+    box(ctx,left+barWidth/1.45-1,bottom-3,2,15,1,"#4c352a");
+    if (value) ribbon(label(value),x,y+r*.58,12,"#fffdf4");
+  }
+}
+function goalLabel() {
+  if (mission.free) return tr("Kawałki","Pieces")+" · "+pieces.length;
+  if (mission.compare) return comparisonOrder.map(pair=>pair.join("/")).join("  ?  ");
+  if (mission.base) return "1/4  +  ?  =  1";
+  if (mission.goal) return label(mission.goal);
+  if (mission.double) return "2  →  4 × 1/2";
+  if (level===7) return "▭  +  ▭   ·   1/2";
+  if (level===8) return "△  +  △   ·   1/2";
+  return mission.n+"  ×  1/"+mission.n;
+}
+function drawLine(line,dotted) {
+  const s=stations[line.id];
+  const a=toScreen(line.a,line.id), b=toScreen(line.b,line.id);
+  ctx.save();
+  ctx.beginPath();
+  const margin=shape.round?1.12:1.16;
+  if (shape.round) ctx.arc(s.x,s.y,s.r*margin,0,TAU);
+  else ctx.rect(s.x-s.r*margin,s.y-s.r*(shape.h+.12),s.r*margin*2,s.r*(shape.h+.12)*2);
+  ctx.clip();
+  ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
+  ctx.lineCap="round";
+  if (dotted) ctx.setLineDash([9,10]);
+  ctx.strokeStyle="#4a2d28ba";ctx.lineWidth=7;ctx.stroke();
+  ctx.strokeStyle=dotted?"#fff7ab":"#abfff7";ctx.lineWidth=3.5;ctx.stroke();
+  ctx.restore();
+}
+function schedulePaint() {
+  if (!frame) frame=requestAnimationFrame(ts=>{ frame=0; paint(ts); });
+}
+function paint(now=performance.now()) {
+  if (!background) return;
+  const scale=canvas.width/width;
+  ctx.setTransform(scale,0,0,scale,0,0);
+  ctx.drawImage(background,0,0,width,height);
+  ribbon(goalLabel(),board.w/2,22,15,"#673719","#fff5d6");
+  plates.forEach(drawPlate);
+  if (mission.compare) for (const [id,s] of stations.entries()) {
+    oval(ctx,s.x,s.y,s.r,s.r,"#8e4b2b55");
+    ribbon(comparisonOrder[id].join("/"),s.x-s.r*.9,s.y-s.r*.86,14);
+  }
+  let animate=false;
+  for (const p of pieces) {
+    if (p.plate>=0 || p===drag?.p) continue;
+    const s=stations[p.id];
+    const t=clamp((now-(p.born??-1000))/350,0,1);
+    const jump=4*t*(1-t);
+    if (t<1) animate=true;
+    const pos=toScreen(mul(p.offset,t+jump*.7),p.id);
+    pos.y-=jump*8;
+    drawPiece(p,pos.x,pos.y,s.r);
+    if (!mission.compare && p.value<1-EPS) {
+      const q=add(pos,mul(p.center,s.r));
+      if (!mission.free || p.value>.065 || picked===p) {
+        const size=clamp(s.r*.16,12,18);
+        const x=clamp(q.x,32,width-32), y=clamp(q.y,28,height-22);
+        ribbon(label(p.value),x,y,size,p===picked?"#fbe173":"#fffaf1ee");
+      }
+    }
+  }
+  if (mission.radial && rays.length===1) drawLine({id:0,a:origin,b:polar(rays[0])},false);
+  if (guide?.plate && mission.compare) {
+    for (const [id,[take,n]] of comparisonOrder.entries()) {
+      const s=stations[id];
+      ctx.save();
+      ctx.translate(s.x,s.y);
+      ctx.scale(s.r,s.r);
+      ctx.fillStyle="#fff6d9db";
+      ctx.fill(pathOf(sector(-PI/2,TAU)));
+      ctx.fillStyle="#147659bf";
+      ctx.fill(pathOf(sector(-PI/2,TAU*take/n)));
+      ctx.restore();
+    }
+  }
+  if (guide?.a) drawLine(guide,true);
+  if (guide?.a || (level<=3 && !ready())) {
+    const verticalCut=level===3 && pieces.length>1 && pieces[0].axis==="rectangle" && Math.abs(pieces[0].center.x)>.1;
+    const line=guide?.a?guide:verticalCut?
+      {id:0,a:point(-1,0),b:point(1,0)}:{id:0,a:point(0,-1),b:point(0,1)};
+    const {id,a,b}=line;
+    for (const v of [a,b]) {
+      const end=shape.round?mul(v,1/(lengthOf(v)||1)):
+        point(clamp(v.x,-1,1),clamp(v.y,-shape.h,shape.h));
+      const q=toScreen(end,id);
+      oval(ctx,q.x,q.y,6,6,"#ffe7a4");
+      oval(ctx,q.x,q.y,4,4,"#236e70");
+    }
+  }
+  if (drag?.line) drawLine(drag.line,false);
+  if (drag?.p) {
+    const {p,pos}=drag;
+    drawPiece(p,pos.x,pos.y-16,stations[p.id].r*.78,p.center);
+    ribbon(label(p.value),pos.x,pos.y-24);
+  }
+  crumbs=crumbs.filter(c=>now-c.start<480);
+  for (const c of crumbs) {
+    const t=Math.max(0,(now-c.start)/480);
+    oval(ctx,c.x+c.dx*t,c.y+c.dy*t+68*t*t,3*(1-t),2*(1-t),c.color,t*4);
+  }
+  ctx.resetTransform();
+  if (animate || crumbs.length) schedulePaint();
+}
+function scatter(line,start) {
+  const s=stations[line.id];
+  for (let i=0;i<18;i++) {
+    const pos=toScreen(add(line.a,mul(sub(line.b,line.a),Math.random()*.55+.225)),line.id);
+    if (Math.abs(pos.y-s.y)>s.r*shape.h) continue;
+    crumbs.push({...pos,dx:Math.random()*74-37,dy:-40-Math.random()*48,start,color:i%2?"#fff2bb":"#aa5925"});
+  }
+}
+function sound(win) {
+  try {
+    ac??=new AudioContext();
+    if (ac.state==="suspended") ac.resume();
+    const t=ac.currentTime;
+    if (!win) {
+      const buf=ac.createBuffer(1,Math.floor(ac.sampleRate*.15),ac.sampleRate);
+      const data=buf.getChannelData(0);
+      for (let i=0;i<data.length;i++) data[i]=(Math.random()-.5)*.11*Math.sin(PI*i/data.length);
+      const src=ac.createBufferSource(), filter=ac.createBiquadFilter();
+      src.buffer=buf;
+      filter.type="bandpass";filter.frequency.setValueAtTime(4600,t);
+      filter.frequency.exponentialRampToValueAtTime(800,t+.14);
+      src.connect(filter).connect(ac.destination);src.start();
+    } else for (const [i,f] of [523,659,784].entries()) {
+      const o=ac.createOscillator(),gain=ac.createGain(),start=t+i*.09;
+      o.frequency.value=f;
+      gain.gain.setValueAtTime(.045,start);
+      gain.gain.exponentialRampToValueAtTime(.0001,start+.25);
+      o.connect(gain).connect(ac.destination);o.start(start);o.stop(start+.26);
+    }
+  } catch (_) { /* A muted WebView still has visual feedback. */ }
+}
+
+function button(host,caption,click) {
+  const b=document.createElement("button");
+  b.textContent=caption;
+  b.onclick=click;
+  host.appendChild(b);
+  return b;
+}
+function legend() {
+  return [
+    ["1/17",tr("Poziomy","Levels"),"levels","btnLevels"],
+    ["PL/EN",tr("Język","Language"),"lang","btnLang"],
+    ["💡",tr("Podpowiedź","Hint"),"hint","btnHint"],
+    ["↺",tr("Od nowa","Restart"),"reset","btnReset"],
+    ["?",tr("Pomoc","Help"),"help","btnHelp"],
+    ["✂️",tr("Krojenie","Cut"),"cut","cut"],
+    ["✋",tr("Przenieś","Move"),"move","move"],
+    ["✓",tr("Sprawdź","Check"),"check","check"],
+    ["↩️",tr("Cofnij","Undo"),"undo","undo"],
+    ["🔉",tr("Powtórz","Repeat"),"say","say"],
+    ["➜",tr("Dalej","Next"),"next","btnNext"],
+    ["🛠️",tr("Kształty","Shapes"),"shapes","shapes"],
+    ["▶",tr("Graj","Play"),"play","btnHelpPlay"]
+  ];
+}
+function sync(redraw=true) {
+  document.documentElement.lang=lang;
+  window.KIDS_STUDIO_CFG.lang=tr("pl-PL","en-US");
+  $("title").textContent=tr("Krojownia ułamków","Fraction Kitchen");
+  $("message").textContent=LINES[lang][message];
+  $("btnLevels").textContent=level+"/"+last;
+  $("btnLevels").classList.toggle("free",!!mission.free);
+  $("btnLang").textContent=lang.toUpperCase();
+  $("btnHint").hidden=mission.free || won;
+  $("btnHint").setAttribute("aria-disabled",String(hints>=MAX_HINTS));
+  $("btnHint").textContent="💡"+(MAX_HINTS-hints);
+  $("tools").hidden=won;
+  $("btnNext").hidden=!won;
+  $("btnNext").textContent=tr("Dalej  ➜","Next  ➜");
+  $("shapes").hidden=!mission.free;
+  $("cut").hidden=!!mission.compare;
+  $("move").hidden=mission.free || !!mission.compare;
+  $("check").hidden=!mission.compare;
+  $("check").disabled=!portion(0).length;
+  $("tools").classList.toggle("invite",level<=2 && !moves);
+  $("cut").disabled=!canCut(0) && !(mission.double && canCut(1));
+  $("move").disabled=!ready();
+  $("undo").disabled=!historyStack.length;
+  $("undo").style.outline=guide?.undo?"3px solid #ec9215":"";
+  for (const [ico,name,key,id] of legend()) {
+    $(id).setAttribute("aria-label",name);
+    if (["cut","move","undo","check"].includes(key)) {
+      $(id).textContent=ico+" "+name;
+      if (key==="cut" || key==="move") $(id).setAttribute("aria-pressed",mode===key);
+    }
+  }
+  $("shapes").replaceChildren();
+  if (mission.free) tools.forEach((k,i)=>{
+    const b=button($("shapes"),["🎂","🍕","🍫","🪵"][i],()=>{
+      kind=k;
+      log("shape",{kind});
+      loadLevel(last,true);
+    });
+    b.setAttribute("aria-label",tr(["Tort","Pizza","Czekolada","Deska"],["Cake","Pizza","Chocolate","Plank"])[i]);
+    b.setAttribute("aria-pressed",kind===k);
+  });
+  if (redraw) schedulePaint();
+}
+function help() {
+  cancelDrag();
+  $("helpTitle").textContent=tr("Jak grać?","How to play");
+  $("btnHelpPlay").textContent=tr("▶ GRAJ!","▶ PLAY!");
+  $("listen").setAttribute("aria-label",tr("Posłuchaj","Listen"));
+  $("helpLegend").replaceChildren();
+  for (const [ico,name,key] of legend()) {
+    const b=button($("helpLegend"),name,()=>{
+      speak("leg_"+key);
+      log("legend",{key});
+    });
+    const symbol=document.createElement("b");
+    symbol.textContent=ico;
+    b.prepend(symbol);
+  }
+  $("helpOverlay").hidden=false;
+  speak("intro");
+  log("help");
+}
+function picker() {
+  cancelDrag();
+  KB.stopSpeak();
+  $("pickerTitle").textContent=tr("Wybierz zadanie","Choose a challenge");
+  $("btnPickerClose").textContent=tr("✕ Zamknij","✕ Close");
+  $("levels").replaceChildren();
+  levels.forEach((m,i)=>{
+    if (!m) return;
+    const b=button($("levels"),m.free?tr("17 · Wolna Krojownia","17 · Free Workshop"):String(i),()=>{
+      $("pickerOverlay").hidden=true;
+      log("level_pick",{to:i});
+      loadLevel(i,i===level);
+    });
+    if (!m.free) {
+      const tag=document.createElement("small");
+      tag.textContent=done.has(i)?"✓":m.compare?"?":m.double?"×2":m.base?"1":label(m.goal || 1/m.n);
+      b.appendChild(tag);
+    }
+    b.classList.toggle("done",done.has(i));
+    b.classList.toggle("current",i===level);
+    b.setAttribute("aria-label",LINES[lang]["m"+i+"_intro"]);
+  });
+  $("pickerOverlay").hidden=false;
+}
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script>
+const guard=window.KidsAdaptive.createConfidenceGuard({
+  onBounceBack() {
+    assisted=true;
+    log("adapt",{reason:"wider_snap"});
+  }
+});
+$("btnLevels").onclick=picker;
+$("btnPickerClose").onclick=()=>{ $("pickerOverlay").hidden=true; };
+$("btnHelp").onclick=help;
+$("listen").onclick=()=>speak("intro");
+$("btnHelpPlay").onclick=()=>{
+  KB.stopSpeak();
+  $("helpOverlay").hidden=true;
+  log("intro_close");
+};
+$("btnLang").onclick=()=>{
+  lang=tr("en","pl");
+  sync();
+  save();
+  speak(message);
+  log("lang_toggle",{lang});
+};
+$("say").onclick=()=>{ speak(message); log("replay"); };
+$("btnHint").onclick=hint;
+$("btnReset").onclick=()=>{
+  log("reset");
+  if (!won && !mission.free && moves) {
+    const used=KidsHints.finish(saved,level,hints,false);
+    KB.logLevel(level,false,mistakes,used,moves,(performance.now()-startTime)/1000);
+  }
+  loadLevel(level,true);
+};
+$("undo").onclick=undo;
+$("check").onclick=()=>{
+  cancelDrag();
+  if (!mission.compare || won || !portion(0).length) return;
+  moves++;
+  log("check",{amount:sum(portion(0))});
+  if (solved()) finish();
+  else miss("tryCompare");
+  sync();
+};
+$("btnNext").onclick=()=>{ if (won) loadLevel(level+1); };
+for (const name of ["move","cut"]) $(name).onclick=()=>{
+  cancelDrag();
+  mode=name;
+  log("mode",{mode});
+  say(mode==="move" && !mission.compare?(mission.goal?"form":"share"):actionKey());
+  sync();
+};
+canvas.addEventListener("pointerdown",startDrag);
+window.KIDS_STUDIO_CFG.lang=tr("pl-PL","en-US");
+loadLevel(Number.isInteger(saved.level) && levels[saved.level]?saved.level:1);
+new ResizeObserver(resize).observe($("sceneWrap"));
+</script>
+</body>
+</html>

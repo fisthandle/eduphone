@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Kolorowe szybki</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🟨 🟢 🟦"></script>
+<style>
+* { box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent }
+[hidden] { display:none !important }
+body { margin:0; color:#213e4e; font:800 17px/1.12 system-ui,sans-serif; touch-action:none; overflow:hidden }
+button {
+  background:linear-gradient(#fff,#fff9e9); border:0; border-radius:15px; color:inherit; font:inherit;
+  font-size:22px; min-width:44px; min-height:44px; padding:0 6px; cursor:pointer;
+  box-shadow:inset 0 2px 1px #fff8,0 3px #90643077,0 5px 10px #80532224;
+}
+button:active:not(:disabled) { transform:translateY(2px) }
+button:focus-visible { outline:4px solid #145999; outline-offset:2px }
+button:disabled { filter:saturate(.58); opacity:.62; cursor:default }
+canvas { display:block; width:100%; pointer-events:none; aspect-ratio:1 }
+main {
+  display:grid; height:100dvh; max-width:760px; padding:8px 10px 12px; margin:auto;
+  grid-template-areas:"hud" "pair" "box" "foot";
+  grid-template-rows:clamp(44px,6.6dvh,56px) min(52vw,33dvh) minmax(0,1fr) clamp(52px,8dvh,68px);
+  gap:clamp(7px,2dvh,22px);
+}
+.hud,.actions,.tools { display:flex; justify-content:space-evenly; gap:clamp(4px,1.8vw,12px) }
+.hud { grid-area:hud; padding-left:58px }
+.hud button { flex:1; max-width:90px }
+#btnLang { color:#fff; font-size:18px; background:linear-gradient(#198682,#11605f) }
+#hintBtn { background:linear-gradient(#ffe785,#ffca42); flex:1.26; font-size:19px; padding:0 2px }
+#resetBtn { background:linear-gradient(#ffefce,#f0d7ab); font-size:29px }
+#helpBtn { background:linear-gradient(#69cdff,#2f89d2) }
+#pair,#box { container-type:size; min-width:0; min-height:0; display:flex; justify-content:center; align-items:center }
+#pair { grid-area:pair; gap:10px }
+figure { margin:0; width:min((100cqw - 10px)/2,100cqh - 27px); text-align:center }
+figcaption { line-height:22px; margin-bottom:5px; font-size:clamp(15px,4vw,19px) }
+.frame {
+  background:linear-gradient(135deg,#f9d99d,#d69040 72%,#eeae58);
+  padding:4%; border-radius:15%; box-shadow:inset 2px 3px 1px #ffecad,0 4px #a86536,0 6px 10px #8755274d;
+}
+.pane {
+  position:relative; border-radius:13%; overflow:hidden;
+  background:linear-gradient(164deg,#a4e0fa 0%,#d1f6fc 72%,#c6f3ff 100%);
+}
+.pane::after { content:""; position:absolute; inset:0; border-radius:inherit; box-shadow:inset -2px -3px 0 #397c9359,inset 2px 3px 0 #fff9 }
+#board.preview { box-shadow:0 0 0 4px #fff,0 0 0 9px #0e9fa8 }
+#board.complete { box-shadow:inset 2px 3px 1px #fff9,0 0 0 5px #46b381,0 6px #196353 }
+#pair i { display:none; position:absolute; width:31%; height:31%; left:var(--x); top:var(--y); border:3px solid white;
+  border-radius:50%; transform:translate(-50%,-50%); box-shadow:0 0 0 3px #6b358a,inset 0 0 0 2px #6b358a }
+#pair.focus i { display:block }
+#box { grid-area:box }
+#tray {
+  --cols:2; --rows:2; --gap:clamp(7px,3cqw,14px);
+  --tile:min((100cqw - 26px - (var(--cols) - 1)*var(--gap))/var(--cols),
+    (100cqh - 30px - (var(--rows) - 1)*var(--gap))/var(--rows));
+  width:calc(var(--cols)*var(--tile) + (var(--cols) - 1)*var(--gap) + 26px);
+  padding:13px; gap:var(--gap); display:flex; justify-content:center; flex-wrap:wrap;
+  border-radius:24px; background:linear-gradient(155deg,#eaba74,#c88442 65%,#e0a55c);
+  box-shadow:inset 1px 3px 2px #fff5cd,0 4px #a86536,0 8px 14px #833d1329;
+}
+#tray.many { --rows:3 }
+@container (aspect-ratio > 1/1) {
+  #tray.many { --cols:3; --rows:2 }
+}
+.tile,#ghost {
+  width:var(--tile); padding:2px; position:relative; background:linear-gradient(145deg,#fffefaeb,#ccf4ffed);
+  border:3px solid #f4ffff; border-radius:16%; box-shadow:inset 1px 2px white,0 3px #66989c,0 5px 8px #644b3c70;
+}
+.tile { min-width:0; min-height:0; flex:none; cursor:grab; touch-action:none }
+.tile canvas { border-radius:14% }
+.tile[aria-pressed=true] { box-shadow:inset 0 3px 7px #45738955; background:#e6f4f09e; border-color:#fff8 }
+.tile[aria-pressed=true] canvas { opacity:.51 }
+.tile[aria-pressed=true]::after {
+  content:attr(data-layer); position:absolute; right:-3px; bottom:-3px; font-size:clamp(15px,5cqw,23px); color:white;
+  background:#15577b; border:2px solid #fff; padding:3px; min-width:1.2em; border-radius:40%;
+}
+.tile.top[aria-pressed=true]::after { background:#087565 }
+#ghost { position:fixed; left:0; top:0; pointer-events:none; z-index:4; background:#e1fbff70 }
+.actions { grid-area:foot; justify-content:center }
+.actions button { flex:1; font-size:31px; max-width:116px }
+.actions #checkBtn { flex:2.6; min-width:112px; max-width:320px; font-size:clamp(16px,4.6vw,23px); white-space:nowrap }
+.green { color:white; background:linear-gradient(#36b37a,#11744e); box-shadow:inset 0 2px 1px #fff5,0 4px #115139 }
+#checkBtn.retry { background:#ffdf9a; opacity:1; color:#70421e; box-shadow:0 4px #c08551; filter:none }
+#rotateBtn { background:linear-gradient(#e7e4ff,#cabef3) }
+#shortcut { font-size:25px }
+.overlay { position:fixed; inset:0; background:#2939478c; z-index:100; display:grid; place-items:center; padding:59px 6px 7px }
+.panel {
+  width:min(520px,100%); background:#fff4d8; border-radius:23px; padding:13px; max-height:100%;
+  display:flex; flex-direction:column; gap:12px; text-align:center; overflow:auto; touch-action:pan-y;
+}
+.tools { flex-wrap:wrap; align-items:center; justify-content:center }
+.tools button { min-width:48px; padding:0 10px }
+#vPlayBtn { flex:1 }
+#legend { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; padding:2px 0 6px }
+#legend button { width:calc(25% - 7px); min-height:54px }
+#levels { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding:2px 3px 6px }
+#levels button { background:#c9f3ff; padding:0; position:relative; overflow:hidden; min-width:0 }
+#levels .here { outline:3px solid #0b8176 }
+#levels span { position:absolute; bottom:0; right:0; padding:2px 5px; font-size:16px; background:#ffffffe8; border-radius:10px 0 0 }
+@media (orientation:landscape) {
+  main { max-width:1320px; grid-template-areas:"hud pair box" "hud foot box"; grid-template-columns:56px minmax(0,1.75fr) minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr) clamp(52px,15dvh,70px); gap:12px; padding:8px 12px 10px 8px }
+  .hud { padding:48px 0 0; flex-direction:column; gap:6px; max-height:450px; align-self:stretch }
+  .hud button { max-height:64px }
+  .actions { gap:8px }
+  .overlay { padding:6px 7px 8px 68px }
+  .panel { width:min(560px,100%) }
+  #levels { max-width:min(100%,(100dvh - 146px)*2); width:100%; margin:auto }
+  #picker .panel { padding:10px; gap:9px }
+  #legend button { min-height:44px; width:calc(20% - 7px) }
+}
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes invite { 50% { box-shadow:0 0 0 4px #fff9,0 0 0 8px #15849766 } }
+  @keyframes flash { 50% { opacity:.38 } }
+  @keyframes compare { 25%,75% { transform:translateX(-4px) } 50% { transform:translateX(4px) } }
+  #board.invite { animation:invite 1.8s ease-in-out 4 }
+  #pair.focus i { animation:flash 1s 4 }
+  #board.miss { animation:compare .42s }
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="hud">
+    <button id="lvlLabel"></button><button id="btnLang"></button><button id="hintBtn"></button>
+    <button id="resetBtn">↺</button><button id="helpBtn" aria-label="Jak grać?">?</button>
+  </div>
+  <div id="pair" class="board">
+    <figure><figcaption id="modelLabel"></figcaption><div class="frame"><div class="pane"><canvas id="model"></canvas><i></i></div></div></figure>
+    <figure><figcaption id="yourLabel"></figcaption><div class="frame" id="board"><div class="pane"><canvas id="picture"></canvas><i></i></div></div></figure>
+  </div>
+  <div id="box"><div id="tray"></div></div>
+  <div class="actions">
+    <button id="shortcut" hidden></button><button id="undoBtn">↶</button>
+    <button id="rotateBtn">↻</button><button class="green" id="checkBtn"></button>
+  </div>
+</main>
+<canvas id="ghost" hidden></canvas>
+<div class="overlay" id="picker" hidden>
+  <div class="panel">
+    <div class="tools"><button id="prev">◀</button><span id="range"></span><button id="more">▶</button><button id="closeBtn">✕</button></div>
+    <div id="levels"></div>
+    <div class="tools"><button id="easyBtn">🐢</button><button id="shuffleBtn">🔀</button><button id="returnBtn">↩</button></div>
+  </div>
+</div>
+<div class="overlay" id="helpOverlay" hidden>
+  <div class="panel">
+    <div id="intro"></div><div id="legend"></div>
+    <div class="tools"><button id="vSpeakBtn">🔊</button><button id="vPlayBtn" class="green"></button></div>
+  </div>
+</div>
+<script src="panes.js"></script>
+<script src="pictures.js"></script>
+<script src="/_shared/kids-lab-kit.js"></script>
+<script>
+window.KIDS_STUDIO_CFG = { gameId:"kolorowe-szybki", quickRound:false, lang:"pl-PL", quietWinCheer:true };
+const KB = KidsLab.bridge("kolorowe-szybki");
+const LINES = {
+  pl: {
+    goal:"Ułóż obrazek taki jak na wzorze.",
+    turnGoal:"Ułóż wzór. Możesz obracać szybki.",
+    intro:"Po lewej masz wzór. Dotknij szybki, żeby położyć ją po prawej. Następna może coś przykryć. Spróbuj!",
+    plate:"Szybkę możesz też przeciągnąć. Dotknij jej ponownie, żeby ją wyjąć.",
+    level:"Tu wybierasz obrazek. Strzałkami przewijasz album. Krzyżyk zamyka wybór.",
+    easy:"Żółw daje łatwiejszy obrazek. Zawrócona strzałka wraca do poprzedniego.",
+    similar:"Skrzyżowane strzałki dają inny obrazek z tej samej strony.",
+    lang:"Tu zmieniasz język.",
+    hint:"Żarówka zaznacza miejsce do porównania. Masz dwie podpowiedzi na obrazek.",
+    reset:"Odłóż wszystkie szybki do pudełka.",
+    undo:"Zdejmij ostatnią szybkę.",
+    rotate:"Obróć wierzchnią szybkę o ćwierć obrotu.",
+    help:KidsStart.pl.help,
+    check:"Zielony haczyk sprawdza cały obrazek. Niektóre szybki zostają w pudełku.",
+    next:"Po sukcesie trójkąt prowadzi do kolejnego obrazka. Po ostatnim możesz zacząć od początku.",
+    look:"Porównaj miejsca w kółkach.",
+    miss:"Jeszcze się różnią. Porównaj kolory i kształty ze wzorem."
+  },
+  en: {
+    goal:"Build a picture matching the model.",
+    turnGoal:"Match the picture. Try turning the tiles.",
+    intro:"The model is on the left. Tap a tile to put it on the right. The next tile may cover something. Try it!",
+    plate:"You can also drag a tile. Tap it again to take it out.",
+    level:"Choose a picture here. Arrows turn the pages. The cross closes the menu.",
+    easy:"The turtle gives you an easier picture. The bent arrow takes you back.",
+    similar:"The crossing arrows give you another picture from this page.",
+    lang:"Change the language here.",
+    hint:"The light bulb marks a spot to compare. You have two hints per picture.",
+    reset:"Put all the tiles back in the box.",
+    undo:"Take off the last tile.",
+    rotate:"Turn the top tile a quarter turn.",
+    help:KidsStart.en.help,
+    check:"The green check mark checks your picture. Leave some tiles in the box.",
+    next:"After a win, the triangle takes you to the next picture. After the last one you can start again.",
+    look:"Compare the spots inside the circles.",
+    miss:"They are still different. Compare the colors and shapes with the model."
+  }
+};
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script src="game.js"></script>
+</body></html>

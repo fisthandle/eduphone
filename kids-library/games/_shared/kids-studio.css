@@ -1,0 +1,91 @@
+/* Wspólna warstwa wizualna 3D dla wszystkich gier i laboratoriów HTML5 (serwowana z /_shared/). */
+body {
+  background: radial-gradient(circle at 50% 18%, #FFFDF5 0%, #FCEFCC 62%, #F1DCAB 100%) !important;
+}
+.btn, .pill, .badge, .p-tag, .choice, .pick, .card, .again, .next, .next-btn, .go, .undo, .clear, .arrow, .q-btn, .build-btn, .help-btn {
+  transition: transform 0.09s ease, filter 0.12s ease, box-shadow 0.12s ease;
+}
+.badge, .p-tag, .lvl-badge, #skillBadge {
+  box-shadow: inset 0 2px 2px rgba(255,255,255,0.9), 0 3px 6px rgba(80,52,18,0.14);
+}
+.btn, .pill {
+  box-shadow: inset 0 2px 2px rgba(255,255,255,0.45), 0 3px 0 rgba(62,42,20,0.22), 0 5px 10px rgba(62,42,20,0.12);
+}
+.choice, .pick, .card {
+  box-shadow: inset 0 3px 3px rgba(255,255,255,0.45), 0 5px 0 rgba(48,30,10,0.22), 0 8px 16px rgba(48,30,10,0.14) !important;
+}
+.choice:active, .pick:active, .card:active, .btn:active, .pill:active {
+  transform: translateY(2px) scale(0.97) !important;
+}
+.win {
+  background: radial-gradient(circle at 50% 42%, rgba(255,252,240,0.98) 0%, rgba(250,235,196,0.96) 100%) !important;
+  backdrop-filter: blur(4px);
+}
+.next, .next-btn, .again {
+  background: linear-gradient(180deg, #5ED464 0%, #39A840 60%, #27802D 100%) !important;
+  box-shadow: inset 0 3px 3px rgba(255,255,255,0.45), 0 6px 0 #1C6021, 0 12px 24px rgba(28,96,33,0.3) !important;
+}
+#kidsConfettiCanvas {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: 95;
+}
+img.sprite-img {
+  width: 92%; height: 92%; object-fit: contain; display: block; pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,0.22));
+}
+.hero img.sprite-img, .pick img.sprite-img { width: 100%; height: 100%; max-width: 100%; max-height: 100%; min-width: 0; min-height: 0; }
+.win-hero img.sprite-img, #winHero img.sprite-img { width: 84px; height: 84px; }
+button#helpBtn, button#hintBtn, button#resetBtn, button#lvlLabel, button.btn-help, button.help-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+img, svg, canvas {
+  -webkit-user-drag: none;
+  user-select: none;
+}
+.block, .tile, .piece-btn, canvas {
+  cursor: grab;
+}
+.block:active, .block.dragging, .dragging, canvas:active {
+  cursor: grabbing;
+}
+
+/* Na wejściu tylko cel i Graj. Ukryty pasek zachowuje wymiary planszy. */
+.kids-start-muted { visibility: hidden !important; }
+dialog#kidsStart {
+  position: fixed; inset: 0; margin: 0; padding: 64px 16px;
+  box-sizing: border-box; width: 100%; height: 100%; max-width: none; max-height: none;
+  border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: auto;
+  font: 800 20px/1.3 system-ui, sans-serif; color: #233f48; text-align: center;
+}
+dialog#kidsStart[open] { display: grid; place-items: center; }
+dialog#kidsStart::backdrop { background: #112f3959; backdrop-filter: blur(2px); }
+#kidsStartCard {
+  box-sizing: border-box; width: min(100%, 380px); padding: 20px;
+  border-radius: 24px; box-shadow: 0 5px #b58b59; background: #fffaea;
+}
+#kidsStartPictures { font-size: 40px; line-height: 1.4; word-spacing: .3em; }
+#kidsStartGoal { color: inherit; margin: 10px 0 18px; font: inherit; text-wrap: balance; }
+#kidsStartPlay, #kidsStartHelp {
+  border: 0; border-radius: 15px; color: white; font: 900 21px/1 system-ui, sans-serif;
+  touch-action: manipulation; cursor: pointer; margin: 0; padding: 0;
+}
+#kidsStartPlay {
+  width: 100%; min-height: 54px; background: linear-gradient(#1b874e, #106933);
+  box-shadow: 0 4px #0f552b;
+}
+#kidsStartHelp { position: absolute; top: 8px; right: 8px; width: 48px; height: 48px; }
+button:is(#kidsStartHelp, #helpBtn, #btnHelp, #help) {
+  min-width: 44px; min-height: 44px; font: 900 29px/1 system-ui, sans-serif !important;
+  color: white !important; background: linear-gradient(#2077c5, #115ca3) !important;
+  box-shadow: 0 4px #104b82 !important;
+}
+#kidsStart button:active { transform: translateY(2px); }
+button:is(#kidsStartHelp, #kidsStartPlay, #helpBtn, #btnHelp, #help):focus-visible {
+  outline: 3px solid #163549; outline-offset: 3px;
+}
+@media (max-height: 440px) {
+  dialog#kidsStart { padding: 12px 72px; }
+  #kidsStartCard { width: min(100%, 440px); padding: 14px 20px 18px; }
+  #kidsStartPictures { font-size: 34px; }
+}

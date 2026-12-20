@@ -1,0 +1,1247 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Zegar, Czas i Plan Dnia</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="☀️ ⏳ 🌙"></script>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;font:700 18px/1.18 "Trebuchet MS",system-ui,sans-serif;color:#213951;overflow:hidden}
+button{font:inherit;color:inherit;padding:0 10px;min-width:44px;min-height:44px;border:0;border-radius:16px;
+  background:linear-gradient(#fffef8,#fff3db);box-shadow:inset 0 2px #ffffff90,0 3px #be9864,0 6px 9px #0f2d472b;
+  touch-action:manipulation;cursor:pointer}
+button:active{transform:translateY(2px);filter:brightness(.95)}
+button:focus-visible{outline:4px solid #fc9d22;outline-offset:2px}
+.green,button[aria-pressed=true]{color:white;background:linear-gradient(#38b473,#078354);box-shadow:inset 0 2px #ffffff60,0 4px #075e47,0 6px 10px #14262540}
+#sky{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+main{position:relative;display:grid;grid-template-rows:50px auto minmax(0,1fr) auto;grid-template-areas:"hud" "task" "dial" "panel";
+  height:100dvh;padding:7px 12px 16px;gap:12px;max-width:1100px;margin:auto}
+nav{grid-area:hud;display:flex;justify-content:center;gap:clamp(5px,1.8vw,10px);margin-left:58px}
+nav button{padding:0 5px;flex:1;max-width:64px;font-size:21px}
+#lvlLabel{flex:1.35;max-width:86px;font-size:18px}
+#langBtn{font-size:17px}
+#hintBtn{flex:1.16;background:linear-gradient(#fff799,#ffcd41);box-shadow:0 3px #c08530;font-size:18px}
+#hintBtn[aria-disabled=true]{filter:saturate(.25)}
+#resetBtn{background:linear-gradient(#ffeac6,#efcea1);font-size:29px}
+#helpBtn{background:linear-gradient(#7dd7ff,#439fe8);box-shadow:0 3px #2272a7}
+#task{grid-area:task;display:flex;gap:12px;align-items:center;text-align:left;width:100%;padding:10px 14px;
+  min-height:96px;border-radius:25px;border:2px solid #fff9eb;background:linear-gradient(145deg,#fffef7,#fff1ce)}
+#art{width:clamp(64px,18vw,82px);flex:none;border-radius:50%;background:#c9ebee;box-shadow:inset 0 2px 6px #247ba537}
+small{display:block;color:#905018;font-size:13px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;margin-bottom:4px}
+#prompt{display:block;font-size:clamp(19px,5.4vw,25px);text-wrap:balance}
+#dial{grid-area:dial;display:grid;place-items:center;min-height:0;min-width:0;container-type:size;margin:0 -8px}
+#clock{display:block;width:min(100cqw,100cqh);aspect-ratio:1;touch-action:none;filter:drop-shadow(0 7px 5px #1a283c52)}
+#panel{grid-area:panel;display:grid;gap:12px;justify-items:center}
+#display{display:flex;align-items:center;justify-content:center;background:linear-gradient(#122b46,#23465c);
+  border:3px solid #f5cd79;border-radius:21px;color:#ffedbb;box-shadow:inset 0 3px 4px #0a1623,0 3px 0 #805234;
+  min-height:48px;padding:5px 12px;font-size:16px;gap:8px}
+#time{font:bold 26px/1 ui-monospace,monospace;color:#fff9de;letter-spacing:1px}
+#period{font-size:16px;border-left:1px solid #ffffff55;padding-left:13px}
+#action{font-size:23px;width:min(100%,360px);min-height:58px;border-radius:22px}
+#clothes{display:flex;justify-content:center;gap:12px}
+#clothes button{display:grid;place-items:center;padding:4px;width:78px}
+#clothes svg{width:52px;height:52px}
+#clothes [aria-pressed=true]{outline:3px solid white}
+dialog{border:none;background:#fff5da;color:inherit;padding:16px;border-radius:26px;width:min(94vw,460px);
+  max-height:calc(100dvh - 68px);margin:auto auto 3vh;box-shadow:0 10px 38px #1237;text-align:center}
+dialog::backdrop{background:#10253999;backdrop-filter:blur(4px)}
+h2{font-size:23px;margin:0 0 12px}
+#legend,#choices{display:grid;gap:9px;grid-template-columns:repeat(2,minmax(0,1fr));padding-bottom:14px}
+#legend button{font-size:14px;text-align:left;display:flex;align-items:center;gap:6px;padding:3px 5px}
+#legend b{min-width:32px;text-align:center;font-size:19px}
+#choices{grid-template-columns:repeat(4,1fr)}
+#choices button{padding:2px;font-size:19px;min-height:50px}
+.done{color:#067851}
+dialog .green{width:100%;font-size:20px}
+@media (orientation:portrait) and (max-width:380px){
+  main{gap:9px;padding-inline:9px}nav{margin-left:61px;gap:5px}
+  #task{padding:8px;gap:9px;min-height:86px}#panel{gap:10px}
+  #hintBtn{padding:0 2px}#legend button{font-size:13px}
+}
+.learning #panel:has(#display[hidden])::before{content:"";height:48px}
+#display:has(#time:empty) #period{border:0;padding:0}
+#digits{font-size:17px}
+#pair{display:flex;align-items:center;justify-content:center;gap:6px;color:#986128;font-size:28px}
+#pair canvas{width:min(35vw,15vh);aspect-ratio:1;cursor:pointer}
+#task:has(#pair:not([hidden])){flex-direction:column;text-align:center;padding:6px;gap:4px}
+#task:has(#pair:not([hidden])) #prompt{font-size:17px}
+#task:has(#pair:not([hidden])) small{font-size:12px}
+main.cycle #dial{padding-top:62px}
+@media (orientation:landscape){
+  main{grid-template-columns:1.14fr 1fr;grid-template-rows:44px minmax(0,1fr) auto;
+    grid-template-areas:"dial hud" "dial task" "dial panel";gap:7px 12px;padding:56px 16px 13px 10px}
+  nav{margin:0}#art{width:65px}#action{min-height:49px}
+  #clothes svg{width:45px;height:45px}
+  #legend{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #choices button{min-height:44px}
+  #dial,main.cycle #dial{padding:0;margin:-46px 0 0 60px}
+  #task{align-self:center;padding:7px 12px;min-height:72px}
+  #prompt{font-size:17px}
+  #pair canvas{width:min(16vw,27vh)}
+  .learning #panel:has(#display[hidden])::before{height:44px}
+  #panel{gap:7px}#display{min-height:44px;padding:3px 10px}
+  #clothes button{height:52px}
+  #choices{grid-template-columns:repeat(6,1fr);gap:7px}
+  dialog{width:min(92vw,700px);padding:10px 15px 14px;margin:57px auto auto;max-height:calc(100dvh - 60px)}
+  h2{margin-bottom:6px;font-size:20px}
+  #legend{gap:6px;padding-bottom:9px}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+  <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#ffe688"/><stop offset="1" stop-color="#e78c20"/></linearGradient>
+  <linearGradient id="berry" x2="0" y2="1"><stop stop-color="#ff8678"/><stop offset="1" stop-color="#ce3548"/></linearGradient>
+  <g id="sun"><circle cx="50" cy="50" r="26" fill="url(#gold)"/><path d="M50 7v9m0 68v9M7 50h9m68 0h9M20 20l6 6m48 48 6 6m0-60-6 6M26 74l-6 6" stroke="#f59d17" stroke-width="6" stroke-linecap="round"/></g>
+  <g id="rain"><path d="M24 55a15 15 0 0 1 0-30 20 20 0 0 1 38 0 12 12 0 0 1 18 7 12 12 0 0 1-3 23Z" fill="#728ba9"/><path d="M31 64l-7 12m26-12-9 17m27-17-7 12" stroke="#2487c3" stroke-width="6" stroke-linecap="round"/></g>
+  <g id="book"><path d="M10 28q20-8 40 4 20-12 40-4v49q-18-6-40 5-22-11-40-5z" fill="#fff6d8" stroke="#26568a" stroke-width="5"/><path d="M50 33v46M20 44h19m-19 9h19m-19 9h13" stroke="#96a9b5" stroke-width="3"/><path d="m69 38 4 10 11 1-9 7 3 11-9-6-9 6 3-11-9-7 11-1z" fill="url(#gold)"/></g>
+  <g id="swings"><ellipse cx="50" cy="82" rx="38" ry="7" fill="#75b176"/><path d="M12 82 29 22h42l17 60M29 22l18 60" fill="none" stroke="#ad5133" stroke-width="6" stroke-linejoin="round"/><path d="M41 23v39m23-39v39" stroke="#425c74" stroke-width="3"/><rect x="34" y="58" width="38" height="9" rx="4" fill="url(#gold)"/></g>
+  <g id="toast"><path d="M24 76V47C-6 14 92 4 76 46v30Q52 84 24 76" fill="#ffdf94" stroke="#bd622b" stroke-width="6"/><path d="M28 52Q24 39 42 38T65 49Q77 70 52 69T28 52" fill="#fffefa"/><circle cx="49" cy="52" r="11" fill="url(#gold)"/></g>
+  <g id="kite"><path d="M52 62q35 16-2 23t-18-2" stroke="#28465b" stroke-width="2" fill="none"/><path d="m23 29 36-19 21 29-28 33z" fill="url(#berry)"/><path d="m23 29 33 6-4 37zm36-19-3 25 24 4z" fill="url(#gold)"/></g>
+  <g id="soup"><path d="M37 33q-7-5 0-11m14 11q-7-5 0-14" stroke="white" stroke-width="4" fill="none"/><path d="M13 46q3 35 37 35t37-35" fill="url(#berry)"/><ellipse cx="50" cy="46" rx="35" ry="8" fill="url(#gold)" stroke="#fff4dd" stroke-width="4"/><path d="m61 45 21-24" stroke="#52617b" stroke-width="6" stroke-linecap="round"/></g>
+  <g id="train"><rect x="13" y="42" width="68" height="28" rx="6" fill="url(#berry)"/><path d="M19 44V24h30v20M64 44V29h12v15" fill="#244872"/><path d="M26 31h16v13H26z" fill="#fff4b5"/><path d="M15 23h39M12 68h76" stroke="#e59a25" stroke-width="6"/><circle cx="32" cy="72" r="11" fill="#274466"/><circle cx="69" cy="72" r="9" fill="#274466"/><circle cx="72" cy="19" r="6" fill="white"/><circle cx="58" cy="11" r="8" fill="white"/></g>
+  <g id="cake"><rect x="17" y="42" width="66" height="37" rx="7" fill="#ae5832"/><path d="M17 63h66" stroke="#ffca7e" stroke-width="6"/><path d="M17 51V36q33-13 66 0v15q-6 9-17 0-8 10-17 0-8 10-16 0-7 9-16 0" fill="#fff8e9"/><circle cx="50" cy="26" r="9" fill="url(#berry)"/><path d="M51 18q3-9 12-10" stroke="#39794b" stroke-width="4" fill="none"/></g>
+  <g id="coat"><path d="M31 34Q25 6 50 6t19 28l10 3 15 32-14 7-10-19 3 35H27l3-35-10 19-14-7 15-32z" fill="url(#gold)" stroke="#ae5920" stroke-width="3"/><path d="M36 29q14-31 28 0L50 40z" fill="#874722"/><path d="M50 39v50M33 66h11m12 0h11" stroke="#9e542a" stroke-width="3"/></g>
+  <g id="hat"><path d="M16 63Q18 19 52 19q30 1 32 44" fill="url(#berry)"/><path d="M49 19q20 16 16 44H25q0-34 24-44" fill="#ffad47"/><path d="M16 63h68q20 10-2 16L16 69z" fill="#9d3542"/><circle cx="50" cy="18" r="5" fill="#bd4142"/></g>
+  <g id="pj"><path d="M38 9q12 19 24 0l17 8 15 33-14 7-12-22 2 22H30l2-22-12 22-14-7 15-33zM30 62h40l4 32H55l-5-21-5 21H26z" fill="#5564ae" stroke="#304474" stroke-width="3"/><path d="M48 22a13 13 0 1 0 14 19 13 13 0 0 1-14-19" fill="#fff1ab"/></g>
+</defs>
+</svg>
+<canvas id="sky" aria-hidden="true"></canvas>
+<main>
+  <nav>
+    <button id="lvlLabel"></button><button id="langBtn"></button><button id="hintBtn"></button>
+    <button id="digits" hidden>123</button><button id="resetBtn">↺</button><button id="helpBtn" aria-label="Jak grać?">?</button>
+  </nav>
+  <button id="task"><svg id="art" viewBox="0 0 100 100"><use/></svg><span id="pair" hidden><canvas id="from" width="300" height="300"></canvas>➜<canvas id="to" width="300" height="300"></canvas></span><span><small id="chapter"></small><span id="prompt"></span></span></button>
+  <div id="dial"><canvas id="clock" tabindex="0" role="application"></canvas></div>
+  <section id="panel">
+    <div id="display" hidden><output id="time"></output><span id="period"></span></div>
+    <div id="clothes" hidden></div>
+    <button id="action" class="green"></button>
+  </section>
+</main>
+<dialog id="levels"><h2></h2><div id="choices"></div><button id="close" class="green"></button></dialog>
+<dialog id="help"><h2></h2><div id="legend"></div><button id="play" class="green help-play"></button></dialog>
+<script src="/_shared/kids-lab-kit.js"></script>
+<script>
+const KB = KidsLab.bridge("zegar-i-dzien");
+window.KIDS_STUDIO_CFG = { gameId:"zegar-i-dzien", quietWinCheer:true, quietPerTap:true };
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script>
+const LINES = {
+  pl: {
+    title: "Zegar, Czas i Plan Dnia",
+    full: "Pełne godziny",
+    half: "Pół godziny",
+    quarter: "Kwadranse",
+    plan: "Plan dnia",
+    five: "Co pięć minut",
+    elapsed: "Ile czasu minie?",
+    later: "Czas do przodu",
+    earlier: "Czas wstecz",
+    free: "Wolny zegar i dzień",
+    p1: "Plac zabaw o 3:00",
+    m1: "Pokaż na zegarze trzecią.",
+    p2: "Śniadanie o 7:00",
+    m2: "Na śniadanie umawiamy się o siódmej. Jak będzie wyglądał zegar?",
+    p3: "Huśtawki o 2:30",
+    m3: "Na huśtawki idziemy o drugiej trzydzieści. Gdzie wtedy będzie krótka wskazówka?",
+    p4: "Czytamy o 9:30",
+    m4: "Zaczynamy czytać o wpół do dziesiątej. Pokaż tę porę.",
+    p5: "Ciasto o 4:15",
+    m5: "Podamy ciasto kwadrans po czwartej. Pokaż tę porę.",
+    p6: "Pociąg o 8:45",
+    m6: "Pociąg odjeżdża za kwadrans dziewiąta. Pokaż czas odjazdu.",
+    p7: "Latawiec o 10:05",
+    m7: "Puszczamy latawiec pięć minut po dziesiątej. Kiedy to będzie?",
+    p7a: "Latawiec o 2:10",
+    m7a: "Puszczamy latawiec dziesięć minut po drugiej. Pokaż tę porę.",
+    p7b: "Latawiec o 11:20",
+    m7b: "Puszczamy latawiec dwadzieścia minut po jedenastej. Pokaż tę porę.",
+    p7c: "Latawiec o 3:25",
+    m7c: "Puszczamy latawiec dwadzieścia pięć minut po trzeciej. Pokaż tę porę.",
+    p8: "Obiad o 1:35",
+    m8: "Zupa będzie gotowa za dwadzieścia pięć druga. Pokaż tę porę.",
+    p8a: "Obiad o 12:50",
+    m8a: "Zupa będzie gotowa za dziesięć pierwsza. Pokaż tę porę.",
+    p8b: "Obiad o 2:55",
+    m8b: "Zupa będzie gotowa za pięć trzecia. Pokaż tę porę.",
+    p8c: "Obiad o 11:40",
+    m8c: "Zupa będzie gotowa za dwadzieścia dwunasta. Pokaż tę porę.",
+    p9: "Odmierz minuty od dwunastki",
+    m9: "Ile minut trwa zabawa? Odmierz je od dwunastki.",
+    p10: "Ile minut jazdy? Odmierz od dwunastki",
+    m10: "Ile minut trwa podróż? Odmierz je od dwunastki.",
+    p11: "9:40 · pieczenie 35 min. Kiedy wyjąć ciasto?",
+    m11: "Jest dziewiąta czterdzieści. Ciasto piecze się trzydzieści pięć minut. Kiedy je wyjmiemy?",
+    p11a: "2:50 · pieczenie 25 min. Kiedy wyjąć ciasto?",
+    m11a: "Jest druga pięćdziesiąt. Ciasto piecze się dwadzieścia pięć minut. Kiedy je wyjmiemy?",
+    p12: "9:00 · za 2 godziny odjazd. O której?",
+    m12: "Jest dziewiąta. Pociąg odjeżdża za dwie godziny. Pokaż czas odjazdu.",
+    p12a: "11:35 · odjazd za 95 min. O której?",
+    m12a: "Jest jedenasta trzydzieści pięć. Do odjazdu zostało dziewięćdziesiąt pięć minut. Kiedy ruszamy?",
+    p13: "Odjazd 10:15 · droga 30 min. Kiedy wyjść?",
+    m13: "Pociąg rusza o dziesiątej piętnaście. Na stację idziemy trzydzieści minut. O której trzeba wyjść?",
+    p13a: "Odjazd 12:10 · droga 35 min. Kiedy wyjść?",
+    m13a: "Pociąg rusza o dwunastej dziesięć. Na stację idziemy trzydzieści pięć minut. Kiedy wyjść?",
+    p14: "Obiad 1:05 · gotowanie 80 min. Kiedy zacząć?",
+    m14: "Obiad jest o pierwszej zero pięć. Gotowanie trwa osiemdziesiąt minut. O której zacząć?",
+    p14a: "Obiad 12:20 · gotowanie 95 min. Kiedy zacząć?",
+    m14a: "Obiad jest o dwunastej dwadzieścia. Gotowanie trwa dziewięćdziesiąt pięć minut. O której zacząć?",
+    p15: "Mecz 11:00 · dojazd 25 min · śniadanie 15 min. Pobudka?",
+    m15: "Mecz o jedenastej przed południem. Dojazd zajmuje dwadzieścia pięć minut, a śniadanie piętnaście. O której wstać?",
+    p15a: "Mecz 14:10 · dojazd 35 min · obiad 20 min. Kiedy jeść?",
+    m15a: "Mecz o czternastej dziesięć. Dojazd zajmuje trzydzieści pięć minut. Przed wyjściem jemy obiad przez dwadzieścia minut. Kiedy zacząć obiad?",
+    p16: "18:40 · kolacja 25 min · kąpiel 15 min · bajka 10 min. Sen?",
+    m16: "Jest osiemnasta czterdzieści. Kolacja trwa dwadzieścia pięć minut, kąpiel piętnaście, a bajka dziesięć. O której idziemy spać?",
+    p16a: "7:45 · mycie 10 min · śniadanie 20 min · pakowanie 5 min. Wyjście?",
+    m16a: "Jest siódma czterdzieści pięć rano. Mycie trwa dziesięć minut, śniadanie dwadzieścia, a pakowanie pięć. O której wyjdziemy?",
+    p17: "Zakręć wskazówkami!",
+    m17: "Jak zmienia się niebo, gdy płynie czas? Sprawdź na swoim zegarze.",
+    rainy: "Pada. Co ochroni przed deszczem?",
+    sunny: "Co osłoni głowę w słońcu?",
+    sleep: "Zapadła noc. W czym śpimy?",
+    early: "za wcześnie",
+    late: "za późno",
+    short: "Za krótko",
+    long: "Za długo",
+    phase: "Sprawdź porę dnia",
+    outfit: "Pomyśl o pogodzie i porze dnia.",
+    digits: "Cyfry",
+    ldigits: "W wolnej zabawie możesz pokazać albo schować cyfry.",
+    pair: "Dwa zegary",
+    lpair: "Lewy zegar pokazuje początek, a prawy koniec. Na dużym zegarze odmierz czas od dwunastki.",
+    lhint: "Masz dwie wskazówki do każdego zadania. Posłuchaj, jak pomyśleć o czasie.",
+    lhands: "Kręć krótką wskazówką, żeby zmienić godziny. Kręć długą, żeby zmienić minuty.",
+    tipFull: "Przy pełnej godzinie zaczyna się nowe okrążenie długiej wskazówki.",
+    tipHalf: "Pół godziny to połowa drogi krótkiej wskazówki między dwiema liczbami.",
+    tipQuarter: "Kwadrans to ćwierć koła. Zastanów się, czy odliczasz przed godziną czy po niej.",
+    tipFive: "Od jednej grubej kreski do następnej mija pięć minut.",
+    tipElapsed: "Policz odstępy po pięć minut od pierwszej długiej wskazówki do drugiej, zgodnie z ruchem zegara.",
+    tipLater: "Ile minut brakuje do pełnej godziny? Ile czasu jeszcze zostanie potem?",
+    tipEarlier: "Policz wstecz najpierw do pełnej godziny. Ile czasu jeszcze trzeba odjąć?",
+    tipPlan: "Złóż czasy czynności razem. Znasz początek czy koniec planu?",
+    tipDay: "Tak samo ustawione wskazówki zobaczysz dwa razy na dobę. Spójrz na niebo.",
+    tipHands: "Czerwona wskazówka pokazuje godziny. Pełne koło niebieskiej trwa godzinę.",
+    morning: "Rano",
+    noon: "Południe",
+    afternoon: "Po południu",
+    evening: "Wieczór",
+    night: "Noc",
+    check: "Sprawdź",
+    listen: "Która godzina?",
+    next: "Dalej",
+    back: "Wróć",
+    play: "GRAJ!",
+    how: "Jak grać?",
+    intro: "Krótka czerwona wskazówka pokazuje godziny. Długa niebieska pokazuje minuty. Obróć ją raz dookoła, a minie godzina! Ustaw czas i dotknij zielonego przycisku.",
+    levels: "Poziomy",
+    language: "Język",
+    hint: "Podpowiedź",
+    reset: "Od nowa",
+    help: "Pomoc",
+    task: "Zadanie",
+    hands: "Wskazówki",
+    clothes: "Ubrania",
+    action: "Sprawdź",
+    read: "Odczyt czasu",
+    llevels: "Wybierz poziom lub narzędzia, żeby pobawić się zegarem.",
+    llanguage: "Zmień język między polskim i angielskim.",
+    lreset: "Zacznij zadanie jeszcze raz. Liczba podpowiedzi się nie zmieni.",
+    lhelp: KidsStart.pl.help,
+    ltask: "Dotknij obrazka z zadaniem, żeby usłyszeć je jeszcze raz.",
+    lclothes: "Dotknij ubrania pasującego do pogody i pory dnia.",
+    laction: "Sprawdź odpowiedź. Kiedy się uda, dotknij strzałki, aby przejść dalej.",
+    lread: "Na swobodnym zegarze dotknij zielonego przycisku, żeby usłyszeć godzinę.",
+    coat: "Kurtka przeciwdeszczowa",
+    hat: "Czapka z daszkiem",
+    pj: "Piżama",
+    win: "Brawo! Poziom zaliczony!",
+    mid: "Brawo! Krótka wskazówka jest dokładnie w połowie drogi.",
+    easier: "Poćwiczmy razem na łatwiejszym przykładzie.",
+    success: "Zgadza się!",
+    h0: "Godzina zero zero",
+    h1: "Godzina pierwsza",
+    h2: "Godzina druga",
+    h3: "Godzina trzecia",
+    h4: "Godzina czwarta",
+    h5: "Godzina piąta",
+    h6: "Godzina szósta",
+    h7: "Godzina siódma",
+    h8: "Godzina ósma",
+    h9: "Godzina dziewiąta",
+    h10: "Godzina dziesiąta",
+    h11: "Godzina jedenasta",
+    h12: "Godzina dwunasta",
+    h13: "Godzina trzynasta",
+    h14: "Godzina czternasta",
+    h15: "Godzina piętnasta",
+    h16: "Godzina szesnasta",
+    h17: "Godzina siedemnasta",
+    h18: "Godzina osiemnasta",
+    h19: "Godzina dziewiętnasta",
+    h20: "Godzina dwudziesta",
+    h21: "Godzina dwudziesta pierwsza",
+    h22: "Godzina dwudziesta druga",
+    h23: "Godzina dwudziesta trzecia",
+    min0: "równo",
+    min1: "zero jeden",
+    min2: "zero dwa",
+    min3: "zero trzy",
+    min4: "zero cztery",
+    min5: "zero pięć",
+    min6: "zero sześć",
+    min7: "zero siedem",
+    min8: "zero osiem",
+    min9: "zero dziewięć",
+    min10: "dziesięć",
+    min11: "jedenaście",
+    min12: "dwanaście",
+    min13: "trzynaście",
+    min14: "czternaście",
+    min15: "piętnaście",
+    min16: "szesnaście",
+    min17: "siedemnaście",
+    min18: "osiemnaście",
+    min19: "dziewiętnaście",
+    min20: "dwadzieścia",
+    min21: "dwadzieścia jeden",
+    min22: "dwadzieścia dwa",
+    min23: "dwadzieścia trzy",
+    min24: "dwadzieścia cztery",
+    min25: "dwadzieścia pięć",
+    min26: "dwadzieścia sześć",
+    min27: "dwadzieścia siedem",
+    min28: "dwadzieścia osiem",
+    min29: "dwadzieścia dziewięć",
+    min30: "trzydzieści",
+    min31: "trzydzieści jeden",
+    min32: "trzydzieści dwa",
+    min33: "trzydzieści trzy",
+    min34: "trzydzieści cztery",
+    min35: "trzydzieści pięć",
+    min36: "trzydzieści sześć",
+    min37: "trzydzieści siedem",
+    min38: "trzydzieści osiem",
+    min39: "trzydzieści dziewięć",
+    min40: "czterdzieści",
+    min41: "czterdzieści jeden",
+    min42: "czterdzieści dwa",
+    min43: "czterdzieści trzy",
+    min44: "czterdzieści cztery",
+    min45: "czterdzieści pięć",
+    min46: "czterdzieści sześć",
+    min47: "czterdzieści siedem",
+    min48: "czterdzieści osiem",
+    min49: "czterdzieści dziewięć",
+    min50: "pięćdziesiąt",
+    min51: "pięćdziesiąt jeden",
+    min52: "pięćdziesiąt dwa",
+    min53: "pięćdziesiąt trzy",
+    min54: "pięćdziesiąt cztery",
+    min55: "pięćdziesiąt pięć",
+    min56: "pięćdziesiąt sześć",
+    min57: "pięćdziesiąt siedem",
+    min58: "pięćdziesiąt osiem",
+    min59: "pięćdziesiąt dziewięć",
+    am: "przed południem",
+    pm: "po południu"
+  },
+  en: {
+    title: "Clock, Time and My Day",
+    full: "Whole hours",
+    half: "Half hours",
+    quarter: "Quarter hours",
+    plan: "My day",
+    five: "Five-minute steps",
+    elapsed: "How long?",
+    later: "Later",
+    earlier: "Earlier",
+    free: "Free clock and day",
+    p1: "Playground at 3:00",
+    m1: "Set the clock to three o’clock.",
+    p2: "Breakfast at 7:00",
+    m2: "Breakfast is at seven o’clock. What will the clock look like?",
+    p3: "Swings at 2:30",
+    m3: "We’re going to the swings at half past two. Where will the short hand be?",
+    p4: "Reading at 9:30",
+    m4: "We start reading at half past nine. Show that time.",
+    p5: "Cake at 4:15",
+    m5: "Cake is served at a quarter past four. Show that time.",
+    p6: "Train at 8:45",
+    m6: "The train leaves at a quarter to nine. Show the departure time.",
+    p7: "Kite at 10:05",
+    m7: "We fly our kite five minutes past ten. When is that?",
+    p7a: "Kite at 2:10",
+    m7a: "We fly our kite ten minutes past two. Show that time.",
+    p7b: "Kite at 11:20",
+    m7b: "We fly our kite twenty past eleven. Show that time.",
+    p7c: "Kite at 3:25",
+    m7c: "We fly our kite twenty-five past three. Show that time.",
+    p8: "Lunch at 1:35",
+    m8: "Soup will be ready at twenty-five to two. Show that time.",
+    p8a: "Lunch at 12:50",
+    m8a: "Soup will be ready at ten to one. Show that time.",
+    p8b: "Lunch at 2:55",
+    m8b: "Soup will be ready at five to three. Show that time.",
+    p8c: "Lunch at 11:40",
+    m8c: "Soup will be ready at twenty to twelve. Show that time.",
+    p9: "Measure minutes from twelve",
+    m9: "How many minutes do we play? Count from twelve on the big clock.",
+    p10: "How long is the ride? Measure from twelve",
+    m10: "How many minutes is the ride? Count from twelve on the big clock.",
+    p11: "9:40 · Bake for 35 min. When is it ready?",
+    m11: "It’s nine forty. The cake bakes for thirty-five minutes. When do we take it out?",
+    p11a: "2:50 · Bake for 25 min. When is it ready?",
+    m11a: "It’s two fifty. The cake bakes for twenty-five minutes. When do we take it out?",
+    p12: "9:00 · Train in 2 hours. What time?",
+    m12: "It’s nine o’clock. The train leaves in two hours. Show the departure time.",
+    p12a: "11:35 · Train in 95 min. What time?",
+    m12a: "It’s eleven thirty-five. The train leaves in ninety-five minutes. When do we leave?",
+    p13: "Train at 10:15 · Walk 30 min. When to leave?",
+    m13: "The train leaves at ten fifteen. It takes thirty minutes to walk to the station. When should we leave?",
+    p13a: "Train at 12:10 · Walk 35 min. When to leave?",
+    m13a: "The train leaves at twelve ten. We walk for thirty-five minutes. When should we leave?",
+    p14: "Lunch at 1:05 · Cook for 80 min. When to start?",
+    m14: "Lunch is at one oh five. Cooking takes eighty minutes. When should we start?",
+    p14a: "Lunch at 12:20 · Cook for 95 min. When to start?",
+    m14a: "Lunch is at twelve twenty. Cooking takes ninety-five minutes. When should we start?",
+    p15: "Match 11:00 · Ride 25 min · Breakfast 15 min. Wake up?",
+    m15: "The match is at eleven in the morning. The ride takes twenty-five minutes and breakfast takes fifteen. When should we wake up?",
+    p15a: "Match 14:10 · Ride 35 min · Lunch 20 min. When to eat?",
+    m15a: "The match is at two ten in the afternoon. The ride takes thirty-five minutes. Lunch takes twenty minutes before we leave. When should we start lunch?",
+    p16: "18:40 · Dinner 25 min · Bath 15 min · Story 10 min. Bedtime?",
+    m16: "It’s six forty in the evening. Dinner takes twenty-five minutes, bath time fifteen and a story ten. When is bedtime?",
+    p16a: "7:45 · Wash 10 min · Eat 20 min · Pack 5 min. When to leave?",
+    m16a: "It’s seven forty-five in the morning. We wash for ten minutes, eat for twenty, then pack for five. When do we leave?",
+    p17: "Turn the hands!",
+    m17: "How does the sky change as time goes by? Try it on your clock.",
+    rainy: "It’s raining. What keeps you dry?",
+    sunny: "What shades your head in the sun?",
+    sleep: "It’s night. What do we sleep in?",
+    early: "too early",
+    late: "too late",
+    short: "Too short",
+    long: "Too long",
+    phase: "Check the time of day",
+    outfit: "Think about the weather and time of day.",
+    digits: "Digits",
+    ldigits: "In free play you can show or hide the digits.",
+    pair: "Two clocks",
+    lpair: "The left clock shows the start and the right clock shows the end. Measure that time from twelve on the large clock.",
+    lhint: "You have two hints for each task. Listen for ideas about time.",
+    lhands: "Turn the short hand to change hours. Turn the long hand to change minutes.",
+    tipFull: "On the hour, the long hand starts a new lap.",
+    tipHalf: "In half an hour the short hand goes halfway between two numbers.",
+    tipQuarter: "A quarter of an hour is a quarter of a circle. Are you counting before or after the hour?",
+    tipFive: "Five minutes pass between two thick marks.",
+    tipElapsed: "Count five-minute gaps clockwise from the first long hand to the second.",
+    tipLater: "How many minutes to the next hour? How much time is left after that?",
+    tipEarlier: "Count back to the full hour first. How much more time must you subtract?",
+    tipPlan: "Add up the activities. Do you know the start or the end of the plan?",
+    tipDay: "The hands look the same twice a day. Look at the sky.",
+    tipHands: "The red hand shows hours. One lap of the blue hand takes an hour.",
+    morning: "Morning",
+    noon: "Noon",
+    afternoon: "Afternoon",
+    evening: "Evening",
+    night: "Night",
+    check: "Check",
+    listen: "What time is it?",
+    next: "Next",
+    back: "Back",
+    play: "PLAY!",
+    how: "How to play",
+    intro: "The short red hand shows hours. The long blue hand shows minutes. Turn it all the way around and one hour goes by! Set the time and tap the green button.",
+    levels: "Levels",
+    language: "Language",
+    hint: "Hint",
+    reset: "Start over",
+    help: "Help",
+    task: "Task",
+    hands: "Hands",
+    clothes: "Clothes",
+    action: "Check",
+    read: "Hear the time",
+    llevels: "Choose a level or the tools to play freely.",
+    llanguage: "Switch between Polish and English.",
+    lreset: "Start the task again. Your hint count stays the same.",
+    lhelp: KidsStart.en.help,
+    ltask: "Tap the task picture to hear it again.",
+    lclothes: "Tap the clothing that fits the weather and time of day.",
+    laction: "Check your answer. When you get it right, tap the arrow to continue.",
+    lread: "In free play, tap the green button to hear the time.",
+    coat: "Raincoat",
+    hat: "Sun cap",
+    pj: "Pyjamas",
+    win: "Great job! Level complete!",
+    mid: "Well done! The short hand is exactly halfway between the numbers.",
+    easier: "Let’s practise an easier one together.",
+    success: "That’s right!",
+    h0: "It’s twelve",
+    h1: "It’s one",
+    h2: "It’s two",
+    h3: "It’s three",
+    h4: "It’s four",
+    h5: "It’s five",
+    h6: "It’s six",
+    h7: "It’s seven",
+    h8: "It’s eight",
+    h9: "It’s nine",
+    h10: "It’s ten",
+    h11: "It’s eleven",
+    h12: "It’s twelve",
+    h13: "It’s one",
+    h14: "It’s two",
+    h15: "It’s three",
+    h16: "It’s four",
+    h17: "It’s five",
+    h18: "It’s six",
+    h19: "It’s seven",
+    h20: "It’s eight",
+    h21: "It’s nine",
+    h22: "It’s ten",
+    h23: "It’s eleven",
+    min0: "o’clock",
+    min1: "oh one",
+    min2: "oh two",
+    min3: "oh three",
+    min4: "oh four",
+    min5: "oh five",
+    min6: "oh six",
+    min7: "oh seven",
+    min8: "oh eight",
+    min9: "oh nine",
+    min10: "ten",
+    min11: "eleven",
+    min12: "twelve",
+    min13: "thirteen",
+    min14: "fourteen",
+    min15: "fifteen",
+    min16: "sixteen",
+    min17: "seventeen",
+    min18: "eighteen",
+    min19: "nineteen",
+    min20: "twenty",
+    min21: "twenty one",
+    min22: "twenty two",
+    min23: "twenty three",
+    min24: "twenty four",
+    min25: "twenty five",
+    min26: "twenty six",
+    min27: "twenty seven",
+    min28: "twenty eight",
+    min29: "twenty nine",
+    min30: "thirty",
+    min31: "thirty one",
+    min32: "thirty two",
+    min33: "thirty three",
+    min34: "thirty four",
+    min35: "thirty five",
+    min36: "thirty six",
+    min37: "thirty seven",
+    min38: "thirty eight",
+    min39: "thirty nine",
+    min40: "forty",
+    min41: "forty one",
+    min42: "forty two",
+    min43: "forty three",
+    min44: "forty four",
+    min45: "forty five",
+    min46: "forty six",
+    min47: "forty seven",
+    min48: "forty eight",
+    min49: "forty nine",
+    min50: "fifty",
+    min51: "fifty one",
+    min52: "fifty two",
+    min53: "fifty three",
+    min54: "fifty four",
+    min55: "fifty five",
+    min56: "fifty six",
+    min57: "fifty seven",
+    min58: "fifty eight",
+    min59: "fifty nine",
+    am: "A.M.",
+    pm: "P.M."
+  }
+};
+
+// One continuous axis in minutes. A hand may cross twelve in either direction.
+const mod = (x, n) => ((x % n) + n) % n;
+const angles = t => ({hour: mod(t,720) / 2, minute: mod(t,60) * 6});
+const delta = (a,b) => mod(b - a + 180,360) - 180;
+const day = t => mod(Math.round(t),1440);
+const MAX_HINTS = 2;
+// A mission either names a time, measures an interval, or shifts a known time.
+// Only plans and free play distinguish the two revolutions of the hour hand.
+const pick = items => items[Math.floor(Math.random()*items.length)];
+function variant(...options) {
+  const choice = pick(options);
+  return {...choice,variant:options.indexOf(choice)};
+}
+function setting(art, ...times) {
+  const target = pick(times);
+  const hour = Math.floor(target/60);
+  const start = mod(hour+1+Math.floor(Math.random()*11),12)*60;
+  return {art,start,target,variant:times.indexOf(target)};
+}
+function interval(from,duration,art) {
+  return {art,from,to:from+duration,start:0,target:duration};
+}
+function plan(art,start,steps,weather) {
+  return {art,start,target:day(start+steps.reduce((a,b)=>a+b)),weather};
+}
+const MISSIONS = [
+  () => setting("swings",3*60),
+  () => setting("toast",7*60),
+  () => setting("swings",2*60+30),
+  () => setting("book",9*60+30),
+  () => setting("cake",4*60+15),
+  () => setting("train",8*60+45),
+  () => setting("kite",10*60+5,2*60+10,11*60+20,3*60+25),
+  () => setting("soup",60+35,12*60+50,2*60+55,11*60+40),
+  () => interval(pick([8,10,3])*60+5,pick([15,20,25,30,35,40,45,50]),"swings"),
+  () => interval(pick([9,11,12])*60+45,pick([20,25,30,35,40,45,50,55]),"train"),
+  () => variant(plan("cake",9*60+40,[35]), plan("cake",2*60+50,[25])),
+  () => variant(plan("train",9*60,[120]), plan("train",11*60+35,[95])),
+  () => variant(plan("train",10*60+15,[-30]), plan("train",12*60+10,[-35])),
+  () => variant(plan("soup",60+5,[-80]), plan("soup",12*60+20,[-95])),
+  () => variant(plan("toast",11*60,[-25,-15],"rainy"), plan("soup",14*60+10,[-35,-20],"sunny")),
+  () => variant(plan("book",18*60+40,[25,15,10],"sleep"), plan("toast",7*60+45,[10,20,5],"rainy")),
+  () => ({art:"sun",start:7*60})
+];
+const $ = id => document.getElementById(id);
+const clock = $("clock"), sky = $("sky");
+const saved = KB.load();
+const state = {
+  lang:saved.lang === "en" ? "en" : "pl",
+  level:Number.isInteger(saved.level) && MISSIONS[saved.level-1] ? saved.level : 1,
+  done:Array.isArray(saved.done) ? saved.done : [],
+  hints:{...saved.hints}, hintsAtWin:saved.hintsAtWin
+};
+const tr = key => LINES[state.lang][key];
+const sandbox = () => state.level === 17;
+const fullDay = () => state.level >= 15;
+const used = () => state.hints[state.level] || 0;
+const locale = () => state.lang === "en" ? "en-US" : "pl-PL";
+const flow = KidsFlow.create({max:16,kind:"mission",allowSkip:state.done.length===16});
+const guard = KidsAdaptive.createConfidenceGuard();
+let mission, minutes, wear, started, mistakes, moves, won, drag, dressing, previousAttempt;
+let feedback = false, message = "", nextLevel, returnTo, showDigits = false, feedbackTimer;
+function log(action, data = {}) {
+  KB.logAction(action, {level:state.level, scored:!sandbox(), ...data});
+}
+function say(key) {
+  const text = tr(key);
+  const echo = state.lang === "pl" && KidsBilingual.maybeEcho(text);
+  if (echo && window.KidsBridge?.speakSeq) {
+    KB.speakSeq([{text,lang:"pl-PL"},{text:echo,lang:"en-US"}]);
+  } else KB.speak(text, locale());
+}
+function tellTime() {
+  const t = day(minutes), h = Math.floor(t/60);
+  const words = [tr("h"+h), tr("min"+(t%60))];
+  if (state.lang === "en") words.push(tr(h<12 ? "am" : "pm"));
+  if (window.KidsBridge?.speakSeq) KB.speakSeq(words.map(text => ({text,lang:locale()})));
+  else KB.speak(words.join(" "),locale());
+  log("tell_time",{minutes:t});
+}
+function taskKey(prefix) {
+  const suffix = ["","a","b","c"][mission.variant || 0];
+  return dressing ? mission.weather : prefix+state.level+suffix;
+}
+function timeText(t) {
+  const h = Math.floor(t/60);
+  return (fullDay() ? h : h%12 || 12) + ":" + String(t%60).padStart(2,"0");
+}
+function readout() {
+  const t = day(minutes), h = Math.floor(t/60);
+  $("display").hidden = !fullDay() && !feedback;
+  $("time").textContent = feedback || (sandbox() && showDigits) ? timeText(t) : "";
+  if (feedback) {
+    const diff = offset();
+    $("period").textContent = won ? tr("success") : Math.abs(diff)/60+" h "+tr(diff<0 ? "early" : "late");
+  } else if (fullDay()) {
+    if (sandbox()) {
+      const art = h<6 || h>=18 ? "book" : h<10 ? "toast" : h<12 ? "kite" : h<14 ? "soup" : "swings";
+      $("art").firstElementChild.setAttribute("href","#"+art);
+    }
+    const period = h<6 || h>=22 ? "night" : h<12 ? "morning" : h===12 ? "noon" : h<18 ? "afternoon" : "evening";
+    $("period").textContent = (h>=6 && h<18 ? "☀️ " : "🌙 ")+tr(period);
+  } else $("period").textContent = "";
+}
+const chapters = ["full","half","quarter","five","elapsed","later","earlier","plan","free"];
+function status() {
+  const chapter = chapters[Math.floor((state.level-1)/2)];
+  $("chapter").textContent = tr(message || chapter)+(mission.weather ? (dressing ? " · 2/2" : " · 1/2") : "");
+  $("prompt").textContent = tr(taskKey("p"));
+  $("action").textContent = sandbox() ? "🔊 "+tr("listen") : won ? tr("next")+" ➜" : "✓ "+tr("check");
+  $("hintBtn").hidden = sandbox() || won;
+  $("hintBtn").textContent = "💡"+(MAX_HINTS-used());
+  $("hintBtn").setAttribute("aria-disabled",used()>=MAX_HINTS);
+}
+function ui() {
+  window.KIDS_STUDIO_CFG.lang = locale();
+  document.documentElement.lang = state.lang;
+  document.title = tr("title");
+  document.querySelector("main").classList.toggle("learning",state.level<=2);
+  document.querySelector("main").classList.toggle("cycle",fullDay());
+  $("lvlLabel").textContent = sandbox() ? "🛠️" : "▦ "+state.level;
+  $("langBtn").textContent = state.lang.toUpperCase();
+  for (const [id,label] of Object.entries({lvlLabel:"levels",langBtn:"language",resetBtn:"reset",hintBtn:"hint",helpBtn:"help",clock:"hands",digits:"digits"}))
+    $(id).setAttribute("aria-label",tr(label));
+  $("digits").hidden = !sandbox();
+  $("digits").setAttribute("aria-pressed",showDigits);
+  $("pair").hidden = mission.from === undefined;
+  $("art").style.display = $("pair").hidden ? "" : "none";
+  const art = dressing ? {rainy:"rain",sunny:"sun",sleep:"book"}[mission.weather] : mission.art;
+  $("art").firstElementChild.setAttribute("href","#"+art);
+  $("clothes").hidden = !dressing;
+  for (const b of $("clothes").children) {
+    b.setAttribute("aria-label",tr(b.dataset.wear));
+    b.setAttribute("aria-pressed",b.dataset.wear === wear);
+  }
+  status();
+  readout();
+  lastSky = undefined;
+  redraw();
+}
+function start(level, speak = true) {
+  drag?.cancel();
+  clearTimeout(feedbackTimer);
+  state.level = level;
+  guard.reset();
+  moves = mistakes = 0;
+  started = performance.now();
+  mission = MISSIONS[level-1]();
+  minutes = mission.start;
+  previousAttempt = null;
+  message = wear = "";
+  won = dressing = showDigits = feedback = false;
+  ui();
+  KB.save(state);
+  log("level_start",{mode:sandbox() ? "sandbox" : "mission"});
+  if (speak) say(taskKey("m"));
+}
+// The shortest signed distance on the dial, including reverse travel past twelve.
+function offset() {
+  const cycle = fullDay() ? 1440 : 720;
+  return mod(minutes-mission.target+cycle/2,cycle)-cycle/2;
+}
+function check() {
+  if (drag) return;
+  if (sandbox()) return tellTime();
+  if (won) return start(nextLevel);
+  if (state.level<=2) {
+    feedback = true;
+    clearTimeout(feedbackTimer);
+    feedbackTimer = setTimeout(()=>{ feedback = false; readout(); },3500);
+  }
+  const diff = offset();
+  const correctWear = {rainy:"coat",sunny:"hat",sleep:"pj"}[mission.weather];
+  if (!diff && mission.weather && !dressing) {
+    dressing = true;
+    message = "";
+    previousAttempt = null;
+    log("plan_ready",{minutes});
+    ui();
+    say(mission.weather);
+    return;
+  }
+  const success = !diff && (!dressing || wear===correctWear);
+  log("check",{minutes,wear,success});
+  if (!success) {
+    mistakes++;
+    if (guard.recordMiss().bounceBack && state.level>1) {
+      returnTo = state.level;
+      log("adapt",{from:state.level,to:state.level-1,reason:"confidence"});
+      start(state.level-1,false);
+      say("easier");
+      return;
+    }
+    if (!dressing) previousAttempt = minutes;
+    message = dressing ? "outfit" : Math.abs(diff)===720 ? "phase" :
+      mission.from !== undefined ? (diff<0 ? "short" : "long") : diff<0 ? "early" : "late";
+    status();
+    readout();
+    say(message);
+    return;
+  }
+  won = true;
+  previousAttempt = null;
+  guard.recordWin();
+  const level = state.level, hints = KidsHints.finish(state,level,used(),true);
+  const timeSec = Math.max(1,Math.round((performance.now()-started)/1000));
+  const result = flow.record({level,success:true,mistakes,hints,timeSec});
+  if (returnTo || level===16) {
+    nextLevel = returnTo || 17;
+    returnTo = null;
+  } else {
+    const next = flow.next();
+    nextLevel = next.level;
+    if (next.review) returnTo = result.level;
+  }
+  if (!state.done.includes(level)) state.done.push(level);
+  KB.save(state);
+  KB.logLevel(level,true,mistakes,hints,moves,timeSec);
+  KB.report(state.done.length,state.done.length===16);
+  message = "success";
+  status();
+  readout();
+  redraw();
+  say(level===3 || level===4 ? "mid" : "win");
+}
+$("action").onclick = check;
+$("task").onclick = () => say(taskKey("m"));
+$("digits").onclick = () => {
+  showDigits = !showDigits;
+  $("digits").setAttribute("aria-pressed",showDigits);
+  readout();
+  log("digits",{showDigits});
+};
+$("resetBtn").onclick = () => { log("reset"); start(state.level); };
+$("langBtn").onclick = () => {
+  drag?.cancel();
+  state.lang = state.lang==="pl" ? "en" : "pl";
+  KB.save(state);
+  ui();
+  log("lang_toggle",{lang:state.lang});
+  say(taskKey("m"));
+};
+$("hintBtn").onclick = () => {
+  if (won || sandbox() || drag) return;
+  if (used() >= MAX_HINTS) {
+    log("hint_blocked",{hintsUsed:used()});
+    return;
+  }
+  state.hints[state.level] = used()+1;
+  KB.save(state);
+  log("hint",{hintsUsed:used()});
+  status();
+  const tips = ["tipFull","tipHalf","tipQuarter","tipFive","tipElapsed","tipLater","tipEarlier","tipPlan"];
+  const second = fullDay() ? "tipDay" : state.level>=9 ? "tipFive" : "tipHands";
+  say(dressing ? "outfit" : used()===1 ? tips[Math.floor((state.level-1)/2)] : second);
+};
+for (const item of ["coat","pj","hat"]) {
+  const b = document.createElement("button");
+  b.dataset.wear = item;
+  b.innerHTML = '<svg viewBox="0 0 100 100"><use href="#'+item+'"/></svg>';
+  b.onclick = () => {
+    if (won || drag) return;
+    wear = item;
+    moves++;
+    message = "";
+    ui();
+    say(item);
+    log("clothes",{wear});
+  };
+  $("clothes").append(b);
+}
+$("lvlLabel").onclick = () => {
+  drag?.cancel();
+  $("levels").querySelector("h2").textContent = tr("levels");
+  $("choices").replaceChildren();
+  MISSIONS.forEach((m,i) => {
+    const n = i+1, b = document.createElement("button");
+    b.dataset.level = n;
+    b.classList.toggle("done",state.done.includes(n));
+    b.textContent = n===17 ? "🛠️" : n+(state.done.includes(n) ? " ✓" : "");
+    b.setAttribute("aria-label",n===17 ? tr("free") : String(n));
+    b.setAttribute("aria-pressed",state.level===n);
+    b.onclick = () => {
+      $("levels").close();
+      returnTo = null;
+      start(n);
+      log("level_pick");
+    };
+    $("choices").append(b);
+  });
+  $("close").textContent = tr("back");
+  $("levels").showModal();
+};
+$("levels").onclose = redraw;
+$("close").onclick = () => $("levels").close();
+function help() {
+  drag?.cancel();
+  $("help").querySelector("h2").textContent = tr("how");
+  $("legend").replaceChildren();
+  KidsStart.replay($("legend"), state.lang, () => say("intro"));
+  for (const [key,icon] of Object.entries({levels:"▦",language:"PL",hint:"💡",reset:"↺",help:"?",task:"🎯",hands:"🕒",pair:"⏱",digits:"123",clothes:"🧥",action:"✓",read:"🛠️"})) {
+    const b = document.createElement("button");
+    b.innerHTML = "<b>"+icon+"</b>"+tr(key);
+    b.onclick = () => say("l"+key);
+    $("legend").append(b);
+  }
+  $("play").textContent = "▶ "+tr("play");
+  $("help").showModal();
+  say("intro");
+}
+$("helpBtn").onclick = help;
+$("play").onclick = () => $("help").close();
+$("help").onclose = () => {
+  KB.stopSpeak();
+  started = moves || mistakes ? started : performance.now();
+  log("intro_close");
+  redraw();
+};
+
+// Render the stationary dial once per size. Coordinates below are in a 600-unit square.
+const TAU = Math.PI*2;
+const rad = degrees => degrees * Math.PI/180;
+const face = document.createElement("canvas");
+function circle(c,x,y,r,fill) {
+  c.beginPath();
+  c.arc(x,y,r,0,TAU);
+  c.fillStyle = fill;
+  c.fill();
+}
+function gradient(g,...colors) {
+  colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));
+  return g;
+}
+function makeFace() {
+  face.width = face.height = clock.width;
+  const c = face.getContext("2d");
+  const s = face.width/600;
+  c.setTransform(s,0,0,s,face.width/2,face.height/2);
+  const metal = gradient(c.createLinearGradient(-230,-200,215,220),"#88501d","#ffe397","#fff6ca","#b97022","#eeb35e","#713b13","#ffdc87");
+  const wood = gradient(c.createLinearGradient(-80,-300,50,300),"#8c421d","#cf8044","#83421d","#a45c29","#613014");
+  circle(c,0,0,298,"#55290f");
+  circle(c,0,-2,295,wood);
+  c.save();
+  c.clip();
+  for (let i=-300;i<300;i+=3) {
+    c.beginPath();
+    for(let x=-300;x<=300;x+=6) {
+      const y = i+8*Math.sin(x/76+i/21)+3*Math.cos(x/44-i/13)+13*Math.sin(i/50);
+      c.lineTo(x,y);
+    }
+    c.strokeStyle = i%2 ? "#431e0b42" : "#ffd08b38";
+    c.lineWidth = 1+Math.cos(i)*.7;
+    c.stroke();
+  }
+  c.restore();
+  c.lineWidth = 3;
+  c.strokeStyle = "#ffca7b88";
+  c.beginPath(); c.arc(0,-2,290,0,TAU); c.stroke();
+  circle(c,0,0,275,"#633519");
+  circle(c,0,-1,272,metal);
+  circle(c,0,0,258,"#7c4a21");
+  circle(c,0,0,254,gradient(c.createRadialGradient(-35,-60,10,0,0,255),"#fffef9","#fffaf0","#fff5dd","#fceccc","#c7a972"));
+  c.strokeStyle = "#bf995f";
+  c.lineWidth = 1.5;
+  for (const r of [238,150,146]) {
+    c.beginPath(); c.arc(0,0,r,0,TAU); c.stroke();
+  }
+  for(let i=0;i<60;i++) {
+    c.save();
+    c.rotate(i*TAU/60);
+    c.fillStyle = i%5 ? "#82684a" : "#353748";
+    if (i%5) c.fillRect(-1.6,-233,3.2,11);
+    else {
+      circle(c,0,-226,6.6,"#815425");
+      circle(c,0,-227,5,metal);
+      c.fillStyle="#23364a"; c.fillRect(-4,-219,8,13);
+    }
+    c.restore();
+  }
+  c.textAlign="center";
+  c.textBaseline="middle";
+  c.font="bold 53px system-ui";
+  for (let i=1;i<=12;i++) {
+    const a=i*TAU/12;
+    c.fillStyle="#23364a";
+    c.fillText(i,181*Math.sin(a),-181*Math.cos(a)+1);
+  }
+  for (const a of [45,135,225,315]) {
+    c.save();
+    c.rotate(rad(a));
+    circle(c,0,-284,8,"#573111");
+    circle(c,0,-285,6.5,metal);
+    c.fillStyle="#885326"; c.fillRect(-4.5,-286,9,2);
+    c.restore();
+  }
+}
+function hand(c,degree,isHour,ghost) {
+  const len = isHour ? 142 : 228, width = isHour ? 16 : 10;
+  c.save();
+  c.rotate(rad(degree));
+  c.beginPath();
+  c.moveTo(-width*.73,32);
+  c.quadraticCurveTo(0,49,width*.73,32);
+  c.lineTo(width,-len+26);
+  c.lineTo(0,-len);
+  c.lineTo(-width,-len+26);
+  c.closePath();
+  c.lineJoin="round";
+  if (ghost) {
+    c.fillStyle = isHour ? "#f4443d68" : "#278dff65";
+    c.strokeStyle = isHour ? "#b12027ca" : "#0d559cc9";
+    c.setLineDash([9,6]);
+    c.lineWidth=4;
+  } else {
+    c.fillStyle = gradient(c.createLinearGradient(-width,0,width,0),...(isHour ?
+      ["#c5252b","#ff6256","#e42b2c","#b01920"] : ["#0055b4","#48abff","#0879e7","#0054a4"]));
+    c.strokeStyle = isHour ? "#9e1d23" : "#034981";
+    c.lineWidth=2;
+    c.shadowColor="#46240155"; c.shadowBlur=4; c.shadowOffsetY=4;
+  }
+  c.fill(); c.shadowColor="transparent"; c.stroke();
+  c.restore();
+}
+function paintDial(canvas,t,now) {
+  const c = canvas.getContext("2d"), w = canvas.width;
+  c.clearRect(0,0,w,w);
+  c.drawImage(face,0,0,w,w);
+  c.save();
+  c.setTransform(w/600,0,0,w/600,w/2,w/2);
+  if (canvas===clock && previousAttempt!==null && previousAttempt!==t) {
+    const old = angles(previousAttempt);
+    c.globalAlpha = .5;
+    hand(c,old.hour,true,true);
+    hand(c,old.minute,false,true);
+    c.globalAlpha = 1;
+  }
+  const pos = angles(t);
+  hand(c,pos.minute,false,false);
+  hand(c,pos.hour,true,false);
+  if (canvas===clock && invite()) {
+    const a = rad(pos.hour);
+    const pulse = (1+Math.sin(now/320))/2;
+    circle(c,119*Math.sin(a),-119*Math.cos(a),30+10*pulse,"#fa555538");
+    c.strokeStyle = "#cf3428";
+    c.lineWidth = 3;
+    c.stroke();
+  }
+  circle(c,0,0,22,"#653114");
+  circle(c,0,0,19,gradient(c.createRadialGradient(-7,-8,1,0,0,21),"#fff8cd","#eab047","#85420d"));
+  circle(c,0,0,7,"#75451d");
+  circle(c,-1,-1,5,"#ffd77e");
+  c.restore();
+}
+function invite() {
+  return state.level<=2 && !won && !moves && !drag && !$("help").open && !$("levels").open;
+}
+
+// Sky colours interpolate across dawn and dusk, including the midnight wrap.
+const SKY = [
+  [0,[14,25,66],[64,84,135]], [5,[37,51,106],[219,137,123]],
+  [6,[108,146,197],[255,186,114]], [8,[52,150,218],[255,237,189]],
+  [12,[30,140,219],[182,234,254]], [16,[53,151,219],[241,236,190]],
+  [18,[104,107,185],[255,159,85]], [19,[63,65,136],[243,119,107]],
+  [20,[28,39,94],[113,100,163]], [24,[14,25,66],[64,84,135]]
+];
+function drawSky() {
+  const c = sky.getContext("2d"), w = sky.clientWidth, h = sky.clientHeight;
+  const hour = fullDay() ? day(minutes)/60 : 12;
+  const index = SKY.findIndex(row=>row[0]>hour);
+  const a = SKY[index-1], b = SKY[index], k = (hour-a[0])/(b[0]-a[0]);
+  const mix = n => "rgb("+a[n].map((v,i)=>Math.round(v+(b[n][i]-v)*k)).join(",")+")";
+  c.setTransform(sky.width/w,0,0,sky.height/h,0,0);
+  c.fillStyle = gradient(c.createLinearGradient(0,0,0,h*.8),mix(1),mix(2));
+  c.fillRect(0,0,w,h);
+  const night = hour<6 || hour>=18 ? 1 : 0;
+  const rain = dressing && mission.weather==="rainy";
+  c.globalAlpha=night;
+  for (let i=1;i<95;i++) {
+    const x = w*mod(Math.sin(i*37)*171,1), y = h*.76*mod(Math.cos(i*13)*211,1);
+    circle(c,x,y,i%7 ? 1 : 2,"#fff9d8");
+    if (i%7===0) {
+      c.fillStyle="#fff9d8"; c.fillRect(x-4,y-.5,8,1); c.fillRect(x-.5,y-4,1,8);
+    }
+  }
+  const wide = w>h;
+  const top = wide ? 108 : $("task").getBoundingClientRect().bottom+9;
+  const r = Math.min(26,w*.06,h*.061);
+  if (fullDay()) {
+    const moon = !!night;
+    const progress = moon ? mod(hour+6,24)/12 : (hour-6)/12;
+    const x = wide ? 40+Math.sin(progress*Math.PI)*8 : w*(.105+.79*progress);
+    const altitude = Math.sin(progress*Math.PI);
+    const y = wide ? top+(h*.69-top)*(1-altitude) : top+r+12*(1-altitude);
+    c.globalAlpha = 1;
+    const glow = gradient(c.createRadialGradient(x,y,0,x,y,3*r),moon?"#b6dfffaa":"#ffeba4cc","#ffebb600");
+    circle(c,x,y,3*r,glow);
+    if (moon) {
+      circle(c,x,y,r,"#fff9cd");
+      for (const [dx,dy,size] of [[-.4,-.23,.22],[.26,.36,.15],[.3,-.48,.09],[-.4,.42,.1]])
+        circle(c,x+dx*r,y+dy*r,r*size,"#e9dfad");
+    } else {
+      circle(c,x,y,r,gradient(c.createLinearGradient(x,y-r,x,y+r),"#fffde5","#ffda55","#ff9f31"));
+      c.save(); c.translate(x,y);
+      c.fillStyle="#ffeda4";
+      for(let i=0;i<12;i++){ c.rotate(TAU/12); c.fillRect(-1.5,r+4,3,6); }
+      c.restore();
+    }
+  }
+  c.globalAlpha = (1-night)*(rain ? .9 : .73);
+  for(let i=0;i<6;i++) {
+    const x = w*(i%2 ? .93 : .04), y=h*((wide ? .45 : .34)+i*.063);
+    for(const [dx,dy,rr] of [[-36,0,19],[-14,-8,23],[11,-17,30],[38,-5,20],[55,2,13]]) {
+      circle(c,x+dx,y+dy,rr,rain ? "#98aabc" : "#fffdf1");
+    }
+  }
+  c.globalAlpha=1;
+  for (let i=0;i<3;i++) {
+    c.beginPath();
+    c.moveTo(0,h);
+    for(let x=0;x<=w+5;x+=5)
+      c.lineTo(x,h*(.68+i*.105+.073*Math.sin(x/w*6+i*3)+.023*Math.cos(x/w*9+i)));
+    c.lineTo(w,h);
+    c.fillStyle=["#6b9da7","#74a675","#386f60"][i];
+    c.fill();
+  }
+  for(let i=0;i<26;i++) {
+    const x=mod(i*1.618,1)*w, y=h*(.86+.15*Math.sin(i*8)**2), s=24+35*Math.cos(i*19)**2;
+    c.fillStyle=i%2 ? "#24554e" : "#316654";
+    c.fillRect(x-2,y-s,4,s);
+    for(let j=0;j<3;j++) {
+      const width=s*(.25+j*.065), base=y-s*(.58-j*.22);
+      c.beginPath();c.moveTo(x-width,base);c.lineTo(x,base-s*.66);c.lineTo(x+width,base);c.fill();
+    }
+  }
+  if (rain) {
+    c.fillStyle="#32456544"; c.fillRect(0,0,w,h);
+    c.strokeStyle="#dae8f7ab"; c.lineWidth=2;
+    c.beginPath();
+    for(let i=0;i<115;i++) {
+      const x=mod(i*137,w), y=mod(i*89,h);
+      c.moveTo(x,y); c.lineTo(x-3,y+10);
+    }
+    c.stroke();
+  }
+  c.fillStyle=gradient(c.createLinearGradient(0,h*.55,0,h*.88),"#0a133d00","rgba(10,19,61,"+night*.76+")");
+  c.fillRect(0,h*.55,w,h*.45);
+}
+let frame = 0, lastSky;
+function redraw() {
+  if (frame) return;
+  frame = requestAnimationFrame(()=>{
+    frame = 0;
+    const skyTime = fullDay() ? day(minutes) : 0;
+    if (lastSky !== skyTime) {
+      drawSky();
+      lastSky = skyTime;
+      if (mission.from!==undefined) {
+        paintDial($("from"),mission.from);
+        paintDial($("to"),mission.to);
+      }
+    }
+    paintDial(clock,minutes,performance.now());
+    if (invite()) redraw();
+  });
+}
+function resize() {
+  drag?.cancel();
+  const dpr = Math.min(2,window.devicePixelRatio || 1);
+  sky.width = Math.round(sky.clientWidth*dpr);
+  sky.height = Math.round(sky.clientHeight*dpr);
+  clock.width = clock.height = Math.round(clock.clientWidth*dpr);
+  makeFace();
+  lastSky = undefined;
+  redraw();
+}
+
+let audio, lastTick = -Infinity;
+function tick() {
+  if (!audio || audio.currentTime-lastTick < .048) return;
+  const t = lastTick = audio.currentTime;
+  const o = audio.createOscillator(), gain = audio.createGain();
+  o.type="triangle";
+  o.frequency.setValueAtTime(Math.round(minutes)%2 ? 1500 : 1150,t);
+  o.frequency.exponentialRampToValueAtTime(420,t+.019);
+  gain.gain.setValueAtTime(.055,t);
+  gain.gain.exponentialRampToValueAtTime(.0001,t+.032);
+  o.connect(gain); gain.connect(audio.destination);
+  o.start(t); o.stop(t+.035);
+}
+function setTime(value) {
+  const old = Math.round(minutes);
+  minutes = value;
+  if (message || feedback) {
+    feedback = false;
+    message = "";
+    status();
+    readout();
+  }
+  if (old !== Math.round(minutes)) {
+    tick();
+    if (fullDay() && (Math.floor(old/60)!==Math.floor(day(minutes)/60) || showDigits)) readout();
+  }
+  redraw();
+}
+function finishMove(value,kind) {
+  setTime(day(value));
+  moves++;
+  log("set_time",{hand:kind,minutes});
+}
+function pointer(e,box) {
+  const x = e.clientX-box.left-box.width/2, y = e.clientY-box.top-box.height/2;
+  return {angle:Math.atan2(x,-y)*180/Math.PI, radius:Math.hypot(x,y)*600/box.width};
+}
+clock.onpointerdown = e => {
+  if (drag || won || dressing || !e.isPrimary || e.button!==0) return;
+  const box = clock.getBoundingClientRect(), start = pointer(e,box);
+  if (start.radius<32 || start.radius>285) return;
+  const initial = minutes, pos = angles(initial);
+  // Pick the nearest shaft. When the hands overlap, their tips remain separate.
+  function distance(angle,length) {
+    const a = rad(delta(start.angle,angle));
+    const along = Math.max(50,Math.min(length,start.radius*Math.cos(a)));
+    return Math.hypot(start.radius*Math.sin(a),start.radius*Math.cos(a)-along);
+  }
+  const hour = distance(pos.hour,142), minute = distance(pos.minute,228);
+  if (Math.min(hour,minute)>26*600/box.width) return;
+  const hourHand = hour<minute || (start.radius<171 && hour<=minute+3);
+  if (window.AudioContext) {
+    audio ||= new AudioContext();
+    if (audio.state==="suspended") audio.resume();
+  }
+  let previous = start.angle, turn = 0;
+  function rotate(ev) {
+    const p = pointer(ev,box);
+    if (p.radius<28) return;
+    turn += delta(previous,p.angle);
+    previous = p.angle;
+    setTime(initial+turn*(hourHand ? 2 : 1/6));
+  }
+  drag = window.KidsSafeDrag.begin(e,{
+    slop:4,
+    onMove(ev,info) { if (info.moved) rotate(ev); },
+    onEnd(ev,info) {
+      drag = null;
+      if (!info.moved) { redraw(); return; }
+      rotate(ev);
+      // The short hand changes whole hours but keeps the minute setting.
+      const step = sandbox() ? 1 : state.level<=2 ? 60 : 5;
+      const snapped = hourHand ? initial+Math.round(turn/30)*60 : Math.round(minutes/step)*step;
+      finishMove(snapped,hourHand ? "hour" : "minute");
+    },
+    onCancel() {
+      drag = null;
+      setTime(initial);
+    }
+  });
+};
+clock.onkeydown = e => {
+  const sign = {ArrowUp:1,ArrowRight:1,ArrowLeft:-1,ArrowDown:-1}[e.key];
+  if (!sign || won || dressing || drag) return;
+  e.preventDefault();
+  finishMove(minutes+sign*(e.shiftKey || state.level<=2 ? 60 : sandbox() ? 1 : 5),"key");
+};
+start(state.level);
+const observer = new ResizeObserver(resize);
+observer.observe(clock);
+observer.observe(sky);
+observer.observe($("task"));
+resize();
+</script>
+</body>
+</html>

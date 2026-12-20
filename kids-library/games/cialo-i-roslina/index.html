@@ -1,0 +1,1442 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Sekret Ciała i Rośliny</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🫁 🌱"></script>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;color:#163f46;font:750 16px system-ui,sans-serif}
+main{background:#f6f5e9;height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;align-items:stretch}
+main>*{min-width:0;min-height:0}
+nav,#switch,footer{display:flex;align-items:center;gap:6px;justify-content:center}
+nav{padding:6px 8px 8px 70px;justify-content:space-between}
+button{border:none;border-radius:15px;min-width:44px;min-height:44px;background:white;color:inherit;font:inherit;box-shadow:0 3px #183f4825,inset 0 0 0 1px #163f4618;cursor:pointer;touch-action:manipulation;padding:4px 7px}
+button:active{transform:translateY(2px);box-shadow:none}
+nav button{font-size:19px}
+#btnLevels{background:#166a63;color:white;white-space:nowrap;font-size:16px}
+#btnLang{font-size:15px}
+#btnHint{background:#ffdf71;font-size:17px}
+#btnHint[aria-disabled=true]{background:#e2e4d8}
+#btnReset{background:#efdfc0;font-size:25px}
+#btnHelp,.listen{background:#2277bb;color:white}
+#mission{background:#164f54;color:white;padding:8px 12px 12px;display:grid;grid-template-columns:1fr auto;align-items:center;position:relative;gap:5px;min-height:63px;font-size:16px;line-height:1.24}
+#track{position:absolute;bottom:0;height:5px;left:0;right:0;background:#ffffff30}
+#progress{height:100%;background:#a5ec84;transform-origin:left}
+#info{font-size:13px;color:#ffdd88;letter-spacing:.3px}
+#switch{grid-column:1/-1}
+#switch button{flex:1}
+#switch button[aria-pressed=false]{color:#164f54}
+#stage{position:relative;overflow:hidden}
+#scene{width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
+#vitals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:8px 12px;background:white;font-size:12px}
+#vitals>div{text-align:center}
+.meter{height:13px;border-radius:8px;margin-top:5px;position:relative}
+.meter div{position:absolute;width:6px;top:-2px;bottom:-2px;border-radius:4px;box-shadow:0 0 0 1px white}
+button[aria-pressed=true],#nextBtn,#btnPlay{color:white;background:#178055;box-shadow:0 3px #0f6242}
+#overlay{position:fixed;inset:0;z-index:10;background:#153b48a8;display:grid;place-items:center;padding:57px 10px 10px}
+article{width:min(550px,100%);height:fit-content;max-height:100%;min-height:0;background:#f8f6e8;border-radius:22px;padding:12px;display:flex;flex-direction:column;gap:10px}
+h2{text-align:center;margin:0;font-size:18px}
+#grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;overflow:auto;padding:2px 3px 6px}
+#grid.legend{grid-template-columns:repeat(3,minmax(0,1fr))}
+#grid button{font-size:14px;min-height:48px}
+#grid.legend button{font-size:12px;display:grid;place-items:center}
+#grid span{font-size:20px}
+#grid svg{width:26px;height:26px}
+.done{background:#cef1cc}
+footer button{flex:1}
+@media (orientation:landscape){
+ main{grid-template-columns:minmax(0,1fr) min(46%,400px);grid-template-rows:auto minmax(0,1fr) auto}
+ #stage{grid-area:1/1/4/2}
+ nav{padding:57px 9px 5px}
+ #mission{font-size:15px;align-content:center}
+ #vitals{padding:6px 9px}
+ #grid.legend{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #grid:not(.legend){grid-template-columns:repeat(8,minmax(0,1fr))}
+ article{width:min(720px,100%)}
+}
+</style>
+</head>
+<body>
+<main>
+<nav>
+ <button id="btnLevels"></button><button id="btnLang"></button><button id="btnHint"></button>
+ <button id="btnReset">↺</button><button id="btnHelp" aria-label="Jak grać?">?</button>
+</nav>
+<div id="mission">
+ <div><div id="say" aria-live="polite"></div><div id="info"></div></div><button hidden id="nextBtn"></button>
+ <div id="switch" hidden><button id="body"></button><button id="plant"></button></div>
+ <div id="track"><div id="progress"></div></div>
+</div>
+<div id="stage"><canvas id="scene"></canvas></div>
+<div id="vitals"></div>
+</main>
+<section id="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="heading">
+ <article><h2 id="heading"></h2><div id="grid"></div>
+ <footer><button id="listen" class="listen"></button><button id="btnPlay"></button></footer></article>
+</section>
+<script>
+// STEM Objective Tag: biology · circulation, respiration, digestion and photosynthesis
+window.KIDS_STUDIO_CFG = {gameId:"cialo-i-roslina",lang:"pl-PL",quietPerTap:true,quietWinCheer:true,ownHintLimitVoice:true};
+const bridge=window.KidsBridge, storageKey=KIDS_STUDIO_CFG.gameId;
+const KB = {
+  load(){
+    try{return JSON.parse((bridge?.loadState ? bridge.loadState() : localStorage.getItem(storageKey)) || "{}") || {}}
+    catch{return {}}
+  },
+  save(state){
+    const raw=JSON.stringify(state);
+    if(bridge?.saveState) bridge.saveState(raw);
+    else try{localStorage.setItem(storageKey,raw)}catch{}
+  },
+  logLevel(level, success, mistakes, hints, moves, timeSec){
+    bridge?.logLevel?.(level,success,mistakes,hints,moves,Math.max(1,Math.round(timeSec)));
+  },
+  logAction(action,detail){bridge?.logAction?.(action,JSON.stringify(detail))},
+  report(score,done){bridge?.reportProgress?.(score,done)},
+  speak(text,lang=KIDS_STUDIO_CFG.lang){
+    KidsStart.goal(text, lang);
+    if(lang==="en-US" && bridge?.speakLang) bridge.speakLang(text,lang);
+    else if(bridge?.speak) bridge.speak(text);
+    else if(window.speechSynthesis){
+      speechSynthesis.cancel();
+      const u=new SpeechSynthesisUtterance(text);
+      u.lang=lang;u.rate=.9;speechSynthesis.speak(u);
+    }
+  },
+  stopSpeak(){bridge?.stopSpeak?.();window.speechSynthesis?.cancel()}
+};
+const LINES = {
+  pl: {
+    title: "Sekret ciała i rośliny",
+    intro: "Dotykaj narządów albo rzeczy wokół. Obserwuj bąbelki i krople. Kółka pokazują, ile zmian możesz zrobić. Trójkąt rozpoczyna próbę.",
+    m1: "Dostarcz mięśniom tlen i wodę!",
+    m2: "W liściach nie powstaje cukier. Jak uruchomić zieloną kuchnię?",
+    m3: "Serce pędzi. W krwi mało tlenu i wody.",
+    m4: "W brzuchu pusto. W krwi mało tlenu.",
+    m5: "Biegacz jest spocony, gorący i spragniony.",
+    m6: "Przed nami długi bieg. Czy sił i wody wystarczy do mety?",
+    m7: "Dwa gorące podbiegi. Jak dotrzeć do mety bez przegrzania?",
+    m8: "Bieg, wspinaczka i postój. Utrzymaj zapasy i ciepło w zielonych polach.",
+    m9: "Liście są blade. Ziemia sucha, a pod liśćmi ciemno.",
+    m10: "Ziemia jest mokra. Korzeniom brakuje powietrza i minerałów.",
+    m11: "Słońce świeci. Liście żółkną, a ziemia pęka.",
+    m12: "Po ulewie korzenie toną. Na liściach leży cień.",
+    m13: "Dwa pąki i pszczoła. Czy z kwiatu powstanie owoc z nasionami?",
+    m14: "Rano, w upał i nocą. Czy do świtu zostanie cukier i woda?",
+    m15: "Zimny świt, słoneczne podejście i szczyt. Zaplanuj całą wyprawę.",
+    m16: "Wspólna doba. Czy liście i biegacz wymienią się gazami i zachowają wodę?",
+    m17: "Wolne laboratorium. Co się zmieni w środku?",
+    thirst: "Pusty brzuch i pragnienie. Oddech spokojny.",
+    pant: "Po sprincie wciąż gorąco. Mało tlenu, wody dość.",
+    shade: "Ziemia wilgotna. Jest ciemno, a szparki są zamknięte.",
+    pale: "Korzenie pod wodą, szparki zamknięte. Liście więdną.",
+    yellow: "Wilgotno, ale liście żółkną w cieniu. Gleba uboga.",
+    lungs: "Tlen",
+    water: "Woda",
+    energy: "Energia",
+    heat: "Ciepło",
+    soil: "Gleba",
+    sugar: "Cukier",
+    mineral: "Minerały",
+    air: "Powietrze",
+    dry: "Sucho",
+    wet: "Zalana",
+    moist: "Wilgotno",
+    roots: "Korzenie",
+    leaf: "Szparka",
+    levels: "Poziomy",
+    lang: "Język",
+    hint: "Trop",
+    help: "Jak grać?",
+    reset: "Od nowa",
+    play: "GRAJ!",
+    listen: "Posłuchaj",
+    next: "Dalej",
+    retry: "Powtórz",
+    start: "START",
+    check: "Próba",
+    body: "Ciało",
+    plant: "Roślina",
+    breath: "Płuca",
+    food: "Posiłek",
+    drink: "Bidon",
+    coat: "Strój",
+    legs: "Nogi",
+    sun: "Chmura",
+    can: "Konewka",
+    drain: "Odpływ",
+    compost: "Kompost",
+    bee: "Pszczoła",
+    flower: "Kwiat",
+    seed: "Nasiona",
+    night: "Noc",
+    oats: "Owsianka",
+    apple: "Jabłko",
+    sweet: "Cukierek",
+    light: "Koszulka",
+    warm: "Kurtka",
+    layers: "Warstwy",
+    run: "Bieg",
+    hill: "Pod górę",
+    rest: "Odpoczynek",
+    dawn: "Chłodny świt",
+    hot: "Upał",
+    finish: "Do mety",
+    morning: "Poranek",
+    summit: "Szczyt",
+    day: "Dzień",
+    blocked: "Dwa tropy już odkryte.",
+    hlevels: "Wybierz doświadczenie albo wolne laboratorium.",
+    hlang: "Zmień język głosu i obrazków.",
+    hhint: "Posłuchaj wskazówki. Masz dwie na poziom.",
+    hreset: "Powtórz doświadczenie od początku.",
+    hhelp: "Tutaj poznasz wszystkie narzędzia.",
+    hlisten: "Posłuchaj jeszcze raz.",
+    hplay: "Wróć do doświadczenia i wycisz głos.",
+    hnext: "Przejdź do kolejnego zadania.",
+    hretry: "Spróbuj jeszcze raz z nowym planem.",
+    hstart: "Plan zaczyna działać. Teraz tylko obserwuj.",
+    hcheck: "Sprawdź, co się stanie po twoich zmianach.",
+    hbody: "Zajrzyj do wnętrza ciała.",
+    hplant: "Obejrzyj roślinę i korzenie.",
+    hbreath: "Głęboki wdech. Niebieskie kuleczki pokazują tlen.",
+    hfood: "Dotknij brzucha lub talerza i wybierz posiłek.",
+    hdrink: "Łyk wody. W planie kolejne dotknięcia zmieniają zapas w bidonie.",
+    hcoat: "Zmieniasz ubranie. Warstwy można zdejmować w drodze.",
+    hlegs: "Zmieniasz bieg na odpoczynek albo odwrotnie.",
+    hsun: "Przesuń chmurę palcem, żeby zmienić światło.",
+    hcan: "Przechyl konewkę nad ziemią albo jej dotknij.",
+    hdrain: "Odpływ odprowadza wodę z gleby.",
+    hcompost: "Kompost wzbogaca glebę w minerały.",
+    hleaf: "Szparki przepuszczają gazy i parę wodną.",
+    hbee: "Przeciągaj pszczołę między kwiatami. Obserwuj jej nóżki.",
+    hflower: "Dotyk otwiera lub zamyka kwiat. W owocu możesz zajrzeć do środka.",
+    hseed: "W środku owocu mogą być nasiona.",
+    hnight: "Przełącz dzień i noc.",
+    hoats: "Miska płatków owsianych.",
+    happle: "Jabłko.",
+    hsweet: "Cukierek.",
+    hblood: "Co dociera z krwią aż do nóg?",
+    hgut: "Porównaj krople, bąbelki i zapas energii.",
+    htrack: "Nie każdy posiłek daje siłę na tak samo długo.",
+    htemp: "Podczas ruchu mięśnie wytwarzają ciepło.",
+    hroot: "Korzenie potrzebują też powietrza. Zobacz, czym wypełniona jest gleba.",
+    hgreen: "Liść robi cukier ze światłem, wodą i gazem z powietrza.",
+    hpollen: "Żółty pyłek może przykleić się do pszczoły i do słupka.",
+    hgas: "Roślina oddycha całą dobę. W słońcu może wytworzyć więcej tlenu, niż zużywa.",
+    hloss: "Przez otwarte szparki w upale szybko ucieka woda.",
+    full: "Brzuch jest zbyt pełny. Ciężko biec.",
+    hungry: "Mięśniom zabrakło energii.",
+    crash: "Szybki zastrzyk energii już minął. Do mety jeszcze daleko.",
+    thirsty: "Pot chłodzi ciało, lecz zapas wody się skończył.",
+    breathless: "W krwi zostało mało tlenu dla mięśni.",
+    overheat: "Mięśnie grzeją, a ciało nie nadąża z chłodzeniem.",
+    cold: "Na zimnym wietrze ciało traci ciepło.",
+    tired: "Serce wciąż pędzi. Organizm nie odpoczął.",
+    flood: "Woda wyparła powietrze. Korzenie się duszą.",
+    drought: "Ziemia wyschła. Liście tracą wodę.",
+    poor: "Bez minerałów liście żółkną.",
+    dark: "Do liści dociera za mało światła.",
+    closed: "Do liścia dociera za mało dwutlenku węgla.",
+    empty: "Zapasy cukru nie wystarczyły do rana.",
+    unpollinated: "Na słupek nie trafił pyłek. Nie ma owocu.",
+    seeded: "W owocu powstały nasiona!",
+    alive: "Krew niesie tlen i wodę do mięśni!",
+    green: "Liście wytwarzają cukier i uwalniają tlen!",
+    balanced: "Serce i mięśnie znów pracują w równowadze.",
+    race: "Sił wystarczyło na całą trasę!",
+    cycle: "Zapas cukru wystarczył do świtu!",
+    together: "Wspólna doba za nami. Gazy krążą między liśćmi i płucami!",
+    again: "Kolejna obserwacja",
+    short: "Mięśnie odpoczywały. Trasa jeszcze przed nami.",
+    hplan: "Ustaw zapasy na obrazku. Po starcie przez całą trasę działa twój plan.",
+    hlive: "Każdy odcinek ma dwie zmiany. Możesz ich użyć przed próbą albo w drodze.",
+    hpollinate: "Dotykaj pąków i prowadź pszczołę palcem. Co ma na nóżkach?",
+    before: "Ostatnio"
+  },
+  en: {
+    title: "Inside bodies and plants",
+    intro: "Touch organs or objects nearby. Watch the bubbles and drops. The dots show how many changes you have left. The triangle starts a trial.",
+    m1: "Bring oxygen and water to the muscles!",
+    m2: "The leaves are making no sugar. Can you get the green kitchen working?",
+    m3: "A racing heart. Little oxygen or water in the blood.",
+    m4: "An empty tummy. Little oxygen in the blood.",
+    m5: "The runner is sweating, hot and thirsty.",
+    m6: "A long run ahead. Will your energy and water last?",
+    m7: "Two hot climbs. Can you finish without overheating?",
+    m8: "Run, climb and rest. Keep supplies and temperature in the green bands.",
+    m9: "Pale leaves. Dry soil and very little light.",
+    m10: "Wet soil. The roots lack air and minerals.",
+    m11: "Sunshine, yellow leaves and cracked soil.",
+    m12: "After a storm the roots are drowning. The leaves are in shadow.",
+    m13: "Two buds and a bee. Can a flower turn into fruit with seeds?",
+    m14: "Morning, heat and night. Will sugar and water last till dawn?",
+    m15: "Cold dawn, sunny climb and summit. Plan the whole trip.",
+    m16: "A day together. Can leaves and runner exchange gases and keep enough water?",
+    m17: "Free lab. What will change inside?",
+    thirst: "Empty tummy and thirsty. Breathing is calm.",
+    pant: "Still hot after a sprint. Little oxygen, enough water.",
+    shade: "Damp soil. It is dark and the pores are closed.",
+    pale: "Roots underwater, pores closed. Leaves are wilting.",
+    yellow: "Damp soil, but leaves turn yellow in the shade. Few minerals.",
+    lungs: "Oxygen",
+    water: "Water",
+    energy: "Energy",
+    heat: "Heat",
+    soil: "Soil",
+    sugar: "Sugar",
+    mineral: "Minerals",
+    air: "Air",
+    dry: "Dry",
+    wet: "Flooded",
+    moist: "Moist",
+    roots: "Roots",
+    leaf: "Pore",
+    levels: "Levels",
+    lang: "Language",
+    hint: "Clue",
+    help: "How to play",
+    reset: "Reset",
+    play: "PLAY!",
+    listen: "Listen",
+    next: "Next",
+    retry: "Retry",
+    start: "START",
+    check: "Test",
+    body: "Body",
+    plant: "Plant",
+    breath: "Lungs",
+    food: "Meal",
+    drink: "Bottle",
+    coat: "Clothes",
+    legs: "Legs",
+    sun: "Cloud",
+    can: "Watering can",
+    drain: "Drain",
+    compost: "Compost",
+    bee: "Bee",
+    flower: "Flower",
+    seed: "Seeds",
+    night: "Night",
+    oats: "Oats",
+    apple: "Apple",
+    sweet: "Candy",
+    light: "Shirt",
+    warm: "Jacket",
+    layers: "Layers",
+    run: "Run",
+    hill: "Uphill",
+    rest: "Rest",
+    dawn: "Cold dawn",
+    hot: "Heat",
+    finish: "Home stretch",
+    morning: "Morning",
+    summit: "Summit",
+    day: "Day",
+    blocked: "Both clues have been used.",
+    hlevels: "Choose an experiment or the free lab.",
+    hlang: "Change the language.",
+    hhint: "Hear a clue. You have two per level.",
+    hreset: "Try this experiment again.",
+    hhelp: "Explore all the tools here.",
+    hlisten: "Listen again.",
+    hplay: "Return to the experiment and stop the voice.",
+    hnext: "Go to the next challenge.",
+    hretry: "Try again with a fresh plan.",
+    hstart: "Your plan goes into action. Now just watch.",
+    hcheck: "See what happens after your changes.",
+    hbody: "Look inside the body.",
+    hplant: "Explore the plant and roots.",
+    hbreath: "A deep breath. Blue bubbles stand for oxygen.",
+    hfood: "Touch the tummy or plate and choose food.",
+    hdrink: "A sip of water. When planning, tap to change the water supply.",
+    hcoat: "Change clothes. Layers can come off along the way.",
+    hlegs: "Switch between running and resting.",
+    hsun: "Slide the cloud to change the light.",
+    hcan: "Tilt the can over the soil or tap it.",
+    hdrain: "The drain carries water out of soil.",
+    hcompost: "Compost adds minerals to soil.",
+    hleaf: "Leaf pores let gases and water vapor through.",
+    hbee: "Drag the bee between flowers. Watch her legs.",
+    hflower: "Tap a flower to open or close it. Look inside a fruit.",
+    hseed: "There may be seeds inside a fruit.",
+    hnight: "Switch between day and night.",
+    hoats: "A bowl of oats.",
+    happle: "An apple.",
+    hsweet: "A piece of candy.",
+    hblood: "What travels all the way to the legs in the blood?",
+    hgut: "Compare drops, bubbles and stored energy.",
+    htrack: "Different foods give energy for different lengths of time.",
+    htemp: "Moving muscles produce heat.",
+    hroot: "Roots need air too. What fills the soil?",
+    hgreen: "A leaf uses light, water and gas from the air to make sugar.",
+    hpollen: "Yellow pollen can stick to a bee and to a flower stigma.",
+    hgas: "Plants breathe day and night. In sunshine they can make more oxygen than they use.",
+    hloss: "Water escapes quickly through open pores in the heat.",
+    full: "The tummy is too full to run comfortably.",
+    hungry: "The muscles ran out of energy.",
+    crash: "The quick energy boost wore off before the finish.",
+    thirsty: "Sweat cools the body but the water ran out.",
+    breathless: "Little oxygen remains for the muscles.",
+    overheat: "Muscles make heat faster than the body can cool.",
+    cold: "The cold wind takes heat away.",
+    tired: "The heart is still racing. The body has not rested.",
+    flood: "Water pushed out the air. The roots cannot breathe.",
+    drought: "The soil dried up. Leaves are losing water.",
+    poor: "Without minerals the leaves turn yellow.",
+    dark: "Too little light reaches the leaves.",
+    closed: "Too little carbon dioxide reaches the leaf.",
+    empty: "The sugar supply did not last until morning.",
+    unpollinated: "No pollen reached the stigma. No fruit formed.",
+    seeded: "Seeds grew inside the fruit!",
+    alive: "Blood carries oxygen and water to the muscles!",
+    green: "Leaves make sugar and release oxygen!",
+    balanced: "Heart and muscles are back in balance.",
+    race: "Your energy lasted the whole trip!",
+    cycle: "The sugar supply lasted till dawn!",
+    together: "A whole day together. Gases travel between leaves and lungs!",
+    again: "Next observation",
+    short: "The muscles rested. The trail is still ahead.",
+    hplan: "Set supplies in the picture. Your plan runs the whole course after you start.",
+    hlive: "Each stretch allows two changes. Use them before the test or along the way.",
+    hpollinate: "Touch buds and guide the bee with your finger. What is on her legs?",
+    before: "Last time"
+  }
+};
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script>
+"use strict";
+// Relative reserves and accelerated time, not clinical measurements.
+const clamp=(x,lo=0,hi=1)=>Math.max(lo,Math.min(x,hi));
+const approach=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt));
+const $=id=>document.getElementById(id), canvas=$("scene"), c=canvas.getContext("2d");
+const MAX_HINTS = 2;
+const SOIL_MIN=.22, SOIL_MAX=.8;
+const state=KB.load();
+state.lang=state.lang==="en"?"en":"pl";
+state.hints=state.hints||{};
+state.done=[...new Set((state.done||[]).filter(n=>Number.isInteger(n)&&n>=1&&n<=16))];
+const tr=key=>LINES[state.lang][key];
+const speak=key=>KB.speak(tr(key));
+const flow=KidsFlow.create({kind:"mission",max:16});
+const guard=KidsAdaptive.createConfidenceGuard({onBounceBack(){
+  if(used()<MAX_HINTS)hint(true);
+}});
+let s,drag,preview,audioCtx,meters=[],lastUI=0;
+const used=()=>clamp(state.hints[s.level]|0,0,MAX_HINTS);
+const log=(action,data={})=>KB.logAction(action,{level:s.level,scored:s.level!==17,...data});
+const paused=()=>!$("overlay").hidden||document.hidden;
+
+// Each pair is a differential diagnosis. A second observation changes the
+// combination of symptoms. Trying again preserves the original case order.
+const cases={
+  m1:{oxygen:.15,water:.14},m2:{soil:.08,light:"shade"},
+  m3:{oxygen:.14,water:.14,bpm:142},m4:{energy:.12,oxygen:.16,gut:0},
+  thirst:{energy:.12,water:.14,gut:0},m5:{heat:.88,water:.14,coat:1,effort:2},
+  pant:{heat:.88,oxygen:.16,effort:2,coat:1},
+  m9:{light:"shade",soil:.08},shade:{light:"shade",open:false},
+  m10:{soil:1,mineral:.08},pale:{soil:1,open:false},
+  m11:{soil:.08,mineral:.08},yellow:{light:"shade",mineral:.08},
+  m12:{soil:1,light:"shade"}
+};
+const pairs={3:"thirst",4:"m3",5:"pant",9:"shade",10:"pale",11:"yellow"};
+const stages={6:["run","hill","finish"],7:["hill","hot","hill"],8:["run","hill","rest"],
+  14:["morning","hot","night"],15:["dawn","hill","summit"],16:["morning","day","night"]};
+function experiment(level,order,index=0,plant=level===2||level>=9&&level<=14||level===16){
+  const plan=[6,7,15].includes(level),live=[8,14,16].includes(level);
+  const goal=order[index];
+  const a={level,order,index,plant,plan,live,goal,time:0,round:0,elapsed:0,phase:"edit",
+    moves:0,actions:[],menu:false,trace:[],effort:0,bpm:78,rpm:15,beat:0,breathing:0,stride:0,
+    air:0,deep:0,flow:0,oxygen:.68,energy:.68,water:.60,heat:.45,gut:.45,coat:0,meal:"",bottle:0,
+    soil:.55,mineral:.65,sap:.5,open:true,light:"sun",sugar:.13,size:1,health:1,rain:0,
+    draining:0,photo:0,transport:0,bubbles:0,beeTo:0,pollen:false,pollinated:false,fruit:0,
+    blooms:[false,false,false],carbon:.46,gas:.42,exchange:0,...cases[goal]};
+  if(plan)Object.assign(a,{energy:.23,water:.22,gut:0,coat:level===7?1:0});
+  if(level===8)Object.assign(a,{oxygen:.48,water:.39,effort:2});
+  if(level===14)Object.assign(a,{open:false,light:"shade",soil:.56});
+  if(level===16)Object.assign(a,{open:false,light:"shade",effort:2,water:.57,soil:.59});
+  a.health=plantProblem(a)? .32:1;
+  return a;
+}
+function start(level,plant,retry=false){
+  drag?.cancel();
+  let order=["m"+level];
+  if(pairs[level]){
+    order.push(pairs[level]);
+    if(Math.random()<.5)order.reverse();
+  }
+  if(retry)order=s.order;
+  else if(s?.level!==level)guard.reset();
+  const trace=retry?s.trace:[];
+  s=experiment(level,order,0,plant);s.trace=trace;
+  state.level=level;state.plant=s.plant;KB.save(state);
+  build();log("level_start",{goal:s.goal});speak(s.goal);
+}
+function report(success){
+  const mistakes=success?0:1;
+  const hints=KidsHints.finish(state,s.level,used(),success);
+  KB.logLevel(s.level,success,mistakes,hints,s.moves,s.time);
+  s.next=flow.record({level:s.level,success,mistakes,hints,timeSec:s.time}).level;
+  if(!success)return;
+  guard.recordWin();
+  if(!state.done.includes(s.level))state.done.push(s.level);
+  KB.report(state.done.length,state.done.length===16);KB.save(state);
+}
+function finish(problem){
+  drag?.cancel();
+  if(!problem&&s.index+1<s.order.length){
+    const previous=s;
+    s=experiment(s.level,s.order,s.index+1);
+    s.moves=previous.moves;s.time=previous.time;s.trace=previous.trace;
+    build();log("observation",{goal:s.goal});speak(s.goal);return;
+  }
+  s.phase=problem?"lost":"won";s.menu=false;
+  s.result=problem||({1:"alive",13:"seeded",14:"cycle",16:"together"}[s.level]||
+    (s.plant?"green":s.plan?"race":"balanced"));
+  if(problem)s.trace=s.plan?[s.meal,...Array(s.bottle).fill("drink"),s.level===6?"":"coat"].filter(Boolean):s.actions.slice();
+  report(!problem);log("result",{result:s.result,actions:s.actions});
+  refresh();speak(s.result);
+  if(problem)guard.recordMiss();
+}
+function hint(auto=false){
+  if(s.level===17||s.phase==="won")return;
+  if(used()>=MAX_HINTS){log("hint_blocked",{hintsUsed:used()});speak("blocked");return}
+  const keys=s.level===13?["hpollen","hbee"]:s.level===16?["hgas","htemp"]:
+    s.level===14?["hgreen","hloss"]:s.plant?["hroot","hgreen"]:
+    s.plan?["htrack","htemp"]:s.level>=5?["htemp","hgut"]:["hblood","hgut"];
+  const key=keys[used()];state.hints[s.level]=used()+1;KB.save(state);
+  log("hint",{key,auto,hintsUsed:used()});refresh();speak(key);
+}
+function plantProblem(a){
+  if(a.soil>SOIL_MAX)return "flood";
+  if(a.soil<SOIL_MIN)return "drought";
+  if(a.mineral<.25)return "poor";
+  if(a.light!=="sun")return "dark";
+  if(!a.open)return "closed";
+}
+function bodyProblem(){
+  if(s.gut>1||s.water>1.08)return "full";
+  if(s.water<.22)return "thirsty";
+  if(s.heat>.72)return "overheat";
+  if(s.heat<.24)return "cold";
+  if(s.oxygen<.25)return "breathless";
+  if(s.energy<.22)return s.meal==="sweet"?"crash":"hungry";
+}
+const stage=()=>stages[s.level]?.[s.round];
+const budget=()=>s.level===13?5:s.plan||s.level===17?Infinity:2;
+function interact(key){
+  if(s.phase!=="edit"&&!(s.live&&s.phase==="test"))return;
+  if(s.actions.length>=budget()&&key!=="fruit")return;
+  if(s.pollinated&&/^(bud|visit)/.test(key))return;
+  if(key==="food"){s.menu=!s.menu;return}
+  s.menu=false;s.moves++;
+  if(key!=="fruit")s.actions.push(key);
+  log("experiment",{key,round:s.round});
+  switch(key){
+    case "breath":s.deep=1;s.oxygen=clamp(s.oxygen+.48);break;
+    case "drink":
+      if(s.plan){s.bottle=(s.bottle+1)%4;s.water=.22+s.bottle*.38}
+      else {s.water+=.46;s.heat=Math.max(.31,s.heat-.08)}
+      break;
+    case "oats":case "apple":case "sweet":
+      s.meal=key;s.gut=s.plan?.68:s.gut+.65;
+      s.energy=key==="sweet"?1:s.plan?.23:clamp(s.energy+.59);
+      s.sweetTime=key==="sweet"?4:0;break;
+    case "legs":
+      s.effort=s.effort?0:2;
+      if(!s.live){s.heat+=s.effort?.17:-.21;s.oxygen=clamp(s.oxygen+(s.effort?-.2:.05))}
+      break;
+    case "coat":
+      s.coat=(s.coat+1)%(s.level===15?3:2);
+      if(!s.plan)s.heat+=s.coat?.23:-.23;
+      break;
+    case "sun":s.light=s.light==="sun"?"shade":"sun";break;
+    case "night":s.light=s.light==="night"?"sun":"night";break;
+    case "can":s.soil=clamp(s.soil+.46);s.rain=1;break;
+    case "drain":s.soil=clamp(s.soil-.45);s.draining=1;break;
+    case "compost":s.mineral=clamp(s.mineral+.55);break;
+    case "leaf":s.open=!s.open;break;
+    case "bud1":case "bud2":{
+      const i=Number(key.at(-1));
+      s.blooms[i]=!s.blooms[i];break;
+    }
+    case "visit1":case "visit2":
+      s.beeTo=Number(key.at(-1));
+      if(s.beeTo===1&&s.blooms[1])s.pollen=true;
+      if(s.beeTo===2&&s.blooms[2]&&s.pollen){s.pollinated=true;s.pollen=false}
+      break;
+    case "fruit":s.cut=true;break;
+  }
+  if(s.level===17){s.actions=[];s.gut=clamp(s.gut);s.water=clamp(s.water);s.heat=clamp(s.heat)}
+  if(s.level===13){
+    // Opening the fruit reveals the result, even after the last bee flight.
+    if(s.cut)finish();
+    else if(!s.pollinated&&s.actions.length>=budget())finish("unpollinated");
+  }
+  else if(!s.live&&s.actions.length>=budget())beginTest();
+  refresh();
+}
+function beginTest(){
+  drag?.cancel();s.phase="test";s.elapsed=0;s.distance=0;s.menu=false;
+  if(s.plan){s.effort=2;s.reserves=s.meal==="oats"?.83:s.meal==="apple"?.76:0}
+  log("trial",{round:s.round,actions:s.actions});refresh();
+}
+// Four seconds per stretch. Food enters circulation gradually. The quick
+// sugar model is deliberately compressed into the first half of a race.
+function raceStep(dt){
+  const mountain=s.level===15,short=s.level===6;
+  const cold=stage()==="dawn", insulated=s.coat===1||s.coat===2&&cold;
+  const fuel=Math.min(s.reserves,dt*.072);s.reserves-=fuel;
+  s.gut=clamp(s.gut-fuel*.8);
+  s.energy=clamp(s.energy+fuel-dt*(s.meal==="sweet"&&s.round===1?.26:.058));
+  s.water-=dt*(short?.03:.054);
+  const heat=cold?(insulated?-.01:-.075):insulated?.063:short?.009:mountain?.024:.019;
+  s.heat=clamp(s.heat+dt*(heat+(s.water<.28?.12:0)));
+  s.oxygen=approach(s.oxygen,stage()==="hill"?.4:.61,1,dt);
+}
+// Both organisms use oxygen continuously. The arrows show the net flows.
+function photosynthesis(){
+  return s.level===16?s.photo*Math.min(1,s.carbon*5):s.photo;
+}
+function plantOxygen(){
+  return photosynthesis()*.124-.012;
+}
+function liveStep(dt){
+  const night=stage()==="night",high=stage()==="hill",hot=stage()==="hot";
+  if(s.level===8){
+    const load=s.effort?(high?1.38:1):0;
+    s.oxygen=clamp(s.oxygen+dt*(load?-.079*load:.07));
+    s.water-=dt*.064*load;
+    s.heat=clamp(s.heat+dt*((load?.044*load:-.055)+(s.coat?.05:0)));
+    s.distance+=load*dt;
+  }else{
+    const eco=s.level===16,rate=photosynthesis();
+    const evaporation=hot?.21:eco?.068:.041;
+    s.soil=clamp(s.soil-dt*(s.open?evaporation:.007));
+    s.sugar=clamp(s.sugar+dt*(rate*.125-(night?.064:.018)));
+    if(eco){
+      const respiration=s.effort?.087:.019;
+      const net=plantOxygen()-respiration;
+      s.gas=clamp(s.gas+net*dt);s.carbon=clamp(s.carbon-net*dt);
+      s.exchange+=rate*respiration*dt;
+      s.oxygen=approach(s.oxygen,s.gas,2,dt);
+      s.water-=dt*respiration*.78;s.heat+=dt*(s.effort?.038:-.04);
+    }
+  }
+}
+function nextStage(){
+  drag?.cancel();s.round++;s.elapsed=0;s.actions=[];s.phase="edit";
+  if(stage()==="night")s.light="night";
+  if(s.level===8&&stage()==="hill")s.effort=2;
+  refresh();speak(stage());
+}
+function simulate(dt){
+  const duration=s.plan?12:s.live?4:1.55;
+  dt=Math.min(dt,duration-s.elapsed);s.elapsed+=dt;
+  if(s.plan){
+    s.round=Math.min(2,Math.floor(s.elapsed/4));raceStep(dt);
+    s.failure ||= bodyProblem();
+  }else if(s.live){
+    liveStep(dt);
+    s.failure ||= s.level===14?null:bodyProblem();
+    if(s.level!==8&&(s.soil<SOIL_MIN||s.soil>SOIL_MAX))s.failure ||= s.soil>SOIL_MAX?"flood":"drought";
+  }else if(s.plant)s.sugar=clamp(s.sugar+s.photo*dt*.36);
+  else if(s.meal==="sweet")s.energy=clamp(s.energy-dt*.59);
+  if(s.elapsed<duration)return;
+  if(s.live){
+    if(s.level===8&&((s.round<2&&s.distance<3.9)||(s.round===2&&s.effort)))s.failure ||= s.round===2?"tired":"short";
+    if(s.level===16&&s.round===2&&s.exchange<.46)s.failure ||= "closed";
+    if(s.level!==8&&s.round===2&&s.sugar<.13)s.failure ||= "empty";
+    if(!s.failure&&s.round<2){nextStage();return}
+  }
+  finish(s.failure||(!s.live&&s.plant?plantProblem(s):s.level===14?null:bodyProblem()));
+}
+function soundOn(){
+  if(!window.AudioContext)return;
+  audioCtx??=new AudioContext();
+  if(audioCtx.state==="suspended")audioCtx.resume();
+}
+function beat(){
+  if(audioCtx?.state!=="running"||paused())return;
+  for(const [delay,hz,vol] of [[0,94,.12],[Math.min(.24,18/s.bpm),124,.075]]){
+    const t=audioCtx.currentTime+delay, osc=audioCtx.createOscillator(), gain=audioCtx.createGain();
+    osc.frequency.setValueAtTime(hz,t);osc.frequency.exponentialRampToValueAtTime(hz*.52,t+.105);
+    gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(vol,t+.009);
+    gain.gain.exponentialRampToValueAtTime(.0001,t+.14);
+    osc.connect(gain).connect(audioCtx.destination);osc.start(t);osc.stop(t+.15);
+  }
+}
+const icons={levels:"☷",lang:"PL / EN",hint:"💡",reset:"↺",help:"?",next:"➜",retry:"↺",play:"▶",listen:"🔊",body:"🫀",plant:"🌱",
+  check:"▷",start:"▶",coat:"🧥",legs:"🏃",can:"🚿",leaf:"🍃",compost:"🌿",flower:"🌸",oats:"🥣",apple:"🍎",sweet:"🍬"};
+function tools(){
+  if(s.plant){
+    if(s.level===13)return ["flower","bee"];
+    const list=["can","leaf","drain"];
+    if(stage()!=="night")list.push("sun");
+    if(!s.live)list.push("compost");
+    if(s.level===17)list.push("night","flower","bee");
+    return list;
+  }
+  if(s.plan)return s.level===6?["food","drink"]:["food","drink","coat"];
+  if(s.live)return s.level===8?["breath","drink","coat","legs"]:["drink","legs"];
+  return s.level===1?["breath","drink","legs"]:["breath","drink","food","coat","legs"];
+}
+function build(){
+  document.documentElement.lang=state.lang;document.title=tr("title");
+  KIDS_STUDIO_CFG.lang=state.lang==="pl"?"pl-PL":"en-US";
+  $("btnLevels").textContent=s.level!==17?"☷ "+s.level+"/16":"☷ 🛠️";
+  $("btnLang").textContent=state.lang.toUpperCase();
+  for(const name of ["Levels","Lang","Hint","Reset","Help"])$("btn"+name).ariaLabel=tr(name.toLowerCase());
+  $("switch").hidden=s.level<16;$("track").hidden=s.level===17;
+  for(const name of ["body","plant"]){
+    $(name).textContent=icons[name]+" "+tr(name);
+    $(name).setAttribute("aria-pressed",String(s.plant===(name==="plant")));
+  }
+  $("btnHint").hidden=s.level===17;
+  const gauges=s.plant?[["soil","soil"],["mineral","mineral"],["sugar","sugar"],["air","rootAir"]]:
+    [["lungs","oxygen"],["energy","energy"],["water","water"],["heat","heat"]];
+  if(s.level===16)gauges.splice(1,1,["CO₂","carbon"]);
+  $("vitals").replaceChildren();
+  meters=gauges.map(([key,field])=>{
+    const el=document.createElement("div");
+    el.innerHTML=(tr(key)||key)+'<div class="meter"><div></div></div>';
+    $("vitals").append(el);
+    const lo={soil:SOIL_MIN,heat:.24,oxygen:.25,mineral:.25,sugar:.13,rootAir:.2,carbon:0}[field]??.22;
+    const hi={soil:SOIL_MAX,heat:.72}[field]??1;
+    el.lastChild.style.background="linear-gradient(to right,#fce0be "+lo*100+"%,#b1e6be 0 "+hi*100+"%,#fce0be 0)";
+    return {field,bar:el.lastChild.firstChild,lo,hi};
+  });
+  refresh();
+}
+function refresh(){
+  const won=s.phase==="won",lost=s.phase==="lost",test=s.phase==="test";
+  const btn=$("nextBtn"),key=won?"next":lost?"retry":s.plan?"start":"check";
+  btn.hidden=!(won||lost||!test&&(s.plan||s.live));
+  btn.textContent=icons[key]+" "+tr(key);
+  $("say").textContent=tr(s.result||s.goal);
+  const badge=stage()?tr(stage()):s.order.length>1?(s.index+1)+"/2":"";
+  const dots=budget()===Infinity?"":"●".repeat(s.actions.length)+"○".repeat(budget()-s.actions.length);
+  const route=s.plan?[...new Set(stages[s.level])].map(tr).join(" · "):badge;
+  $("info").textContent=won||lost||s.level===17?"":s.plan&&!test?route:badge+"  "+dots;
+  const p=s.plan?s.elapsed/12:s.live?(s.round+s.elapsed/4)/3:(s.index+s.actions.length/budget())/s.order.length;
+  $("progress").style.transform="scaleX("+clamp(won?1:p)+")";
+  $("btnHint").textContent="💡"+(MAX_HINTS-used());
+  $("btnHint").setAttribute("aria-disabled",String(used()>=MAX_HINTS||won));
+  for(const m of meters){
+    const value=s[m.field]??0;
+    m.bar.style.left="calc("+clamp(value)*100+"% - 3px)";
+    m.bar.style.background=value<m.lo||value>m.hi?"#b33821":"#166a63";
+  }
+}
+function overlay(help){
+  drag?.cancel();KB.stopSpeak();log(help?"help":"picker_open");
+  $("overlay").hidden=false;$("heading").textContent=tr(help?"help":"levels");
+  $("btnPlay").textContent="▶ "+tr("play");$("listen").hidden=!help;
+  $("listen").textContent="🔊 "+tr("listen");
+  const grid=$("grid");grid.className=help?"legend":"";grid.replaceChildren();
+  if(help){
+    const keys=tools();
+    if(keys.includes("food"))keys.push("oats","apple","sweet");
+    if(s.level>=16)keys.push("body","plant");
+    if(s.plan||s.live)keys.push(s.plan?"start":"check");
+    if(s.level!==17)keys.push("next","retry","hint");
+    for(const key of [...keys,"levels","lang","reset","help","play","listen"]){
+      const b=document.createElement("button");b.innerHTML=icon(key)+tr(key);
+      b.onclick=()=>{log("legend",{key});speak("h"+key)};grid.append(b);
+    }
+    $("listen").onclick();
+  }else{
+    for(let i=1;i<=17;i++){
+      const b=document.createElement("button");b.dataset.level=i;
+      b.textContent=(state.done.includes(i)?"✓ ":i===17?"🛠️ ":i===2||i>=9&&i<=14?"🌱 ":i===16?"🌍 ":"🫀 ")+i;
+      b.ariaLabel=tr("m"+i);b.setAttribute("aria-pressed",String(s.level===i));
+      if(state.done.includes(i)&&s.level!==i)b.className="done";
+      b.onclick=()=>{closeOverlay();start(i)};grid.append(b);
+    }
+  }
+  document.querySelector("main").inert=true;
+}
+function closeOverlay(){
+  KB.stopSpeak();$("overlay").hidden=true;document.querySelector("main").inert=false;
+}
+$("btnLevels").onclick=()=>overlay(false);
+$("btnLang").onclick=()=>{
+  drag?.cancel();KB.stopSpeak();state.lang=state.lang==="pl"?"en":"pl";KB.save(state);
+  build();log("language",{lang:state.lang});speak(s.result||s.goal);
+};
+$("btnHint").onclick=()=>hint();
+$("btnReset").onclick=()=>{log("reset");start(s.level,s.level===17?s.plant:undefined,true)};
+$("btnHelp").onclick=()=>overlay(true);
+$("btnPlay").onclick=()=>{closeOverlay();log("play")};
+$("listen").onclick=()=>speak(s.plan?"hplan":s.live?"hlive":s.level===13?"hpollinate":"intro");
+for(const name of ["body","plant"])$(name).onclick=()=>{
+  drag?.cancel();s.plant=name==="plant";s.menu=false;state.plant=s.plant;KB.save(state);
+  log("view",{name});build();
+};
+$("nextBtn").onclick=()=>{
+  if(s.phase==="won")start(s.level===16?17:s.next);
+  else if(s.phase==="lost")$("btnReset").onclick();
+  else if(s.phase==="edit"&&(s.plan||s.live))beginTest();
+};
+const drawings={
+  breath:'<path fill="#ed827b" d="M17 11Q10 5 5 18T12 32Q17 31 17 26ZM23 11Q30 5 35 18T28 32Q23 31 23 26Z"/><path d="M20 3V16L10 23M20 16L30 23" stroke="#367a88" stroke-width="4" fill="none"/>',
+  food:'<path fill="#e9493f" d="M20 11C-6 2 6 40 20 34C34 40 46 2 20 11"/><path fill="#338452" d="M20 11Q6 10 9 2Q19 1 20 11L24 2H27Z"/><ellipse cx="12" cy="18" rx="3" ry="4" fill="#ffb28b"/>',
+  drink:'<path d="M20 2C16 9 6 18 8 25A12 12 0 0 0 32 25C34 18 24 9 20 2" fill="#3299df"/><path d="M13 21Q11 26 17 29" stroke="white" stroke-width="3" fill="none"/>',
+  drain:'<path stroke="#308bcc" d="M6 10H34M6 16H34" stroke-width="4"/><path fill="#9e6843" d="M4 20H36V26H4Z"/><path stroke="#276fad" stroke-width="4" fill="none" d="M20 20V35M14 29L20 35L26 29"/>',
+  sun:'<circle cx="20" cy="19" r="11" fill="#ffb715"/><circle cx="20" cy="19" r="16" stroke="#f59b19" fill="none" stroke-width="5" stroke-dasharray="3 7"/>',
+  night:'<path fill="#5663aa" d="M25 2A17 17 0 1 0 37 25A16 16 0 0 1 25 2"/><path fill="#f3bc21" d="M27 5L30 12L37 14L30 16L27 23L25 16L18 14L25 12Z"/>',
+  bee:'<ellipse cx="15" cy="11" rx="8" ry="8" fill="#bce6f5" stroke="#7195ae"/><ellipse cx="19" cy="23" rx="16" ry="10" fill="#ffbc23"/><path stroke="#5d4534" stroke-width="5" d="M12 14V32M21 13V33"/><circle cx="30" cy="21" r="3" fill="#42342d"/>'
+};
+function icon(key){
+  return drawings[key]?'<svg aria-hidden="true" viewBox="0 0 40 38" stroke-linecap="round">'+drawings[key]+'</svg>':"<span>"+icons[key]+"</span>";
+}
+const TAU=Math.PI*2, sin=Math.sin, cos=Math.cos, fract=x=>x-Math.floor(x);
+const rand=i=>fract(sin(29.48*i+5.3)*23871.39);
+let width,height,scale,ox,oy;
+new ResizeObserver(()=>{
+  drag?.cancel();
+  width=canvas.clientWidth;height=canvas.clientHeight;
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
+  c.setTransform(dpr,0,0,dpr,0,0);
+  scale=Math.min(width/356,height/454);ox=width/2;oy=height/2;
+}).observe($("stage"));
+function gradient(y,h,...colors){
+  const g=c.createLinearGradient(0,y,0,y+h);
+  colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g;
+}
+function paint(fill,stroke,w=1){
+  if(fill){c.fillStyle=fill;c.fill()}
+  if(stroke){c.lineWidth=w;c.strokeStyle=stroke;c.stroke()}
+}
+function path(d,fill,stroke,w=1){
+  const p=new Path2D(d);
+  if(fill){c.fillStyle=fill;c.fill(p)}
+  if(stroke){c.lineWidth=w;c.strokeStyle=stroke;c.stroke(p)}
+}
+function oval(x,y,rx,ry,fill,stroke,w=1,a=0){
+  c.beginPath();c.ellipse(x,y,rx,ry,a,0,TAU);paint(fill,stroke,w);
+}
+function line(x,y,x2,y2,color,w){
+  c.beginPath();c.moveTo(x,y);c.lineTo(x2,y2);paint(null,color,w);
+}
+function box(x,y,w,h,r,color){
+  c.beginPath();c.roundRect(x,y,w,h,r);paint(color);
+}
+function label(text,x,y,size=13,color="#194952"){
+  c.fillStyle=color;c.textAlign="center";c.textBaseline="middle";
+  c.font="800 "+size+"px system-ui";c.fillText(text,x,y);
+}
+function disc(x,y,r,active=false){
+  oval(x,y+3,r+2,r+2,"#194b5220");
+  oval(x,y,r,r,"#fffdf3",active?"#ffbb19":"#ffffff",active?5:3);
+}
+function pulse(){
+  const f=fract(s.beat);
+  return Math.exp(-((f-.13)**2)/.012)+.45*Math.exp(-((f-.43)**2)/.005);
+}
+function heart(x,y,k){
+  c.save();c.translate(x,y);k*=1-.117*pulse();c.scale(k,k);
+  path("M-9 -4L-10 -22 M-6 -5C-3 -28 13 -26 14 -14L13 -3",null,"#bd3449",7);
+  path("M-6 2Q-8 -15 5 -16L17 -18",null,"#3987aa",5);
+  path("M-15 -11C-23 5 -12 15 9 23Q26 6 16 -9Q8 -16 0 -9Q-9 -18 -15 -11Z","#ad324c");
+  path("M-15 -9Q-10 -15 -3 -9L-3 -1Q-9 -4 -16 0Z","#83bee3");
+  path("M1 -8Q14 -16 16 -3L2 0Z","#ff9c8b");
+  path("M-16 3Q-7 -1 -3 3L4 17Q-14 12 -16 3","#477ea8");
+  path("M1 3L17 0Q20 9 9 19Z","#f74f59");
+  path("M-14 0L-8 2L-3 -1M3 0L8 3L15 -1",null,"#ffe9cb",1.7);
+  c.restore();
+}
+function lungs(x,y,k){
+  c.save();c.translate(x,y);c.scale(k,k);
+  line(0,-38,0,0,"#54949d",6);
+  for(let i=0;i<5;i++)line(-2,-30+i*4,2,-30+i*4,"#c0e0d9",1.5);
+  for(const side of [-1,1]){
+    c.save();c.scale(side*(.91+s.air*.14),.88+s.air*.19);
+    path("M5 -19C17 -42 37 -9 36 18C36 32 22 17 9 22Q1 23 5 -19Z",gradient(-24,52,"#ffada0","#f17679","#d85369"),"#c45464",1.4);
+    path("M12 -18Q22 -20 26 -6M12 -14Q16 -18 19 -12",null,"#ffd1b4",2);
+    path("M0 -7L16 3L27 12M14 2L18 -8M20 6L28 2M15 3L14 12",null,"#ffddd0",2.4);
+    for(let j=0;j<4;j++)oval(12+j*5,10+sin(j*2)*4,2.1,2.1,"#fff8df99");
+    c.restore();
+  }
+  path("M-34 28Q0 "+(-1+25*s.air)+" 34 28",null,"#ad655d",3.7);
+  c.restore();
+}
+function digestive(x,y,k){
+  c.save();c.translate(x,y);c.scale(k,k);
+  path("M2 -32Q-1 -13 7 -12C31 -28 32 15 5 13Q-16 5 -15 17L-23 14Q-22 -3 -6 -2Q1 -2 -5 -32",gradient(-23,40,"#ffc58c","#ef8267"),"#b65e50",1.6);
+  path("M-25 -13Q-19 -23 3 -18Q-1 -4 -22 1Z","#bb604e");
+  path("M13 -8Q23 -11 18 2",null,"#ffdda0",3);
+  const intestine="M-19 18C-26 30 17 13 19 23S-23 25 -17 34S16 29 18 36Q21 42 0 42";
+  path(intestine,null,"#ab5853",8);path(intestine,null,"#ffae84",5);
+  if(s.gut>0)for(let j=0;j<5;j++){
+    const q=fract(s.time*.49+j/5);
+    oval(10+sin(11*q)*6,-8+q*43,3.8-q*2,3,"#ffe369","#f98142");
+  }
+  c.restore();
+}
+function sparkle(x,y,r){
+  c.save();c.translate(x,y);c.scale(r,r);
+  path("M0 -1Q.1 -.1 1 0Q.1 .1 0 1Q-.1 .1 -1 0Q-.1 -.1 0 -1","#ffe459","#fffcde",.18);
+  c.restore();
+}
+function face(){
+  oval(0,-162,54,55,"#65382d");
+  for(const side of [-1,1]){
+    oval(49*side,-150,10,14,"#eea17a","#9b5b4b",1.5);
+    oval(50*side,-149,5,7,"#da795f");
+  }
+  path("M-48 -175C-52 -130 -38 -109 0 -107C41 -110 51 -135 47 -178Q0 -223 -48 -175",gradient(-195,90,"#faba8a","#ffe0b0","#ef9c73"),"#a35a49",1.6);
+  path("M-48 -148Q-56 -159 -51 -177Q-64 -201 -38 -208Q-28 -226 -5 -215Q12 -228 27 -211Q51 -214 51 -189Q61 -173 46 -151L39 -174Q18 -174 5 -192Q-10 -173 -43 -171Z",gradient(-220,64,"#9f5a36","#693826","#48281e"));
+  path("M-41 -194Q-31 -209 -12 -202M-31 -186Q-18 -188 -7 -198M15 -203Q32 -200 37 -189",null,"#bd7343",4);
+  for(const side of [-1,1]){
+    c.save();c.scale(side,1);
+    oval(31,-135,10,5,"#f6897280");
+    path("M12 -162Q20 -167 28 -163",null,"#714431",3);
+    const blink=fract(s.time*.26)>.965;
+    oval(20,-149,5.1,blink?1:7,"#433433");
+    if(!blink)oval(18,-152,1.8,2,"white");
+    c.restore();
+  }
+  path("M0 -147Q-5 -139 2 -139",null,"#dc8b67",2);
+  if(s.air>.74)oval(0,-127,4,5,"#8e4a43");
+  else path("M-10 -129Q0 -118 11 -130",null,"#8b463d",2.7);
+  if(s.heat>.53)for(let j=0;j<3;j++){
+    const f=fract(s.time*.8+j/3);oval(42+j*4,-157+42*f,2.5,4,"#78d2ef");
+  }
+}
+function vessel(points,color,phase,count){
+  const n=points.length-1;
+  c.beginPath();for(const [x,y] of points)c.lineTo(x,y);
+  paint(null,color,4.7);
+  for(let i=0;i<count;i++){
+    const t=fract(i/count+phase)*n,j=Math.floor(t),u=t-j;
+    const [x,y]=points[j],[a,b]=points[j+1];
+    oval(x+(a-x)*u,y+(b-y)*u,3.8,2.9,color,"#fff8e4",1.1,Math.atan2(b-y,a-x));
+  }
+}
+function drawChild(){
+  const stride=s.effort?sin(TAU*s.stride):0;
+  const skin=gradient(-100,300,"#ffc58e","#f4a87e","#e28d6b"),edge="#ac6754";
+  oval(0,211,85,9,"#327c7730");
+  const legs=[];
+  for(const side of [-1,1]){
+    const swing=side*stride, lift=Math.max(0,swing)*(s.effort===2?39:19);
+    const x=side*(27+6*swing),y=126-lift*.52,foot=side*(31-10*swing);
+    legs.push({side,x,y});
+    for(const [color,w] of [[edge,40],[skin,37]]){
+      line(21*side,52,x,y,color,w+4);
+      line(x,y,foot,191-lift,color,w-5);
+    }
+    c.save();c.translate(foot,190-lift);c.scale(side,1);
+    path("M-16 -7H15V4Q41 9 31 21H-15Z","#237b84","#195961",2);
+    path("M-15 17H32V22H-15Z","#faf0cc");
+    line(11,5,16,2,"white",2.5);line(17,9,22,6,"white",2.5);
+    c.restore();
+    for(let i=-1;i<=1;i++)line(x+i*5,y+15,foot+i*3,174-lift,"#cf6c58",3.3);
+    const elbow=side*(71+5*swing), hand=side*(83+15*swing),hy=35-43*Math.max(0,swing)*s.effort;
+    for(const [color,w] of [[edge,32],[skin,29]]){
+      line(side*39,-79,elbow,-24,color,w+3);line(elbow,-24,hand,hy,color,w);
+    }
+    oval(hand,hy+6,15,19,"#f8b485",edge,1);
+    oval(hand-side*11,hy+2,7,10,"#ffc394");
+    for(let i=-1;i<=1;i++)line(hand+i*6,hy+17,hand+i*6,hy+23-Math.abs(i)*2,"#f8b485",5);
+  }
+  path("M-19 -123L-20 -99C-49 -96 -66 -88 -55 -58C-43 -13 -50 24 -48 60Q0 73 48 60C50 24 43 -13 55 -58C66 -88 49 -96 20 -99L19 -123Z",skin,edge,2);
+  path("M-47 41Q0 47 47 41L48 75L5 80L0 70L-5 80L-48 75Z","#267c83","#195865",1.6);
+  path("M-45 47Q0 54 45 47",null,"#7ad7c3",4);
+  path("M0 -94Q-50 -98 -42 -43L-36 32Q0 42 36 32L42 -43Q50 -98 0 -94",gradient(-90,125,"#983f46","#d97662","#f19775"),"#ffdbb0",3);
+  digestive(0,-6,.82);lungs(0,-61,1.04);
+  const red="#dd233e",blue="#236baa";
+  for(const {side,x,y} of legs){
+    c.save();c.translate(x,y-23);c.rotate(side*.08);
+    oval(0,0,14,30,gradient(-30,60,"#ef9777","#ce5042","#f3a176"));
+    for(let i=-2;i<=2;i++)line(i*4,-19,i*3,20,"#ffbe8e",1.6);
+    c.restore();
+    vessel([[6,-49],[side*32,-27],[side*33,16],[side*30,62],[x+5,y-22]],red,s.flow*.37,5);
+    vessel([[x-5,y-22],[side*19,61],[side*23,26],[side*25,-20],[-5,-50]],blue,s.flow*.37,5);
+    vessel([[-7,-55],[side*22,-68]],blue,s.flow,1);
+    vessel([[side*24,-60],[6,-53]],red,s.flow,1);
+    if(s.energy>.18&&(s.gut||s.effort))for(let i=0;i<3;i++){
+      const u=fract(s.time*.65+i/3);
+      sparkle(x*u+sin(u*8)*3,24+(y-38)*u,4+sin(u*5));
+    }
+  }
+  heart(4,-47,.82);face();
+  for(let j=0;j<4;j++){
+    const q=fract(s.breathing+j/4);
+    if(s.air>.35)oval(sin(q*7)*4,-105+q*42,2,2,"#ccf7ff");
+  }
+}
+function anatomy(){
+  const extent=height/(2*scale),wide=width/(2*scale);
+  c.fillStyle=gradient(-extent,extent*2,"#d8f4ec","#bce6df","#96d3c8");c.fillRect(-wide,-extent,2*wide,2*extent);
+  for(let i=-Math.floor(wide/21);i<=wide/21;i++)line(i*21,-extent,i*21,extent,"#ffffff40",.9);
+  for(let j=-Math.floor(extent/21);j<=extent/21;j++)line(-wide,j*21,wide,j*21,"#ffffff40",.9);
+  oval(0,0,128,212,"#faffee59");
+  drawChild();
+  // Oxygen follows the pulmonary circuit, then travels down the arteries.
+  for(const side of [-1,1])for(let i=0;i<Math.floor(s.oxygen*10);i++){
+    const u=fract(s.flow*.24+i/10),t=clamp((u-.17)/.83);
+    const x=side*(u<.17?24*(1-u/.17):Math.min(31,t*155));
+    oval(x,-65+u*164,3.8,3.8,"#3ccfff","#eefaff",1);
+  }
+  if(s.coat===1||s.coat===2&&(!s.plan||s.phase==="edit"||stage()==="dawn")){
+    path("M-54 -168Q-52 -224 0 -220Q53 -222 53 -168Q0 -186 -54 -168",gradient(-220,55,"#ffd76c","#e56a42"),"#b34b3a",2);
+    path("M-54 -170Q0 -188 54 -170",null,"#bd473a",10);
+  }
+  const beatX=130;
+  heart(beatX,-60,1.04);label(Math.round(s.bpm)+" / min",beatX,-23,14);
+  if(s.plan||s.live){
+    const high=stage()==="hill"||stage()==="summit",cold=stage()==="dawn";
+    c.save();c.translate(-125,s.level===16?-198:-180);
+    if(high)path("M-39 18L-5 -23L15 0L25 -9L41 18Z","#508b8a","#367d78",2);
+    if(cold||high)path("M-18 -7L-5 -23L9 -7L0 -10L-6 -5L-9 -11Z","white");
+    else if(stage()==="rest")box(-15,-12,30,24,7,"#448f84");
+    else if(s.light==="night")object("night");
+    else {
+      oval(0,0,20,20,"#ffbf3e","#fffaad",5);
+      if(s.light==="shade")cloud(0,7,.38);
+    }
+    c.restore();
+  }
+}
+function mealDrawing(key){
+  if(key==="apple"){
+    path("M0 -12C-27 -25 -29 18 -6 22L0 20C24 30 32 -26 0 -12",gradient(-15,36,"#fc7859","#bc2833"),"#ad3932",2);
+    path("M0 -11Q-16 -12 -13 -24Q-2 -25 0 -11L4 -23", "#4b9e53","#327b40",2);
+    oval(-12,-4,4,6,"#ffbd99");
+  }else if(key==="sweet"){
+    c.rotate(-.43);
+    path("M-9 0L-25 -12V12ZM9 0L25 -12V12Z","#e76499","#a7447b",2);
+    oval(0,0,14,14,"#d44070","#aa395d",2);
+    path("M-10 7L4 -11M0 11L11 -3",null,"#ffe5ee",4);
+  }else{
+    line(5,2,20,-21,"#718c98",5);
+    path("M-24 0Q-21 22 0 21Q21 22 24 0Z","#39a69a","#307779",2);
+    oval(0,0,24,9,"#fbd99a","#307779",2);
+    for(let i=0;i<13;i++)oval(rand(i)*31-15,rand(i+9)*9-5,3,1.6,i%3?"#ce954e":"#fff7d1",null,0,i);
+  }
+}
+function object(key){
+  switch(key){
+    case "breath":lungs(0,4,.72);break;
+    case "food":if(s.meal)mealDrawing(s.meal);else digestive(0,-5,.72);break;
+    case "oats":case "sweet":case "apple":mealDrawing(key);break;
+    case "drink":
+      box(-10,-25,20,10,3,"#205367");box(-15,-17,30,43,9,"#c4e6f3");
+      const fill=39*clamp(s.plan&&s.phase==="edit"?s.bottle/3:s.water);
+      box(-12,23-fill,24,fill,5,"#198fcf");
+      for(let j=0;j<3;j++)line(4,12-j*12,12,12-j*12,"white",2.5);
+      break;
+    case "coat":
+      if(s.coat===2)path("M-18 -15H7L17 2L8 7V22H-20V7L-27 2Z","#e9934c","#b54c38",2);
+      path("M-10 -18Q0 -9 10 -18L24 -5L16 6L12 3V21H-12V3L-16 6L-24 -5Z",s.coat===1?"#ea704c":"#35ab9b","#245b60",2);
+      if(s.coat)line(0,-12,0,20,"#fff4cd",3);break;
+    case "legs":
+      oval(5,-19,6,6,"#216769");
+      path(s.effort?"M3 -8L-5 5L9 10L8 23M-5 5L-14 16L-23 13M-18 -4L-8 -11L12 -2L21 -10":
+        "M0 -8V7L15 8V23M-12 12H4M-10 12V24M0 -6L11 1",null,"#216769",6);break;
+    case "can":
+      c.rotate(s.rain*.65);
+      oval(-15,-5,12,14,null,"#277676",5);
+      path("M-17 -12H13V1L27 -15L31 -9L14 17H-17Z","#44ada1","#266966",2);
+      line(24,-19,33,-9,"#e4973d",6);line(-13,-6,9,-6,"#b6f0dc",3);break;
+    case "compost":
+      path("M-22 -8L-17 21H17L22 -8Z","#bc7440","#75442a",2);
+      oval(0,-8,22,9,"#60382b");
+      for(let i=0;i<8;i++)oval(rand(i)*29-14,rand(i+5)*8-12,3,2,"#f5bf61");
+      path("M0 -5Q-21 -10 -12 -24Q4 -21 0 -5Q5 -25 18 -20Q16 -6 0 -5","#68b846","#307446",1.5);break;
+    case "drain":
+      for(let j=-2;j<=2;j++)line(j*9,-16,j*9,-4,"#466374",6);
+      path("M-21 -21H21M-21 1H21M0 4V22L-9 13M0 22L9 13",null,"#297fab",4);break;
+    case "night":oval(0,0,23,23,"#344880");oval(-4,-2,15,15,"#ffeea0");oval(3,-9,14,14,"#344880");break;
+  }
+}
+const flowers=[[-133,-72],[-62,-108],[62,-108]];
+function beePosition(){
+  if(preview?.key==="bee")return preview.at;
+  const [x,y]=flowers[s.beeTo];
+  return [x,y-9+sin(s.time*4)*3];
+}
+function drawBee(){
+  const [x,y]=beePosition();
+  c.save();c.translate(x,y);c.scale(s.beeTo===1?-1:1,1);
+  for(const side of [-1,1])oval(-5+side*7,-10,7,12+sin(s.time*48)*4,"#e8ffffba","#5e9ba8",1.5,side*.6);
+  path("M-13 -2L-24 0L-14 3","#45342d");
+  oval(0,0,17,11,"#ffba19","#674129",1.7);
+  path("M-8 -8Q-4 0 -8 8M0 -9Q4 0 0 9",null,"#59372c",4.6);
+  oval(12,-2,8,9,"#574131");oval(15,-4,2.6,3,"white");oval(16,-4,1.3,1.8,"#3d3128");
+  path("M12 -10Q15 -16 19 -15",null,"#493532",1.7);
+  if(s.pollen)for(let i=0;i<6;i++)oval(-9+i*3,10+i%2*3,3,3,"#ffdf31","#cd8921");
+  c.restore();
+}
+function leaf(x,y,dir,k){
+  c.save();c.translate(x,y);c.scale(dir*k,k);
+  c.rotate((1-s.health)*1.03+sin(s.time*1.6+x)*.052);
+  path("M0 0C11 -44 44 -49 97 -36C69 -5 43 26 0 0Z",s.mineral<.25?gradient(-54,70,"#ffe67a","#caa839"):gradient(-54,70,"#aad74c","#57a834","#1c824c"),"#26784a",1.8);
+  path("M0 0Q52 -11 91 -35",null,"#daed73",2.4);
+  for(let i=1;i<=5;i++){
+    const a=12*i,b=-.21*a-.0018*a*a;
+    line(a,b,a+7,b-13-7*sin(i*.7),"#b9dc69",1.5);
+    line(a,b,a+16,b+3+7*sin(i*.7),"#b9dc69",1.4);
+  }
+  c.restore();
+}
+function blossom(i){
+  const [x,y]=flowers[i], fruit=s.pollinated&&s.beeTo===i?s.fruit:0;
+  c.save();c.translate(x,y);c.rotate(.06*sin(s.time*1.8));
+  if((s.level===13||s.level===17)&&!s.blooms[i]){
+    oval(0,0,15,23,gradient(-22,44,"#ffc5b4","#df535d"),"#993739",1.5);
+    path("M0 22Q-27 21 -20 -6Q-5 5 0 22Q8 4 20 -6Q25 23 0 22","#68aa45","#408341",2);
+    c.restore();return;
+  }
+  if(fruit<1){
+    const k=1-fruit;
+    for(let j=0;j<8;j++){
+      c.rotate(TAU/8);
+      oval(0,14*k,10*k,16*k,gradient(0,28,"#ee777d",i===1?"#ffdad1":"#fff7dd"),"#d56e68",1);
+    }
+    oval(0,0,12*k,12*k,"#eca519","#ca7833",2);
+    for(let j=0;j<10;j++)oval(8*k*cos(j*TAU/10),8*k*sin(j*TAU/10),2*k,2*k,"#ffeb79");
+  }
+  if(fruit){
+    c.scale(fruit,fruit);
+    path("M0 -12Q-3 -28 6 -33",null,"#66432b",4);
+    path("M0 -26Q-8 -42 -23 -33Q-18 -19 0 -26","#53a442","#247441");
+    path("M0 -17C-39 -34 -35 29 -6 29L0 27C35 39 44 -34 0 -17Z",gradient(-20,51,"#ffab55","#ed503b","#bc2833"),"#b53232",1.8);
+    oval(-15,-4,5,8,"#ffdbc0",null,0,.4);
+  }
+  c.restore();
+}
+function root(x,y,angle,len,w,depth,seed){
+  const a=x+sin(angle)*len,b=y+cos(angle)*len;
+  c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+(a-x)*.2+(seed%3-1)*7,y+(b-y)*.68,a,b);
+  paint(null,"#965f38",w+1.6);paint(null,"#f9d799",w);
+  if(depth){
+    root(a,b,angle*.76+(rand(seed)-.5)*.49,len*.74,w*.67,depth-1,seed*2);
+    root(a,b,angle+(seed%2?-.67:.67),len*.63,w*.52,depth-1,seed*2+1);
+  }else for(let j=1;j<=4;j++){
+    const u=j/5,xx=x+(a-x)*u,yy=y+(b-y)*u;
+    line(xx,yy,xx+(j%2?4:-4),yy+4,"#ffefcc",.87);
+  }
+}
+function cloud(x,y,k){
+  c.save();c.translate(x,y);c.scale(k,k);
+  path("M-39 16C-67 16 -62 -18 -37 -15C-28 -49 12 -46 19 -23C44 -30 51 -11 48 -5C71 -4 67 19 40 18Z",gradient(-36,54,"#f8ffff","#bccfdd","#7398b4"));
+  c.restore();
+}
+function sky(w,h){
+  const dark=s.light==="night";
+  c.fillStyle=dark?gradient(-h,h+80,"#1d275f","#484a89","#d796ab"):
+    gradient(-h,h+80,s.light==="sun"?"#77cfee":"#97b6cb","#d3f3f5","#fff5bc");
+  c.fillRect(-w,-h,2*w,h+93);
+  if(dark){
+    for(let i=0;i<36;i++)sparkle(w*(2*rand(i)-1),-h*rand(i+120),1+rand(77+i)*2);
+    oval(125,-171,26,26,"#ffefb6");oval(137,-179,23,23,"#303670");
+  }else{
+    c.save();c.translate(125,-171);
+    for(let i=0;i<12;i++){
+      c.rotate(TAU/12);line(32,0,40+sin(s.time*2+i)*3,0,"#ffed91",5);
+    }
+    oval(0,0,26,26,gradient(-26,52,"#fff9a4","#ffbd2b"),"#fff6b8",3);c.restore();
+
+  }
+  if(tools().includes("sun")){
+    const [x,y]=preview?.key==="sun"?preview.at:[s.light==="shade"?123:0,-177];
+    cloud(x,y,.74);
+  }
+  if(s.rain>0)for(let i=0;i<48;i++){
+    const u=fract(i*.36+s.time*1.35),x=-95+rand(i)*55+u*45,y=79+u*72;
+    line(x,y,x+2,y+7,"#197ebccc",2.5);
+  }
+  for(let i=0;i<8;i++){
+    const x=(i/7*2-1)*w;
+    oval(x,94,105,43+rand(i)*52,dark?"#3e5e69":"#91c588");
+    oval(x+38,99,87,28+rand(15+i)*42,dark?"#305963":"#5da474");
+  }
+}
+function earth(w,h){
+  const deep=h-76;
+  c.fillStyle=gradient(76,deep,"#8a5133","#b87142","#78422d");
+  c.fillRect(-w,76,w*2,deep);
+  for(let i=0;i<154;i++){
+    const k=rand(i+63)*4+1;
+    oval((2*rand(i+41)-1)*w,83+rand(i+27)*deep,k*1.4,k*.7,i%2?"#fabb7680":"#67382088",null,0,i);
+  }
+  c.fillStyle="rgba(24,112,171,"+s.soil*.55+")";c.fillRect(-w,76,w*2,deep);
+  if(s.soil>SOIL_MAX){
+    c.fillStyle="#67c6eb88";c.fillRect(-w,76,2*w,deep*(s.soil-SOIL_MAX)/(1-SOIL_MAX));
+  }
+  for(let i=0;i<110;i++){
+    const x=w*(rand(i)-.5)*2;
+    line(x,77,x+rand(i+1)*9-4,73-rand(i+3)*11,i%2?"#68ad45":"#428855",3);
+  }
+  c.save();c.translate(0,78);const k=.13+.87*Math.sqrt(s.size);c.scale(k,k);
+  for(let i=-2;i<=2;i++)root(0,0,i*.56,43+Math.abs(i)*3,6,3,i+17);
+  c.restore();
+  if(s.size<.22)oval(0,76,14,9,"#f4b864","#8f552b",2,-.4);
+  for(let j=0;j<Math.floor(s.soil*52);j++){
+    const x=(rand(j+6)*2-1)*w,y=93+rand(j+45)*(deep-19)+fract(s.time*.8+j)*s.draining*40;
+    oval(x,y,3,4,"#73d3f6","#397ca1",.9);
+  }
+  box(-166,180,91,28,14,"#fffbed");
+  label(tr(s.soil<SOIL_MIN?"dry":s.soil>SOIL_MAX?"wet":"moist"),-120,194,13);
+  label(tr(s.size<.22?"seed":"roots"),124,193,13,"#fff6d8");
+}
+function stem(){
+  const k=s.size;
+  if(k<=0)return;
+  c.save();c.translate(0,76);c.scale(k,k);c.translate(0,-76);
+  const stalk="M0 79C5 35 -10 -40 2 -71Q10 -99 62 -108M0 -63Q-13 -98 -62 -108";
+  path(stalk,null,"#166246",17);path(stalk,null,"#93bb38",13);
+  path(stalk,null,"#d1e87c",8);path(stalk,null,"#479da1",4);
+  line(-4,73,-7,-45,"#e79732",2);
+  leaf(-3,19,-1,1.18);leaf(2,-23,1,1.15);
+  leaf(1,48,1,.76);leaf(-6,-56,-1,.76);
+  if(k>.76){
+    for(const i of [1,2]){
+      c.save();const [x,y]=flowers[i];c.translate(x,y);
+      const bloom=clamp((k-.76)/.24);c.scale(bloom,bloom);c.translate(-x,-y);
+      blossom(i);c.restore();
+    }
+  }
+  for(let j=0;j<6&&s.sap>.02;j++){
+    const travel=s.transport-j/6;
+
+    const q=fract(travel),fork=j%2?.81:.61,a=clamp((q-fork)/(1-fork));
+    const x=q<.33?(1-q/.33)*((j%3)-1)*65:q<fork?-3*sin((q-.33)*6):a*(j%2?70:-70);
+    const y=q<fork?149-212*q:149-212*fork-a*20;
+    oval(x,y,4.2,5.4,"#32c2ff","#f1ffff",1.3);
+  }
+  c.restore();
+  if(k>.36){
+    const x=78*k,y=76-120*k+25*(1-s.health);
+    if(s.level!==16&&s.photo>.1){
+      for(let j=0;j<4;j++){
+        const f=fract(s.bubbles*.44+j/4);
+        const xx=x+22+sin(7*f+j)*12,yy=y-6-f*79;
+        oval(xx,yy,11,11,"#edfffbba","#249ca3",1.5);label("O₂",xx,yy,11);
+      }
+    }
+    if(s.light==="sun"&&s.photo>.1){
+      const f=fract(s.bubbles*.55);
+      if(s.level!==16)label("CO₂",x+56-f*44,y+13,13);
+      for(let j=0;j<3;j++)sparkle(4,5+fract(f+j/3)*61,5);
+    }
+  }
+}
+function garden(){
+  const w=width/(2*scale),h=height/(2*scale);
+  sky(w,h);earth(w,h);stem();
+  if(tools().includes("leaf")){
+    // Enlarged stoma, with paired guard cells and a changing pore.
+    line(-84,7,-126,13,"#256653",1.6);disc(-133,13,30);
+    oval(-133,13,26,26,"#c6e79a");
+    for(const side of [-1,1]){
+      c.save();c.translate(-133+side*(s.open?5:-2),13);c.scale(side,.89);
+      path("M2 -17C19 -30 24 31 2 17Q-1 14 2 8Q6 0 2 -8Q-1 -14 2 -17",gradient(-21,42,"#a4ce46","#479740"),"#246f3c",1.3);
+      for(let j=-1;j<=1;j++)oval(10-Math.abs(j)*3,j*11,2,2,"#246f3c");
+      c.restore();
+    }
+    label(tr("leaf"),-133,-30,13,s.light==="night"?"white":"#194952");
+  }
+  if(s.mineral>.25)for(let i=0;i<16;i++){
+    const x=rand(i+44)*184-92,y=96+rand(i+97)*55;
+    oval(x,y,3,3,"#ffdf67","#945827");
+  }
+  if(s.soil>SOIL_MAX)for(let i=-2;i<=2;i++)oval(i*18,106+sin(i*3)*11,6,9,"#533a3099");
+  if(s.cut){
+    oval(62,-108,24,23,"#ffeab1","#bd303b",3);
+    for(const dir of [-1,1])oval(62+dir*6,-107,4,8,"#683322",null,0,dir*.4);
+  }
+  if(s.level===13||s.level===17){
+    if(!s.pollinated)drawBee();
+    if(s.blooms[2]&&!s.fruit){
+      line(62,-108,62,-122,"#537d34",5);oval(62,-122,7,4,"#9fd75c","#41783d",2);
+    }
+  }
+  if(s.open&&stage()==="hot"){
+    for(let i=0;i<5;i++){
+      const u=fract(s.time*.65+i/5);
+      oval(-111+sin(u*6)*6,6-75*u,4,6,"#82d1f6","#f5ffff");
+    }
+  }
+}
+function targets(){
+  if(s.menu)return [["oats",-95,0],["apple",0,0],["sweet",95,0]];
+  const spots={breath:[-127,-70],food:[-127,52],drink:[127,55],coat:[127,-166],legs:[-125,161],
+    sun:[s.light==="shade"?123:0,-177],can:[-132,106],drain:[0,170],compost:[132,106],leaf:[-133,13],night:[-128,-178]};
+  const result=[];
+  for(const key of tools()){
+    if(key==="flower"){
+      for(let i=1;i<=2;i++)result.push([s.fruit===1&&i===2?"fruit":"bud"+i,...flowers[i]]);
+    }else if(key==="bee"){
+      if(!s.pollinated&&!s.beeTo)result.push(["bee",...flowers[0]]);
+    }else result.push([key,...spots[key]]);
+  }
+  return result;
+}
+function gasArrow(x,top,bottom,up,oxygen){
+  const edge=oxygen?"#126c8d":"#a06418",fill=oxygen?"#defffb":"#fff1cf";
+  const from=up?bottom:top,to=up?top:bottom;
+  const y=from+(to-from)*(.27+.46*fract(s.time*.46));
+  line(x,from,x,to,fill,5);line(x,from,x,to,edge,2);
+  for(const dx of [-6,6])line(x,to,x+dx,to+(up?8:-8),edge,4);
+  oval(x,y,16,11,fill,edge,1.5);
+  label(oxygen?"O₂":"CO₂",x,y,12);
+}
+function drawExchange(){
+  // Keep the other organism visible, including its water reserve.
+  const x=s.plant?128:-128,y=s.plant?1:-66,water=s.plant?s.water:s.soil;
+  disc(x,y,39);
+  c.save();c.translate(x,y);
+  if(s.plant){
+    c.scale(.16,.16);drawChild();
+  }else{
+    line(0,23,0,-18,"#459455",4);
+    leaf(0,-7,-1,.29);leaf(0,3,1,.29);leaf(0,18,-1,.25);
+    for(let i=-1;i<=1;i++)line(0,23,i*11,29,"#965f38",2);
+  }
+  c.restore();
+  box(x-32,y+43,64,10,5,"#f7f9ec");
+  const alert=s.plant?water<.22||water>1.08:water<SOIL_MIN||water>SOIL_MAX;
+  box(x-31,y+44,62*clamp(water),8,4,alert?"#da6331":"#319eda");
+  // Each pair connects the organism with the air above it. In darkness
+  // both take oxygen from the air, neither supplies it to the other.
+  for(const plant of [true,false]){
+    const large=plant===s.plant;
+    const cx=large?(plant?5:91):x;
+    const bottom=large?(plant?-43:-83):y-42;
+    const top=bottom-62;
+    const emits=plant&&plantOxygen()>0;
+    gasArrow(cx-18,top,bottom,emits,true);
+    gasArrow(cx+18,top,bottom,!emits,false);
+  }
+}
+function drawTools(){
+  const editable=s.phase==="edit"||s.live&&s.phase==="test";
+  if(s.menu){c.fillStyle="#153b48a8";c.fillRect(-width/scale,-height/scale,2*width/scale,2*height/scale)}
+  if(s.level===16)drawExchange();
+  for(const [key,x,y] of targets()){
+    const real=["sun","bud1","bud2","fruit","bee","leaf"].includes(key);
+    c.save();c.translate(...(key==='can'&&preview?.key==='can'?preview.at:[x,y]));
+    if(!real){
+      disc(0,0,32);
+      c.save();object(key);c.restore();
+      const title=key==="coat"?["light","warm","layers"][s.coat]:key==="legs"?(s.effort?"run":"rest"):
+        key==="food"&&s.meal?s.meal:key;
+      box(-41,35,82,19,9,"#fffef1ee");label(tr(title),0,44,12);
+    }
+    if(editable&&(key==="fruit"||s.actions.length<budget()&&!(s.pollinated&&key.startsWith("bud")))){
+      const r=34+(s.level<=2?3*sin(4*s.time):0);
+      oval(0,0,r,r,null,s.level<=2?"#f69916":"#146b71",s.level<=2?4:2);
+    }
+    c.restore();
+  }
+  if(s.trace.length&&s.phase==="edit"&&!s.menu){
+    const labels=s.trace.slice(-5).map(k=>tr(k)||tr("flower"));
+    const text=tr("before")+" · "+labels.join(" · ");
+    c.save();c.fillStyle="#194952";c.font="700 12px system-ui";c.textAlign="center";
+    const y=s.plant?56:86;
+    box(-163,y-10,326,20,10,"#fffce4e8");c.fillStyle="#194952";c.fillText(text,0,y+4,314);c.restore();
+  }
+}
+function point(e){
+  const box=canvas.getBoundingClientRect();
+  return [(e.clientX-box.left-ox)/scale,(e.clientY-box.top-oy)/scale];
+}
+function near([x,y],a,b,r){return Math.hypot(x-a,y-b)<r}
+function hit(p){
+  const picks=targets();
+  for(const [key,x,y] of picks)if(near(p,x,y,Math.max(35,28/scale)))return key;
+  if(s.menu)return;
+  if(s.plant){
+    if(near(p,125,-171,40)&&tools().includes("sun"))return "sun";
+    if(near(p,-68,0,41)&&tools().includes("leaf"))return "leaf";
+  }else{
+    for(const [key,x,y,r] of [["breath",0,-64,35],["food",0,7,35],["legs",0,135,68],["coat",0,-178,44]])
+      if(tools().includes(key)&&near(p,x,y,r))return key;
+  }
+}
+canvas.onpointerdown=e=>{
+  if(paused()||drag||!e.isPrimary||!(s.phase==="edit"||s.live&&s.phase==="test"))return;
+  const p=point(e),key=hit(p);
+  if(s.level===16&&near(p,...(s.plant?[128,1]:[-128,-66]),39)){$(s.plant?"body":"plant").click();return}
+  if(!key){s.menu=false;return}
+  soundOn();
+  const bee=key==="bee"||s.beeTo&&key==="bud"+s.beeTo;
+  drag=window.KidsSafeDrag.begin(e,{
+    onMove(ev,{moved}){
+      if(moved&&(bee||key==="sun"||key==="can"))preview={key:bee?"bee":key,at:point(ev)};
+    },
+    onCancel(){drag=preview=null;log("drag_cancel")},
+    onEnd(ev){
+      const q=point(ev),tap=near(q,...p,22);
+      drag=preview=null;
+      if(bee&&!tap){
+        const i=[1,2].find(i=>near(q,...flowers[i],46));
+        if(i)interact("visit"+i);
+      }else if(key==="can"&&(tap||q[1]>65))interact("can");
+      else if(key==="sun"&&(tap||Math.abs(q[0]-p[0])>32))interact("sun");
+      else if(tap&&key!=="bee"){
+        interact(key);
+      }
+    }
+  });
+};
+function animate(dt){
+  s.time+=dt;
+  const prev=Math.floor(s.beat);
+  s.bpm=approach(s.bpm,76+32*s.effort+Math.max(0,.55-s.oxygen)*127,1.3,dt);
+  s.rpm=14+s.effort*9+(1-s.oxygen)*8;
+  s.beat+=s.bpm/60*dt;s.breathing+=s.rpm/60*dt;
+  s.deep=Math.max(0,s.deep-dt*.72);
+  s.air=clamp(.36-.30*cos(s.breathing*TAU)+s.deep*.7);
+  s.flow+=s.bpm/78*dt*.72;s.stride+=dt*1.65;
+  if(!s.plant&&Math.floor(s.beat)>prev)beat();
+  s.rain=Math.max(0,s.rain-dt);s.draining=Math.max(0,s.draining-dt);
+  s.rootAir=clamp((1-s.soil)*1.6);
+  s.sap=approach(s.sap,Math.min(s.soil*2,s.rootAir*2,1),2,dt);
+  const stressed=s.soil<SOIL_MIN||s.soil>SOIL_MAX||s.mineral<.25;
+  s.health=approach(s.health,stressed?.32:1,1.6,dt);
+  s.photo=s.light==="sun"&&s.open?Math.min(s.sap,s.mineral*2,1):0;
+  s.bubbles+=dt*s.photo;s.transport+=dt*.48*s.sap;
+  if(s.pollinated&&s.fruit<1)s.fruit=clamp(s.fruit+dt*.88);
+  if(s.phase==="test")simulate(dt);
+  if(s.level===17){
+    s.sugar=clamp(s.sugar+dt*(s.photo*.067-.018));s.soil=clamp(s.soil-dt*(s.open?.012:.002));
+    s.energy=clamp(s.energy-dt*s.effort*.012);s.water=clamp(s.water-dt*s.effort*.01);
+    s.oxygen=approach(s.oxygen,s.effort?.22:.72,.23,dt);
+    s.heat=approach(s.heat,.38+.15*s.effort+.22*s.coat,.25,dt);
+    if(s.sweetTime>0){s.sweetTime-=dt;if(s.sweetTime<=0)s.energy=.15}
+  }
+}
+let lastFrame=0;
+function frame(now){
+  const dt=Math.min(.08,(now-lastFrame)/1000);lastFrame=now;
+  if(!paused()&&width&&height){
+    animate(dt);
+    if(now-lastUI>100){refresh();lastUI=now}
+    c.save();c.translate(ox,oy);c.scale(scale,scale);c.lineJoin=c.lineCap="round";
+    if(s.plant)garden();else anatomy();
+    drawTools();c.restore();
+  }
+  requestAnimationFrame(frame);
+}
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){drag?.cancel();KB.stopSpeak();audioCtx?.suspend()}
+  else audioCtx?.resume();
+});
+const initial=Number.isInteger(state.level)?clamp(state.level,1,17):1;
+start(initial,initial===17?!!state.plant:undefined);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

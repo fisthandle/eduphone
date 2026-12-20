@@ -1,0 +1,1332 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Warsztat Twórczy: Kolory, Pixel Art i Rytmy</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🎨 🎵"></script>
+<style>
+*{box-sizing:border-box;min-width:0;min-height:0;user-select:none;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+:root{--ink:#203d49;--sea:#08776e;--cream:#fffaf0;--edge:#dbbd92}
+body{margin:0;color:var(--ink);font:800 16px/1.2 system-ui,sans-serif;overscroll-behavior:none}
+#app{height:100dvh;padding:6px 9px 10px;display:grid;grid-template-rows:46px auto minmax(0,1fr) auto;gap:8px;max-width:1100px;margin:auto}
+button{border:0;border-radius:15px;min-width:44px;min-height:44px;color:inherit;background:#fffef9;box-shadow:0 3px 0 #b89a70,inset 0 2px 3px #fff8;font:inherit;cursor:pointer;touch-action:manipulation;padding:4px 9px}
+button:active{translate:0 2px;box-shadow:inset 0 2px 3px #0002}
+button:focus-visible{outline:3px solid #ec702f}
+header,.row,#actions,#palette,.caption{display:flex;align-items:center;justify-content:center;gap:7px}
+header{padding-left:61px;justify-content:space-between;gap:5px}
+header button{height:44px;font-size:19px;padding:2px 5px}
+#lvlLabel{flex:1;max-width:170px;font-size:16px}
+#langBtn,.aqua{background:var(--sea);color:white;box-shadow:0 3px 0 #174b4b}
+#langBtn{font-size:15px}
+#hintBtn{background:#ffcf39;white-space:nowrap;font-size:16px}
+#hintBtn[aria-disabled=true]{background:#e2d6c1}
+#resetBtn{background:#efd9b7;font-size:26px}
+#helpBtn{background:#3183ce;color:white;box-shadow:0 3px 0 #21578a}
+.go{background:linear-gradient(#44b869,#19894b);box-shadow:0 3px 0 #17603d;color:white}
+.caption{flex-direction:column;gap:2px;text-align:center}
+h1,h2,p{margin:0}
+h1{font-size:clamp(20px,5.6vw,27px);letter-spacing:-.6px}
+#message{font-size:15px;color:#49626b;min-height:36px;display:grid;place-items:center}
+#target{display:inline-block;width:1em;height:1em;vertical-align:-.1em;background:var(--paint);border:2px solid #fff;box-shadow:0 0 0 2px #314d4f;border-radius:50% 50% 50% 12%;transform:rotate(-30deg);margin-right:9px}
+main,.area{display:grid;gap:9px;min-height:0}
+main{grid-template-rows:minmax(0,1fr)}
+.area{grid-template-rows:minmax(0,1fr) minmax(0,.67fr) clamp(92px,14vh,130px)}
+.paper,#mixer,#beatPanel,#band{position:relative;overflow:hidden;border:3px solid white;box-shadow:0 3px 0 #c6a579,0 5px 9px #65401b17;border-radius:24px;background:var(--cream)}
+.paper,#mixer{padding:0;display:block;width:100%;height:100%}
+.paper{background:linear-gradient(#c4eef0,#fff6cf)}
+#mixer{background:repeating-linear-gradient(3deg,#fbd59f 0,#f6c68c 34px,#eab879 35px,#ffe0af 37px)}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+button canvas{cursor:pointer;pointer-events:none}
+#tubes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.tube{position:relative;background:#fff9e8;padding:3px;height:100%}
+.tube b{position:absolute;bottom:4px;right:4px;background:var(--ink);color:white;border-radius:20px;min-width:23px;padding:2px}
+.mark{outline:4px solid #ffbc00!important;outline-offset:-3px;box-shadow:inset 0 0 0 6px var(--ink)!important}
+#actions{height:48px}
+#actions button{height:46px;flex:auto;max-width:245px;padding:4px 6px;font-size:clamp(14px,4vw,18px)}
+#pixels{grid-template-rows:minmax(0,1fr) auto}
+#boardWrap{display:grid;place-items:center;container-type:size}
+#board{width:min(100cqw,100cqh);height:min(100cqw,100cqh);border-radius:11px;box-shadow:0 0 0 3px white,0 4px 5px #58411877}
+#artTools{grid-row:2;display:flex;align-items:center;justify-content:space-evenly;gap:8px}
+#palette{flex-wrap:wrap;max-width:330px;gap:8px}
+.swatch{display:grid;place-items:center;width:52px;height:52px;border:3px solid white;border-radius:15px;background:var(--color);font-size:23px;padding:0}
+.swatch[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:0;box-shadow:inset 0 0 0 2px white}
+@keyframes invite{50%{box-shadow:0 3px 0 #b89a70,inset 0 0 0 4px #f4b734}}
+@media(prefers-reduced-motion:no-preference){#tubes.invite .tube{animation:invite 1.8s ease-in-out infinite}}
+#gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;width:100%}
+#gallery button{padding:3px;height:clamp(46px,8vh,80px);display:grid;place-items:center}
+#gallery canvas{aspect-ratio:1;width:auto;height:100%}
+.free #artTools{flex-direction:column}
+#music{grid-template-rows:minmax(0,1fr) minmax(205px,.9fr)}
+#music.long{grid-template-rows:minmax(0,1fr) minmax(260px,1.5fr)}
+#music.orchestra{grid-template-rows:minmax(0,1fr) minmax(424px,3fr)}
+#band{background:linear-gradient(#fff9e6,#ffe6bc)}
+#bear{pointer-events:none}
+#actions #modelBtn{font-size:14px;line-height:1.1}
+#beatPanel{background:#234252;padding:4px;border-color:#416679}
+#tabs{display:flex;justify-content:center;gap:8px}
+#tabs button[aria-pressed=true],#levels button.current{background:var(--sea);color:white}
+dialog{color:inherit;max-width:min(95vw,650px);width:100%;margin:auto;border:3px solid var(--edge);background:#fffaf0;border-radius:24px;padding:14px;box-shadow:0 8px 26px #16283244;text-align:center;top:48px;max-height:calc(100dvh - 65px)}
+dialog::backdrop{background:#203d49aa}
+h2{font-size:20px;margin-bottom:10px}
+#legend canvas{height:100%;width:100%}
+#legend,#levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+#legend button{font-size:14px;padding:3px;background:#f7ecd5}
+#levels{grid-template-columns:repeat(4,minmax(0,1fr))}
+#levels button{background:#f7ecd5;padding:4px;font-size:16px}
+#levels .completed{background:#bbebce}
+dialog>.go{width:100%}
+@media(orientation:landscape){
+ #app{grid-template-rows:46px minmax(0,1fr) auto;padding-bottom:7px;grid-template-columns:1fr 320px;gap:7px 10px}
+ header{grid-area:1/2;padding:0}
+ .caption{grid-area:1/1;padding-left:61px;gap:0}
+ #message{font-size:13px;min-height:0;line-height:1.1}
+ .caption h1{line-height:1.05;font-size:17px}
+ main{grid-area:2/1/3/-1}
+ #actions{grid-area:3/1/4/-1}
+ #paint{grid-template-columns:1.04fr 1fr;grid-template-rows:minmax(0,1fr) 90px}
+ #picture{grid-row:span 2}
+ #pixels{grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr)}
+ #pixels #artTools{grid-area:1/2;flex-direction:row;flex-wrap:wrap}
+ #pixels.free #artTools{align-content:center;gap:18px}
+ #pixels.free #gallery{max-width:300px}
+ #pixels.free #gallery button{height:60px}
+ #music,#music.long,#music.orchestra{grid-template-columns:minmax(0,.48fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ dialog{padding:10px}
+ #legend{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #legend button{font-size:13px}
+ #levels{gap:6px;grid-template-columns:repeat(8,minmax(0,1fr))}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <button id="lvlLabel"></button>
+    <button id="langBtn"></button>
+    <button id="hintBtn"></button>
+    <button id="resetBtn">↺</button>
+    <button id="helpBtn" aria-label="Jak grać?">?</button>
+  </header>
+  <div class="caption">
+    <h1><i id="target"></i><span id="title"></span></h1>
+    <div id="tabs" hidden><button id="artTab"></button><button id="beatTab"></button></div>
+    <p id="message" aria-live="polite"></p>
+  </div>
+  <main>
+    <section class="area" id="paint">
+      <button id="picture" class="paper"><canvas id="scene"></canvas></button>
+      <button id="mixer"><canvas id="bowl"></canvas></button>
+      <div id="tubes"></div>
+    </section>
+    <section class="area" id="pixels" hidden>
+      <div id="artTools">
+        <div id="palette"></div>
+        <div id="gallery"></div>
+      </div>
+      <div id="boardWrap"><canvas id="board"></canvas></div>
+    </section>
+    <section class="area" id="music" hidden>
+      <div id="band"><canvas id="bear"></canvas></div>
+      <div id="beatPanel"><canvas id="beats"></canvas></div>
+    </section>
+  </main>
+  <footer id="actions"></footer>
+</div>
+<dialog id="modal" aria-labelledby="modalName">
+  <h2 id="modalName"></h2>
+  <div id="levels"></div>
+  <div id="legend"></div>
+  <button class="go" id="closeBtn"></button>
+</dialog>
+<script>
+"use strict";
+window.KIDS_STUDIO_CFG = { gameId:"warsztat-tworczy", lang:"pl-PL", quietPerTap:true, quietWinCheer:true };
+const KB = {
+  load() {
+    try {
+      return JSON.parse((window.KidsBridge ? KidsBridge.loadState() : localStorage.getItem(KIDS_STUDIO_CFG.gameId)) || "{}") || {};
+    } catch { return {}; }
+  },
+  save(state) {
+    const json = JSON.stringify(state);
+    if (window.KidsBridge) KidsBridge.saveState(json);
+    else localStorage.setItem(KIDS_STUDIO_CFG.gameId,json);
+  },
+  logLevel(level, success, mistakes, hints, moves, timeSec) {
+    window.KidsBridge?.logLevel?.(level, success, mistakes, hints, moves, Math.max(1,Math.round(timeSec)));
+  },
+  logAction(action, detail) { window.KidsBridge?.logAction?.(action,JSON.stringify(detail)); },
+  report(score,done) { window.KidsBridge?.reportProgress?.(score,done); },
+  speak(text,lang=KIDS_STUDIO_CFG.lang) {
+    KidsStart.goal(text, lang);
+    if (window.KidsBridge?.speakLang) KidsBridge.speakLang(text,lang);
+    else if (window.KidsBridge?.speak) KidsBridge.speak(text);
+    else if (window.speechSynthesis) {
+      this.stopSpeak();
+      const voice = new SpeechSynthesisUtterance(text);
+      voice.lang = lang;
+      voice.rate = .9;
+      speechSynthesis.speak(voice);
+    }
+  },
+  stopSpeak() { window.KidsBridge?.stopSpeak?.(); window.speechSynthesis?.cancel(); }
+};
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script>
+"use strict";
+const LINES = {
+  pl: {
+    title: "Warsztat Twórczy: Kolory, Pixel Art i Rytmy",
+    m1: "Zielona żabka", m2: "Pomarańczowa dynia", m3: "Szara muszla", m4: "Różowy kwiat", m5: "Jasny błękit", m6: "Lawendowy motyl",
+    m7: "Lustro motyla", m8: "Odbicie w wodzie", m9: "Dwa lustra", m10: "Wiatraczek", m11: "Napraw robota",
+    m12: "Marsz misia", m13: "Śpiew ptaków", m14: "Dokończ melodię", m15: "Fałszywa nuta", m16: "Orkiestra misia", m17: "Wolna Pracownia",
+    paintGoal: "Zmieszaj dwie krople, żeby uzyskać kolor próbki.",
+    paintIntro: "Dobierz dwie krople do próbki. Zamieszaj i pomaluj obrazek.",
+    shadeIntro: "Z dwóch kropli zrób szarość jak na próbce. Jak zmienić jasność?",
+    ratioIntro: "Uzyskaj ten odcień z trzech kropli dwóch farb.",
+    trioIntro: "Połącz trzy różne farby w kolor skrzydeł motyla.",
+    vertical: "Dorysuj prawe skrzydło jak w lustrze.",
+    horizontal: "Odbij łódkę pod kreską, jak w spokojnej wodzie.",
+    both: "Odbij wzór w obu lustrach. Uzupełnij trzy części.",
+    rotate: "Każde kolejne skrzydło obróć o ćwierć obrotu w prawo.",
+    repair: "Na prawo od lustra trzy kratki nie pasują. Napraw je.",
+    beatIntro: "Posłuchaj i ułóż taki sam rytm. Puste pole to cisza.",
+    notesIntro: "Powtórz ze słuchu melodię z wysokich i niskich nut.",
+    finishBeat: "Początek już jest. Posłuchaj i ułóż drugą połowę.",
+    fixBeat: "Porównaj obie melodie. Zamień jeden fałszywy dźwięk.",
+    orchestra: "Posłuchaj ośmiu kroków. Połącz perkusję i ksylofon.",
+    listenFirst: "Najpierw posłuchaj całego wzoru.",
+    freeArt: "Narysuj swój obrazek i zapisz go w galerii.",
+    freeBeat: "Ułóż własną muzykę. Zmieniaj dźwięki, gdy gra pętla.",
+    levels: "Poziomy", language: "Język", hint: "Podpowiedź", reset: "Od nowa", help: "Jak grać?",
+    levelsHelp: "Wybierz numer zadania lub otwórz wolne studio.",
+    languageHelp: "Tu zmienisz język na angielski.", hintHelp: "Żarówka daje wskazówkę lub zwalnia muzykę. Masz dwie na zadanie.",
+    resetHelp: "Zacznij zadanie od nowa. Zapisane obrazy zostaną w galerii.",
+    helpHelp: KidsStart.pl.help, playHelp: "Zielony przycisk wyłącza lektora i wraca do gry.",
+    play: "GRAJ!", close: "Wróć", next: "Dalej", nextHelp: "Po udanej próbie przejdź do kolejnej pracowni lub zadania.",
+    red: "Czerwona", yellow: "Żółta", blue: "Niebieska", white: "Biała", black: "Czarna", green: "Zielona", violet: "Fioletowa", orange: "Pomarańczowa",
+    tubes: "Tubki", tubeHelp: "Każde naciśnięcie tubki dodaje jedną kroplę farby. Porównaj kolor z próbką przy tytule.",
+    mix: "Mieszaj", mixHelp: "Dotknij miski lub przycisku mieszania, żeby połączyć farby.",
+    apply: "Maluj", applyHelp: "Dotknij obrazka lub pędzla, żeby go pomalować.",
+    clear: "Umyj", clearHelp: "Umyj miskę przed nową próbą.",
+    drop: "Dodaj kolejną kroplę.", stir: "Teraz zamieszaj w misce.", ready: "Dotknij obrazka, żeby go pomalować.",
+    empty: "Najpierw wyciśnij farbę z tubki.", wrongColor: "Porównaj odcień z próbką. Spróbuj innych farb.",
+    same: "Te kolory pasują. Zmień liczbę kropli.", full: "Miska jest pełna. Zamieszaj albo ją umyj.",
+    winPaint: "Udało się wymieszać ten kolor!", winMirror: "Obie strony pasują jak w lustrze!", winPixel: "Udało się! Dobre rozwiązanie!",
+    winBeat: "Tak samo! Miś tańczy do twojej muzyki.", erase: "Gumka", palette: "Kolory",
+    paletteHelp: "Wybierz farbę i przeciągnij palcem po kratkach. Kropka wskazuje wybrany kolor.",
+    eraseHelp: "Wybierz gumkę i dotknij kratki, którą chcesz wyczyścić.",
+    check: "Sprawdź", checkHelp: "Porównaj swoją pracę ze wzorem. Możesz ją poprawiać.",
+    missArt: "Spójrz jeszcze raz na kolory i puste kratki.", missBeat: "Posłuchaj obu wersji. Czy przerwy i dźwięki pasują?",
+    model: "Posłuchaj wzoru", loop: "Mój rytm", stop: "Stop", stopHelp: "Zatrzymaj muzykę.", modelHelp: "Posłuchaj wzoru do końca. Możesz słuchać wiele razy.",
+    loopHelp: "Odtwórz swój rytm w kółko. Dotknij ponownie, żeby go zatrzymać.",
+    sounds: "Dźwięki", soundsHelp: "Dotknij instrumentu, żeby go usłyszeć. Dotknięcie pola włącza lub wyłącza dźwięk.",
+    drum: "Bęben", clap: "Klaśnięcie", high: "Wysoki ksylofon", low: "Niski ksylofon",
+    art: "Piksele", rhythm: "Rytmy", tabsHelp: "Przełączaj się między rysowaniem a muzyką.",
+    save: "Zapisz", saveHelp: "Zapisz rysunek w jednym z czterech miejsc. Jeśli wszystkie są zajęte, wybierz obraz do zastąpienia.",
+    gallery: "Galeria", galleryHelp: "Dotknij miniatury, żeby otworzyć swój obrazek.",
+    saved: "Obrazek jest już w galerii!", replace: "Który obraz zastąpić?", blank: "Namaluj coś przed zapisem.",
+    blocked: "Teraz twoja kolej!", tryAgain: "Spróbuj łatwiejszego zadania", stay: "Próbuję dalej"
+  },
+  en: {
+    title: "Creative Workshop: Colours, Pixel Art and Rhythms",
+    m1: "Green frog", m2: "Orange pumpkin", m3: "Grey shell", m4: "Pink flower", m5: "Pale blue sky", m6: "Lavender butterfly",
+    m7: "Butterfly mirror", m8: "Water reflection", m9: "Two mirrors", m10: "Pinwheel", m11: "Fix the robot",
+    m12: "Bear march", m13: "Birdsong", m14: "Finish the tune", m15: "Out of tune", m16: "Bear orchestra", m17: "Free studio",
+    paintGoal: "Match the sample by mixing two drops.",
+    paintIntro: "Match the sample with two drops. Mix and paint the picture.",
+    shadeIntro: "Match this grey with two drops. How can you change the shade?",
+    ratioIntro: "Match the shade with three drops of two paints.",
+    trioIntro: "Blend three different paints to colour the wings.",
+    vertical: "Draw the right wing as if in a mirror.",
+    horizontal: "Reflect the boat below the line, like a boat on calm water.",
+    both: "Reflect the pattern in both mirrors. Fill in three parts.",
+    rotate: "Turn each new blade a quarter turn clockwise.",
+    repair: "Fix three squares on the right to match the mirror.",
+    beatIntro: "Listen and make the same beat. An empty square is a rest.",
+    notesIntro: "Listen and play the tune with high and low notes.",
+    finishBeat: "The start is there. Listen and finish the second half.",
+    fixBeat: "Compare both tunes. Replace one wrong note.",
+    orchestra: "Listen to eight beats. Combine percussion and xylophone.",
+    listenFirst: "Listen to the whole pattern first.",
+    freeArt: "Draw a picture and save it in your gallery.",
+    freeBeat: "Make your own music. Change the sounds while it plays.",
+    levels: "Levels", language: "Language", hint: "Hint", reset: "Restart", help: "How to play",
+    levelsHelp: "Pick a number or open the free studio.",
+    languageHelp: "Switch the language to Polish.", hintHelp: "The bulb gives a clue or slows the music. You get two hints per challenge.",
+    resetHelp: "Start again. Pictures in your gallery will stay there.",
+    helpHelp: KidsStart.en.help, playHelp: "The green button stops the voice and takes you back to the game.",
+    play: "PLAY!", close: "Back", next: "Next", nextHelp: "After you finish, go to the next challenge or workshop.",
+    red: "Red", yellow: "Yellow", blue: "Blue", white: "White", black: "Black", green: "Green", violet: "Purple", orange: "Orange",
+    tubes: "Tubes", tubeHelp: "Each tap adds a drop of paint. Match the colour sample by the title.",
+    mix: "Mix", mixHelp: "Tap the bowl or the mix button to swirl the paints together.",
+    apply: "Paint", applyHelp: "Tap the picture or the brush to paint it.",
+    clear: "Wash", clearHelp: "Wash the bowl to try new paints.",
+    drop: "Add another drop.", stir: "Now stir the bowl.", ready: "Tap the picture to paint it.",
+    empty: "Squeeze some paint out of a tube first.", wrongColor: "Compare the shade with the sample. Try other paints.",
+    same: "These colours fit. Change the number of drops.", full: "The bowl is full. Stir it or wash it.",
+    winPaint: "You mixed the right colour!", winMirror: "Both halves match like a mirror!", winPixel: "You did it!",
+    winBeat: "You did it! Bear is dancing to your music.", erase: "Eraser", palette: "Colours",
+    paletteHelp: "Choose a paint and drag your finger over the squares. A dot marks your colour.",
+    eraseHelp: "Choose the eraser and tap a square to clear it.",
+    check: "Check", checkHelp: "Compare your work with the pattern. You can make changes.",
+    missArt: "Look at the colours and the empty squares again.", missBeat: "Listen to both versions. Do the sounds and rests match?",
+    model: "Listen to pattern", loop: "My beat", stop: "Stop", stopHelp: "Stop the music.", modelHelp: "Listen to the whole pattern. Replay it as often as you like.",
+    loopHelp: "Play your rhythm in a loop. Tap again to stop.",
+    sounds: "Sounds", soundsHelp: "Tap an instrument to hear it. Tap a square to turn a sound on or off.",
+    drum: "Drum", clap: "Hand clap", high: "High xylophone", low: "Low xylophone",
+    art: "Pixels", rhythm: "Rhythms", tabsHelp: "Switch between drawing and music.",
+    save: "Save", saveHelp: "Save your drawing in one of four spaces. If all are full, choose a picture to replace.",
+    gallery: "Gallery", galleryHelp: "Tap a small picture to open it.",
+    saved: "Your picture is in the gallery!", replace: "Which picture should we replace?", blank: "Draw something before saving.",
+    blocked: "Now it is your turn!", tryAgain: "Try an easier challenge", stay: "Keep trying"
+  }
+};
+// Effective reflectance in six bands, violet to red. White scatters more strongly.
+// Two-flux Kubelka–Munk, optically thick layer: K/S = (1-R)² / (2R).
+const pigments = [
+  [.42,.068,.028,.075,.68,.99],
+  [.008,.015,.52,.79,.96,.96],
+  [.83,.93,.35,.155,.007,.125],
+  [.98,.98,.98,.98,.98,.98],
+  [.012,.012,.012,.012,.012,.012]
+];
+function mix(drops) {
+  const scatter = drops.reduce((s,i) => s + (i===3 ? 10 : i===1 ? 4 : 1),0);
+  const bands = pigments[0].map((_,b) => {
+    const k = drops.reduce((sum,i) => {
+      const r = pigments[i][b];
+      return sum + (i===3 ? 10 : i===1 ? 4 : 1)*(1-r)**2/(2*r);
+    },0)/scatter;
+    return 1/(1+k+Math.sqrt(k*k+2*k));
+  });
+  const [v,b,c,g,o,r] = bands;
+  const red = .65*r+.35*o, green = .3*c+.7*g, blue = .66*b+.34*v;
+  return [red+.55*(red-green),green+.12*(green-blue),blue+.32*(blue-green)+.19*(green-o)]
+    .map(x => Math.round(255*Math.sqrt(Math.min(1,Math.max(.018,x)))));
+}
+const recipes = [[1,2],[0,1],[3,4],[0,0,3],[2,3,3],[0,2,3]];
+// Only fixed tiles are given. Generate the missing tiles by reflecting or rotating them.
+const seeds = {
+  7:["100","120","113","023","120","100"],
+  8:["001000","001220","033330"],
+  9:["003","021","310"],
+  10:["110","021","002"],
+  11:["033","032","333","012","033","030"]
+};
+function locked(i) {
+  const x=i%n, y=Math.floor(i/n);
+  switch (state.level) {
+    case 7: case 11: return x<n/2;
+    case 8: return y<n/2;
+    case 9: case 10: return x<n/2 && y<n/2;
+    case 14: return x<4;
+    default: return false;
+  }
+}
+function setupPixels(level) {
+  n=6;
+  goal=Array.from({length:n*n},(_,i)=>{
+    let x=i%n,y=Math.floor(i/n);
+    if (level===10) {
+      // Undo clockwise turns until the tile belongs to the fixed upper left blade.
+      while (x>=n/2 || y>=n/2) [x,y]=[y,n-1-x];
+    } else {
+      if (level!==8) x=Math.min(x,n-1-x);
+      if (level===8 || level===9) y=Math.min(y,n-1-y);
+    }
+    return Number(seeds[level][y][x]);
+  });
+  cells=goal.map((value,i)=>locked(i) || level===11 ? value : 0);
+  if (level===11) {
+    cells[4]=0;
+    cells[11]=1;
+    cells[21]=3;
+  }
+  pen=goal.find(Boolean);
+}
+// Each column lists simultaneous instruments. Empty columns are rests.
+const songs = {
+  12:[[0],[],[0],[1]],
+  13:[[3],[2],[],[3]],
+  14:[[3],[2],[],[3],[2],[],[3],[3]],
+  15:[[2],[3],[2],[],[3],[3],[2],[3]],
+  16:[[0,3],[2],[1],[],[0,2],[3],[1],[2]]
+};
+function setupMusic(level) {
+  const song=songs[level];
+  n=song.length;
+  rows=level===12?[0,1]:level===16?[0,1,2,3]:[2,3];
+  // Shuffle pitches without losing the rests, chords or either pitch.
+  const pitches=song.flat().filter(track=>track>=2);
+  const swapPercussion=Math.random()<.5;
+  const melody=song.map(chord=>chord.map(track=>{
+    if (track<2) return swapPercussion?1-track:track;
+    return pitches.splice(Math.floor(Math.random()*pitches.length),1)[0];
+  }));
+  goal=rows.flatMap(r=>melody.map(chord=>Number(chord.includes(r))));
+  initialBeat=goal.map((value,i)=>locked(i) || level===15 ? value : 0);
+  if (level===15) {
+    const notes=song.flatMap((chord,i)=>chord.length?[i]:[]);
+    const col=notes[Math.floor(Math.random()*notes.length)];
+    [initialBeat[col],initialBeat[n+col]]=[initialBeat[n+col],initialBeat[col]];
+  }
+}
+const colors = ["#fffaf1","#ec5159","#ffbd32","#3179c8","#293d56","#399766","#9244c2","#fe792e"];
+const colorNames = ["erase","red","yellow","blue","black","green","violet","orange"];
+const tubeNames = ["red","yellow","blue","white","black"];
+const tracks = ["drum","clap","high","low"];
+const trackColors = ["#ff8065","#ffc641","#73e4d7","#bfabff"];
+const $ = id => document.getElementById(id);
+const MAX_HINTS = 2;
+const state = Object.assign({level:1,lang:"pl",done:[],hints:{},gallery:[],studio:"pixels"},KB.load());
+const t = key => LINES[state.lang][key];
+const free = () => state.level===17;
+const lessons = [null,"paintIntro","paintIntro","shadeIntro","ratioIntro","ratioIntro","trioIntro",
+  "vertical","horizontal","both","rotate","repair","beatIntro","notesIntro","finishBeat","fixBeat","orchestra"];
+const used = () => state.hints[state.level] || 0;
+const drafts = {pixels:Array(64).fill(0),music:Array(32).fill(0)};
+let mode, moves, mistakes, started, won, message, hint, gesture, goal, cells, n, pen, rows, heard, initialBeat;
+let drops, mixed, painted, swirl, animation, audio, noise, playback, head=-1, pulse=0;
+function log(action,data={}) {
+  KB.logAction(action,{level:state.level,mode:free()?"sandbox":"puzzle",chapter:mode,scored:!free(),...data});
+}
+function say(key) {
+  if (key===intro() && window.KidsBridge?.speakSeq) {
+    const parts=["m"+state.level,key].map(k=>({text:t(k),lang:KIDS_STUDIO_CFG.lang}));
+    KidsBridge.speakSeq(JSON.stringify(parts));
+  } else {
+    const echo=state.lang==="pl" && window.KidsBridge?.speakSeq && KidsBilingual.maybeEcho(t(key));
+    if (echo) KidsBridge.speakSeq(JSON.stringify([{text:t(key),lang:"pl-PL"},{text:echo,lang:"en-US"}]));
+    else KB.speak(t(key));
+  }
+}
+function tell(key,speak=true) {
+  message=key;
+  $("message").textContent=t(key);
+  if (speak) say(key);
+}
+function button(parent,id,label,action) {
+  const b=document.createElement("button");
+  if (id) b.id=id;
+  b.textContent=label;
+  b.onclick=action;
+  $(parent).append(b);
+  return b;
+}
+function intro() {
+  if (free()) return mode==="pixels" ? "freeArt" : "freeBeat";
+  return lessons[state.level];
+}
+function start(level,reset=false) {
+  gesture?.cancel();
+  cancelAnimationFrame(animation);
+  stopMusic();
+  KB.stopSpeak();
+  guard.reset();
+  clearMarks();
+  state.level=level;
+  mode=free()?state.studio:level<=6?"paint":level<=11?"pixels":"music";
+  moves=mistakes=0;
+  started=performance.now();
+  won=heard=false;
+  hint=null;
+  drops=[];
+  mixed=painted=swirl=null;
+  pen=1;
+  if (free()) {
+    if (reset) drafts[mode].fill(0);
+    cells=drafts[mode];
+    n=8;
+    rows=[0,1,2,3];
+    goal=[];
+  } else if (mode==="paint") {
+    goal=recipes[level-1];
+  } else if (mode==="pixels") setupPixels(level);
+  else {
+    if (!reset) setupMusic(level);
+    cells=initialBeat.slice();
+  }
+  for (const id of ["paint","pixels","music"]) $(id).hidden=mode!==id;
+  $("pixels").classList.toggle("free",free());
+  $("gallery").hidden=!free();
+  $("music").classList.toggle("long",n===8);
+  $("music").classList.toggle("orchestra",n===8 && rows?.length===4);
+  message=intro();
+  render();
+  KB.save(state);
+  log("level_start");
+  KB.speak(t(message==="paintIntro" ? "paintGoal" : message));
+}
+function hud() {
+  document.documentElement.lang=state.lang;
+  document.title=t("title");
+  KIDS_STUDIO_CFG.lang=state.lang==="pl"?"pl-PL":"en-US";
+  $("lvlLabel").textContent=(free()?"🛠️":"▦")+" "+state.level+" / 17";
+  $("langBtn").textContent=state.lang.toUpperCase();
+  $("hintBtn").hidden=free()||won;
+  $("hintBtn").textContent="💡"+(MAX_HINTS-used());
+  $("hintBtn").setAttribute("aria-disabled",String(used()>=MAX_HINTS));
+  for (const [id,key] of Object.entries({lvlLabel:"levels",langBtn:"language",hintBtn:"hint",resetBtn:"reset",helpBtn:"help",picture:"apply",mixer:"mix",board:"art",beats:"sounds"}))
+    $(id).setAttribute("aria-label",t(key));
+  $("title").textContent=t("m"+state.level);
+  $("title").parentElement.hidden=free();
+  $("target").hidden=mode!=="paint";
+  if (mode==="paint") $("target").style.setProperty("--paint",rgb(goal));
+  $("tabs").hidden=!free();
+  $("artTab").textContent="▦ "+t("art");
+  $("beatTab").textContent="♫ "+t("rhythm");
+  $("artTab").setAttribute("aria-pressed",mode==="pixels");
+  $("beatTab").setAttribute("aria-pressed",mode==="music");
+  $("message").textContent=t(message);
+  $("message").hidden=free() && matchMedia("(orientation:landscape)").matches;
+}
+function actions() {
+  $("actions").replaceChildren();
+  const add=(id,key,icon,fn,cls="")=>{
+    const b=button("actions",id,icon+" "+t(key),fn);
+    b.className=cls;
+    return b;
+  };
+  if (won) {
+    add("nextBtn","next","➜",()=>start(state.level+1),"go");
+  } else if (mode==="paint") {
+    add("washBtn","clear","💧",wash);
+    add("mixBtn","mix","⟳",stir,"aqua");
+    add("paintBtn","apply","🖌️",applyPaint,"go");
+  } else {
+    if (mode==="music") {
+      if (!free()) add("modelBtn",playback?.model?"stop":"model",playback?.model?"■":"🔊",()=>play(true),"aqua");
+      const looping=playback && !playback.model;
+      add("loopBtn",looping?"stop":"loop",looping?"■":"▶",()=>play(false));
+    }
+    if (!free()) add("checkBtn","check","✓",check,"go");
+    else if (mode==="pixels") add("saveBtn","save","▣",()=>saveDrawing(),"go");
+  }
+}
+function render() {
+  hud();
+  actions();
+  if (mode==="paint") {
+    renderTubes();
+    if (hint) $(hint).classList.add("mark");
+  }
+  if (mode==="pixels") {
+    renderPalette();
+    if (free()) renderGallery();
+  }
+  draw();
+}
+function draw() {
+  if (mode==="paint") { drawScene(); drawBowl(); drawTubes(); }
+  if (mode==="pixels") mosaic($("board"),cells,n,true);
+  if (mode==="music") drawBand();
+}
+function win(key) {
+  if (won || free()) return;
+  won=true;
+  const timeSec=(performance.now()-started)/1000;
+  if (!state.done.includes(state.level)) state.done.push(state.level);
+  const hints=KidsHints.finish(state,state.level,used(),true);
+  KB.save(state);
+  KB.logLevel(state.level,true,mistakes,hints,moves,timeSec);
+  KB.report(state.done.length,state.done.length===16);
+  hint=null;
+  tell(key);
+  render();
+}
+function miss(key) {
+  mistakes++;
+  log("mistake",{mistakes});
+  tell(key);
+  if (guard.recordMiss().bounceBack && ![1,7,12].includes(state.level)) {
+    openDialog("tryAgain","stay");
+    button("legend","easier",t("m"+(state.level-1)),()=>{ closeDialog(); start(state.level-1); });
+  }
+}
+const guard=KidsAdaptive.createConfidenceGuard();
+function check() {
+  if (won || free() || gesture) return;
+  if (mode==="music" && !heard) {
+    if (!playback?.model) tell("listenFirst");
+    return;
+  }
+  stopMusic();
+  actions();
+  if (cells.some((v,i)=>v!==goal[i])) {
+    miss(mode==="music"?"missBeat":"missArt");
+    return;
+  }
+  if (mode==="music") {
+    win("winBeat");
+    play(false,true);
+  } else win(state.level===10?"winPixel":"winMirror");
+}
+function getHint() {
+  if (free() || won || gesture || swirl!==null) return;
+  if (used()>=MAX_HINTS) {
+    KB.logAction("hint_blocked",{level:state.level,hintsUsed:used()});
+    tell("blocked",false);
+    return;
+  }
+  if (mode==="paint") {
+    const missing=goal.slice();
+    for (const d of drops) {
+      const index=missing.indexOf(d);
+      if (index===-1) { hint="washBtn"; break; }
+      missing.splice(index,1);
+    }
+    if (hint!=="washBtn") {
+      const next=missing.find(d=>"tube"+d!==hint)??missing[0];
+      hint=missing.length?"tube"+next:mixed?"picture":"mixer";
+    }
+  } else if (mode==="music") {
+    if (playback?.model) return;
+    if (!heard) { tell("listenFirst"); return; }
+    play(true,false,.72);
+  } else {
+    const different=goal.map((v,i)=>v!==cells[i]?i:-1).filter(i=>i>=0);
+    if (!different.length) { tell("check"); return; }
+    hint=different.find(i=>i!==hint)??different[0];
+  }
+  state.hints[state.level]=used()+1;
+  KB.save(state);
+  log("hint",{hintsUsed:used(),target:hint});
+  hud();
+  if (mode==="paint") {
+    clearMarks();
+    $(hint).classList.add("mark");
+    say(hint.startsWith("tube")?tubeNames[Number(hint.slice(4))]:hint==="washBtn"?"clear":hint==="mixer"?"mix":"apply");
+  } else if (mode==="pixels") {
+    say(colorNames[goal[hint]]);
+    draw();
+  }
+}
+function clearMarks() { document.querySelectorAll(".mark").forEach(el=>el.classList.remove("mark")); }
+function moved(action,detail) {
+  clearMarks();
+  hint=null;
+  moves++;
+  log(action,detail);
+}
+function openDialog(name,close) {
+  gesture?.cancel();
+  stopMusic();
+  actions();
+  KB.stopSpeak();
+  $("modalName").textContent=t(name);
+  for (const id of ["levels","legend"]) {
+    $(id).replaceChildren();
+    $(id).hidden=id!==(name==="levels"?"levels":"legend");
+  }
+  $("closeBtn").textContent=(close==="play"?"▶ ":"")+t(close);
+  $("modal").showModal();
+}
+function closeDialog() {
+  KB.stopSpeak();
+  $("modal").close();
+}
+function chooseLevel() {
+  openDialog("levels","close");
+  for (let i=1;i<=17;i++) {
+    const icon=i===17?"🛠️":state.done.includes(i)?"✓":i<=6?"🎨":i<=11?"▦":"♫";
+    const b=button("levels","level"+i,icon+" "+i,()=>{ closeDialog(); start(i); });
+    b.classList.toggle("completed",state.done.includes(i));
+    b.classList.toggle("current",i===state.level);
+    b.setAttribute("aria-label",i+" "+t("m"+i));
+  }
+}
+function help() {
+  openDialog("help","play");
+  log("help");
+  KidsStart.replay($("legend"),state.lang,()=>say(intro()));
+  const items=[["▦","levels"],["PL/EN","language"]];
+  if (!free()) items.push(["💡","hint"],["➜","next"]);
+  items.push(["↺","reset"],["?","help"],["▶","play"]);
+  if (mode==="paint") items.push(["🎨","tubes","tubeHelp"],["⟳","mix"],["🖌️","apply"],["💧","clear"]);
+  if (mode==="pixels") items.push(["●","palette"],["◇","erase"]);
+  if (mode==="music") {
+    items.push(["🥁","sounds"],["▶","loop"],["■","stop"]);
+    if (!free()) items.push(["🔊","model"]);
+  }
+  if (mode!=="paint"&&!free()) items.push(["✓","check"]);
+  if (free()) {
+    items.push(["🛠️","m17","tabsHelp"]);
+    if (mode==="pixels") items.push(["▣","save"],["▦","gallery"]);
+  }
+  for (const [icon,key,line] of items) button("legend",null,icon+" "+t(key),()=>say(line||key+"Help"));
+  say(intro());
+}
+$("lvlLabel").onclick=chooseLevel;
+$("helpBtn").onclick=help;
+$("closeBtn").onclick=closeDialog;
+$("modal").oncancel=()=>KB.stopSpeak();
+$("hintBtn").onclick=getHint;
+$("langBtn").onclick=()=>{
+  state.lang=state.lang==="pl"?"en":"pl";
+  KB.save(state);
+  log("language",{lang:state.lang});
+  render();
+  say(message);
+};
+$("resetBtn").onclick=()=>{ log("reset"); start(state.level,true); };
+for (const [id,studio] of [["artTab","pixels"],["beatTab","music"]]) $(id).onclick=()=>{
+  if (mode===studio) return;
+  state.studio=studio;
+  start(17);
+};
+
+// Canvas geometry is in logical units. Refit after rotation without changing the work.
+const ink="#243f4b", white="#fffdfa", tau=Math.PI*2;
+function context(canvas,w,h,stretch=false) {
+  const dpr=Math.min(devicePixelRatio,3);
+  const W=Math.round(canvas.clientWidth*dpr), H=Math.round(canvas.clientHeight*dpr);
+  if (canvas.width!==W || canvas.height!==H) { canvas.width=W; canvas.height=H; }
+  const c=canvas.getContext("2d");
+  c.resetTransform();
+  c.clearRect(0,0,W,H);
+  const s=Math.min(W/w,H/h);
+  if (stretch) c.scale(W/w,H/h);
+  else { c.translate((W-s*w)/2,(H-s*h)/2); c.scale(s,s); }
+  c.lineCap=c.lineJoin="round";
+  return c;
+}
+function fillStroke(c,path,fill,stroke,width) {
+  if (fill) { c.fillStyle=fill; c.fill(path); }
+  if (stroke) { c.strokeStyle=stroke; c.lineWidth=width; c.stroke(path); }
+}
+function path(c,d,fill,stroke=ink,width=3) { fillStroke(c,new Path2D(d),fill,stroke,width); }
+function oval(c,x,y,rx,ry,fill,stroke=null,width=3,angle=0) {
+  const p=new Path2D();
+  p.ellipse(x,y,rx,ry,angle,0,tau);
+  fillStroke(c,p,fill,stroke,width);
+}
+function rect(c,x,y,w,h,r,fill,stroke=null,width=2) {
+  const p=new Path2D();
+  p.roundRect(x,y,w,h,r);
+  fillStroke(c,p,fill,stroke,width);
+}
+function gradient(c,x,y,x2,y2,...stops) {
+  const g=c.createLinearGradient(x,y,x2,y2);
+  stops.forEach((v,i)=>g.addColorStop(i/(stops.length-1),v));
+  return g;
+}
+function rgb(parts) { return "rgb("+mix(parts).join(",")+")"; }
+function drawScene() {
+  const c=context($("scene"),330,236);
+  const paint=painted||"#fffaf0";
+  const tint=gradient(c,0,-44,0,170,white,paint,paint);
+  if (state.level===5) {
+    c.fillStyle=paint;
+    c.fillRect(-500,-300,1300,900);
+    for (let j=0;j<12;j++) {
+      c.save(); c.translate(239,71); c.rotate(j*tau/12);
+      rect(c,-3,44,6,14,3,"#f1a42e"); c.restore();
+    }
+    oval(c,239,71,36,36,"#ffd34b","#ed9d29");
+  }
+  for (const [x,y,s] of [[15,40,.75],[247,85,.57],[94,20,.42]]) {
+    c.save(); c.translate(x,y); c.scale(s,s);
+    path(c,"M0 24 Q-5 5 18 7 C25 -19 61 -14 62 8 Q84 3 87 24Z","#ffffffce",null);
+    c.restore();
+  }
+  path(c,"M-500 220 Q-20 114 154 174 Q290 98 830 203 V630 H-500Z","#9fce80",null);
+  path(c,"M-500 200 Q-66 128 181 192 Q278 156 830 185 V630 H-500Z",state.level===1?"#76c9ca":"#68b786",null);
+  if (state.level===1) {
+    for (const x of [36,56,284,306]) {
+      const dx=x<100?-13:13;
+      path(c,"M"+x+" 182 q0 -48 "+dx+" -85",null,"#397b65",4);
+      oval(c,x+dx,94,5,16,"#ae7149",null,0,-dx/55);
+    }
+    oval(c,163,208,129,20,"#3e989b");
+    path(c,"M270 207 C225 235 39 225 42 201 C45 174 267 168 288 198 L233 200Z","#7cbe4c","#346a54");
+    for (const x of [95,235]) oval(c,x,173,29,34,paint,ink,3.5,x<165?-.8:.8);
+    oval(c,165,155,64,52,paint,ink,4);
+    oval(c,165,166,43,35,"#fff2c7",ink,2);
+    path(c,"M72 103 Q72 80 94 67 C82 16 145 6 153 46 Q165 42 177 46 C190 4 247 22 236 68 Q270 95 248 122 C218 160 105 156 78 121 Q72 112 72 103Z",tint,ink,4);
+    for (const x of [122,208]) {
+      oval(c,x,56,23,24,white,ink);
+      oval(c,x+(x<165?4:-4),59,13,16,ink);
+      oval(c,x-1,52,4.5,5,white);
+      oval(c,x<165?98:232,109,12,6,"#ff998c");
+      oval(c,x,180,13,24,paint,ink,3,x<165?-.34:.34);
+      for (let j=-1;j<2;j++) oval(c,x+j*11+(x<165?6:-6),199-Math.abs(j)*3,8,6,paint,ink,2);
+    }
+    path(c,"M121 105 Q165 148 209 105",null,ink,4);
+    for (const x of [157,173]) oval(c,x,87,2,3,ink);
+  } else if (state.level===2) {
+    oval(c,165,204,120,14,"#30654466");
+    path(c,"M147 76 Q169 43 146 22 L165 15 Q188 36 179 78Z","#659448");
+    path(c,"M170 58 Q190 9 241 33 Q220 72 170 58Z","#61ae4f");
+    path(c,"M174 56 L222 38",null,"#34684e",2);
+    for (const offset of [-65,65,-34,34,0]) {
+      oval(c,165+offset,132,48,80-Math.abs(offset)*.16,tint,ink,3,offset*.002);
+      oval(c,150+offset,99,7,18,"#ffffff79",null,0,.4);
+    }
+    face(c,165,138);
+  } else if (state.level===3) {
+    oval(c,165,202,130,13,"#30654466");
+    path(c,"M104 120 L85 59 M75 124 L46 84",null,ink,5);
+    for (const [x,y] of [[85,59],[46,84]]) {
+      oval(c,x,y,14,14,white,ink);
+      oval(c,x-3,y,6,7,ink);
+    }
+    path(c,"M293 188 C262 211 81 220 65 193 C59 176 25 109 74 105 C113 94 116 147 142 154 Q210 185 293 188Z","#ffd16c",ink,4);
+    path(c,"M56 133 Q68 151 85 134",null,ink,3);
+    oval(c,194,110,80,79,tint,ink,4);
+    path(c,"M178 187 C109 162 122 58 196 57 C260 56 269 153 205 156 C149 159 149 88 193 89 C225 90 225 129 201 127 Q189 126 191 116",null,ink,5);
+  } else if (state.level===4) {
+    path(c,"M165 207 Q169 168 164 110",null,"#356748",9);
+    path(c,"M165 200 Q105 205 91 158 Q150 153 165 200 M170 189 Q214 140 248 158 Q214 201 170 189","#84c75a");
+    for (let i=0;i<8;i++) {
+      c.save(); c.translate(165,93); c.rotate(i*tau/8);
+      oval(c,0,-52,25,34,tint,ink); c.restore();
+    }
+    oval(c,165,93,39,39,"#ffcf4d",ink);
+    face(c,165,94);
+  } else if (state.level===6) {
+    oval(c,165,216,76,6,"#30654444");
+    for (const d of [-1,1]) {
+      c.save();
+      c.translate(165,112);
+      c.scale(d,1);
+      path(c,"M2 5 C12 -48 102 -118 123 -77 C145 -30 105 13 61 19 C121 30 88 117 44 87 Q11 68 2 5Z",tint,ink,4);
+      path(c,"M8 10 Q51 -14 87 -51 M12 14 Q44 29 60 59 M6 2 Q11 -46 29 -52",null,ink,3);
+      oval(c,31,-53,5,5,ink);
+      oval(c,88,-51,18,23,"#ffc65b",ink,3,.72);
+      oval(c,88,-51,9,13,"#574072",null,0,.72);
+      oval(c,60,59,12,15,"#ffad94",ink,3,-.4);
+      for (let j=0;j<3;j++) oval(c,92+j*10,-3-j*10,4,4,white,ink,1.4);
+      c.restore();
+    }
+    oval(c,165,130,15,51,"#704167",ink,3);
+    oval(c,165,91,23,22,"#ffcf74",ink,3);
+    c.save(); c.translate(165,91); c.scale(.72,.72); face(c,0,0); c.restore();
+  } else {
+    path(c,"M69 127 C37 123 48 88 74 89 C77 50 131 45 147 83 C178 70 200 126 155 127Z",white,"#86afc1");
+    path(c,"M70 203 L70 162 L112 136 L154 162 V203Z","#fff3cd");
+    path(c,"M60 164 L112 128 L164 164 L154 173 L112 145 L70 173Z","#f2724e");
+    rect(c,103,174,18,29,4,"#9c674b",ink);
+    for (const x of [211,267]) {
+      rect(c,x-4,164,8,39,3,"#8a6545");
+      oval(c,x,161,22,32,"#4f965d","#34704f");
+    }
+  }
+}
+function face(c,x,y) {
+  for (const dx of [-17,17]) oval(c,x+dx,y-4,4,6,ink);
+  c.save(); c.translate(x,y); path(c,"M-10 7 Q0 19 10 7",null,ink,3); c.restore();
+}
+function renderTubes() {
+  $("tubes").replaceChildren();
+  tubeNames.forEach((key,i)=>{
+    const b=button("tubes","tube"+i,"",()=>addDrop(i));
+    b.className="tube";
+    b.setAttribute("aria-label",t(key));
+    b.append(document.createElement("canvas"),document.createElement("b"));
+  });
+}
+function drawTubes() {
+  $("tubes").classList.toggle("invite",state.level<=2 && !drops.length);
+  tubeNames.forEach((key,i)=>{
+    const b=$("tube"+i), count=drops.filter(d=>d===i).length;
+    b.lastChild.hidden=!count;
+    b.lastChild.textContent=count;
+    const c=context(b.firstChild,54,94);
+    const color=rgb([i]);
+    rect(c,18,70,18,18,3,"#d1dce0",ink,2);
+    const metal=gradient(c,4,0,50,0,"#a4b9bf","#fff","#edf3f4","#96a6a8");
+    path(c,"M5 8 H49 L44 62 Q43 68 35 73 H19 Q11 68 10 62 Z",metal,ink,2);
+    path(c,"M7 17 H47 L44 58 H10Z",color,"#38556477",1);
+    path(c,"M12 19 L15 56",null,"#ffffff61",4);
+    path(c,"M27 24 Q9 48 27 49 Q44 48 27 24Z","#fff8","#21394d66",1.3);
+    rect(c,4,4,46,6,1,metal,ink,1.7);
+    rect(c,16,75,22,14,3,"#415766",ink,2);
+    for (let x=19;x<=35;x+=4) rect(c,x,77,1.7,10,1,"#a6bbc4");
+  });
+}
+function drawBowl() {
+  const c=context($("bowl"),294,168);
+  const p=swirl===null?0:swirl;
+  oval(c,148,146,114,15,"#77422644");
+  path(c,"M38 81 C48 184 238 184 256 81Z",gradient(c,40,0,249,0,"#508696","#e6ffff","#b2dfe5","#498396"),ink,3);
+  path(c,"M48 109 C75 161 218 161 246 109",null,"#23778d",5);
+  oval(c,147,80,109,53,"#eefbf9",ink,3);
+  oval(c,147,80,98,44,gradient(c,0,30,0,118,"#8cb8c0","#eef6ed"),"#557984",2);
+  if (drops.length) {
+    c.save();
+    c.translate(147,82);
+    c.scale(1,.44);
+    const base=rgb(drops);
+    oval(c,0,0,95,95,mixed||p?base:"#d3e2dd");
+    if (!mixed) {
+      // Deform the paint surface by winding each sector faster near the centre.
+      c.globalAlpha=1-p**3;
+      const sectors=drops.length;
+      for (let i=0;i<sectors;i++) {
+        const a=tau*i/sectors;
+        const color=rgb([drops[i]]);
+        if (!p) {
+          const r=sectors===1?0:sectors===2?42:55;
+          const x=r*Math.cos(a),y=r*Math.sin(a),s=Math.min(41,144/sectors);
+          oval(c,x,y,s,s,color,"#20394940",2);
+          oval(c,x-s*.3,y-s*.48,s*.33,s*.12,"#fff9",null,0,-.42);
+          continue;
+        }
+        const ribbon=new Path2D();
+        for (const side of [0,1]) {
+          for (let j=0;j<=96;j++) {
+            const r=side?96-j:j;
+            const angle=a+side*tau/sectors+p*(6+21*(1-r/96)**2);
+            ribbon.lineTo(r*Math.cos(angle),r*Math.sin(angle));
+          }
+        }
+        ribbon.closePath();
+        fillStroke(c,ribbon,color,"#fff8",1.5);
+      }
+    }
+    c.restore();
+    path(c,"M76 99 Q108 119 165 117 M192 112 Q221 105 232 91",null,"#ffffff91",4);
+  }
+  c.save();
+  c.translate(158+44*Math.cos(tau*p*2),83+17*Math.sin(tau*p*2));
+  c.rotate(.68+.33*Math.sin(tau*p*2));
+  rect(c,-6,-91,12,74,6,gradient(c,-6,0,6,0,"#934428","#ffbb5a","#ca6826"),ink,2);
+  rect(c,-9,-34,18,23,2,gradient(c,-9,0,9,0,"#81949a","#f7fbff","#8d9da2"),ink,2);
+  path(c,"M-8 -11 H8 Q13 5 0 17 Q-13 6 -8 -11",mixed||"#995839",ink,2);
+  path(c,"M-4 -9 L-3 5 M0 -9 L1 8",null,"#ffffff73",1.5);
+  c.restore();
+}
+function addDrop(i) {
+  if (won || swirl!==null) return;
+  if (drops.length>=goal.length) { tell("full"); return; }
+  drops.push(i);
+  mixed=null;
+  moved("drop",{pigment:tubeNames[i]});
+  tell(drops.length<goal.length?"drop":"stir",false);
+  say(tubeNames[i]);
+  drawTubes();
+  drawBowl();
+}
+function wash() {
+  if (won) return;
+  cancelAnimationFrame(animation);
+  drops=[];
+  mixed=swirl=null;
+  moved("wash");
+  tell(intro(),false);
+  drawTubes();
+  drawBowl();
+}
+function stir() {
+  if (won || swirl!==null) return;
+  if (!drops.length) { tell("empty"); return; }
+  moved("mix",{drops});
+  mixed=null;
+  const startTime=performance.now();
+  function frame() {
+    swirl=Math.min(1,(performance.now()-startTime)/1050);
+    if (swirl<1) animation=requestAnimationFrame(frame);
+    else {
+      mixed=rgb(drops);
+      swirl=null;
+      tell("ready");
+    }
+    drawBowl();
+  }
+  frame();
+}
+function applyPaint() {
+  if (won || swirl!==null) return;
+  if (!mixed) { tell(drops.length?"stir":"empty"); return; }
+  painted=mixed;
+  moved("paint",{drops});
+  drawScene();
+  if (mixed===rgb(goal)) win("winPaint");
+  else miss(drops.every(i=>goal.includes(i))?"same":"wrongColor");
+}
+$("mixer").onclick=stir;
+$("picture").onclick=applyPaint;
+
+function outline(c,x,y,w,h) {
+  rect(c,x+3,y+3,w-6,h-6,7,null,"#1b2f3e",6);
+  rect(c,x+3,y+3,w-6,h-6,7,null,"#ffdb3b",3);
+}
+function mosaic(canvas,data,size,edit=false) {
+  const side=size*48;
+  const c=context(canvas,side,side);
+  c.fillStyle="#93a7a9";
+  c.fillRect(0,0,side,side);
+  data.forEach((v,i)=>{
+    const x=i%size*48, y=Math.floor(i/size)*48;
+    const fixed=edit && locked(i);
+    rect(c,x+1,y+1,46,46,4,v?colors[v]:fixed?"#e2efe9":colors[0]);
+    if (v) {
+      rect(c,x+4,y+4,40,5,2,"#ffffff42");
+      rect(c,x+4,y+40,40,4,2,"#2039482b");
+    }
+    if (edit && i===hint) outline(c,x,y,48,48);
+  });
+  if (edit && !free()) {
+    const level=state.level;
+    c.save();
+    c.setLineDash([9,7]);
+    if (level!==8) path(c,"M144 0 V288",null,ink,4);
+    if (level>=8 && level<=10) path(c,"M0 144 H288",null,ink,4);
+    if (level===10) {
+      c.setLineDash([]);
+      oval(c,144,144,16,16,ink);
+      path(c,"M150 150 A9 9 0 1 1 152 140 M146 140 L153 142 L154 135",null,white,2.5);
+    }
+    c.restore();
+  }
+}
+function renderPalette() {
+  $("palette").replaceChildren();
+  const choices=free()?[1,2,3,4,5,6,7]:[...new Set(goal.filter(Boolean))].sort();
+  for (const i of [...choices,0]) {
+    const b=button("palette","color"+i,i && i===pen?"●":"",()=>{
+      pen=i; say(colorNames[i]); renderPalette();
+    });
+    b.className="swatch";
+    b.style.setProperty("--color",colors[i]);
+    b.setAttribute("aria-label",t(colorNames[i]));
+    b.setAttribute("aria-pressed",i===pen);
+    if (i===4) b.style.color=white;
+    if (i===0) {
+      b.innerHTML='<svg viewBox="0 0 42 42" width="34" height="34"><path d="M4 25L23 5Q25 3 28 5L38 15Q40 17 38 20L20 37H15L4 27Z" fill="#ff9eaa" stroke="#233e4e" stroke-width="2.5"/><path d="M13 16L28 30L38 20Q40 17 38 15L28 5Q25 3 23 5Z" fill="#7bcace" stroke="#233e4e" stroke-width="2.5"/></svg>';
+    }
+  }
+}
+$("board").onpointerdown=e=>{
+  if (won || gesture || e.isPrimary===false || e.button!==0) return;
+  const before=cells.slice(),box=$("board").getBoundingClientRect(),brush=pen,previousHint=hint;
+  let previous;
+  function paintPoint(ev) {
+    const x=(ev.clientX-box.left)*n/box.width, y=(ev.clientY-box.top)*n/box.height;
+    if (x<0 || y<0 || x>=n || y>=n) { previous=null; return; }
+    const [a,b]=previous||[x,y];
+    const steps=Math.max(1,Math.ceil(Math.hypot(x-a,y-b)*3));
+    for (let i=1;i<=steps;i++) {
+      const col=Math.floor(a+(x-a)*i/steps), row=Math.floor(b+(y-b)*i/steps);
+      if (locked(row*n+col)) continue;
+      cells[row*n+col]=brush;
+      if (hint===row*n+col) hint=null;
+    }
+    previous=[x,y];
+    mosaic($("board"),cells,n,true);
+  }
+  gesture=KidsSafeDrag.begin(e,{
+    onMove:paintPoint,
+    onCancel() {
+      cells.splice(0,cells.length,...before);
+      gesture=null;
+      hint=previousHint;
+      draw();
+    },
+    onEnd(ev) {
+      paintPoint(ev);
+      gesture=null;
+      const count=cells.filter((v,i)=>v!==before[i]).length;
+      if (count) {
+        moved("stroke",{color:brush,count});
+        tell(intro(),false);
+        draw();
+      }
+    }
+  });
+  if (gesture) paintPoint(e);
+};
+function thumbnail(b,art) {
+  const canvas=document.createElement("canvas");
+  b.append(canvas);
+  mosaic(canvas,art,8);
+}
+function renderGallery() {
+  $("gallery").replaceChildren();
+  for (let i=0;i<4;i++) {
+    const art=state.gallery[i];
+    const b=button("gallery","slot"+i,art?"":"＋",()=>{
+      if (!art) { saveDrawing(i); return; }
+      cells.splice(0,64,...art);
+      moved("gallery_open",{slot:i});
+      tell("freeArt",false);
+      draw();
+    });
+    b.setAttribute("aria-label",t(art?"gallery":"save")+" "+(i+1));
+    if (art) thumbnail(b,art);
+  }
+}
+function saveDrawing(slot=Array.from({length:4},(_,i)=>i).find(i=>!state.gallery[i])) {
+  if (gesture) return;
+  if (!cells.some(Boolean)) { tell("blank"); return; }
+  function save(slot) {
+    state.gallery[slot]=cells.slice();
+    KB.save(state);
+    log("gallery_save",{slot});
+    renderGallery();
+    tell("saved");
+  }
+  if (slot!==undefined) save(slot);
+  else {
+    openDialog("replace","close");
+    for (const [i,art] of state.gallery.entries()) {
+      const b=button("legend","replace"+i,"",()=>{ closeDialog(); save(i); });
+      b.style.height="80px";
+      b.setAttribute("aria-label",t("replace")+" "+(i+1));
+      thumbnail(b,art);
+    }
+  }
+}
+
+// One audio clock drives the instruments and the playhead.
+function unlock() {
+  if (!audio) {
+    audio=new AudioContext();
+    noise=audio.createBuffer(1,Math.floor(audio.sampleRate*.15),audio.sampleRate);
+    const samples=noise.getChannelData(0);
+    for (let i=0;i<samples.length;i++) samples[i]=Math.random()*2-1;
+  }
+  if (audio.state==="suspended") audio.resume();
+}
+function hit(row,time,output) {
+  unlock();
+  const at=time??audio.currentTime;
+  const destination=output||audio.destination;
+  function envelope(source,start,volume,length) {
+    const volumeNode=audio.createGain();
+    volumeNode.gain.setValueAtTime(0,start);
+    volumeNode.gain.linearRampToValueAtTime(volume,start+.003);
+    volumeNode.gain.exponentialRampToValueAtTime(.0001,start+length);
+    source.connect(volumeNode).connect(destination);
+  }
+  if (row===1) {
+    for (const delay of [0,.013,.028]) {
+      const src=audio.createBufferSource(),filter=audio.createBiquadFilter();
+      src.buffer=noise;
+      filter.type="bandpass";
+      filter.frequency.value=1580;
+      filter.Q.value=.74;
+      src.connect(filter);
+      envelope(filter,at+delay,.24,delay<.02?.023:.13);
+      src.start(at+delay);
+    }
+    return;
+  }
+  const pitch=row===0?153:row===2?784:523.25;
+  for (const ratio of row===0?[1]:[1,3.98,9.2]) {
+    const osc=audio.createOscillator();
+    osc.frequency.setValueAtTime(pitch*ratio,at);
+    if (row===0) osc.frequency.exponentialRampToValueAtTime(52,at+.095);
+    const duration=row===0?.34:ratio===1?.49:.12;
+    envelope(osc,at,row===0?.44:ratio===1?.19:.06,duration);
+    osc.start(at);
+    osc.stop(at+duration);
+  }
+}
+function stopMusic() {
+  if (!playback) return;
+  cancelAnimationFrame(playback.frame);
+  playback.output.disconnect();
+  playback=null;
+  head=-1;
+  pulse=0;
+  if (mode==="music") drawBand();
+}
+function play(model,celebrate=false,step=.46) {
+  const toggle=playback?.model===model;
+  stopMusic();
+  if (toggle) { actions(); return; }
+  if (!celebrate) KB.stopSpeak();
+  unlock();
+  const output=audio.createGain();
+  output.connect(audio.destination);
+  const startAt=audio.currentTime+.035;
+  playback={model,output,flash:false};
+  if (model) tell(intro(),false);
+  let next=0;
+  log("play",{model});
+  actions();
+  function frame() {
+    const elapsed=(audio.currentTime-startAt)/step;
+    const index=Math.floor(elapsed);
+    const once=model||celebrate;
+    if (once && index>=n) {
+      if (model) heard=true;
+      stopMusic();
+      actions();
+      return;
+    }
+    const notes=model?goal:cells;
+    next=Math.max(next,index);
+    while (next<=elapsed+.22 && (!once||next<n)) {
+      rows.forEach((track,r)=>{
+        if (notes[r*n+next%n]) hit(track,startAt+next*step,output);
+      });
+      next++;
+    }
+    const previous=head;
+    head=index<0?-1:index%n;
+    if (model) {
+      const flash=head>=0 && elapsed-index<.52;
+      if (playback.flash!==flash || previous!==head) {
+        playback.flash=flash;
+        drawInstruments();
+      }
+    } else {
+      pulse=head>=0 && rows.some((_,r)=>notes[r*n+head])?Math.sin((elapsed-index)*Math.PI):0;
+      drawBear();
+      if (previous!==head) drawGrid();
+    }
+    playback.frame=requestAnimationFrame(frame);
+  }
+  frame();
+}
+function drawBear() {
+  const c=context($("bear"),180,165);
+  oval(c,90,151,64,8,"#84532833");
+  c.translate(90,95-pulse*10);
+  const side=head%2===0?1:-1;
+  c.rotate(side*pulse*.12);
+  for (const d of [-1,1]) {
+    oval(c,d*23,40,16,19,"#a96038",ink,3,d*.4);
+    oval(c,d*22,44,10,9,"#fbd296");
+    oval(c,d*40,6-d*side*pulse*15,14,30,"#bc7444",ink,3,d*(.7+side*d*pulse));
+  }
+  oval(c,0,9,38,38,"#c97e4a",ink);
+  oval(c,0,11,24,29,"#ffdda0");
+  for (const d of [-1,1]) {
+    oval(c,d*36,-57,16,16,"#c9824e",ink);
+    oval(c,d*36,-57,9,9,"#efab81");
+  }
+  oval(c,0,-34,47,38,gradient(c,0,-65,0,0,"#e7a567","#bc7446"),ink);
+  for (const d of [-1,1]) {
+    oval(c,d*19,-39,4,6,ink);
+    oval(c,d*19-1,-41,1.5,2,white);
+    oval(c,d*30,-27,7,4,"#ec967e");
+  }
+  oval(c,0,-21,19,14,"#ffe2b5");
+  oval(c,0,-27,8,5,ink);
+  path(c,"M0 -24 V-20 Q-4 -14 -9 -19 M0 -20 Q5 -14 9 -19",null,ink,2);
+  path(c,"M0 4 Q-30 -16 -22 14 Q-18 20 0 7 Q31 24 22 -2 Q18 -9 0 4","#e65a49",ink,2);
+  oval(c,0,5,6,6,"#ffce48",ink,2);
+}
+function instrument(c,row) {
+  const color=trackColors[row];
+  if (row===0) {
+    rect(c,-17,-8,34,21,5,color,white,2);
+    path(c,"M-15 -6 L-8 11 L0 -6 L8 11 L15 -6",null,white,2);
+    oval(c,0,-8,17,5,"#ffd9a1",white,2);
+    path(c,"M-18 -20 L-4 -9 M19 -20 L6 -9",null,white,3);
+  } else if (row===1) {
+    c.font="32px system-ui"; c.textAlign="center"; c.textBaseline="middle";
+    c.fillStyle=color; c.fillText("👏",0,0);
+  } else {
+    for (let j=0;j<4;j++) {
+      const h=(row===2?22:34)-j*3;
+      rect(c,-19+j*10,-h/2,8,h,3,color);
+    }
+    path(c,"M-14 16 L11 -10",null,white,3);
+    oval(c,11,-10,5,5,white);
+  }
+}
+// The player grid never receives the model. Both pitches light one xylophone.
+function drawInstruments() {
+  const canvas=$("bear");
+  const instruments=[...new Set(rows.map(r=>Math.min(r,2)))];
+  const wide=canvas.clientWidth>canvas.clientHeight;
+  const c=context(canvas,wide?70*instruments.length:70,wide?70:70*instruments.length);
+  instruments.forEach((track,i)=>{
+    const lit=playback.flash && rows.some((r,j)=>Math.min(r,2)===track && goal[j*n+head]);
+    c.save();
+    c.translate(35+(wide?70*i:0),35+(wide?0:70*i));
+    oval(c,0,0,30,30,lit?"#08776e":"#405962",lit?"#ffc139":"#e6ce9f",4);
+    if (lit) c.scale(1.18,1.18);
+    instrument(c,track);
+    c.restore();
+  });
+}
+function gridGeometry() {
+  const canvas=$("beats");
+  const columns=canvas.clientWidth<450 && n===8 ? 4 : n;
+  const block=24+rows.length*50;
+  return {columns,block,width:(columns+1)*50,height:block*n/columns};
+}
+function drawGrid() {
+  const canvas=$("beats");
+  const {columns,block,width,height}=gridGeometry();
+  const c=context(canvas,width,height,true);
+  const sx=canvas.clientWidth/width,sy=canvas.clientHeight/height;
+  const scale=Math.min(sx,sy);
+  for (let col=0;col<n;col++) {
+    const x=50+(col%columns)*50, top=Math.floor(col/columns)*block;
+    const active=head===col && !playback?.model;
+    if (active) rect(c,x,top,50,block,9,"#ffdd67");
+    c.font="bold 19px system-ui";
+    c.fillStyle=active?ink:white;
+    c.textAlign="center";
+    c.fillText(String(col+1),x+25,top+19);
+    rows.forEach((track,row)=>{
+      const i=row*n+col,y=top+24+row*50;
+      if (col%columns===0) {
+        c.save(); c.translate(25,y+25); c.scale(scale/sx,scale/sy);
+        instrument(c,track); c.restore();
+      }
+      const bg=col%2?"#416070":"#537480";
+      rect(c,x+3,y+3,44,44,9,cells[i]?trackColors[track]:bg);
+      if (cells[i]) rect(c,x+6,y+6,38,5,3,"#ffffff66");
+      const radius=cells[i]?9:3;
+      oval(c,x+25,y+25,radius*scale/sx,radius*scale/sy,cells[i]?ink:"#ffffff68");
+      if (locked(i)) {
+        rect(c,x+34,y+33,8,7,2,ink);
+        path(c,`M${x+36} ${y+34} v-2 a2 2 0 0 1 4 0 v2`,null,ink,1.7);
+      }
+    });
+  }
+}
+function drawBand() {
+  if (playback?.model) drawInstruments();
+  else drawBear();
+  drawGrid();
+}
+$("beats").onclick=e=>{
+  if (won || playback?.model) return;
+  const box=$("beats").getBoundingClientRect();
+  const {columns,block,width,height}=gridGeometry();
+  const x=(e.clientX-box.left)*width/box.width, y=(e.clientY-box.top)*height/box.height;
+  const local=Math.floor(x/50)-1;
+  const col=Math.floor(y/block)*columns+local;
+  const row=Math.floor((y%block-24)/50);
+  if (row<0 || row>=rows.length || col>=n) return;
+  const track=rows[row];
+  if (local<0) { say(tracks[track]); hit(track); return; }
+  const i=row*n+col;
+  if (locked(i)) return;
+  cells[i]=1-cells[i];
+  moved("step",{track:tracks[track],step:col+1,on:!!cells[i]});
+  if (cells[i]&&!playback) hit(track);
+  drawGrid();
+};
+document.addEventListener("visibilitychange",()=>{
+  if (document.hidden) {
+    gesture?.cancel();
+    stopMusic();
+    actions();
+    KB.stopSpeak();
+  }
+});
+new ResizeObserver(()=>{
+  gesture?.cancel();
+  hud();
+  draw();
+  if (mode==="pixels"&&free()) renderGallery();
+}).observe($("app"));
+start(state.level);
+</script>
+</body>
+</html>

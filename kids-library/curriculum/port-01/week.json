@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "id": "port-01",
+  "concept": "stability.support",
+  "engine": "crane-1",
+  "question": "Jak podnieść tę samą skrzynię bez przechyłu?",
+  "model": {"base_mass":3, "load_mass":2, "reach":[2,6], "half_span":[1,3]},
+  "variants": [
+    {"id":"legs","kind":"span","mirror":false,"start":[6,1],"voice":"legs"},
+    {"id":"arm","kind":"reach","mirror":false,"start":[6,1],"voice":"arm"},
+    {"id":"mirror","kind":"span","mirror":true,"start":[6,1],"voice":"mirror"},
+    {"id":"free","kind":"both","mirror":false,"start":[6,1],"voice":"free"}
+  ],
+  "days":[
+    {"day":1, "variant":"legs","game":"traffic","media":null,"offscreen":"Rozstaw dłonie jak podpory. Co się zmieni, gdy je rozsuniesz?"},
+    {"day":2, "variant":"arm","game":"balance","media":null,"offscreen":"Pokaż gestem near i far."},
+    {"day":3, "variant":"mirror","game":"arrows","media":"video.outriggers","offscreen":"Znajdź w filmie moment rozstawiania podpór, jeśli takie ujęcie jest dostępne."},
+    {"day":4, "variant":null,"game":null,"media":"audio.harbour","offscreen":"Zbuduj własny port na dywanie."},
+    {"day":5, "variant":"free","game":"arrows_editor","media":null,"offscreen":"Zaprojektuj dla taty trasę przez port."},
+    {"day":6, "variant":null,"game":"polyomino","media":null,"offscreen":"Karton na pudełku. Pokaż gestem, gdzie chcesz go przesunąć."},
+    {"day":7, "variant":null,"game":null,"media":null,"offscreen":"Wybierz stary eksponat lub nowe pytanie o most albo skrzydło."}
+  ],
+  "voice":{
+    "legs":{"pl":"Spójrz na nogi dźwigu. Które ustawienie sprawdzisz?","en":"Look at the legs. Which will you try?"},
+    "arm":{"pl":"Nogi zostają w miejscu. Dokąd przesuniesz skrzynię?","en":"Move the box. Near or far?"},
+    "mirror":{"pl":"Teraz skrzynia jest po drugiej stronie. Jak ustawisz nogi?","en":"The box is on the other side. Choose the legs."},
+    "free":{"pl":"Czy potrafisz ustawić dźwig na dwa sposoby, żeby stał?","en":"Can you find two ways to keep it steady?"},
+    "tilt":{"pl":"Dźwig przechyla się w stronę skrzyni.","en":"It tips towards the box."},
+    "steady":{"pl":"Dźwig stoi. Skrzynia jest w górze.","en":"It is steady. The box is up."},
+    "span_ok":{"pl":"Skrzynia jest tak samo daleko. Szersze podparcie pomogło.","en":"The box is still far away. Wider legs helped."},
+    "reach_ok":{"pl":"Nogi są tak samo blisko siebie. Przybliżenie skrzyni pomogło.","en":"The legs stayed still. Moving the box closer helped."},
+    "hint_span":{"pl":"Spróbuj rozsunąć nogi.","en":"Try spreading the legs."},
+    "hint_reach":{"pl":"Spróbuj przybliżyć skrzynię do dźwigu.","en":"Try moving the box closer."},
+    "hint_both":{"pl":"Zmień tylko jedną rzecz i sprawdź, co się stanie.","en":"Change one thing and see what happens."}
+  }
+}

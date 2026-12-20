@@ -1,0 +1,2356 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Przelewanie Butelek</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; touch-action: manipulation; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: #FFF6E0; color: #263849;
+    font-family: system-ui, -apple-system, sans-serif; overflow: hidden;
+  }
+  .app {
+    display: flex; flex-direction: column; align-items: stretch;
+    width: 100%; height: 100%; padding: 6px 8px 8px; gap: 6px;
+  }
+  .side {
+    display: flex; flex-direction: column; align-items: stretch;
+    width: 100%; flex-shrink: 0;
+  }
+  .hud {
+    display: flex; align-items: center; justify-content: space-between;
+    width: 100%; padding-left: 64px; min-height: 44px; gap: 4px;
+  }
+  .badges { display: flex; gap: 4px; align-items: center; flex-shrink: 1; min-width: 0; }
+  .badge {
+    background: #fff; border: 2px solid #D9C498; border-radius: 12px;
+    padding: 5px 8px; font-size: 14px; font-weight: 900; white-space: nowrap;
+    color: #3E2A14; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  }
+  .btns { display: flex; gap: 4px; flex-shrink: 0; }
+  .btn {
+    border: none; border-radius: 12px; padding: 6px 8px; min-width: 36px; height: 38px;
+    font-size: 17px; font-weight: 900; background: #EAD9B7; color: #3E2A14; white-space: nowrap;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .btn:active { transform: scale(0.94); }
+  .btn.undo { background: #F29F32; color: #fff; box-shadow: 0 3px 0 #B86E14; }
+  .btn.hint { background: #FBD000; color: #3E2A14; box-shadow: 0 3px 0 #C79A00; font-size: 15px; }
+
+  .main-col {
+    flex: 1; min-height: 0; min-width: 0;
+    display: flex; flex-direction: column; align-items: stretch; gap: 6px;
+  }
+  .stage-wrap {
+    flex: 1; min-height: 0; min-width: 0; position: relative;
+    background: #DCF2F7; border: 4px solid #24516A; border-radius: 22px;
+    overflow: hidden; box-shadow: 0 6px 16px rgba(26,64,86,0.18);
+  }
+  #labCanvas {
+    width: 100%; height: 100%; display: block; touch-action: none;
+  }
+
+  .action-dock {
+    display: flex; align-items: stretch; justify-content: center; gap: 8px;
+    flex-shrink: 0; min-height: 54px;
+  }
+  .act-btn {
+    flex: 1; min-width: 0; border: 3px solid transparent; border-radius: 16px;
+    padding: 8px 10px; font-size: 17px; font-weight: 900;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    cursor: pointer; white-space: nowrap;
+    transition: transform 0.1s, opacity 0.15s, box-shadow 0.15s;
+  }
+  .act-btn:active { transform: translateY(2px) scale(0.97); }
+  .act-btn.fill {
+    background: linear-gradient(180deg, #3BBBF2 0%, #168BD1 100%);
+    border-color: #10679E; color: #fff;
+    box-shadow: inset 0 2px 2px rgba(255,255,255,0.45), 0 4px 0 #0D5787;
+  }
+  .act-btn.empty {
+    background: linear-gradient(180deg, #FF944D 0%, #DF6521 100%);
+    border-color: #AD4712; color: #fff;
+    box-shadow: inset 0 2px 2px rgba(255,255,255,0.4), 0 4px 0 #943B0E;
+  }
+  .act-btn.dim { opacity: 0.48; filter: saturate(0.65); }
+  .act-btn.pulse {
+    animation: actPulse 0.8s ease-in-out infinite alternate;
+    border-color: #FBD000;
+  }
+  @keyframes actPulse {
+    from { box-shadow: 0 0 0 0 rgba(251,208,0,0.85), 0 4px 0 #0D5787; transform: scale(1); }
+    to { box-shadow: 0 0 0 7px rgba(251,208,0,0), 0 4px 0 #0D5787; transform: scale(1.025); }
+  }
+  .closed-strip {
+    flex: 1; display: flex; padding: 0 20px; align-items: center;
+    background: #e3f2f4; border-radius: 16px;
+  }
+  .goal-slot { flex: 1; text-align: center; font-weight: 900; color: #527185; }
+  .goal-slot b {
+    display: inline-block; padding: 5px 8px; border-radius: 12px;
+    background: #ffe58a; border: 2px solid #d59814; color: #624007;
+  }
+  .goal-slot b.matched { background: #d3f8df; border-color: #30935c; color: #135735; }
+  .hidden { display: none !important; }
+
+  .win {
+    position: fixed; inset: 0; background: rgba(255,246,224,0.96);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; z-index: 50; text-align: center; padding: 20px;
+  }
+  .win.show { display: flex; }
+  .win-flask-wrap {
+    width: 118px; height: 118px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #FFFFFF 0%, #DFF6FF 65%, #B7E8FA 100%);
+    border: 4px solid #E5B22C; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 8px 22px rgba(24,116,168,0.22);
+    animation: popIn 0.36s ease;
+  }
+  @keyframes popIn { 0% { transform: scale(0.4); opacity: 0; } 72% { transform: scale(1.12); } 100% { transform: scale(1); opacity: 1; } }
+  .win-stars { font-size: 36px; line-height: 1.2; letter-spacing: 4px; }
+  .win-title { font-size: 26px; font-weight: 900; color: #164860; }
+  .win-sub { font-size: 17px; font-weight: 800; color: #7C4F00; }
+  .next-btn {
+    border: none; border-radius: 22px; padding: 16px 46px;
+    font-size: 26px; font-weight: 900; background: #43B047; color: #fff;
+    box-shadow: 0 5px 0 #267829; cursor: pointer;
+  }
+
+  .picker {
+    position: fixed; inset: 0; background: rgba(255,246,224,0.97);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    padding: 54px 14px 16px; gap: 12px; z-index: 60;
+  }
+  .picker.show { display: flex; }
+  .picker-head { font-size: 20px; font-weight: 900; color: #3E2A14; }
+  .picker-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+    gap: 9px; width: 100%; max-width: 560px; max-height: 70vh; overflow-y: auto; padding: 4px;
+  }
+  .p-btn {
+    min-width: 0;
+    border: 3px solid #E2CCA2; border-radius: 16px; padding: 9px 4px;
+    background: #fff; font-size: 18px; font-weight: 900; color: #3E2A14;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
+  }
+  .p-btn .p-tag-type { white-space: nowrap; font-size: 10px; font-weight: 800; color: #24688A; opacity: 0.85; }
+  .p-btn.done { background: #DDF3E4; border-color: #49A867; }
+  .p-btn.cur { border-color: #168BD1; outline: 3px solid #F2B632; }
+  .p-btn.locked { opacity: 0.35; pointer-events: none; }
+  .p-close {
+    border: none; border-radius: 18px; padding: 12px 32px;
+    font-size: 21px; font-weight: 900; background: #EAD9B7; color: #3E2A14; cursor: pointer;
+  }
+
+  @media (max-width: 390px) {
+    .app { padding: 5px 6px 7px; gap: 5px; }
+    .hud { gap: 3px; }
+    .badge { padding: 4px 6px; font-size: 13px; border-radius: 10px; }
+    .btns { gap: 3px; }
+    .btn { padding: 5px 6px; min-width: 32px; height: 36px; font-size: 15px; border-radius: 10px; }
+    .btn.hint { font-size: 13px; min-width: 44px; }
+    .act-btn { font-size: 15px; padding: 7px 6px; }
+    .closed-strip { font-size: 14px; }
+  }
+
+  @media (orientation: landscape) {
+    .app { flex-direction: row; align-items: stretch; padding: 6px 8px; gap: 8px; }
+    .side { width: 96px; padding-top: 52px; justify-content: flex-start; }
+    .hud {
+      flex-direction: column; align-items: stretch; justify-content: flex-start;
+      width: 100%; padding-left: 0; gap: 6px;
+    }
+    .badges { flex-direction: column; width: 100%; gap: 5px; }
+    .badge { width: 100%; padding: 6px 4px; font-size: 14px; }
+    .btns {
+      display: grid; grid-template-columns: 1fr 1fr; width: 100%; gap: 5px;
+    }
+    .btn { width: 100%; min-width: 0; height: 42px; padding: 4px 2px; font-size: 17px; }
+    .btn.hint { font-size: 14px; }
+    .action-dock { min-height: 44px; gap: 8px; }
+    .act-btn { padding: 6px 10px; font-size: 15px; border-radius: 14px; }
+    .closed-strip { font-size: 15px; }
+  }
+
+/* === UNIFIED_VOICE_CSS_START === */
+  .btn-help, #helpBtn {
+    background: #2D88D8 !important; color: #fff !important;
+    box-shadow: 0 3px 0 #1B5A94 !important; border: none !important;
+  }
+  .btn-help:active, #helpBtn:active { transform: scale(0.94); }
+  .v-intro {
+    position: fixed; inset: 0; background: rgba(255,246,224,0.97);
+    display: none; align-items: center; justify-content: center;
+    padding: 52px 12px 12px; z-index: 80;
+  }
+  .v-intro.show { display: flex; }
+  .v-card {
+    background: #fff; border: 4px solid #E5CFA2; border-radius: 26px;
+    padding: 14px 16px; max-width: 490px; width: 96%; max-height: 100%;
+    overflow-y: auto; display: flex; flex-direction: column; align-items: center;
+    gap: 10px; text-align: center; box-shadow: 0 7px 0 #D8BE8C;
+  }
+  .v-head {
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    width: 100%; background: #FFF8E6; border: 3px dashed #E5CFA2;
+    border-radius: 18px; padding: 8px 14px;
+  }
+  .v-demo { font-size: 32px; line-height: 1.1; display: flex; align-items: center; gap: 5px; }
+  .v-title { font-size: 18px; font-weight: 900; color: #3E2A14; }
+  .v-legend { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; width: 100%; }
+  .v-item {
+    border: 2px solid #E5D4B3; border-radius: 16px; background: #FFFDF8;
+    padding: 7px 4px; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 4px; cursor: pointer;
+    box-shadow: 0 3px 0 #E2CCA2; transition: transform 0.1s;
+  }
+  .v-item:active, .v-item.speaking { transform: scale(0.96); border-color: #2D88D8; background: #EAF4FF; }
+  .v-chip {
+    min-width: 42px; height: 34px; padding: 0 8px; border-radius: 11px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 17px; font-weight: 900; box-shadow: 0 2px 0 rgba(0,0,0,0.16);
+  }
+  .v-lbl { font-size: 12px; font-weight: 800; color: #5A4123; line-height: 1.1; }
+  .v-actions { display: flex; gap: 10px; width: 100%; justify-content: center; margin-top: 2px; }
+  .v-speak {
+    border: none; border-radius: 20px; padding: 13px 16px;
+    font-size: 19px; font-weight: 900; background: #2D88D8; color: #fff;
+    box-shadow: 0 4px 0 #1B5A94; display: flex; align-items: center; gap: 6px; cursor: pointer;
+  }
+  .v-play {
+    flex: 1; max-width: 240px; border: none; border-radius: 20px; padding: 13px 22px;
+    font-size: 23px; font-weight: 900; background: #43B047; color: #fff;
+    box-shadow: 0 4px 0 #267829; cursor: pointer;
+  }
+  @media (orientation: landscape) {
+    .v-intro { padding: 8px 14px 8px 70px; }
+    .v-card { max-width: 740px; padding: 10px 14px; gap: 7px; }
+    .v-legend { grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .v-item { padding: 5px 3px; }
+    .v-chip { min-width: 36px; height: 30px; font-size: 15px; }
+    .v-speak, .v-play { padding: 9px 16px; font-size: 19px; }
+  }
+/* === UNIFIED_VOICE_CSS_END === */
+  button, .v-item { min-height: 44px; }
+  .hud button { min-width: 44px; flex-shrink: 0; }
+  #langBtn { min-width: 48px; }
+  .v-title { flex: 1; }
+  .v-actions button { padding: 10px 12px; font-size: 18px; }
+  @media (orientation: landscape) {
+    .v-head { padding: 2px 8px; }
+    .win { gap: 8px; padding: 8px; }
+    .win-flask-wrap { width: 96px; height: 96px; }
+    .picker { padding: 12px 16px 14px 72px; gap: 6px; }
+    .picker-grid { grid-template-columns: repeat(7, 1fr); max-width: 680px; max-height: none; }
+    .p-btn { padding: 3px; font-size: 15px; }
+  }
+  button[aria-disabled="true"] { opacity: .45; }
+</style>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🚰 💧 🫗"></script>
+</head>
+<body>
+<div class="app">
+  <div class="side">
+    <div class="hud">
+      <div class="badges">
+        <button class="badge" id="lvlLabel">1/20</button>
+      </div>
+      <div class="btns">
+        <button class="btn undo" id="undoBtn" aria-label="Cofnij">↩</button>
+        <button class="btn hint" id="hintBtn" aria-label="Podpowiedź">💡2</button>
+        <button class="btn" id="resetBtn" aria-label="Od nowa">↺</button>
+        <button class="btn" id="helpBtn" aria-label="Jak grać?">?</button>
+      </div>
+    </div>
+  </div>
+  <div class="main-col">
+    <div class="stage-wrap" id="stageWrap">
+      <canvas id="labCanvas"></canvas>
+    </div>
+    <div class="action-dock" id="actionDock">
+      <button class="act-btn fill" id="fillBtn">🚰 Napełnij</button>
+      <button class="act-btn empty" id="emptyBtn">🕳️ Wylej</button>
+      <div class="closed-strip hidden" id="closedStrip"></div>
+    </div>
+  </div>
+</div>
+
+<div class="win" id="win">
+  <div class="win-flask-wrap" id="winHero"></div>
+  <div class="win-stars" id="winStars">⭐⭐⭐</div>
+  <div class="win-title" id="winTitle">Odmierzono 3 L!</div>
+  <div class="win-sub" id="winInfo">2 ruchy</div>
+  <button class="next-btn" id="nextBtn">▶</button>
+</div>
+
+<script>
+const KB = {
+  load() {
+    try { if (window.KidsBridge && window.KidsBridge.loadState) return JSON.parse(window.KidsBridge.loadState() || "{}"); } catch (e) {}
+    return {};
+  },
+  save(obj) {
+    try { if (window.KidsBridge && window.KidsBridge.saveState) window.KidsBridge.saveState(JSON.stringify(obj)); } catch (e) {}
+  },
+  logLevel(level, success, mistakes, hints, moves, timeSec) {
+    try { if (window.KidsBridge && window.KidsBridge.logLevel) window.KidsBridge.logLevel(level, !!success, mistakes|0, hints|0, moves|0, Math.max(1, Math.round(timeSec))); } catch (e) {}
+  },
+  logAction(action, detail) {
+    try { if (window.KidsBridge && window.KidsBridge.logAction) window.KidsBridge.logAction(String(action), detail ? JSON.stringify(detail) : ""); } catch (e) {}
+  },
+  report(score, done) {
+    try { if (window.KidsBridge && window.KidsBridge.reportProgress) window.KidsBridge.reportProgress(score|0, !!done); } catch (e) {}
+  }
+};
+
+const LINES = {
+  pl: {
+    title: "Przelewanie butelek",
+    intro: "Odmierz wodę do wszystkich złotych kresek naraz. Dotknij jednej butelki, potem drugiej, albo przeciągnij je do siebie. Woda płynie, aż pierwsza butelka będzie pusta lub druga pełna.",
+    first: "Odmierz trzy litry do złotej kreski.",
+    second: "Odmierz cztery litry do złotej kreski.",
+    sealed: "Teraz bez kranu i bez wylewania. Odmierz litr do złotej kreski.",
+    pair: "Woda zostaje w butelkach. Traf w obie złote kreski naraz.",
+    triple: "Nie wylewaj ani kropli. Traf we wszystkie trzy złote kreski naraz.",
+    levels: "Biały przycisk otwiera wybór poziomu.",
+    goal: "Każda złota kreska pokazuje poziom wody w tej butelce. Butelka bez kreski może mieć dowolną ilość wody.",
+    fill: "Kran napełnia wybraną butelkę do pełna. Później trzeba będzie sobie poradzić bez niego.",
+    empty: "Zlew opróżnia wybraną butelkę. Gdy znika, cała woda zostaje w grze.",
+    undo: "Pomarańczowa strzałka cofa ostatni ruch.",
+    hint: "Żarówka pokazuje jeden krok. Masz dwie podpowiedzi na poziom. Ostatni krok należy do ciebie.",
+    reset: "Okrągła strzałka przywraca początkowy rozkład wody.",
+    help: KidsStart.pl.help,
+    back: "Strzałka w lewym górnym rogu wraca do wszystkich gier.",
+    last: "Został ostatni krok. Teraz twoja kolej!",
+    dry: "Tu nie ma wody.",
+    full: "Ta butelka jest już pełna.",
+    pick: "Najpierw wybierz butelkę."
+  },
+  en: {
+    title: "Pouring water",
+    intro: "Match all the golden lines at once. Tap one bottle and then another, or drag one onto another. The water flows until the first bottle is empty or the second is full.",
+    first: "Measure three litres at the mark.",
+    second: "Measure four litres up to the golden line.",
+    sealed: "No tap or drain this time. Measure one litre up to the golden line.",
+    pair: "Keep all the water in the bottles. Match both golden lines at once.",
+    triple: "Keep every drop. Match all three golden lines at once.",
+    levels: "The white button lets you choose a level.",
+    goal: "Each golden line shows how much water that bottle needs. A bottle without a line can hold any amount.",
+    fill: "The tap fills the bottle you picked. Later you will have to manage without it.",
+    empty: "The drain empties the bottle you picked. When it disappears, you keep all the water.",
+    undo: "The orange arrow takes back your last move.",
+    hint: "The light bulb shows one step. You have two hints per level. The final step is yours.",
+    reset: "The round arrow puts the water back where it started.",
+    help: KidsStart.en.help,
+    back: "The arrow at the top left takes you back to all the games.",
+    last: "One last step. Your turn!",
+    dry: "There is no water here.",
+    full: "This bottle is already full.",
+    pick: "Pick a bottle first."
+  }
+};
+
+function label(pl, en) { return state.lang === "en" ? en : pl; }
+function speak(key) {
+  const text = LINES[state.lang][key];
+  const lang = label("pl-PL", "en-US");
+  KidsStart.goal(text, lang);
+  try {
+    if (window.KidsBridge?.speakLang) return window.KidsBridge.speakLang(text, lang);
+    if (window.KidsBridge?.speak) return window.KidsBridge.speak(text);
+    if (window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang;
+      u.rate = 0.94;
+      window.speechSynthesis.speak(u);
+    }
+  } catch (e) {}
+}
+
+// Każda kreska należy do konkretnej butelki. null oznacza naczynie pomocnicze.
+const LEVELS = [
+  { type: "faucet", caps: [5, 2], start: [0, 0], goals: [3, null] },
+  { type: "faucet", caps: [2, 5], start: [2, 0], goals: [null, 4] },
+  { type: "closed", caps: [6, 4, 3], start: [6, 0, 0], goals: [null, 1, null] },
+
+  // Stała ilość wody. Najpierw dwa pomiary, potem trzy naraz.
+  { type: "closed", caps: [5, 2, 7], start: [5, 1, 0], goals: [null, 2, 4] },
+  { type: "closed", caps: [8, 4, 3], start: [0, 4, 2], goals: [1, 2, null] },
+  { type: "closed", caps: [7, 5, 2], start: [7, 0, 1], goals: [4, 4, null] },
+  { type: "closed", caps: [8, 6, 3], start: [4, 6, 0], goals: [2, 5, 3] },
+  { type: "closed", caps: [7, 4, 9], start: [0, 2, 9], goals: [7, 3, 1] },
+  { type: "closed", caps: [7, 4, 8], start: [5, 4, 0], goals: [6, null, 3] },
+  { type: "closed", caps: [11, 3, 4], start: [5, 3, 0], goals: [3, 1, 4] },
+
+  // Czwarta butelka też musi zmienić zawartość, nawet gdy nie ma kreski.
+  { type: "closed", caps: [4, 9, 3, 7], start: [0, 0, 2, 7], goals: [4, 4, null, 1] },
+  { type: "closed", caps: [6, 5, 8, 7], start: [6, 4, 0, 0], goals: [4, null, 1, 5] },
+  { type: "closed", caps: [7, 5, 9, 4], start: [4, 5, 0, 0], goals: [5, null, 2, 2] },
+  { type: "closed", caps: [3, 6, 10, 7], start: [3, 6, 0, 2], goals: [null, 3, 4, 4] },
+  { type: "closed", caps: [8, 3, 11, 9], start: [1, 0, 11, 0], goals: [null, 2, 3, 7] },
+  { type: "closed", caps: [8, 7, 2, 5], start: [8, 7, 1, 0], goals: [7, 6, null, 1] },
+  { type: "closed", caps: [4, 2, 10, 12], start: [0, 0, 3, 12], goals: [1, null, 6, 6] },
+  { type: "closed", caps: [8, 5, 12, 6], start: [8, 4, 0, 0], goals: [3, 2, 1, null] },
+  { type: "closed", caps: [4, 9, 8, 7], start: [4, 7, 0, 0], goals: [3, null, 3, 5] },
+  { type: "closed", caps: [8, 4, 10, 9], start: [8, 0, 5, 0], goals: [5, 2, null, 6] }
+];
+
+function solved(spec, water) {
+  return spec.goals.every((goal, i) => goal === null || water[i] === goal);
+}
+
+// Wspólne reguły gry i BFS. Przelew kończy się dopiero po opróżnieniu
+// źródła albo po napełnieniu odbiornika.
+function transfer(spec, water, { op, i, j }) {
+  const next = water.slice();
+  if (op === "pour") {
+    const amount = Math.min(water[i], spec.caps[j] - water[j]);
+    if (i === j || !amount) return null;
+    next[i] -= amount;
+    next[j] += amount;
+  } else {
+    if (spec.type !== "faucet") return null;
+    next[i] = op === "fill" ? spec.caps[i] : 0;
+    if (next[i] === water[i]) return null;
+  }
+  return next;
+}
+
+function solveBFS(spec, water) {
+  if (solved(spec, water)) return { steps: 0, first: null };
+  const actions = [];
+  spec.caps.forEach((cap, i) => {
+    if (spec.type === "faucet") actions.push({ op: "fill", i }, { op: "empty", i });
+    spec.caps.forEach((_, j) => {
+      if (i !== j) actions.push({ op: "pour", i, j });
+    });
+  });
+  const seen = new Set([water.join()]);
+  const queue = [{ water, steps: 0, first: null }];
+  for (const node of queue) {
+    for (const action of actions) {
+      const next = transfer(spec, node.water, action);
+      if (!next) continue;
+      const key = next.join();
+      if (seen.has(key)) continue;
+      const steps = node.steps + 1;
+      const first = node.first || action;
+      if (solved(spec, next)) return { steps, first };
+      seen.add(key);
+      queue.push({ water: next, steps, first });
+    }
+  }
+  return null;
+}
+
+function plRuchy(n) {
+  if (n === 1) return "1 ruch";
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return n + " ruchy";
+  return n + " ruchów";
+}
+
+let state = KB.load();
+if (!state || typeof state !== "object") state = {};
+state.lang = state.lang === "en" ? "en" : "pl";
+state.hints = { ...state.hints };
+window.KIDS_STUDIO_CFG = { gameId: "przelewanie-butelek", quickRound: false, lang: label("pl-PL", "en-US"), quietPerTap: false };
+if (!Array.isArray(state.solved)) state.solved = [];
+if (!state.stars || typeof state.stars !== "object") state.stars = {};
+if ((state.maxUnlocked || 0) < 1) state.maxUnlocked = 1;
+
+let levelIdx = Math.min(LEVELS.length - 1, Math.max(0, state.curLevel ?? 0));
+let vols = [];
+let dispVols = [];
+let history = [];
+let heldIdx = -1;
+let hintMove = null;
+let moves = 0, mistakes = 0, hintsUsed = 0, hintsAtStart = 0, startedAt = Date.now(), won = false;
+let winTimer = null;
+let captionText = "";
+let captionUntil = 0;
+let idlePulseUntil = 0;
+
+// Fizyka powierzchni cieczy, bąbelki, krople i drgania butelek
+let bottlePhys = [];
+let particles = [];
+let sparkles = [];
+let anim = null;
+let dragState = null;
+let gesture = null;
+let optimalMoves = 0;
+
+// Geometria sceny obliczana responsywnie dla Canvas
+const layout = {
+  W: 400, H: 520, isLandscape: false,
+  benchY: 430, pxPerL: 28, innerW: 72, neckW: 36, neckH: 20, shoulderH: 14, baseH: 10,
+  bottles: [], // { x, baseY, topY, bodyH, totalH, innerW, neckW, cap, hit }
+  faucet: null, // { x, y, spoutX, spoutY, hit, handleAngle }
+  drain: null   // { x, y, basinX, basinY, hit, swirl }
+};
+
+// Web Audio — realistyczne bulgotanie wody i delikatne szkło (spokojne sensorycznie)
+let audioCtx = null;
+let noiseBuf = null;
+function ensureAudio() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    if (!noiseBuf && audioCtx) {
+      const len = Math.floor(audioCtx.sampleRate * 1.2);
+      noiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    }
+  } catch (e) {}
+}
+
+function playTone(freqs, dur = 0.08, vol = 0.11, wave = "triangle") {
+  try {
+    ensureAudio();
+    if (!audioCtx) return;
+    let t = audioCtx.currentTime;
+    freqs.forEach((f) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = wave;
+      o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t + dur);
+      t += dur * 0.82;
+    });
+  } catch (e) {}
+}
+
+function sfxPick() { playTone([740, 1080], 0.055, 0.08, "sine"); }
+function sfxPutDown() { playTone([360, 250], 0.05, 0.075, "triangle"); }
+function sfxBump() { playTone([215, 165], 0.09, 0.09, "triangle"); }
+function sfxHint() { playTone([659, 880], 0.08, 0.095, "sine"); }
+function sfxWin() { playTone([523, 659, 784, 1046], 0.125, 0.12, "triangle"); }
+
+function sfxWaterPour(startRatio, endRatio, durSec, isDrain) {
+  try {
+    ensureAudio();
+    if (!audioCtx || !noiseBuf) return;
+    const now = audioCtx.currentTime;
+    const d = Math.max(0.24, Math.min(0.9, durSec));
+
+    // Szum strumienia wody przepuszczony przez filtr pasmowy rosnący wraz z napełnianiem
+    const src = audioCtx.createBufferSource();
+    src.buffer = noiseBuf;
+    src.loop = true;
+    const bp = audioCtx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.Q.setValueAtTime(2.6, now);
+    const f0 = isDrain ? 1350 : (620 + startRatio * 680);
+    const f1 = isDrain ? 580  : (760 + endRatio * 1050);
+    bp.frequency.setValueAtTime(f0, now);
+    bp.frequency.linearRampToValueAtTime(f1, now + d);
+
+    const ng = audioCtx.createGain();
+    ng.gain.setValueAtTime(0.001, now);
+    ng.gain.linearRampToValueAtTime(0.052, now + 0.06);
+    ng.gain.setValueAtTime(0.048, now + Math.max(0.07, d - 0.09));
+    ng.gain.exponentialRampToValueAtTime(0.001, now + d);
+
+    src.connect(bp); bp.connect(ng); ng.connect(audioCtx.destination);
+    src.start(now); src.stop(now + d + 0.02);
+
+    // Seria bąbelków ("gul-gul-gul") z rosnącą częstotliwością jak w prawdziwej butelce!
+    const count = Math.max(4, Math.min(9, Math.round(d * 11)));
+    for (let k = 0; k < count; k++) {
+      const frac = k / Math.max(1, count - 1);
+      const bt = now + 0.04 + frac * (d - 0.1);
+      const ratio = startRatio + (endRatio - startRatio) * frac;
+      const baseF = isDrain
+        ? (520 - frac * 220 + (Math.random() - 0.5) * 40)
+        : (270 + ratio * 460 + (Math.random() - 0.5) * 35);
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(baseF, bt);
+      o.frequency.exponentialRampToValueAtTime(baseF * (isDrain ? 0.72 : 1.55), bt + 0.065);
+      g.gain.setValueAtTime(0.001, bt);
+      g.gain.linearRampToValueAtTime(0.055, bt + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.001, bt + 0.072);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(bt); o.stop(bt + 0.08);
+    }
+  } catch (e) {}
+}
+
+function showCaption(txt, ms = 2600) {
+  captionText = txt;
+  captionUntil = performance.now() + ms;
+}
+
+function openLevelPicker(total, curIdx, st, onPick) {
+  if (anim || won) return;
+  gesture?.cancel();
+  let el = document.getElementById("lvlPicker");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "lvlPicker";
+    el.className = "picker";
+    el.innerHTML =
+      '<div class="picker-head"></div>' +
+      '<div class="picker-grid" id="lvlPickerGrid"></div>' +
+      '<button class="p-close" id="lvlPickerClose">✕</button>';
+    document.body.appendChild(el);
+    document.getElementById("lvlPickerClose").onclick = ev => {
+      ev.currentTarget.blur();
+      el.classList.remove("show");
+    };
+  }
+  el.querySelector(".picker-head").textContent = label("Wybierz poziom", "Choose a level");
+  const grid = document.getElementById("lvlPickerGrid");
+  grid.innerHTML = "";
+  const maxU = Math.min(total - 1, Math.max(1, st.maxUnlocked || 1));
+  const doneSet = new Set(st.solved || []);
+  for (let i = 0; i < total; i++) {
+    const lv = LEVELS[i];
+    const b = document.createElement("button");
+    const isDone = doneSet.has(i);
+    const unlocked = i <= maxU;
+    const starCount = (st.stars && st.stars[i]) ? st.stars[i] : (isDone ? 2 : 0);
+    b.className = "p-btn" + (isDone ? " done" : "") + (i === curIdx ? " cur" : "") + (!unlocked ? " locked" : "");
+    const starStr = isDone ? (starCount >= 3 ? "⭐⭐⭐" : "⭐⭐") : (unlocked ? "▶" : "🔒");
+    b.innerHTML =
+      '<span>' + (i + 1) + '</span>' +
+      '<span class="p-tag-type">' + (lv.type === "faucet" ? "🚰 " : "💧 ") + lv.goals.filter(Boolean).join("·") + ' L</span>' +
+      '<span style="font-size:12px">' + starStr + '</span>';
+    if (unlocked) {
+      b.onclick = () => { el.classList.remove("show"); KB.logAction("level_pick", { level: i + 1 }); onPick(i); };
+    }
+    grid.appendChild(b);
+  }
+  el.classList.add("show");
+}
+
+function buildWinFlaskSvg(target) {
+  return (
+    '<svg viewBox="0 0 100 100" width="84" height="84" aria-hidden="true">' +
+      '<defs>' +
+        '<linearGradient id="wfWater" x1="0" y1="0" x2="0" y2="1">' +
+          '<stop offset="0%" stop-color="#5CEBFF"/><stop offset="50%" stop-color="#1EA8E6"/><stop offset="100%" stop-color="#0C6EB8"/>' +
+        '</linearGradient>' +
+      '</defs>' +
+      '<path d="M38 14 H62 V28 L76 44 V82 Q76 90 66 90 H34 Q24 90 24 82 V44 L38 28 Z" fill="#F0FBFF" stroke="#184966" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M27 52 Q39 48 50 52 T73 52 V81 Q73 87 65 87 H35 Q27 87 27 81 Z" fill="url(#wfWater)"/>' +
+      '<line x1="27" y1="52" x2="73" y2="52" stroke="#FFD12A" stroke-width="3" stroke-dasharray="5 3"/>' +
+      '<rect x="34" y="10" width="32" height="7" rx="3.5" fill="#D5F2FA" stroke="#184966" stroke-width="3"/>' +
+      '<rect x="31" y="44" width="6" height="36" rx="3" fill="rgba(255,255,255,0.52)"/>' +
+      '<text x="50" y="75" text-anchor="middle" font-size="20" font-weight="900" fill="#FFFFFF" stroke="#0B4774" stroke-width="3" paint-order="stroke">' + target + ' L</text>' +
+    '</svg>'
+  );
+}
+
+const MAX_HINTS = 2;
+function updateHintBtn() {
+  const b = document.getElementById("hintBtn");
+  if (!b) return;
+  const rem = Math.max(0, MAX_HINTS - hintsUsed);
+  b.textContent = rem > 0 ? "💡" + rem : "💡";
+  b.setAttribute("aria-disabled", String(rem === 0));
+}
+
+function updateActionDock() {
+  const spec = LEVELS[levelIdx];
+  const fillBtn = document.getElementById("fillBtn");
+  const emptyBtn = document.getElementById("emptyBtn");
+  const closedStrip = document.getElementById("closedStrip");
+  if (spec.type === "faucet") {
+    fillBtn.classList.remove("hidden");
+    emptyBtn.classList.remove("hidden");
+    closedStrip.classList.add("hidden");
+    const hasHeld = heldIdx >= 0 && !anim;
+    const canFill = hasHeld && vols[heldIdx] < spec.caps[heldIdx];
+    const canEmpty = hasHeld && vols[heldIdx] > 0;
+    fillBtn.classList.toggle("dim", !canFill);
+    emptyBtn.classList.toggle("dim", !canEmpty);
+    fillBtn.classList.toggle("pulse", !!(hintMove && hintMove.op === "fill" && !anim));
+    emptyBtn.classList.toggle("pulse", !!(hintMove && hintMove.op === "empty" && !anim));
+    fillBtn.textContent = label("🚰 Napełnij", "🚰 Fill");
+    emptyBtn.textContent = label("🕳️ Wylej", "🕳️ Empty");
+  } else {
+    fillBtn.classList.add("hidden");
+    emptyBtn.classList.add("hidden");
+    closedStrip.classList.remove("hidden");
+    closedStrip.innerHTML = spec.goals.map((goal, i) => {
+      const match = goal === vols[i];
+      const tag = goal === null ? "—" :
+        '<b class="' + (match ? 'matched' : '') + '">' + (match ? '✓ ' : '◎ ') + goal + ' L</b>';
+      return '<span class="goal-slot">' + tag + '</span>';
+    }).join("");
+  }
+}
+
+function computeLayout() {
+  const spec = LEVELS[levelIdx];
+  const W = layout.W, H = layout.H;
+  const isLand = W > H * 1.25;
+  layout.isLandscape = isLand;
+
+  const n = spec.caps.length;
+  const maxCap = Math.max(...spec.caps);
+  const benchH = Math.max(44, Math.min(68, Math.round(H * 0.145)));
+  layout.benchY = H - benchH;
+
+  // Górny margines na pigułkę statusu oraz strefę przechylania przy przelewaniu
+  let topSafe = isLand ? 44 : 52;
+  let leftPad = 16, rightPad = 16;
+
+  if (spec.type === "faucet") {
+    if (isLand) {
+      // Poziomo: kran z lewej, zlew z prawej — butelki mają pełną wysokość!
+      const sideW = Math.max(96, Math.min(138, W * 0.18));
+      leftPad = sideW;
+      rightPad = sideW;
+      const fx = Math.round(sideW * 0.48);
+      const fy = Math.round(Math.max(38, Math.min(54, H * 0.145)));
+      layout.faucet = {
+        x: fx, y: fy,
+        spoutX: fx + 22, spoutY: fy + 22,
+        hit: { x: 6, y: Math.max(12, fy - 30), w: sideW - 8, h: Math.min(140, layout.benchY - fy + 28) },
+        handleAngle: layout.faucet ? layout.faucet.handleAngle : 0
+      };
+      topSafe = Math.max(topSafe, layout.faucet.spoutY + 22);
+      const dx = Math.round(W - sideW * 0.50);
+      const dy = Math.round(layout.benchY - 8);
+      layout.drain = {
+        x: dx, y: dy,
+        basinX: dx, basinY: dy - 26,
+        hit: { x: W - sideW + 2, y: Math.max(36, dy - 118), w: sideW - 10, h: 132 },
+        swirl: layout.drain ? layout.drain.swirl : 0
+      };
+    } else {
+      // Pionowo: kran u góry po lewej, zlew u góry po prawej — 2 butelki mają pełną szerokość!
+      const topZoneH = Math.max(96, Math.min(130, H * 0.215));
+      topSafe = topZoneH + 46;
+      const fx = Math.round(W * 0.24);
+      const fy = Math.round(44 + topZoneH * 0.34);
+      layout.faucet = {
+        x: fx, y: fy,
+        spoutX: fx + 22, spoutY: fy + 26,
+        hit: { x: 10, y: 40, w: Math.round(W * 0.45), h: topZoneH },
+        handleAngle: layout.faucet ? layout.faucet.handleAngle : 0
+      };
+      const dx = Math.round(W * 0.76);
+      const dy = Math.round(44 + topZoneH * 0.62);
+      layout.drain = {
+        x: dx, y: dy,
+        basinX: dx, basinY: dy - 16,
+        hit: { x: Math.round(W * 0.53), y: 40, w: Math.round(W * 0.45) - 6, h: topZoneH },
+        swirl: layout.drain ? layout.drain.swirl : 0
+      };
+    }
+  } else {
+    layout.faucet = null;
+    layout.drain = null;
+    topSafe = isLand ? 70 : 86;
+  }
+
+  const availW = Math.max(180, W - leftPad - rightPad);
+  const slotW = availW / n;
+  const innerW = Math.max(48, Math.min(isLand ? 82 : 94, Math.floor(slotW * (n === 3 ? 0.60 : 0.54))));
+  const neckW = Math.round(innerW * 0.54);
+  const neckH = Math.max(15, Math.min(22, Math.round(innerW * 0.26)));
+  const shoulderH = Math.max(11, Math.min(18, Math.round(innerW * 0.20)));
+  const baseH = 9;
+
+  // Maksymalna wysokość samego słupa cieczy (z zapasem na uniesienie + bezpieczny przechył w pionie i poziomie!)
+  const overhead = neckH + shoulderH + baseH + (isLand ? 16 : 48);
+  const rawMaxBodyH = (layout.benchY - topSafe) - overhead;
+  const widthCappedBodyH = isLand ? rawMaxBodyH : Math.min(rawMaxBodyH, W * 0.82);
+  const maxBodyH = Math.max(76, widthCappedBodyH);
+  const pxPerL = Math.min(isLand ? 30 : 52, maxBodyH / maxCap);
+
+  layout.pxPerL = pxPerL;
+  layout.innerW = innerW;
+  layout.neckW = neckW;
+  layout.neckH = neckH;
+  layout.shoulderH = shoulderH;
+  layout.baseH = baseH;
+
+  layout.bottles = spec.caps.map((cap, i) => {
+    const x = Math.round(leftPad + slotW * (i + 0.5));
+    const baseY = layout.benchY - 3;
+    const bodyH = Math.round(cap * pxPerL);
+    const totalH = baseH + bodyH + shoulderH + neckH;
+    const topY = baseY - totalH;
+    const hitW = Math.min(slotW - 2, innerW + 48);
+    return {
+      idx: i, cap, x, baseY, topY, bodyH, totalH, innerW, neckW, slotW,
+      hit: {
+        x: x - hitW / 2,
+        y: Math.max(topSafe - 36, topY - 26),
+        w: hitW,
+        h: totalH + 62
+      }
+    };
+  });
+}
+
+function objective() {
+  return ["first", "second", "sealed"][levelIdx] ||
+    (LEVELS[levelIdx].goals.filter(Boolean).length === 2 ? "pair" : "triple");
+}
+
+function loadLevel(idx, isReset = false) {
+  gesture?.cancel();
+  // Ukrycie przycisku może wysłać opóźniony blur już podczas nowego gestu.
+  document.activeElement?.blur();
+  if (winTimer) { clearTimeout(winTimer); winTimer = null; }
+  levelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
+  const spec = LEVELS[levelIdx];
+  vols = spec.start.slice();
+  optimalMoves = solveBFS(spec, vols).steps;
+  dispVols = spec.start.slice();
+  history = [];
+  heldIdx = -1;
+  hintMove = null;
+  anim = null;
+  dragState = null;
+  particles = [];
+  sparkles = [];
+  bottlePhys = spec.caps.map(() => ({
+    lift: 0, waveAmp: 0.08, wavePhase: Math.random() * 6.28, shake: 0, glow: 0
+  }));
+  moves = 0; mistakes = 0; won = false;
+  hintsUsed = Math.min(MAX_HINTS, Math.max(0, state.hints[levelIdx + 1] | 0));
+  hintsAtStart = hintsUsed;
+  startedAt = Date.now();
+  state.curLevel = levelIdx;
+  KB.save(state);
+
+  document.getElementById("win").classList.remove("show");
+  document.getElementById("lvlLabel").textContent = (levelIdx + 1) + "/" + LEVELS.length;
+  updateHintBtn();
+  updateActionDock();
+  computeLayout();
+  idlePulseUntil = levelIdx < 2 ? performance.now() + 5500 : 0;
+  showCaption(LINES[state.lang][objective()], 4200);
+  if (!isReset) speak(objective());
+  KB.logAction("level_start", {
+    level: levelIdx + 1, mode: "puzzle", scored: true, type: spec.type,
+    caps: spec.caps, start: spec.start, goals: spec.goals, opt: optimalMoves, reset: isReset
+  });
+}
+
+function triggerShake(idx, msg, reason, toIdx = null) {
+  if (idx >= 0 && bottlePhys[idx]) bottlePhys[idx].shake = 1.0;
+  mistakes++;
+  sfxBump();
+  if (msg) showCaption(msg, 2400);
+  KB.logAction("mistake", { level: levelIdx + 1, reason, bottle: idx, to: toIdx });
+}
+
+function startMove(move) {
+  if (won || anim) return;
+  gesture?.cancel();
+  const spec = LEVELS[levelIdx];
+  const { op, i, j } = move;
+  const nextVols = transfer(spec, vols, move);
+  if (!nextVols) {
+    if (i === j || (op !== "pour" && spec.type !== "faucet")) return;
+    const full = op === "fill" || (op === "pour" && vols[i] > 0);
+    const key = full ? "full" : "dry";
+    triggerShake(full && op === "pour" ? j : i, LINES[state.lang][key], op + "_" + key, j);
+    speak(key);
+    return;
+  }
+  history.push(vols);
+  const amt = Math.abs(vols[i] - nextVols[i]);
+  const frac = amt / (op === "pour" ? Math.min(spec.caps[i], spec.caps[j]) : spec.caps[i]);
+  anim = {
+    type: op, i, j, amt, nextVols, t: 0, dur: 0.53 + 0.33 * frac,
+    startV: vols[i], endV: nextVols[i], startB: vols[j], endB: nextVols[j]
+  };
+  heldIdx = -1;
+  hintMove = null;
+  moves++;
+  updateActionDock();
+  showCaption(label({ fill: "Napełniasz", empty: "Wylewasz", pour: "Przelewasz" }[op],
+    { fill: "Filling", empty: "Emptying", pour: "Pouring" }[op]) + " · " + amt + " L", 1400);
+  const detail = op === "pour" ? { from: i, to: j } : { bottle: i };
+  KB.logAction(op, { level: levelIdx + 1, ...detail, amount: amt, vols: nextVols, moves });
+}
+
+function finishAnim() {
+  if (!anim) return;
+  const a = anim;
+  vols = a.nextVols.slice();
+  dispVols = a.nextVols.slice();
+  if (bottlePhys[a.i]) bottlePhys[a.i].waveAmp = Math.max(bottlePhys[a.i].waveAmp, 0.35);
+  if (a.j !== undefined && bottlePhys[a.j]) bottlePhys[a.j].waveAmp = Math.max(bottlePhys[a.j].waveAmp, 0.55);
+  anim = null;
+  updateActionDock();
+
+  const spec = LEVELS[levelIdx];
+  if (solved(spec, vols)) {
+    won = true;
+    for (const b of layout.bottles) {
+      const goal = spec.goals[b.idx];
+      if (goal === null) continue;
+      const targetY = b.baseY - layout.baseH - goal * layout.pxPerL;
+      for (let k = 0; k < 28; k++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 45 + Math.random() * 140;
+        sparkles.push({
+          x: b.x + (Math.random() - 0.5) * b.innerW,
+          y: targetY + (Math.random() - 0.5) * 30,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 45,
+          sz: 4 + Math.random() * 6,
+          life: 1,
+          col: k % 2 === 0 ? "#FFD22A" : "#4CE3FF"
+        });
+      }
+    }
+    const sec = (Date.now() - startedAt) / 1000;
+    const attemptHints = KidsHints.finish(state, levelIdx + 1, hintsUsed, true);
+    const starCount = !attemptHints && moves === optimalMoves ? 3 : 2;
+    if (!state.solved.includes(levelIdx)) state.solved.push(levelIdx);
+    state.stars[levelIdx] = Math.max(state.stars[levelIdx] || 0, starCount);
+    state.maxUnlocked = Math.min(LEVELS.length - 1, Math.max(state.maxUnlocked || 1, levelIdx + 1));
+    state.curLevel = Math.min(LEVELS.length - 1, levelIdx + 1);
+    KB.save(state);
+    KB.logLevel(levelIdx + 1, true, mistakes, attemptHints, moves, sec);
+    KB.report(state.solved.length, state.solved.length >= LEVELS.length);
+
+    document.getElementById("winHero").innerHTML = buildWinFlaskSvg(spec.goals.filter(Boolean)[0]);
+    document.getElementById("winStars").textContent = starCount >= 3 ? "⭐⭐⭐" : "⭐⭐";
+    document.getElementById("winTitle").textContent = spec.goals.filter(Boolean).join(" L  ·  ") + " L ✓";
+    document.getElementById("winInfo").textContent = label(plRuchy(moves) + "  •  Najkrócej ", moves + " moves  •  Best ") + optimalMoves;
+    sfxWin();
+    winTimer = setTimeout(() => {
+      winTimer = null;
+      if (won) document.getElementById("win").classList.add("show");
+    }, 520);
+  }
+}
+
+function doUndo() {
+  if (won) return;
+  gesture?.cancel();
+  if (!history.length) { sfxBump(); return; }
+  anim = null;
+  particles = [];
+  vols = history.pop();
+  dispVols = vols.slice();
+  moves = history.length;
+  heldIdx = -1;
+  hintMove = null;
+  bottlePhys.forEach((p) => { p.waveAmp = 0.25; });
+  KB.logAction("undo", { level: levelIdx + 1, moves });
+  sfxPutDown();
+  updateActionDock();
+  showCaption(label("Cofnięto ruch", "Move undone"), 1500);
+}
+
+function doReset() {
+  if (winTimer) { clearTimeout(winTimer); winTimer = null; }
+  if (!won) {
+    const attemptHints = KidsHints.finish(state, levelIdx + 1, hintsUsed, false);
+    if (moves || mistakes || hintsUsed > hintsAtStart) {
+      KB.logLevel(levelIdx + 1, false, mistakes, attemptHints, moves, (Date.now() - startedAt) / 1000);
+    }
+  }
+  KB.logAction("reset", { level: levelIdx + 1 });
+  loadLevel(levelIdx, true);
+}
+
+function doHint() {
+  if (won || anim) return;
+  gesture?.cancel();
+  if (hintsUsed >= MAX_HINTS) {
+    sfxBump();
+    KB.logAction("hint_blocked", { level: levelIdx + 1, max: MAX_HINTS });
+    showCaption(label("Teraz twoja kolej!", "Your turn!"), 2400);
+    return;
+  }
+  const spec = LEVELS[levelIdx];
+  const sol = solveBFS(spec, vols);
+  if (!sol || sol.steps <= 1) {
+    sfxHint();
+    KB.logAction("hint_last_step", { level: levelIdx + 1 });
+    showCaption(LINES[state.lang].last, 2800);
+    speak("last");
+    return;
+  }
+  state.hints[levelIdx + 1] = ++hintsUsed;
+  KB.save(state);
+  updateHintBtn();
+  hintMove = sol.first;
+  heldIdx = -1;
+  bottlePhys[sol.first.i].waveAmp = 0.35;
+  updateActionDock();
+  sfxHint();
+  const destination = sol.first.op === "pour" ? spec.caps[sol.first.j] + " L" :
+    (sol.first.op === "fill" ? label("kran", "tap") : label("zlew", "drain"));
+  showCaption("💡 " + spec.caps[sol.first.i] + " L  →  " + destination, 3200);
+  KB.logAction("hint", {
+    level: levelIdx + 1, op: sol.first.op, from: sol.first.i,
+    to: sol.first.j !== undefined ? sol.first.j : null,
+    used: hintsUsed, remainingSteps: sol.steps
+  });
+}
+
+// Obsługa kliknięcia w butelkę, kran lub zlew
+function handleTapBottle(idx) {
+  if (won || anim) return;
+  const spec = LEVELS[levelIdx];
+  if (heldIdx < 0) {
+    if (spec.type === "closed" && vols[idx] <= 0) {
+      triggerShake(idx, LINES[state.lang].dry, "pick_empty_closed");
+      speak("dry");
+      return;
+    }
+    heldIdx = idx;
+    if (bottlePhys[idx]) bottlePhys[idx].waveAmp = Math.max(bottlePhys[idx].waveAmp, 0.35);
+    sfxPick();
+    updateActionDock();
+    if (!hintMove) showCaption(label("Wybrana butelka", "Selected bottle") + " · " + spec.caps[idx] + " L", 1600);
+    return;
+  }
+  if (heldIdx === idx) {
+    heldIdx = -1;
+    sfxPutDown();
+    updateActionDock();
+    return;
+  }
+  startMove({ op: "pour", i: heldIdx, j: idx });
+}
+
+function handleTapFaucet() {
+  if (won || anim) return;
+  const spec = LEVELS[levelIdx];
+  if (spec.type !== "faucet") return;
+  if (heldIdx < 0) {
+    sfxBump();
+    idlePulseUntil = performance.now() + 1800;
+    showCaption(LINES[state.lang].pick, 2200);
+    return;
+  }
+  startMove({ op: "fill", i: heldIdx });
+}
+
+function handleTapDrain() {
+  if (won || anim) return;
+  const spec = LEVELS[levelIdx];
+  if (spec.type !== "faucet") return;
+  if (heldIdx < 0) {
+    sfxBump();
+    idlePulseUntil = performance.now() + 1800;
+    showCaption(LINES[state.lang].pick, 2200);
+    return;
+  }
+  startMove({ op: "empty", i: heldIdx });
+}
+
+function hitTestPoint(x, y) {
+  for (let i = 0; i < layout.bottles.length; i++) {
+    const h = layout.bottles[i].hit;
+    if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) return { kind: "bottle", idx: i };
+  }
+  if (layout.faucet) {
+    const h = layout.faucet.hit;
+    if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) return { kind: "faucet" };
+  }
+  if (layout.drain) {
+    const h = layout.drain.hit;
+    if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) return { kind: "drain" };
+  }
+  return null;
+}
+
+// Bezpieczny dotyk i przeciąganie (tap-tap ORAZ drag-to-pour przez KidsSafeDrag)
+const canvas = document.getElementById("labCanvas");
+const ctx = canvas.getContext("2d");
+
+function canvasCoords(ev) {
+  const r = canvas.getBoundingClientRect();
+  return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+}
+
+canvas.addEventListener("pointerdown", (ev) => {
+  if (ev.isPrimary === false || gesture || won || anim) return;
+  ensureAudio();
+  const pt = canvasCoords(ev);
+  const hit = hitTestPoint(pt.x, pt.y);
+  if (!hit) {
+    if (heldIdx >= 0) { heldIdx = -1; sfxPutDown(); updateActionDock(); }
+    return;
+  }
+  const src = hit.idx;
+  const canDrag = hit.kind === "bottle" && (vols[src] > 0 || layout.faucet !== null);
+  const previous = heldIdx;
+  gesture = window.KidsSafeDrag.begin(ev, {
+    captureEl: canvas,
+    slop: 12,
+    onMove(m, info) {
+      if (!info.moved || !canDrag || won || anim) return;
+      const p = canvasCoords(m);
+      if (!dragState) {
+        heldIdx = src;
+        sfxPick();
+        updateActionDock();
+      }
+      dragState = { idx: src, ...p, over: hitTestPoint(p.x, p.y) };
+      bottlePhys[src].waveAmp = Math.min(0.85, bottlePhys[src].waveAmp + 0.04);
+    },
+    onEnd(u, info) {
+      gesture = null;
+      dragState = null;
+      if (won || anim) return;
+      if (!info.moved) {
+        if (hit.kind === "faucet") handleTapFaucet();
+        else if (hit.kind === "drain") handleTapDrain();
+        else handleTapBottle(src);
+        return;
+      }
+      const p = canvasCoords(u);
+      const drop = hitTestPoint(p.x, p.y);
+      if (canDrag && drop && drop.idx !== src) {
+        const op = { bottle: "pour", faucet: "fill", drain: "empty" }[drop.kind];
+        startMove({ op, i: src, j: drop.idx });
+      } else {
+        heldIdx = previous;
+        updateActionDock();
+      }
+    },
+    onCancel() {
+      gesture = null;
+      dragState = null;
+      heldIdx = previous;
+      updateActionDock();
+    }
+  });
+});
+
+document.getElementById("fillBtn").onclick = () => { ensureAudio(); handleTapFaucet(); };
+document.getElementById("emptyBtn").onclick = () => { ensureAudio(); handleTapDrain(); };
+document.getElementById("undoBtn").onclick = () => { ensureAudio(); doUndo(); };
+document.getElementById("hintBtn").onclick = () => { ensureAudio(); doHint(); };
+document.getElementById("resetBtn").onclick = () => { ensureAudio(); doReset(); };
+document.getElementById("lvlLabel").onclick = () => openLevelPicker(LEVELS.length, levelIdx, state, (i) => loadLevel(i));
+document.getElementById("nextBtn").onclick = () => { ensureAudio(); loadLevel((levelIdx + 1) % LEVELS.length); };
+
+// =====================================================================
+// SILNIK RENDEROWANIA 60 FPS — SZKLANE KOLBY, FALE, STRUMIEŃ I BĄBELKI
+// =====================================================================
+function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+
+function spawnSplash(x, y, count, speedScale = 1) {
+  for (let k = 0; k < count; k++) {
+    const ang = -Math.PI * 0.15 - Math.random() * Math.PI * 0.70;
+    const spd = (35 + Math.random() * 85) * speedScale;
+    particles.push({
+      kind: "drop",
+      x: x + (Math.random() - 0.5) * 14,
+      y: y + (Math.random() - 0.5) * 4,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd,
+      r: 2 + Math.random() * 2.6,
+      life: 0.45 + Math.random() * 0.35,
+      maxLife: 0.8
+    });
+  }
+}
+
+function spawnBubble(x, y, bottleIdx) {
+  particles.push({
+    kind: "bubble",
+    bottleIdx,
+    x: x + (Math.random() - 0.5) * (layout.innerW * 0.62),
+    y,
+    vx: (Math.random() - 0.5) * 12,
+    vy: -(24 + Math.random() * 36),
+    r: 1.8 + Math.random() * 2.8,
+    life: 0.55 + Math.random() * 0.45,
+    maxLife: 1.0
+  });
+}
+
+function buildBottleOuterPath(c, iw, nw, bodyH, sh, nh, bh) {
+  const hw = iw / 2;
+  const hnw = nw / 2;
+  const r = Math.min(13, iw * 0.2);
+  const yBot = 0;
+  const yBodyTop = -(bh + bodyH);
+  const yNeckBot = yBodyTop - sh;
+  const yTop = yNeckBot - nh;
+  c.beginPath();
+  c.moveTo(-hnw - 3, yTop);
+  c.lineTo(hnw + 3, yTop);
+  c.lineTo(hnw + 3, yTop + 5);
+  c.lineTo(hnw, yTop + 5);
+  c.lineTo(hnw, yNeckBot);
+  c.quadraticCurveTo(hw, yNeckBot + sh * 0.45, hw, yBodyTop);
+  c.lineTo(hw, yBot - r);
+  c.quadraticCurveTo(hw, yBot, hw - r, yBot);
+  c.lineTo(-hw + r, yBot);
+  c.quadraticCurveTo(-hw, yBot, -hw, yBot - r);
+  c.lineTo(-hw, yBodyTop);
+  c.quadraticCurveTo(-hw, yNeckBot + sh * 0.45, -hnw, yNeckBot);
+  c.lineTo(-hnw, yTop + 5);
+  c.lineTo(-hnw - 3, yTop + 5);
+  c.closePath();
+}
+
+function buildBottleInnerPath(c, iw, nw, bodyH, sh, nh, bh) {
+  const pad = 4;
+  const hw = iw / 2 - pad;
+  const hnw = nw / 2 - 3;
+  const r = Math.min(9, hw * 0.25);
+  const yBot = -bh;
+  const yBodyTop = -(bh + bodyH);
+  const yNeckBot = yBodyTop - sh;
+  const yTop = yNeckBot - nh + 4;
+  c.beginPath();
+  c.moveTo(-hnw, yTop);
+  c.lineTo(hnw, yTop);
+  c.lineTo(hnw, yNeckBot);
+  c.quadraticCurveTo(hw, yNeckBot + sh * 0.45, hw, yBodyTop);
+  c.lineTo(hw, yBot - r);
+  c.quadraticCurveTo(hw, yBot, hw - r, yBot);
+  c.lineTo(-hw + r, yBot);
+  c.quadraticCurveTo(-hw, yBot, -hw, yBot - r);
+  c.lineTo(-hw, yBodyTop);
+  c.quadraticCurveTo(-hw, yNeckBot + sh * 0.45, -hnw, yNeckBot);
+  c.closePath();
+}
+
+function roundRectPath(c, x, y, w, h, r) {
+  const rad = Math.min(r, w / 2, h / 2);
+  c.beginPath();
+  c.moveTo(x + rad, y);
+  c.arcTo(x + w, y, x + w, y + h, rad);
+  c.arcTo(x + w, y + h, x, y + h, rad);
+  c.arcTo(x, y + h, x, y, rad);
+  c.arcTo(x, y, x + w, y, rad);
+  c.closePath();
+}
+
+function drawBackdrop(now) {
+  const W = layout.W, H = layout.H, benchY = layout.benchY;
+
+  // Ściana laboratorium w jasnym akwamarynie z delikatnymi kafelkami
+  const wallGrad = ctx.createLinearGradient(0, 0, 0, benchY);
+  wallGrad.addColorStop(0, "#F3FBFD");
+  wallGrad.addColorStop(0.65, "#DFF2F7");
+  wallGrad.addColorStop(1, "#CAE7F0");
+  ctx.fillStyle = wallGrad;
+  ctx.fillRect(0, 0, W, benchY);
+
+  // Delikatna siatka kafelków ceramicznych
+  const tileSz = 42;
+  ctx.strokeStyle = "rgba(255,255,255,0.58)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for (let x = tileSz; x < W; x += tileSz) { ctx.moveTo(x, 0); ctx.lineTo(x, benchY); }
+  for (let y = tileSz; y < benchY; y += tileSz) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+  ctx.stroke();
+
+  // Ciepły promień słońca padający z lewego górnego rogu
+  const sun = ctx.createLinearGradient(0, 0, W * 0.65, benchY * 0.85);
+  sun.addColorStop(0, "rgba(255,250,224,0.42)");
+  sun.addColorStop(1, "rgba(255,250,224,0)");
+  ctx.fillStyle = sun;
+  ctx.fillRect(0, 0, W, benchY);
+
+  // Listwa przyścienna nad stołem
+  ctx.fillStyle = "#B8DCE7";
+  ctx.fillRect(0, benchY - 8, W, 8);
+
+  // Dębowy stół laboratoryjny
+  const woodGrad = ctx.createLinearGradient(0, benchY, 0, H);
+  woodGrad.addColorStop(0, "#E2B275");
+  woodGrad.addColorStop(0.24, "#D29B59");
+  woodGrad.addColorStop(0.32, "#B9803F");
+  woodGrad.addColorStop(1, "#9B642C");
+  ctx.fillStyle = woodGrad;
+  ctx.fillRect(0, benchY, W, H - benchY);
+
+  // Krawędź blatu i delikatne słoje drewna
+  ctx.fillStyle = "rgba(255,244,218,0.45)";
+  ctx.fillRect(0, benchY, W, 3);
+  ctx.fillStyle = "rgba(92,52,18,0.22)";
+  ctx.fillRect(0, benchY + 14, W, 2);
+  ctx.strokeStyle = "rgba(110,62,20,0.12)";
+  ctx.lineWidth = 1.5;
+  for (let y = benchY + 24; y < H; y += 11) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.bezierCurveTo(W * 0.33, y + 2, W * 0.66, y - 2, W, y + 1);
+    ctx.stroke();
+  }
+
+  // Podstawki pod butelkami (korkowo-gumowe krążki)
+  layout.bottles.forEach((b, idx) => {
+    const isTargetGlow = !anim && vols[idx] === LEVELS[levelIdx].goals[idx];
+    ctx.save();
+    ctx.fillStyle = "rgba(62,36,12,0.22)";
+    ctx.beginPath();
+    ctx.ellipse(b.x, b.baseY + 4, b.innerW * 0.56, 7.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = isTargetGlow ? "#FFE27A" : "#6D96A8";
+    ctx.strokeStyle = isTargetGlow ? "#C78D00" : "#3E697D";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(b.x, b.baseY + 1, b.innerW * 0.52, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // Górna pigułka trybu i liczby ruchów (czytelna i nie nachodzi na butelki)
+  const spec = LEVELS[levelIdx];
+  const mode = spec.type === "faucet" ? label("Kran i zlew", "Tap and drain") : label("Bez kranu i zlewu", "No tap or drain");
+  const pillText = mode + label("  •  Ruchy ", "  •  Moves ") + moves;
+  ctx.save();
+  ctx.font = "900 " + (W < 380 ? 12 : 13) + "px system-ui, -apple-system, sans-serif";
+  const tw = ctx.measureText(pillText).width;
+  const pw = tw + 24, ph = 26;
+  const px = (W - pw) / 2, py = 8;
+  roundRectPath(ctx, px, py, pw, ph, 13);
+  ctx.fillStyle = "rgba(255,255,255,0.88)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(36,81,106,0.24)";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = "#1B4965";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(pillText, W / 2, py + ph / 2 + 0.5);
+  ctx.restore();
+
+  // Krótki przyjazny komunikat kontekstowy (np. podpowiedź / akcja, łamany do 2 linii bez ucinania)
+  if (captionText && now < captionUntil) {
+    const fade = clamp01((captionUntil - now) / 360);
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.font = "800 " + (W < 380 ? 11.5 : 13) + "px system-ui, -apple-system, sans-serif";
+    const maxW = layout.isLandscape && layout.faucet ? W - 220 : W - 26;
+    const innerMax = maxW - 22;
+    const words = captionText.split(/\s+/);
+    const lines = [];
+    let cur = "";
+    for (const w of words) {
+      const cand = cur ? cur + " " + w : w;
+      if (!cur || ctx.measureText(cand).width <= innerMax) cur = cand;
+      else { lines.push(cur); cur = w; }
+    }
+    if (cur) lines.push(cur);
+    if (lines.length > 2) {
+      lines[1] = lines.slice(1).join(" ");
+      lines.length = 2;
+      while (lines[1].length > 10 && ctx.measureText(lines[1]).width > innerMax) lines[1] = lines[1].slice(0, -2) + "…";
+    }
+    const maxLineW = Math.max(...lines.map((l) => ctx.measureText(l).width));
+    const cw = Math.min(maxW, maxLineW + 24);
+    const lh = W < 380 ? 15 : 16.5;
+    const ch = lines.length === 1 ? 26 : Math.round(lines.length * lh + 11);
+    const cx = (W - cw) / 2;
+    const cy = layout.isLandscape ? 38 : (spec.type === "faucet" ? layout.faucet.hit.y + layout.faucet.hit.h + 4 : 38);
+    roundRectPath(ctx, cx, cy, cw, ch, 12);
+    ctx.fillStyle = "rgba(255, 250, 232, 0.94)";
+    ctx.fill();
+    ctx.strokeStyle = "#E0B44C";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = "#4A3110";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const startY = cy + ch / 2 - ((lines.length - 1) * lh) / 2 + 0.5;
+    lines.forEach((l, i) => ctx.fillText(l, W / 2, startY + i * lh));
+    ctx.restore();
+  }
+}
+
+function drawFaucet(now) {
+  const f = layout.faucet;
+  if (!f) return;
+  const spec = LEVELS[levelIdx];
+  const activeHint = hintMove && hintMove.op === "fill" && !anim;
+  const ready = heldIdx >= 0 && !anim && vols[heldIdx] < spec.caps[heldIdx];
+  const isOver = dragState && dragState.over && dragState.over.kind === "faucet";
+  const isFlowing = anim && anim.type === "fill" && anim.t >= 0.22 && anim.t <= 0.78;
+
+  ctx.save();
+  // Zapraszająca poświata, gdy można napełnić trzymaną butelkę
+  if (ready || activeHint || isOver) {
+    const pulse = 0.5 + 0.5 * Math.sin(now * 0.008);
+    ctx.fillStyle = activeHint
+      ? "rgba(251, 208, 0, " + (0.24 + pulse * 0.22) + ")"
+      : "rgba(42, 180, 240, " + (0.14 + pulse * 0.16) + ")";
+    ctx.beginPath();
+    ctx.arc(f.x + 8, f.y + 8, 42 + pulse * 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Rozeta ścienna (mosiądz/chrom)
+  const flangeGrad = ctx.createLinearGradient(f.x - 28, f.y - 18, f.x - 14, f.y + 18);
+  flangeGrad.addColorStop(0, "#E7F2F7");
+  flangeGrad.addColorStop(0.5, "#A9C4D2");
+  flangeGrad.addColorStop(1, "#6C8EA0");
+  roundRectPath(ctx, f.x - 30, f.y - 18, 15, 36, 5);
+  ctx.fillStyle = flangeGrad;
+  ctx.fill();
+  ctx.strokeStyle = "#24516A";
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  // Rurka wylewki z eleganckim łukiem
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(f.x - 16, f.y);
+  ctx.lineTo(f.x + 6, f.y);
+  ctx.quadraticCurveTo(f.spoutX, f.y, f.spoutX, f.spoutY - 4);
+  ctx.strokeStyle = "#24516A";
+  ctx.lineWidth = 17;
+  ctx.stroke();
+
+  const pipeGrad = ctx.createLinearGradient(f.x - 16, f.y - 8, f.x - 16, f.y + 8);
+  pipeGrad.addColorStop(0, "#FFFFFF");
+  pipeGrad.addColorStop(0.35, "#D9ECF5");
+  pipeGrad.addColorStop(0.8, "#8BB2C5");
+  pipeGrad.addColorStop(1, "#5F8599");
+  ctx.strokeStyle = pipeGrad;
+  ctx.lineWidth = 11.5;
+  ctx.stroke();
+
+  // Końcówka perlatora
+  roundRectPath(ctx, f.spoutX - 8, f.spoutY - 5, 16, 8, 3);
+  ctx.fillStyle = "#88AFC2";
+  ctx.fill();
+  ctx.strokeStyle = "#24516A";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Pokrętło turkusowe (kręci się przy nalewaniu!)
+  ctx.save();
+  ctx.translate(f.x - 2, f.y - 18);
+  ctx.fillStyle = "#5C8396";
+  ctx.fillRect(-3.5, 0, 7, 12);
+  ctx.rotate(f.handleAngle);
+  ctx.fillStyle = "#18A9D8";
+  ctx.strokeStyle = "#0F5B7D";
+  ctx.lineWidth = 2.4;
+  roundRectPath(ctx, -15, -5.5, 30, 11, 5.5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+  ctx.fillStyle = "#D8F6FF";
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  // Mała lśniąca kropelka pod kranem, gdy nie leci strumień
+  if (!isFlowing) {
+    const dropBob = (now * 0.0014) % 1;
+    const dy = f.spoutY + 6 + dropBob * 12;
+    const alpha = dropBob < 0.75 ? 0.9 : (1 - dropBob) * 3.6;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = "#2BB9F0";
+    ctx.beginPath();
+    ctx.moveTo(f.spoutX, dy - 5);
+    ctx.quadraticCurveTo(f.spoutX + 4.5, dy + 2, f.spoutX, dy + 5);
+    ctx.quadraticCurveTo(f.spoutX - 4.5, dy + 2, f.spoutX, dy - 5);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Etykieta pigułkowa KRAN
+  const lblY = f.spoutY + 26;
+  roundRectPath(ctx, f.x - 28, lblY, 68, 22, 11);
+  ctx.fillStyle = (ready || activeHint) ? "#168BD1" : "rgba(255,255,255,0.92)";
+  ctx.fill();
+  ctx.strokeStyle = activeHint ? "#FBD000" : "#168BD1";
+  ctx.lineWidth = activeHint ? 2.5 : 1.8;
+  ctx.stroke();
+  ctx.fillStyle = (ready || activeHint) ? "#FFFFFF" : "#125E8A";
+  ctx.font = "900 11.5px system-ui, -apple-system, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(label("🚰 KRAN", "🚰 TAP"), f.x + 6, lblY + 11.5);
+  ctx.restore();
+}
+
+function drawDrain(now) {
+  const d = layout.drain;
+  if (!d) return;
+  const activeHint = hintMove && hintMove.op === "empty" && !anim;
+  const ready = heldIdx >= 0 && !anim && vols[heldIdx] > 0;
+  const isOver = dragState && dragState.over && dragState.over.kind === "drain";
+  const isDraining = anim && anim.type === "empty" && anim.t >= 0.22 && anim.t <= 0.78;
+
+  ctx.save();
+  if (ready || activeHint || isOver) {
+    const pulse = 0.5 + 0.5 * Math.sin(now * 0.008);
+    ctx.fillStyle = activeHint
+      ? "rgba(251, 208, 0, " + (0.25 + pulse * 0.22) + ")"
+      : "rgba(235, 118, 45, " + (0.14 + pulse * 0.16) + ")";
+    ctx.beginPath();
+    ctx.arc(d.x, d.y - 10, 42 + pulse * 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Porcelanowa misa zlewu laboratoryjnego + rura odpływowa
+  ctx.fillStyle = "#8AA8B8";
+  ctx.strokeStyle = "#24516A";
+  ctx.lineWidth = 2.2;
+  ctx.fillRect(d.x - 8, d.y + 6, 16, 18);
+  ctx.strokeRect(d.x - 8, d.y + 6, 16, 18);
+
+  const basinGrad = ctx.createLinearGradient(d.x - 36, d.y - 20, d.x + 36, d.y + 12);
+  basinGrad.addColorStop(0, "#FFFFFF");
+  basinGrad.addColorStop(0.55, "#E3F1F6");
+  basinGrad.addColorStop(1, "#BDD4DE");
+  ctx.beginPath();
+  ctx.moveTo(d.x - 36, d.y - 18);
+  ctx.lineTo(d.x + 36, d.y - 18);
+  ctx.quadraticCurveTo(d.x + 34, d.y + 10, d.x + 12, d.y + 12);
+  ctx.lineTo(d.x - 12, d.y + 12);
+  ctx.quadraticCurveTo(d.x - 34, d.y + 10, d.x - 36, d.y - 18);
+  ctx.closePath();
+  ctx.fillStyle = basinGrad;
+  ctx.fill();
+  ctx.strokeStyle = "#24516A";
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
+
+  // Obręcz górna zlewu + wnętrze z kratką odpływową
+  ctx.beginPath();
+  ctx.ellipse(d.x, d.y - 18, 36, 10, 0, 0, Math.PI * 2);
+  ctx.fillStyle = isDraining ? "#4AC2F2" : "#B8D2DE";
+  ctx.fill();
+  ctx.strokeStyle = "#24516A";
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+
+  // Kratka odpływu + wir wody przy wylewaniu
+  ctx.beginPath();
+  ctx.ellipse(d.x, d.y - 17, 13, 4.5, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "#355C70";
+  ctx.fill();
+  if (isDraining) {
+    ctx.strokeStyle = "rgba(255,255,255,0.85)";
+    ctx.lineWidth = 2;
+    const sw = d.swirl;
+    ctx.beginPath();
+    ctx.ellipse(d.x, d.y - 18, 22 + Math.sin(sw) * 4, 6.5, 0, 0, Math.PI * 1.4);
+    ctx.stroke();
+  }
+
+  // Etykieta WYLEJ
+  const lblY = d.y + 20;
+  roundRectPath(ctx, d.x - 35, lblY, 70, 22, 11);
+  ctx.fillStyle = (ready || activeHint) ? "#DF6521" : "rgba(255,255,255,0.92)";
+  ctx.fill();
+  ctx.strokeStyle = activeHint ? "#FBD000" : "#DF6521";
+  ctx.lineWidth = activeHint ? 2.5 : 1.8;
+  ctx.stroke();
+  ctx.fillStyle = (ready || activeHint) ? "#FFFFFF" : "#A24110";
+  ctx.font = "900 11.5px system-ui, -apple-system, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(label("🕳️ WYLEJ", "🕳️ DRAIN"), d.x, lblY + 11.5);
+  ctx.restore();
+}
+
+// Dopasowuje przechył i pozycję butelki podczas przelewania/wylewania tak, by NIGDY nie uciekła poza kadr
+function fitTiltedPose(b, lipTargetX, lipTargetY, dir, rawAngle) {
+  const hw = b.innerW / 2 + 4;
+  const lipLocalX = dir * (b.neckW * 0.5);
+  const lipLocalY = -b.totalH;
+  let angle = rawAngle;
+  let lx = lipTargetX;
+  let ly = lipTargetY;
+  const padX = 8, padTop = 10, padBot = 6;
+
+  // Delikatnie zmniejsz kąt przechyłu, jeśli wysoka butelka na wąskim ekranie zahaczałaby o boczną krawędź
+  for (let step = 0; step < 6; step++) {
+    const c = Math.cos(angle), s = Math.sin(angle);
+    const ox = lx - (lipLocalX * c - lipLocalY * s);
+    const oy = ly - (lipLocalX * s + lipLocalY * c);
+    const pts = [
+      [-hw, 0], [hw, 0], [-hw, -b.totalH], [hw, -b.totalH]
+    ];
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (let k = 0; k < 4; k++) {
+      const px = ox + pts[k][0] * c - pts[k][1] * s;
+      const py = oy + pts[k][0] * s + pts[k][1] * c;
+      if (px < minX) minX = px;
+      if (px > maxX) maxX = px;
+      if (py < minY) minY = py;
+      if (py > maxY) maxY = py;
+    }
+    const okX = minX >= padX && maxX <= layout.W - padX;
+    const okY = minY >= padTop && maxY <= layout.H - padBot;
+    if (okX && okY) return { ox, oy, angle };
+    // Najpierw lekko zmień kąt (min ~38 deg), a potem skoryguj położenie w kadrze
+    if (Math.abs(angle) > 0.68) {
+      angle *= 0.88;
+    } else {
+      if (minX < padX) lx += (padX - minX);
+      if (maxX > layout.W - padX) lx -= (maxX - (layout.W - padX));
+      if (minY < padTop) ly += (padTop - minY);
+      if (maxY > layout.H - padBot) ly -= (maxY - (layout.H - padBot));
+      const c2 = Math.cos(angle), s2 = Math.sin(angle);
+      return {
+        ox: lx - (lipLocalX * c2 - lipLocalY * s2),
+        oy: ly - (lipLocalX * s2 + lipLocalY * c2),
+        angle
+      };
+    }
+  }
+  const c = Math.cos(angle), s = Math.sin(angle);
+  return {
+    ox: lx - (lipLocalX * c - lipLocalY * s),
+    oy: ly - (lipLocalX * s + lipLocalY * c),
+    angle
+  };
+}
+
+// Pozycja i obrót butelki w danej klatce (spoczynek / uniesiona / przeciągana / w trakcie animacji)
+function getBottlePose(idx, now) {
+  const b = layout.bottles[idx];
+  const phys = bottlePhys[idx] || { lift: 0, shake: 0 };
+  let x = b.x;
+  let y = b.baseY - phys.lift;
+  let angle = 0;
+
+  if (phys.shake > 0.01) {
+    x += Math.sin(now * 0.055) * 6.5 * phys.shake;
+  }
+
+  if (dragState && dragState.idx === idx && !anim) {
+    x = Math.max(b.innerW / 2 + 6, Math.min(layout.W - b.innerW / 2 - 6, dragState.x));
+    y = Math.max(b.totalH + 10, Math.min(layout.benchY + 8, dragState.y + b.totalH * 0.42));
+    angle = Math.max(-0.18, Math.min(0.18, (dragState.x - b.x) * 0.0012));
+    return { x, y, angle };
+  }
+
+  if (anim && anim.i === idx) {
+    const p = anim.t;
+    const enter = easeInOut(clamp01(p / 0.22));
+    const exit  = easeInOut(clamp01((p - 0.78) / 0.22));
+    const blend = p < 0.22 ? enter : (p > 0.78 ? 1 - exit : 1);
+
+    if (anim.type === "fill" && layout.faucet) {
+      const f = layout.faucet;
+      const targetX = Math.max(b.innerW / 2 + 8, f.spoutX);
+      // Ustaw szyjkę butelki czysto POD końcówką kranu (z widocznym strumieniem wody!)
+      const minBaseY = f.spoutY + 20 + b.totalH;
+      const targetY = Math.min(layout.benchY - 2, Math.max(minBaseY, layout.benchY - 10));
+      x = lerp(b.x, targetX, blend);
+      y = lerp(b.baseY, targetY, blend);
+      angle = 0;
+    } else if (anim.type === "empty" && layout.drain) {
+      const d = layout.drain;
+      const dir = (b.x <= d.basinX) ? 1 : -1;
+      const lipTargetX = d.basinX - dir * 12;
+      const lipTargetY = Math.max(46, d.basinY - 22);
+      const fit = fitTiltedPose(b, lipTargetX, lipTargetY, dir, dir * 1.16);
+      angle = lerp(0, fit.angle, blend);
+      x = lerp(b.x, fit.ox, blend);
+      y = lerp(b.baseY, fit.oy, blend);
+    } else if (anim.type === "pour") {
+      const dst = layout.bottles[anim.j];
+      const dir = (b.x < dst.x) ? 1 : -1;
+      const pourProg = clamp01((p - 0.22) / 0.56);
+      const emptyAfter = anim.endV === 0;
+      const startTilt = dir * 0.72;
+      const endTilt = dir * (emptyAfter ? 1.15 : 0.94);
+      const rawTilt = lerp(startTilt, endTilt, pourProg);
+      const lipTargetX = dst.x - dir * (dst.neckW * 0.32 + 12);
+      const lipTargetY = Math.max(44, dst.topY - 20);
+      const fit = fitTiltedPose(b, lipTargetX, lipTargetY, dir, rawTilt);
+      const fitStart = fitTiltedPose(b, lipTargetX, lipTargetY, dir, startTilt);
+      const fitEnd   = fitTiltedPose(b, lipTargetX, lipTargetY, dir, endTilt);
+      if (p < 0.22) {
+        angle = lerp(0, fitStart.angle, enter);
+        x = lerp(b.x, fitStart.ox, enter);
+        y = lerp(b.baseY, fitStart.oy, enter);
+      } else if (p > 0.78) {
+        angle = lerp(fitEnd.angle, 0, exit);
+        x = lerp(fitEnd.ox, b.x, exit);
+        y = lerp(fitEnd.oy, b.baseY, exit);
+      } else {
+        angle = fit.angle;
+        x = fit.ox;
+        y = fit.oy;
+      }
+    }
+  }
+  return { x, y, angle };
+}
+
+function getWorldLip(idx, pose, dir) {
+  const b = layout.bottles[idx];
+  const lx = dir * (b.neckW * 0.5);
+  const ly = -b.totalH;
+  const c = Math.cos(pose.angle), s = Math.sin(pose.angle);
+  return {
+    x: pose.x + (lx * c - ly * s),
+    y: pose.y + (lx * s + ly * c)
+  };
+}
+
+function drawBottle(idx, pose, now) {
+  const b = layout.bottles[idx];
+  const spec = LEVELS[levelIdx];
+  const phys = bottlePhys[idx];
+  const vol = dispVols[idx];
+  const isHeld = heldIdx === idx && !anim;
+  const goal = spec.goals[idx];
+  const isExact = !anim && vol === goal;
+  const isHintFrom = hintMove && hintMove.i === idx && !anim;
+  const isHintTo   = hintMove && hintMove.op === "pour" && hintMove.j === idx && !anim;
+  const isDragOver = dragState && dragState.idx !== idx && dragState.over && dragState.over.kind === "bottle" && dragState.over.idx === idx;
+  const isIdlePulse = now < idlePulseUntil && !anim && !won;
+
+  ctx.save();
+  ctx.translate(pose.x, pose.y);
+  ctx.rotate(pose.angle);
+
+  // Złota lub niebieska poświata wokół wybranej / podpowiadanej butelki
+  if (isHeld || isHintFrom || isHintTo || isDragOver || isExact || isIdlePulse) {
+    const pulse = 0.5 + 0.5 * Math.sin(now * 0.0085);
+    ctx.save();
+    buildBottleOuterPath(ctx, b.innerW + 10, b.neckW + 8, b.bodyH + 6, layout.shoulderH, layout.neckH, layout.baseH + 2);
+    if (isExact) {
+      ctx.fillStyle = "rgba(255, 214, 42, " + (0.28 + pulse * 0.22) + ")";
+    } else if (isHintTo || isDragOver) {
+      ctx.fillStyle = "rgba(251, 208, 0, " + (0.26 + pulse * 0.24) + ")";
+    } else if (isHintFrom) {
+      ctx.fillStyle = "rgba(45, 136, 216, " + (0.24 + pulse * 0.22) + ")";
+    } else if (isHeld) {
+      ctx.fillStyle = "rgba(251, 208, 0, " + (0.22 + pulse * 0.16) + ")";
+    } else {
+      ctx.fillStyle = "rgba(42, 175, 240, " + (0.14 + pulse * 0.14) + ")";
+    }
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Tylna warstwa szkła (półprzezroczysty błękit laboratoryjny)
+  buildBottleOuterPath(ctx, b.innerW, b.neckW, b.bodyH, layout.shoulderH, layout.neckH, layout.baseH);
+  const glassBack = ctx.createLinearGradient(-b.innerW / 2, 0, b.innerW / 2, 0);
+  glassBack.addColorStop(0, "rgba(218, 244, 252, 0.72)");
+  glassBack.addColorStop(0.42, "rgba(255, 255, 255, 0.80)");
+  glassBack.addColorStop(0.82, "rgba(216, 241, 250, 0.72)");
+  glassBack.addColorStop(1, "rgba(182, 224, 240, 0.78)");
+  ctx.fillStyle = glassBack;
+  ctx.fill();
+
+  // Wnętrze cieczy — PRZYCIĘTE DO SZKŁA + PRAWDZIWY POZIOM GRAWITACYJNY PRZY PRZECHYLANIU!
+  if (vol > 0.008) {
+    ctx.save();
+    buildBottleInnerPath(ctx, b.innerW, b.neckW, b.bodyH, layout.shoulderH, layout.neckH, layout.baseH);
+    ctx.clip();
+
+    const waterH = Math.min(b.bodyH + layout.shoulderH * 0.6, vol * layout.pxPerL);
+    const localCenterY = -(layout.baseH + waterH);
+
+    // Kontr-obrót wokół punktu na środku tafli wody, by ciecz trzymała poziom grawitacyjny!
+    ctx.translate(0, localCenterY);
+    ctx.rotate(-pose.angle);
+
+    const span = Math.max(b.totalH, b.innerW) * 1.9;
+    const waveA = Math.min(7, (1.1 + phys.waveAmp * 6.5));
+    const phase = phys.wavePhase;
+
+    // Tylna delikatna fala menisku
+    ctx.beginPath();
+    ctx.moveTo(-span, span);
+    ctx.lineTo(-span, 0);
+    for (let sx = -span; sx <= span; sx += 12) {
+      const wy = Math.sin(sx * 0.075 - phase * 1.15) * waveA * 0.75 - 1.5;
+      ctx.lineTo(sx, wy);
+    }
+    ctx.lineTo(span, span);
+    ctx.closePath();
+    ctx.fillStyle = isExact ? "rgba(38, 212, 168, 0.55)" : "rgba(42, 196, 252, 0.50)";
+    ctx.fill();
+
+    // Główna masa wody z gradientem głębi
+    ctx.beginPath();
+    ctx.moveTo(-span, span);
+    ctx.lineTo(-span, 0);
+    for (let sx = -span; sx <= span; sx += 10) {
+      const wy = Math.sin(sx * 0.085 + phase) * waveA;
+      ctx.lineTo(sx, wy);
+    }
+    ctx.lineTo(span, span);
+    ctx.closePath();
+    const wGrad = ctx.createLinearGradient(0, -10, 0, b.totalH + 20);
+    if (isExact) {
+      wGrad.addColorStop(0, "#66F7D0");
+      wGrad.addColorStop(0.28, "#1ED4B2");
+      wGrad.addColorStop(0.75, "#0D9CC2");
+      wGrad.addColorStop(1, "#086A9C");
+    } else {
+      wGrad.addColorStop(0, "#6AEBFF");
+      wGrad.addColorStop(0.25, "#23B6F2");
+      wGrad.addColorStop(0.72, "#1188D6");
+      wGrad.addColorStop(1, "#0B5FA8");
+    }
+    ctx.fillStyle = wGrad;
+    ctx.fill();
+
+    // Jasny błyszczący brzeg menisku na samej powierzchni
+    ctx.beginPath();
+    for (let sx = -span; sx <= span; sx += 10) {
+      const wy = Math.sin(sx * 0.085 + phase) * waveA;
+      if (sx === -span) ctx.moveTo(sx, wy);
+      else ctx.lineTo(sx, wy);
+    }
+    ctx.strokeStyle = "rgba(235, 253, 255, 0.88)";
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+
+    // Wewnętrzne bąbelki przypisane do tej butelki
+    for (let k = 0; k < particles.length; k++) {
+      const pt = particles[k];
+      if (pt.kind !== "bubble" || pt.bottleIdx !== idx) continue;
+      // Narysuj bąbelek w układzie tafli
+      ctx.fillStyle = "rgba(255,255,255,0.65)";
+      ctx.beginPath();
+      ctx.arc(pt.x - b.x, Math.max(4, pt.y - (b.baseY - layout.baseH - waterH)), pt.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  // Grube szklane dno (efekt załamania światła)
+  ctx.save();
+  buildBottleOuterPath(ctx, b.innerW, b.neckW, b.bodyH, layout.shoulderH, layout.neckH, layout.baseH);
+  ctx.clip();
+  ctx.fillStyle = "rgba(135, 198, 224, 0.42)";
+  ctx.fillRect(-b.innerW / 2, -layout.baseH, b.innerW, layout.baseH + 2);
+  ctx.restore();
+
+  // Podziałka 1-litrowa na szkle (wyraźne kreski i liczby!)
+  const hw = b.innerW / 2;
+  const labelEvery = layout.pxPerL >= 15.5 ? 1 : 2;
+  ctx.save();
+  ctx.font = "900 " + (layout.pxPerL >= 20 ? 11 : 9.5) + "px system-ui, -apple-system, sans-serif";
+  ctx.textBaseline = "middle";
+  for (let L = 1; L <= b.cap; L++) {
+    const ty = -(layout.baseH + L * layout.pxPerL);
+    const isTgt = L === goal;
+    const isMajor = (L % labelEvery === 0) || L === b.cap || isTgt;
+    const tickLen = isMajor ? Math.min(16, b.innerW * 0.24) : Math.min(10, b.innerW * 0.14);
+
+    if (isTgt) {
+      ctx.beginPath();
+      ctx.moveTo(-hw + 2, ty);
+      ctx.lineTo(hw - 2, ty);
+      ctx.strokeStyle = "#835300";
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      ctx.strokeStyle = "#ffda37";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = "rgba(22, 72, 102, 0.55)";
+      ctx.lineWidth = isMajor ? 1.8 : 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-hw + 5, ty);
+      ctx.lineTo(-hw + 5 + tickLen, ty);
+      ctx.stroke();
+    }
+
+    if (isMajor && !isTgt && (goal === null || Math.abs(L - goal) * layout.pxPerL > 15)) {
+      ctx.textAlign = "left";
+      ctx.fillStyle = "rgba(22, 68, 96, 0.85)";
+      ctx.strokeStyle = "rgba(255,255,255,0.8)";
+      ctx.lineWidth = 2.5;
+      ctx.strokeText(String(L), -hw + 8 + tickLen, ty + 0.5);
+      ctx.fillText(String(L), -hw + 8 + tickLen, ty + 0.5);
+    }
+  }
+
+  // Znacznik mieści się w obrębie szkła także przy czterech naczyniach.
+  if (goal !== null) {
+    const ty = -(layout.baseH + goal * layout.pxPerL);
+    const tagW = goal >= 10 ? 25 : 19;
+    const tx = hw - tagW + 2;
+    roundRectPath(ctx, tx, ty - 9, tagW, 18, 7);
+    ctx.fillStyle = "#FFE56A";
+    ctx.fill();
+    ctx.strokeStyle = "#835300";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.fillStyle = "#4B3000";
+    ctx.font = "900 13px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(String(goal), tx + tagW / 2, ty + 0.5);
+  }
+  ctx.restore();
+
+  // Przednie lśniące refleksy szkła
+  ctx.save();
+  buildBottleInnerPath(ctx, b.innerW, b.neckW, b.bodyH, layout.shoulderH, layout.neckH, layout.baseH);
+  ctx.clip();
+  ctx.fillStyle = "rgba(255,255,255,0.44)";
+  roundRectPath(ctx, -hw + 8, -(layout.baseH + b.bodyH - 4), Math.max(5, b.innerW * 0.11), Math.max(12, b.bodyH - 12), 4);
+  ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,0.24)";
+  roundRectPath(ctx, hw - 11, -(layout.baseH + b.bodyH - 8), 3.5, Math.max(10, b.bodyH - 18), 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Wyraźny kontur szklanej butelki + kołnierz szyjki
+  buildBottleOuterPath(ctx, b.innerW, b.neckW, b.bodyH, layout.shoulderH, layout.neckH, layout.baseH);
+  ctx.strokeStyle = isExact ? "#1F8A43" : (isHeld || isHintTo || isDragOver ? "#D89200" : (isHintFrom ? "#1D7AD8" : "#1C4F6E"));
+  ctx.lineWidth = (isHeld || isExact || isHintFrom || isHintTo) ? 3.8 : 2.8;
+  ctx.stroke();
+
+  // Obręcz szyjki
+  const rimY = -b.totalH;
+  roundRectPath(ctx, -b.neckW / 2 - 4, rimY - 2, b.neckW + 8, 7, 3.5);
+  ctx.fillStyle = "#E6F7FC";
+  ctx.fill();
+  ctx.strokeStyle = "#1C4F6E";
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+
+  ctx.restore();
+
+  // Czytelna tabliczka pod butelką na blacie: np. "3 / 5 L"
+  const badgeY = layout.benchY + (layout.H - layout.benchY) * 0.54;
+  const fullTxt = Math.round(vol) + " / " + b.cap + " L";
+  ctx.save();
+  ctx.font = "900 " + (b.slotW < 90 ? 12 : 15) + "px system-ui, sans-serif";
+  const pw = Math.min(b.slotW - 5, Math.max(66, ctx.measureText(fullTxt).width + 20)), ph = 27;
+  roundRectPath(ctx, b.x - pw / 2, badgeY - ph / 2, pw, ph, 13);
+  ctx.fillStyle = isExact ? "#DDF7E3" : (isHeld ? "#FFF5C2" : "#FFFDF8");
+  ctx.fill();
+  ctx.strokeStyle = isExact ? "#2E9E4C" : (isHeld ? "#E0A419" : "#8A5B2C");
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+  ctx.fillStyle = isExact ? "#166E2E" : "#263849";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(fullTxt, b.x, badgeY + 0.5, pw - 8);
+  ctx.restore();
+}
+
+function drawWaterStream(now) {
+  if (!anim) return;
+  if (anim.t < 0.21 || anim.t > 0.80) return;
+
+  const fadeIn = clamp01((anim.t - 0.21) / 0.06);
+  const fadeOut = clamp01((0.80 - anim.t) / 0.06);
+  const widthScale = Math.min(fadeIn, fadeOut);
+  if (widthScale <= 0.02) return;
+
+  let sx, sy, cx, cy, ex, ey;
+  if (anim.type === "fill" && layout.faucet) {
+    const b = layout.bottles[anim.i];
+    const pose = getBottlePose(anim.i, now);
+    const waterTopY = pose.y - layout.baseH - dispVols[anim.i] * layout.pxPerL;
+    sx = layout.faucet.spoutX;
+    sy = layout.faucet.spoutY + 2;
+    ex = pose.x;
+    ey = Math.max(pose.y - b.totalH + 6, waterTopY);
+    cx = (sx + ex) * 0.5;
+    cy = (sy + ey) * 0.5;
+  } else if (anim.type === "empty" && layout.drain) {
+    const b = layout.bottles[anim.i];
+    const pose = getBottlePose(anim.i, now);
+    const dir = (b.x <= layout.drain.basinX) ? 1 : -1;
+    const lip = getWorldLip(anim.i, pose, dir);
+    sx = lip.x; sy = lip.y;
+    ex = layout.drain.basinX; ey = layout.drain.basinY + 6;
+    cx = sx + dir * 18;
+    cy = sy + 10;
+  } else if (anim.type === "pour") {
+    const bSrc = layout.bottles[anim.i];
+    const bDst = layout.bottles[anim.j];
+    const poseA = getBottlePose(anim.i, now);
+    const dir = (bSrc.x < bDst.x) ? 1 : -1;
+    const lip = getWorldLip(anim.i, poseA, dir);
+    const waterTopY = bDst.baseY - layout.baseH - dispVols[anim.j] * layout.pxPerL;
+    sx = lip.x; sy = lip.y;
+    ex = bDst.x; ey = Math.max(bDst.topY + 10, waterTopY);
+    cx = lerp(sx, ex, 0.62);
+    cy = sy + 8;
+  } else {
+    return;
+  }
+
+  ctx.save();
+  ctx.lineCap = "round";
+
+  // Zewnętrzna świetlista otoczka strumienia
+  ctx.beginPath();
+  ctx.moveTo(sx, sy);
+  ctx.quadraticCurveTo(cx, cy, ex, ey);
+  ctx.strokeStyle = "rgba(86, 224, 255, 0.55)";
+  ctx.lineWidth = (11 + Math.sin(now * 0.04) * 1.4) * widthScale;
+  ctx.stroke();
+
+  // Rdzeń strumienia
+  ctx.beginPath();
+  ctx.moveTo(sx, sy);
+  ctx.quadraticCurveTo(cx, cy, ex, ey);
+  ctx.strokeStyle = "#1AA6E8";
+  ctx.lineWidth = 6.5 * widthScale;
+  ctx.stroke();
+
+  // Płynące białe refleksy wzdłuż krzywej
+  ctx.beginPath();
+  ctx.setLineDash([8, 12]);
+  ctx.lineDashOffset = -(now * 0.14);
+  ctx.moveTo(sx, sy);
+  ctx.quadraticCurveTo(cx, cy, ex, ey);
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.82)";
+  ctx.lineWidth = 2.4 * widthScale;
+  ctx.stroke();
+  ctx.restore();
+
+  // Rozbryzgi w punkcie uderzenia strumienia
+  if (Math.random() < 0.65) {
+    spawnSplash(ex, ey, 1, 0.85);
+    if (anim.type === "pour") spawnBubble(ex, ey + 6, anim.j);
+    else if (anim.type === "fill") spawnBubble(ex, ey + 6, anim.i);
+  }
+}
+
+function drawHintArrow(now) {
+  if (!hintMove || anim || won) return;
+  const src = layout.bottles[hintMove.i];
+  if (!src) return;
+  let x1 = src.x, y1 = src.topY - 14;
+  let x2, y2;
+
+  if (hintMove.op === "pour") {
+    const dst = layout.bottles[hintMove.j];
+    if (!dst) return;
+    x2 = dst.x; y2 = dst.topY - 14;
+  } else if (hintMove.op === "fill" && layout.faucet) {
+    x2 = layout.faucet.spoutX; y2 = layout.faucet.spoutY + 8;
+  } else if (hintMove.op === "empty" && layout.drain) {
+    x2 = layout.drain.basinX; y2 = layout.drain.basinY - 10;
+  } else {
+    return;
+  }
+
+  const mx = (x1 + x2) / 2;
+  const my = Math.max(68, Math.min(y1, y2) - 42);
+  const pulse = 0.72 + 0.28 * Math.sin(now * 0.009);
+
+  ctx.save();
+  ctx.globalAlpha = pulse;
+  ctx.strokeStyle = "#F5A600";
+  ctx.lineWidth = 5;
+  ctx.lineCap = "round";
+  ctx.setLineDash([10, 7]);
+  ctx.lineDashOffset = -(now * 0.05);
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.quadraticCurveTo(mx, my, x2, y2);
+  ctx.stroke();
+
+  // Grot strzałki
+  ctx.setLineDash([]);
+  const ang = Math.atan2(y2 - my, x2 - mx);
+  const head = 13;
+  ctx.fillStyle = "#F5A600";
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - head * Math.cos(ang - 0.45), y2 - head * Math.sin(ang - 0.45));
+  ctx.lineTo(x2 - head * Math.cos(ang + 0.45), y2 - head * Math.sin(ang + 0.45));
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawParticles() {
+  for (let k = 0; k < particles.length; k++) {
+    const p = particles[k];
+    if (p.kind !== "drop") continue;
+    ctx.save();
+    ctx.globalAlpha = clamp01(p.life / p.maxLife);
+    ctx.fillStyle = "#4BD4FF";
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.75)";
+    ctx.beginPath();
+    ctx.arc(p.x - p.r * 0.3, p.y - p.r * 0.3, p.r * 0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  for (let k = 0; k < sparkles.length; k++) {
+    const s = sparkles[k];
+    ctx.save();
+    ctx.globalAlpha = clamp01(s.life);
+    ctx.translate(s.x, s.y);
+    ctx.fillStyle = s.col;
+    ctx.beginPath();
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      ctx.lineTo(Math.cos(a) * s.sz, Math.sin(a) * s.sz);
+      ctx.lineTo(Math.cos(a + Math.PI / 4) * s.sz * 0.35, Math.sin(a + Math.PI / 4) * s.sz * 0.35);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function stepPhysics(dt, now) {
+  const spec = LEVELS[levelIdx];
+  // Aktualizacja fal i uniesienia każdej butelki
+  for (let i = 0; i < bottlePhys.length; i++) {
+    const p = bottlePhys[i];
+    const targetLift = (heldIdx === i && !anim) ? (14 + Math.sin(now * 0.0055) * 3.5) : 0;
+    p.lift += (targetLift - p.lift) * Math.min(1, dt * 14);
+    p.wavePhase += dt * (4.2 + p.waveAmp * 6.0);
+    p.waveAmp = Math.max(0.06, p.waveAmp * Math.pow(0.18, dt));
+    p.shake = Math.max(0, p.shake - dt * 3.6);
+  }
+
+  // Aktualizacja animacji przelewania / napełniania / wylewania
+  if (anim) {
+    anim.t += dt / anim.dur;
+    const p = clamp01(anim.t);
+    const activeProg = clamp01((p - 0.22) / 0.56);
+
+    if (p >= 0.22 && !anim.sndPlayed) {
+      anim.sndPlayed = true;
+      const activeDur = anim.dur * 0.56;
+      if (anim.type === "fill") {
+        sfxWaterPour(anim.startV / spec.caps[anim.i], 1.0, activeDur, false);
+      } else if (anim.type === "empty") {
+        sfxWaterPour(anim.startV / spec.caps[anim.i], 0.0, activeDur, true);
+      } else if (anim.type === "pour") {
+        sfxWaterPour(anim.startB / spec.caps[anim.j], anim.endB / spec.caps[anim.j], activeDur, false);
+      }
+    }
+
+    if (anim.type === "fill") {
+      dispVols[anim.i] = lerp(anim.startV, anim.endV, activeProg);
+      if (p >= 0.22 && p <= 0.78) {
+        bottlePhys[anim.i].waveAmp = Math.max(bottlePhys[anim.i].waveAmp, 0.72);
+        if (layout.faucet) layout.faucet.handleAngle += dt * 7.5;
+      }
+    } else if (anim.type === "empty") {
+      dispVols[anim.i] = lerp(anim.startV, anim.endV, activeProg);
+      if (p >= 0.22 && p <= 0.78) {
+        bottlePhys[anim.i].waveAmp = Math.max(bottlePhys[anim.i].waveAmp, 0.55);
+        if (layout.drain) layout.drain.swirl += dt * 11;
+      }
+    } else if (anim.type === "pour") {
+      dispVols[anim.i] = lerp(anim.startV, anim.endV, activeProg);
+      dispVols[anim.j] = lerp(anim.startB, anim.endB, activeProg);
+      if (p >= 0.22 && p <= 0.78) {
+        bottlePhys[anim.i].waveAmp = Math.max(bottlePhys[anim.i].waveAmp, 0.45);
+        bottlePhys[anim.j].waveAmp = Math.max(bottlePhys[anim.j].waveAmp, 0.78);
+      }
+    }
+
+    if (anim.t >= 1) finishAnim();
+  }
+
+  // Kropelki rozbryzgów i bąbelki
+  for (let k = particles.length - 1; k >= 0; k--) {
+    const pt = particles[k];
+    pt.life -= dt;
+    if (pt.life <= 0) { particles.splice(k, 1); continue; }
+    pt.x += pt.vx * dt;
+    pt.y += pt.vy * dt;
+    if (pt.kind === "drop") pt.vy += 320 * dt;
+  }
+  for (let k = sparkles.length - 1; k >= 0; k--) {
+    const s = sparkles[k];
+    s.life -= dt * 1.15;
+    if (s.life <= 0) { sparkles.splice(k, 1); continue; }
+    s.x += s.vx * dt;
+    s.y += s.vy * dt;
+    s.vy += 120 * dt;
+  }
+}
+
+let lastFrameAt = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameAt) / 1000));
+  lastFrameAt = now;
+
+  if (document.getElementById("voiceIntro")?.classList.contains("show") ||
+      document.getElementById("win").classList.contains("show") ||
+      document.getElementById("lvlPicker")?.classList.contains("show")) {
+    requestAnimationFrame(loop);
+    return;
+  }
+  stepPhysics(dt, now);
+
+  ctx.clearRect(0, 0, layout.W, layout.H);
+  drawBackdrop(now);
+  drawFaucet(now);
+  drawDrain(now);
+
+  // Rysuj najpierw nie-animowane i nie-przeciągane butelki, a na wierzchu aktywną butelkę + strumień!
+  const poses = layout.bottles.map((_, i) => getBottlePose(i, now));
+  const topIdx = anim ? anim.i : (dragState ? dragState.idx : heldIdx);
+
+  for (let i = 0; i < layout.bottles.length; i++) {
+    if (i !== topIdx) drawBottle(i, poses[i], now);
+  }
+  drawWaterStream(now);
+  if (topIdx >= 0 && topIdx < layout.bottles.length) {
+    drawBottle(topIdx, poses[topIdx], now);
+  }
+  drawParticles();
+  drawHintArrow(now);
+
+  requestAnimationFrame(loop);
+}
+
+function resizeCanvas() {
+  const wrap = document.getElementById("stageWrap");
+  if (!wrap) return;
+  const r = canvas.getBoundingClientRect();
+  const W = Math.max(200, Math.round(r.width));
+  const H = Math.max(180, Math.round(r.height));
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (layout.W !== W || layout.H !== H) gesture?.cancel();
+  if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  layout.W = W;
+  layout.H = H;
+  computeLayout();
+}
+
+const stageWrapEl = document.getElementById("stageWrap");
+if (typeof ResizeObserver !== "undefined" && stageWrapEl) {
+  new ResizeObserver(() => resizeCanvas()).observe(stageWrapEl);
+}
+window.addEventListener("resize", resizeCanvas);
+window.addEventListener("orientationchange", () => setTimeout(resizeCanvas, 80));
+
+loadLevel(levelIdx);
+resizeCanvas();
+requestAnimationFrame(loop);
+
+// === UNIFIED_VOICE_JS_START ===
+(function() {
+  const legend = [
+    ["levels", "1/20", "#FFFFFF", "Poziomy", "Levels"],
+    ["goal", "◎", "#FFE47A", "Cel", "Goal"],
+    ["fill", "🚰", "#95DBFF", "Kran", "Tap"],
+    ["empty", "🕳️", "#FFB576", "Zlew", "Drain"],
+    ["undo", "↩", "#F5AB46", "Cofnij", "Undo"],
+    ["hint", "💡2", "#FBD000", "Podpowiedź", "Hint"],
+    ["reset", "↺", "#EAD9B7", "Od nowa", "Reset"],
+    ["help", "?", "#95DBFF", "Pomoc", "Help"],
+    ["back", "⬅", "#EAD9B7", "Wróć", "Back"]
+  ];
+  const overlay = document.createElement("div");
+  overlay.id = "voiceIntro";
+  overlay.className = "v-intro";
+  overlay.innerHTML = `
+    <div class="v-card">
+      <div class="v-head"><div class="v-title"></div><button class="btn" id="langBtn"></button></div>
+      <div class="v-legend"></div>
+      <div class="v-actions">
+        <button class="v-speak" id="vSpeakBtn"></button>
+        <button class="v-play" id="vPlayBtn"></button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+
+  function localize() {
+    document.documentElement.lang = state.lang;
+    window.KIDS_STUDIO_CFG.lang = label("pl-PL", "en-US");
+    overlay.querySelector(".v-title").textContent = LINES[state.lang].title;
+    document.getElementById("langBtn").textContent = label("EN", "PL");
+    document.getElementById("vSpeakBtn").textContent = label("🔊 Posłuchaj", "🔊 Listen");
+    document.getElementById("vPlayBtn").textContent = label("▶ GRAJ!", "▶ PLAY!");
+    overlay.querySelector(".v-legend").innerHTML = legend.map(([key, icon, bg, pl, en]) =>
+      `<button class="v-item" data-key="${key}">
+        <span class="v-chip" style="background:${bg}">${icon}</span>
+        <span class="v-lbl">${label(pl, en)}</span>
+      </button>`).join("");
+    for (const [key, , , pl, en] of legend) {
+      document.getElementById(key + "Btn")?.setAttribute("aria-label", label(pl, en));
+    }
+    updateActionDock();
+  }
+  overlay.querySelector(".v-legend").onclick = ev => {
+    const btn = ev.target.closest("button");
+    if (!btn) return;
+    KB.logAction("help_item", { item: btn.dataset.key });
+    speak(btn.dataset.key);
+  };
+  function openHelp() {
+    if (won) return;
+    gesture?.cancel();
+    overlay.classList.add("show");
+    KB.logAction("help_open", {});
+    speak("intro");
+  }
+  document.getElementById("langBtn").onclick = () => {
+    state.lang = label("en", "pl");
+    localize();
+    KB.save(state);
+    speak("intro");
+  };
+  document.getElementById("vSpeakBtn").onclick = () => {
+    KB.logAction("help_replay", {});
+    speak("intro");
+  };
+  document.getElementById("vPlayBtn").onclick = () => {
+    window.KidsBridge?.stopSpeak?.();
+    window.speechSynthesis?.cancel();
+    document.activeElement?.blur();
+    overlay.classList.remove("show");
+    if (levelIdx < 2) idlePulseUntil = performance.now() + 5500;
+    showCaption(LINES[state.lang][objective()], 4200);
+    KB.logAction("intro_close", {});
+  };
+  document.getElementById("helpBtn").onclick = openHelp;
+  localize();
+})();
+// === UNIFIED_VOICE_JS_END ===
+
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script>
+// Delikatny wizualny impuls po dłuższej bezczynności (bez dźwięku i bez stresu)
+if (window.KidsAdaptive && window.KidsAdaptive.createIdleNudger) {
+  const nudger = window.KidsAdaptive.createIdleNudger({
+    firstMs: 16000,
+    repeatMs: 16000,
+    onNudge() {
+      if (!won && !anim && !document.getElementById("voiceIntro")?.classList.contains("show")) {
+        idlePulseUntil = performance.now() + 2000;
+      }
+    }
+  });
+  nudger.arm();
+}
+</script>
+</body>
+</html>

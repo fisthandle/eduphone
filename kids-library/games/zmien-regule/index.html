@@ -1,0 +1,1148 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Zmień Regułę i Rytm</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🟡 🟦 🧺"></script>
+<style>
+* { box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent }
+[hidden] { display:none !important }
+body { margin:0; height:100dvh; display:grid; grid-template-rows:58px minmax(0,1fr);
+  color:#193c43; font:800 16px system-ui,sans-serif; overflow:hidden }
+button { min-width:44px; min-height:44px; padding:0 6px; border:0; border-radius:14px;
+  color:inherit; font:inherit; background:#fffefa; cursor:pointer; touch-action:manipulation;
+  box-shadow:inset 0 2px 1px #ffffff80,0 3px #5d351638 }
+button:active { transform:translateY(2px) }
+button:focus-visible { outline:4px solid #ed5c12; outline-offset:1px }
+header { display:flex; align-items:center; justify-content:space-evenly; gap:5px; padding:0 6px 2px 72px }
+header button { flex:1; max-width:76px; font-size:20px; white-space:nowrap }
+button#lvlLabel { min-width:82px; max-width:120px; background:#237557; color:white; font-size:17px }
+#langBtn { font-size:16px }
+#hintBtn { background:#ffda50; font-size:17px; min-width:52px }
+#hintBtn[aria-disabled=true] { background:#ecdfbf }
+#resetBtn { background:#ead4af; font-size:26px }
+#helpBtn { background:#3186d7; color:white }
+main { position:relative; margin:0 6px 6px; border-radius:24px; overflow:hidden;
+  border:3px solid #243b3d; isolation:isolate; min-width:0; touch-action:none }
+#scene,#targets { position:absolute; inset:0; display:block; width:100%; height:100%; touch-action:none }
+#targets { pointer-events:none }
+#targets button { position:absolute; pointer-events:auto; background:transparent; box-shadow:none; touch-action:none }
+#action { position:absolute; bottom:12px; left:50%; transform:translateX(-50%); width:max-content;
+  max-width:95%; padding:0 18px; color:#264041; background:linear-gradient(#fffbee,#ffe4a8);
+  box-shadow:0 4px #a96836,0 6px 8px #401a0f60; font-size:17px }
+#switch { position:absolute; bottom:12px; left:3%; width:45%; background:#ffdf75; font-size:15px }
+#switch:not([hidden]) + #action { left:74%; width:46%; padding:0 3px; font-size:15px }
+#action:active { bottom:10px }
+#action:disabled { color:#745536; background:#edd2a6 }
+#veil { position:fixed; inset:0; background:#0a252bba; display:grid; place-items:center;
+  padding:57px 8px 8px; z-index:5 }
+article { width:min(100%,470px); max-height:100%; min-height:0; display:grid; gap:10px;
+  grid-template-rows:auto minmax(0,1fr) auto; padding:12px 12px 16px; background:#fff4d8;
+  border:3px solid #e8b169; border-radius:24px; text-align:center }
+h2 { font-size:22px; margin:0 }
+#options { display:grid; gap:6px; padding:3px 4px 5px; grid-template-columns:repeat(4,minmax(0,1fr)); overflow:auto }
+#options button { font-size:18px }
+#options button.done { background:#c5ead2 }
+#options button.current,#play { color:white; background:#238555 }
+#options.legend { grid-template-columns:repeat(2,minmax(0,1fr)) }
+#options.legend button { font-size:14px; text-align:left }
+#options.winText { display:block; font-size:20px }
+#play { font-size:20px; box-shadow:0 4px #12583b }
+@media (max-width:400px) { header button { padding:0 2px } #lvlLabel { font-size:15px } }
+@media (orientation:landscape) and (max-height:500px) {
+  body { grid-template-columns:94px minmax(0,1fr); grid-template-rows:minmax(0,1fr) }
+  header { flex-direction:column; padding:56px 4px 6px }
+  header button { width:100%; max-height:56px }
+  main { margin:5px 5px 5px 0 }
+}
+@media (max-height:460px) {
+  article { gap:5px; padding:6px 10px 10px; width:min(100%,650px) }
+  #options.legend { grid-template-columns:repeat(4,minmax(0,1fr)) }
+  h2 { font-size:18px }
+}
+</style>
+</head>
+<body>
+<header>
+  <button id="lvlLabel"></button>
+  <button id="langBtn"></button>
+  <button id="hintBtn"></button>
+  <button id="resetBtn">↺</button>
+  <button id="helpBtn" aria-label="Jak grać?">?</button>
+</header>
+<main id="stage">
+  <canvas id="scene"></canvas>
+  <div id="targets"></div>
+  <button id="switch" hidden></button>
+  <button id="action" hidden></button>
+</main>
+<div id="veil" hidden>
+  <article role="dialog" aria-modal="true" aria-labelledby="heading">
+    <h2 id="heading"></h2>
+    <div id="options"></div>
+    <button id="play"></button>
+  </article>
+</div>
+<script>
+"use strict";
+const LINES = {
+  pl: {
+    title: "Zmień Regułę i Rytm", sort: "Sortownia z dzwonkiem", echo: "Echo instrumentów", free: "Wolna orkiestra",
+    color: "Sortuj po kolorze", shape: "Sortuj po kształcie", change: "Zmiana reguły!",
+    redStar: "Czerwona gwiazda", blueCircle: "Niebieskie koło", yellowTriangle: "Żółty trójkąt",
+    frame: "Złota ramka", plain: "Bez ramki", pass: "STOP • ręce w górę", signal: "Uważaj na znak STOP", again: "Posłuchaj jeszcze raz",
+    listen: "Posłuchaj", forward: "Powtórz po kolei", backward: "Zagraj od końca", playFree: "Graj, jak chcesz!",
+    ignore: "Pomiń bębenek", remember: "Zapamiętaj melodię", recall: "Przypomnij sobie melodię",
+    xylo: "Ksylofon", bell: "Dzwonek", drum: "Bębenek", horn: "Trąbka", flute: "Flet",
+    levels: "Poziomy", lang: "Język", hint: "Podpowiedź", reset: "Od nowa", help: "Jak grać?",
+    close: "Wróć", play: "GRAJ!", next: "Dalej", win: "Brawo!", easy: "Łatwiejsza próba",
+    niceSort: "Udało się! Każda karta trafiła na swoje miejsce.", niceEcho: "Udało się! Wszystkie dźwięki są na miejscu.",
+    retry: "Spróbuj jeszcze raz", retryEcho: "Od pierwszej nuty", empty: "To już obie podpowiedzi. Teraz twoja kolej!",
+    intro: "Przeciągnij kartę albo dotknij pasującego kosza.",
+    first: "Znajdź kosz w kolorze figury.",
+    switchIntro: "Po dzwonku zmienia się reguła. Posortuj karty zgodnie z tablicą.",
+    memory: "Zapamiętaj regułę, zanim zniknie. Dzwonek oznacza zmianę.",
+    frames: "Złota ramka oznacza kolor. Bez ramki liczy się kształt.",
+    framesStop: "Złota ramka oznacza kolor. Bez ramki liczy się kształt. Przy znaku stop poczekaj.",
+    stopColor: "Sortuj po kolorze. Przy znaku stop poczekaj, aż karta odjedzie.",
+    stopShape: "Sortuj po kształcie. Przy znaku stop poczekaj, aż karta odjedzie.",
+    introStop: "Zapamiętaj regułę. Dzwonek ją zmienia. Przy znaku stop poczekaj.",
+    introEcho: "Posłuchaj i zapamiętaj instrumenty. Potem zagraj tak samo.",
+    introBack: "Posłuchaj i zagraj od końca. Zacznij od ostatniego dźwięku.",
+    introDrum: "Bębenek próbuje cię zmylić. Powtórz po kolei tylko pozostałe instrumenty.",
+    dual: "Zapamiętaj trzy dźwięki. Posortuj cztery karty. Potem zagraj melodię z pamięci.",
+    dualBack: "Zapamiętaj trzy dźwięki. Posortuj cztery karty. Potem zagraj melodię od końca.",
+    introFree: "Wymyśl własną melodię albo otwórz warsztat i zmieniaj regułę sortowania.",
+    workshop: "Warsztat reguł", switchRule: "Zmień regułę", howSwitch: "Zmień regułę i sprawdź, gdzie teraz pasuje ta sama karta.",
+    howMode: "Przejdź z orkiestry do warsztatu albo wróć do instrumentów.",
+    howHelp: KidsStart.pl.help,
+    howLevel: "Wybierz numer zadania. Narzędzia otwierają orkiestrę i warsztat.",
+    howLang: "Przełącz język między polskim i angielskim.", howHint: "Przypomnij sobie regułę lub posłuchaj następnej nuty. Masz dwie podpowiedzi na poziom.",
+    howReset: "Zacznij ten poziom od początku.", howPass: "Tylko przy znaku stop poczekaj, aż karta sama odjedzie.",
+    howAgain: "Posłuchaj całej melodii jeszcze raz i zagraj od początku.", howNext: "Po sukcesie strzałka prowadzi dalej.",
+    howPlay: "Zamknij pomoc i zacznij grać.", howClose: "Wróć do gry bez zmiany poziomu.",
+    howEasy: "Jeśli chcesz, poćwicz na łatwiejszym poziomie."
+  },
+  en: {
+    title: "Switch the Rule and Rhythm", sort: "The sorting workshop", echo: "Instrument echo", free: "Free orchestra",
+    color: "Sort by color", shape: "Sort by shape", change: "New rule!",
+    redStar: "Red star", blueCircle: "Blue circle", yellowTriangle: "Yellow triangle",
+    frame: "Gold border", plain: "No border", pass: "STOP • hands up", signal: "Watch for STOP", again: "Listen again",
+    listen: "Listen", forward: "Play in order", backward: "Play in reverse", playFree: "Play your way!",
+    ignore: "Skip the drum", remember: "Remember the tune", recall: "Recall the tune",
+    xylo: "Xylophone", bell: "Bell", drum: "Drum", horn: "Trumpet", flute: "Flute",
+    levels: "Levels", lang: "Language", hint: "Hint", reset: "Restart", help: "How to play",
+    close: "Go back", play: "PLAY!", next: "Next", win: "Well done!", easy: "Easier practice",
+    niceSort: "You did it! Every card is in the right place.", niceEcho: "You did it! All the sounds are in place.",
+    retry: "Try again", retryEcho: "From the first note", empty: "That was both hints. Now it is your turn!",
+    intro: "Drag the card or tap the matching bin.",
+    first: "Find the bin with the same color.",
+    switchIntro: "The rule changes when the bell rings. Sort the cards using the sign.",
+    memory: "Remember the rule before it fades. The bell means the rule has changed.",
+    frames: "A gold border means color. No border means shape.",
+    framesStop: "Gold border means color. No border means shape. Wait at stop signs.",
+    stopColor: "Sort by color. At a stop sign, wait for the card to pass.",
+    stopShape: "Sort by shape. At a stop sign, wait for the card to pass.",
+    introStop: "Remember the rule. The bell changes it. Wait at stop signs.",
+    introEcho: "Listen and remember the instruments. Then play them in the same order.",
+    introBack: "Listen and play in reverse. Start with the last sound.",
+    introDrum: "Ignore the drum. Play the other instruments in order.",
+    dual: "Remember three sounds. Sort four cards. Then play the tune from memory.",
+    dualBack: "Remember three sounds. Sort four cards. Then play the tune in reverse.",
+    introFree: "Make up a tune or open the workshop and change the sorting rule.",
+    workshop: "Rule workshop", switchRule: "Change rule", howSwitch: "Change the rule and see where the same card belongs now.",
+    howMode: "Go from the orchestra to the workshop or back to the instruments.",
+    howHelp: KidsStart.en.help,
+    howLevel: "Choose a level. The tools open the orchestra and workshop.",
+    howLang: "Switch between Polish and English.", howHint: "Recall the rule or hear the next note. You have two hints per level.",
+    howReset: "Start this level again.", howPass: "Only at a stop sign, wait for the card to go by on its own.",
+    howAgain: "Listen to the whole tune again and play from the beginning.", howNext: "After you finish, tap the arrow to move on.",
+    howPlay: "Close help and start playing.", howClose: "Go back to the game without changing levels.",
+    howEasy: "You can practice on an easier level if you like."
+  }
+};
+
+const bins = ["redStar","blueCircle","yellowTriangle"];
+const instruments = ["xylo","bell","drum","horn","flute"];
+const pick = list => list[Math.floor(Math.random()*list.length)];
+const other = rule => rule === "color" ? "shape" : "color";
+function shuffle(list) {
+  for (let i=list.length-1;i>0;i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [list[i],list[j]] = [list[j],list[i]];
+  }
+  return list;
+}
+function conflict(count,rule="color",target=Math.floor(Math.random()*count)) {
+  const distractor = (target+1+Math.floor(Math.random()*(count-1)))%count;
+  return {[rule]:target,[other(rule)]:distractor};
+}
+function deck(level,count) {
+  const first = level === 2 ? "shape" : level <= 3 ? "color" : pick(["color","shape"]);
+  const framed = level === 7 || level === 8;
+  const dual = level === 14 || level === 15;
+  const switches = dual ? [2] : level < 3 || framed ? [] : level < 5 ? [3] : [3,6];
+  const inhibit = level === 6 || level === 8;
+  const n = dual ? 4 : level <= 2 ? 5 : level <= 4 || inhibit ? 6 : 8;
+  // Include both rules on ordinary trials, independent of the four STOP trials.
+  const rules = framed ? shuffle(Array.from({length:n},(_,i) => i%2 ? "color" : "shape")) : [];
+  // A repeated bin and a different bin rule out constant and cyclic tapping.
+  const pair = conflict(count);
+  const opening = shuffle([pair.color,pair.shape,pick([pair.color,pair.shape])]);
+  const cards = [];
+  let rule = first;
+  for (let i=0;i<n;i++) {
+    const change = switches.includes(i);
+    if (change) rule = other(rule);
+    if (framed) rule = rules[i];
+    const card = change ? {...cards[i-1].card} : conflict(count,rule,dual ? undefined : opening[i]);
+    cards.push({card,rule});
+  }
+  if (inhibit) {
+    for (const i of shuffle([1,2,3,4,5,6]).slice(0,4).sort((a,b)=>b-a))
+      cards.splice(i,0,{card:conflict(count),rule:cards[i-1].rule,stop:true});
+  }
+  return cards;
+}
+function tune(length,ignoreDrum) {
+  const ids = ignoreDrum ? [0,1,3,4] : [0,1,2,3,4];
+  const notes = [];
+  for (let i=0;i<length;i++) {
+    // Different endpoints make the direction audible even in a three-note phrase.
+    const choices = ids.filter(id => id !== notes.at(-1) && (i !== length-1 || id !== notes[0]));
+    // Exclude the two simple walks across the five pads, also when played backwards.
+    const nextInLine = i === 2 ? (2*notes[1]-notes[0]+5)%5 : -1;
+    notes.push(pick(choices.filter(id => id !== nextInLine)));
+  }
+  if (ignoreDrum) {
+    notes.splice(3,0,2);
+    notes.splice(pick([0,1,2]),0,2);
+  }
+  return notes;
+}
+function challenge(level) {
+  const count = level < 4 || level === 14 ? 2 : 3;
+  const dual = level === 14 || level === 15;
+  const lengths = {9:[3,4],10:[5],11:[3],12:[4],13:[4],14:[3],15:[3]};
+  return {
+    scored:level !== 16, count, dual, reverse:[11,12,15].includes(level),
+    framed:[7,8].includes(level), inhibit:[6,8].includes(level),
+    cards:level <= 8 || dual ? deck(level,count) : [],
+    tunes:(lengths[level] || []).map(n => tune(n,level === 13))
+  };
+}
+</script>
+<script>
+const KB = {
+  load() {
+    try { return JSON.parse(window.KidsBridge?.loadState?.() ?? localStorage.getItem("zmien-regule")) || {}; }
+    catch { return {}; }
+  },
+  save(state) {
+    const json = JSON.stringify(state);
+    if (window.KidsBridge?.saveState) KidsBridge.saveState(json);
+    else localStorage.setItem("zmien-regule",json);
+  },
+  logAction(action,detail) { window.KidsBridge?.logAction?.(action,JSON.stringify(detail)); },
+  logLevel(level,success,mistakes,hints,moves,timeSec) {
+    window.KidsBridge?.logLevel?.(level,success,mistakes,hints,moves,Math.max(1,Math.round(timeSec)));
+  },
+  report(score,done) { window.KidsBridge?.reportProgress?.(score,done); },
+  speak(text,lang) {
+    if (window.KidsBridge?.speakLang) KidsBridge.speakLang(text,lang);
+    else if (window.KidsBridge?.speak) KidsBridge.speak(text);
+    else if (window.speechSynthesis) {
+      speechSynthesis.cancel();
+      const voice = new SpeechSynthesisUtterance(text);
+      voice.lang = lang;
+      voice.rate = .9;
+      speechSynthesis.speak(voice);
+    }
+  },
+  stopSpeak() { window.KidsBridge?.stopSpeak?.(); window.speechSynthesis?.cancel(); }
+};
+window.KIDS_STUDIO_CFG = { gameId:"zmien-regule", lang:"pl-PL", quietPerTap:true };
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const stage = $("stage"), canvas = $("scene"), ctx = canvas.getContext("2d");
+const MAX_HINTS = 2;
+const raw = KB.load();
+const state = {
+  level: Number.isInteger(raw.level) && raw.level >= 1 && raw.level <= 16 ? raw.level : 1,
+  lang: raw.lang === "en" ? "en" : "pl",
+  done: [...new Set((Array.isArray(raw.done) ? raw.done : []).filter(n => Number.isInteger(n) && n >= 1 && n <= 15))],
+  hintsAtWin: raw.hintsAtWin,
+  hints: Object.fromEntries(Array.from({length:15}, (_,i) => [i+1, Math.max(0,Math.min(MAX_HINTS,raw.hints?.[i+1] | 0))]))
+};
+const t = key => LINES[state.lang][key];
+const say = key => KB.speak(t(key),KIDS_STUDIO_CFG.lang);
+const guard = KidsAdaptive.createConfidenceGuard();
+const flow = KidsFlow.create({min:1,max:15,kind:"mission"});
+let round, phase, phrase, index, moves, mistakes, started, dialog, nextLevel;
+let delivery, drag, held, hintUntil, changeUntil, missUntil, arrived, playing, playbackTimer, played;
+let W,H,wide,rects,origin,board,clock;
+const sorting = () => phase === "sort";
+const step = () => round.cards[index];
+const notes = () => round.tunes[phrase];
+const log = (action,detail={}) => KB.logAction(action,{level:state.level,scored:round.scored,...detail});
+function intro() {
+  if (!round.scored) return "introFree";
+  if (round.dual) return round.reverse ? "dualBack" : "dual";
+  if (round.framed) return round.inhibit ? "framesStop" : "frames";
+  if (round.inhibit) return "introStop";
+  if (sorting()) {
+    if (state.level === 1) return "first";
+    if (state.level === 2) return "shape";
+    return state.level >= 5 ? "memory" : "switchIntro";
+  }
+  if (state.level === 13) return "introDrum";
+  return round.reverse ? "introBack" : "introEcho";
+}
+function instruction() {
+  if (phase === "free") return "playFree";
+  if (phase === "listen") return round.dual ? "remember" : "listen";
+  if (state.level === 13) return "ignore";
+  return round.reverse ? "backward" : "forward";
+}
+
+// Modal partials for struck instruments, harmonic spectra and softer attacks for winds.
+let audio, bus, beatAt = -1000;
+function unlock() {
+  if (!audio) {
+    audio = new AudioContext();
+    bus = audio.createDynamicsCompressor();
+    bus.connect(audio.destination);
+  }
+  if (audio.state === "suspended") audio.resume();
+}
+const voices = [
+  [392,.004,.52,[[1,1],[3.99,.22],[9.2,.06]]],
+  [659.26,.009,1.08,[[1,.68],[2.01,.22],[2.71,.15],[4.12,.06]]],
+  [130.81,.003,.34,[[1,1],[1.59,.48],[2.14,.24],[3.6,.15]]],
+  [329.63,.045,.45,[[1,.72],[2,.45],[3,.26],[4,.13],[5,.06]]],
+  [523.25,.065,.51,[[1,.92],[2,.14],[3,.055]]]
+];
+function sound(id,pitch=1,visual=true) {
+  unlock();
+  const [hz,attack,length,partials] = voices[id];
+  const now = audio.currentTime;
+  for (const [ratio,volume] of partials) {
+    const osc = audio.createOscillator(), amp = audio.createGain();
+    const f = hz*ratio*pitch, peak = .15*volume;
+    osc.frequency.value = f;
+    if (id === 2) {
+      osc.frequency.setValueAtTime(f*1.6,now);
+      osc.frequency.exponentialRampToValueAtTime(f,now+.055);
+    }
+    const end = now + (id < 3 ? length/Math.sqrt(ratio) : length);
+    amp.gain.setValueAtTime(0,now);
+    amp.gain.linearRampToValueAtTime(peak,now+attack);
+    if (id >= 3) amp.gain.linearRampToValueAtTime(peak*.74,end-.135);
+    amp.gain.exponentialRampToValueAtTime(.0001,end);
+    osc.connect(amp).connect(bus);
+    osc.start(now);
+    osc.stop(end+.01);
+  }
+  if (visual) played[id] = performance.now();
+  animate();
+}
+function silenceSequence() {
+  clearTimeout(playbackTimer);
+  playing = false;
+  played = [];
+}
+function listen(delay=0) {
+  if (dialog || playing || !notes()) return;
+  KB.stopSpeak();
+  phase = "listen";
+  index = hintUntil = 0;
+  playing = true;
+  log("listen",{phrase});
+  let n = 0;
+  function beat() {
+    if (n < notes().length) {
+      // Only a neutral beat on the board. The instrument itself must be recognised by ear.
+      beatAt = performance.now();
+      sound(notes()[n++],1,false);
+      playbackTimer = setTimeout(beat,735);
+      return;
+    }
+    playing = false;
+    if (round.dual) beginSort();
+    else beginEcho();
+  }
+  layout();
+  playbackTimer = setTimeout(beat,delay);
+}
+function beginEcho() {
+  phase = "echo";
+  index = hintUntil = missUntil = 0;
+  const melody = notes().filter(id => state.level !== 13 || id !== 2);
+  round.answer = round.reverse ? melody.reverse() : melody;
+  layout();
+  say(instruction());
+  log("recall",{phrase,reverse:round.reverse});
+}
+function hud() {
+  document.documentElement.lang = state.lang;
+  KIDS_STUDIO_CFG.lang = state.lang === "pl" ? "pl-PL" : "en-US";
+  document.title = t("title");
+  $("lvlLabel").textContent = round.scored ? "▦ " + state.level + "/16" : "🛠️ 16";
+  $("langBtn").textContent = state.lang.toUpperCase();
+  const left = MAX_HINTS - state.hints[state.level];
+  $("hintBtn").hidden = !round.scored || phase === "listen";
+  $("hintBtn").textContent = "💡" + (left || 0);
+  $("hintBtn").setAttribute("aria-disabled",String(!left));
+  for (const [id,key] of Object.entries({lvlLabel:"levels",langBtn:"lang",hintBtn:"hint",resetBtn:"reset",helpBtn:"help"}))
+    $(id).ariaLabel = t(key) + (id === "lvlLabel" ? " " + state.level : id === "hintBtn" && round.scored ? " " + left : "");
+  $("action").hidden = round.scored && (sorting() || (phase === "echo" && round.dual));
+  $("action").textContent = round.scored ? (phase === "listen" ? "▶ "+t("listen") : "🔁 "+t("again"))
+    : sorting() ? "♫ "+t("free") : "🛠️ "+t("workshop");
+  $("action").disabled = !!playing;
+  $("switch").hidden = round.scored || !sorting();
+  $("switch").textContent = "⇄ "+t("switchRule");
+  for (const [i,button] of [...$("targets").children].entries()) {
+    button.disabled = phase === "listen";
+    button.ariaLabel = t(sorting() ? bins[i] : instruments[i]);
+  }
+}
+function showRule() {
+  changeUntil = performance.now()+2500;
+}
+function announce(from) {
+  const rule = step().rule;
+  showRule();
+  if (from) log("rule_change",{from,to:rule,index});
+  if (from || state.level >= 5 && round.scored) sound(1,.8);
+  let cue = state.level === 1 ? "first" : rule;
+  if (round.framed) cue = intro();
+  else if (!from && round.inhibit) cue = rule === "color" ? "stopColor" : "stopShape";
+  KidsStart.goal(t(cue),state.lang,()=>{
+    started = arrived = performance.now();
+    showRule();
+  });
+  say(cue);
+}
+function beginSort() {
+  phase = "sort";
+  index = hintUntil = 0;
+  delivery = null;
+  arrived = performance.now();
+  layout();
+  announce();
+}
+function start(level) {
+  drag?.cancel();
+  KB.stopSpeak();
+  silenceSequence();
+  state.level = level;
+  round = challenge(level);
+  guard.reset();
+  delivery = null;
+  phrase = index = moves = mistakes = hintUntil = missUntil = changeUntil = 0;
+  started = arrived = performance.now();
+  KB.save(state);
+  if (level <= 8) beginSort();
+  else {
+    phase = round.scored ? "listen" : "free";
+    layout();
+    KidsStart.goal(t(intro()),state.lang);
+    say(intro());
+  }
+  log("level_start",{mode:round.dual ? "dual" : phase});
+}
+let resumePlayback;
+function show(mode) {
+  resumePlayback = playing;
+  drag?.cancel();
+  silenceSequence();
+  KB.stopSpeak();
+  dialog = mode;
+  $("veil").hidden = false;
+  stage.inert = true;
+  document.querySelector("header").inert = true;
+  const options = $("options");
+  options.replaceChildren();
+  options.className = "";
+  $("heading").textContent = t(mode);
+  $("play").textContent = "▶ " + t(mode === "help" ? "play" : mode === "win" ? "next" : "close");
+  function add(label,fn,style="") {
+    const el = document.createElement("button");
+    el.textContent = label;
+    el.className = style;
+    el.onclick = fn;
+    options.append(el);
+  }
+  if (mode === "levels") {
+    for (let n=1;n<=16;n++) {
+      const done = state.done.includes(n);
+      add((n === 16 ? "🛠️ " : done ? "✓ " : "") + n, () => closeModal(n),
+        n === state.level ? "current" : done ? "done" : "");
+    }
+  } else if (mode === "help") {
+    options.className = "legend";
+    KidsStart.replay(options, state.lang, () => say(intro()));
+    const legend = [["?","help","howHelp"],["▦","levels","howLevel"],["PL/EN","lang","howLang"],
+      ["↺","reset","howReset"],["▶","play","howPlay"],["↩","close","howClose"]];
+    if (round.scored) legend.push(["💡","hint","howHint"],["→","next","howNext"],["↘","easy","howEasy"]);
+    if (round.inhibit) legend.push(["🛑","pass","howPass"]);
+    if (round.tunes.length) legend.push(["♫","listen",intro()]);
+    if (round.tunes.length && !round.dual) legend.push(["🔁","again","howAgain"]);
+    if (!round.scored) legend.push(["🛠️","workshop","howMode"],["⇄","switchRule","howSwitch"]);
+    for (const [icon,key,line] of legend) add(icon+" "+t(key), () => say(line));
+    if (!sorting()) instruments.forEach((key,i) => add("♫ "+t(key), () => { KB.stopSpeak(); sound(i); }));
+    else {
+      add("▣ "+t("sort"), () => say("intro"));
+      for (const key of bins.slice(0,round.count)) add("• "+t(key), () => say(key));
+    }
+    say(intro());
+  } else if (mode === "easy") {
+    const easier = [11,13].includes(state.level) ? 9 : state.level-1;
+    add("↘ " + easier, () => closeModal(easier));
+    options.style.gridTemplateColumns = "1fr";
+    say("howEasy");
+  } else {
+    options.className = "winText";
+    options.textContent = t(sorting() ? "niceSort" : "niceEcho");
+    $("play").textContent += "  " + (nextLevel === 16 ? "🛠️" : nextLevel);
+  }
+  if (mode !== "easy") options.style.gridTemplateColumns = "";
+  $("play").focus();
+  animate();
+}
+function closeModal(level) {
+  KB.stopSpeak();
+  const modeWasEasy = dialog === "easy";
+  dialog = null;
+  $("veil").hidden = true;
+  stage.inert = false;
+  document.querySelector("header").inert = false;
+  KidsStart.resume();
+  if (level) start(level);
+  else {
+    arrived = performance.now();
+    if (phase === "listen" && resumePlayback) listen();
+    else {
+      if (sorting() && modeWasEasy) announce();
+      hud();
+      animate();
+    }
+  }
+}
+function win() {
+  const level = state.level, timeSec = (performance.now()-started)/1000;
+  const hints = KidsHints.finish(state,level,state.hints[level],true);
+  if (!state.done.includes(level)) state.done.push(level);
+  KB.save(state);
+  const result = flow.record({level,success:true,mistakes,hints,timeSec});
+  nextLevel = level === 15 ? 16 : result.level;
+  show("win");
+  KB.logLevel(level,true,mistakes,hints,moves,timeSec);
+  KB.report(state.done.length,state.done.length === 15);
+}
+function miss() {
+  mistakes++;
+  missUntil = performance.now()+900;
+  const easier = guard.recordMiss().bounceBack && ![1,9].includes(state.level);
+  if (sorting()) {
+    round.cards = deck(state.level,round.count);
+    beginSort();
+  } else {
+    index = 0;
+    phase = "listen";
+    if (round.dual) round.cards = deck(state.level,round.count);
+    if (!easier) listen(900);
+  }
+  if (easier) {
+    show("easy");
+    resumePlayback = phase === "listen";
+  }
+}
+function choose(answer,dragged=false) {
+  if (dialog || playing || held || phase === "listen" || document.hidden) return;
+  const now = performance.now();
+  if (sorting() && (now-arrived < 380 || now < missUntil)) return;
+  if (!sorting()) {
+    KB.stopSpeak();
+    sound(answer);
+    if (!round.scored) { log("instrument",{answer}); return; }
+  }
+  const current = sorting() ? step() : null;
+  const expected = current ? (current.stop ? -1 : current.card[current.rule]) : round.answer[index];
+  const correct = answer === expected;
+  moves++;
+  log(correct ? phase : "mistake",{activity:phase,phrase,index,answer,correct,dragged,rule:current?.rule,stop:!!current?.stop});
+  hintUntil = 0;
+  if (!correct) {
+    if (round.scored) miss();
+    else { missUntil = now+900; say(current.rule); }
+    return;
+  }
+  missUntil = 0;
+  if (!current) {
+    if (++index === round.answer.length) {
+      guard.recordWin();
+      if (phrase+1 === round.tunes.length) win();
+      else { phrase++; listen(850); }
+    }
+    animate();
+    return;
+  }
+  const target = rects[answer];
+  delivery = dragged ? null : {card:current.card,at:now,stop:current.stop,
+    x:target ? target.x+target.w/2 : W+origin.r, y:target ? target.y+target.h*.12 : origin.y};
+  if (round.scored) index++;
+  else current.card = conflict(round.count);
+  if (!step()) {
+    if (round.dual) beginEcho();
+    else win();
+    return;
+  }
+  arrived = now;
+  if (!round.framed && current.rule !== step().rule) announce(current.rule);
+  else sound(0,1.33);
+  animate();
+}
+$("action").onclick = () => {
+  if (round.scored) { listen(); return; }
+  drag?.cancel();
+  if (sorting()) {
+    phase = "free";
+    layout();
+    say("playFree");
+  } else {
+    round.cards = [{card:conflict(round.count),rule:"color"}];
+    beginSort();
+  }
+  log("sandbox_mode",{phase});
+};
+$("switch").onclick = () => {
+  drag?.cancel();
+  const from = step().rule;
+  step().rule = other(from);
+  announce(from);
+};
+$("lvlLabel").onclick = () => show("levels");
+$("helpBtn").onclick = () => { log("help"); show("help"); };
+$("play").onclick = () => closeModal(dialog === "win" ? nextLevel : null);
+$("resetBtn").onclick = () => { log("reset"); start(state.level); };
+$("langBtn").onclick = () => {
+  state.lang = state.lang === "pl" ? "en" : "pl";
+  KB.save(state);
+  hud();
+  log("language",{lang:state.lang});
+  if (!playing) say(intro());
+  animate();
+};
+$("hintBtn").onclick = () => {
+  if (!round.scored || phase === "listen") return;
+  const used = state.hints[state.level];
+  if (used >= MAX_HINTS) {
+    log("hint_blocked",{hintsUsed:used});
+    if (!window.KidsBridge) say("empty");
+    return;
+  }
+  state.hints[state.level]++;
+  KB.save(state);
+  hud();
+  log("hint",{index,hintsUsed:used+1});
+  hintUntil = performance.now()+2600;
+  if (sorting()) say(step().stop ? "howPass" : step().rule);
+  else { KB.stopSpeak(); sound(round.answer[index]); }
+  animate();
+};
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    drag?.cancel();
+    silenceSequence();
+    KB.stopSpeak();
+    if (!dialog) hud();
+  } else {
+    arrived = performance.now();
+    animate();
+  }
+});
+function layout() {
+  drag?.cancel();
+  W = Math.max(1,stage.clientWidth);
+  H = Math.max(1,stage.clientHeight);
+  const dpr = Math.min(devicePixelRatio,2);
+  canvas.width = Math.max(1,Math.round(W*dpr));
+  canvas.height = Math.max(1,Math.round(H*dpr));
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  wide = W > H*1.24;
+  const count = sorting() ? round.count : instruments.length;
+  const usable = H - (!round.scored || phase === "listen" || phase === "echo" && !round.dual ? 64 : 0);
+  const bw = Math.min(wide && sorting() ? W*.42 : W-24,510);
+  const bh = Math.min(wide ? (sorting() ? usable*.51 : H*.28) : H*.26,178);
+  board = {x:wide && sorting() ? W*.035 : (W-bw)/2, y:wide ? 8 : 24,w:bw,h:bh};
+  rects = [];
+  if (sorting()) {
+    const across = Math.min(W-16,count*(wide ? 182 : 166));
+    const gap = Math.min(14,across*.028), w = across/count-gap;
+    const h = Math.min(w*1.33,Math.max(76,usable*(wide ? .35 : .254)));
+    const y = usable-h-(wide ? 8 : 24);
+    for (let i=0;i<count;i++) rects.push({x:(W-across)/2+i*across/count+gap/2,y,w,h});
+    const top = wide ? 0 : board.y+bh;
+    const r = Math.max(1,Math.min(86,(y-top)*(wide ? .275 : .244),W*.21));
+    origin = {x:wide ? W*.735 : W/2,y:top+(y-top)*.423,r};
+  } else {
+    const top = board.y+bh+8;
+    const rows = wide ? 1 : 2;
+    const h = (usable-top-8)/rows;
+    for (let i=0;i<5;i++) {
+      const cols = wide ? 5 : i<3 ? 3 : 2;
+      const w = Math.min((W-14)/cols,216);
+      rects.push({x:(W-w*cols)/2+(wide || i<3 ? i : i-3)*w+3,y:top+(!wide && i>=3 ? h : 0),w:w-6,h:h-4});
+    }
+  }
+  $("targets").replaceChildren(...rects.map(({x,y,w,h},i) => {
+    const el = document.createElement("button");
+    el.dataset.choice = i;
+    Object.assign(el.style,{left:x+"px",top:y+"px",width:w+"px",height:h+"px"});
+    // A held finger on STOP counts at contact, even if released after the card leaves.
+    el.onpointerdown = () => { if (sorting() && step()?.stop) choose(i); };
+    el.onclick = () => choose(i);
+    return el;
+  }));
+  hud();
+  animate();
+}
+function hit(x,y) {
+  return rects.findIndex(r => x>=r.x-3 && x<=r.x+r.w+3 && y>=r.y-9 && y<=r.y+r.h+6);
+}
+canvas.addEventListener("pointerdown", ev => {
+  if (!sorting() || dialog || held || !ev.isPrimary || performance.now()-arrived < 380) return;
+  const bounds = canvas.getBoundingClientRect();
+  const point = e => ({x:e.clientX-bounds.left,y:e.clientY-bounds.top});
+  const p = point(ev);
+  if (Math.hypot(p.x-origin.x,p.y-origin.y)>origin.r+12) return;
+  if (step().stop) { choose(-2); return; }
+  held = p;
+  drag = KidsSafeDrag.begin(ev,{
+    onMove(e) { held = point(e); animate(); },
+    onCancel() { held = null; animate(); },
+    onEnd(e,{moved}) {
+      held = null;
+      const {x,y} = point(e);
+      const target = hit(x,y);
+      if (moved && target >= 0) choose(target,true);
+      animate();
+    }
+  });
+  if (!drag) held = null;
+  animate();
+});
+
+const tau = Math.PI*2;
+const paint = ["#f44e44","#2388ed","#ffcb20"];
+const shade = ["#a82932","#145398","#c67611"];
+const ink = "#163d43";
+function grad(x,y,X,Y,...colors) {
+  const g = ctx.createLinearGradient(x,y,X,Y);
+  colors.forEach((v,i) => g.addColorStop(i/(colors.length-1),v));
+  return g;
+}
+function fill(color,line,width=1) {
+  if (color) { ctx.fillStyle = color; ctx.fill(); }
+  if (line) { ctx.strokeStyle = line; ctx.lineWidth = width; ctx.stroke(); }
+}
+function box(x,y,w,h,r,color,line,width) {
+  ctx.beginPath();
+  ctx.roundRect(x,y,w,h,Math.max(0,r));
+  fill(color,line,width);
+}
+function oval(x,y,rx,ry,color,line,width) {
+  ctx.beginPath();
+  ctx.ellipse(x,y,Math.max(0,rx),Math.max(0,ry),0,0,tau);
+  fill(color,line,width);
+}
+function dot(x,y,r,color,line,width) { oval(x,y,r,r,color,line,width); }
+function line(x,y,X,Y,color,w=2) {
+  ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(X,Y); fill(null,color,w);
+}
+function label(text,x,y,size,color,maxWidth,weight=850) {
+  ctx.font = weight+" "+size+"px system-ui, sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = color;
+  ctx.fillText(text,x,y,maxWidth);
+}
+function screw(x,y,r=4) {
+  dot(x,y+1,r+1,"#112d3366");
+  dot(x,y,r,grad(x,y-r,x,y+r,"#f8f5d6","#80a19f"));
+  line(x-r*.5,y+r*.25,x+r*.5,y-r*.25,"#527079",1.3);
+}
+function shape(id,x,y,r,color,edge,width=1.8) {
+  if (id === 1) dot(x,y,r,color,edge,width);
+  else if (id === 2) {
+    ctx.beginPath();
+    ctx.moveTo(x,y-r);
+    ctx.lineTo(x+.98*r,y+.7*r);
+    ctx.lineTo(x-.98*r,y+.7*r);
+    ctx.closePath();
+    fill(color,edge,width);
+  }
+  else {
+    ctx.beginPath();
+    for (let i=0;i<10;i++) {
+      const a = i*tau/10-Math.PI/2, d = r*(i%2 ? .56 : 1.07);
+      ctx.lineTo(x+d*Math.cos(a),y+d*Math.sin(a));
+    }
+    ctx.closePath(); fill(color,edge,width);
+  }
+}
+function token(card,x,y,r) {
+  const {color:c,shape:s} = card;
+  ctx.save();
+  ctx.shadowColor = "#10293352"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 7;
+  shape(s,x,y+r*.09,r,shade[c],shade[c],4);
+  ctx.shadowColor = "transparent";
+  shape(s,x,y,r,grad(x-r,y-r,x+r,y+r,"#fff9c7",paint[c],paint[c],shade[c]),shade[c],3);
+  shape(s,x,y,r*.92,null,"#fffffb80",2);
+  ctx.restore();
+}
+function progress(x,y,w,h) {
+  const n = sorting() ? round.cards.length : phase === "listen" ?
+    notes().filter(id => state.level !== 13 || id !== 2).length : round.answer.length;
+  const stride = Math.min(w/(n+1),h*2.7,30);
+  for (let i=0;i<n;i++) {
+    const pos = x+(i-(n-1)/2)*stride*(round.reverse ? -1 : 1);
+    const r = Math.min(h*.45,stride*.34);
+    dot(pos,y,r,i<index ? "#77ebbc" : "#0f3338",i===index ? "#fff6b8" : "#91b5a9",i===index ? 2.5 : 1);
+    if (i<index) {
+      line(pos-r*.48,y,pos-r*.13,y+r*.36,ink,1.7);
+      line(pos-r*.13,y+r*.36,pos+r*.5,y-r*.36,ink,1.7);
+    }
+  }
+}
+function sign() {
+  const {x,y,w,h} = board, mid = w/2;
+  const current = step() || round.cards.at(-1);
+  const lit = sorting() && clock<changeUntil, hint = clock<hintUntil && sorting();
+  ctx.save();
+  ctx.translate(x,y);
+  for (const pos of [w*.2,w*.8]) {
+    line(pos,-y,pos,6,"#3d473f",9);
+    line(pos-2,-y,pos-2,6,"#eab16c",3);
+  }
+  if (lit || hint) {
+    ctx.shadowColor = "#fff83a"; ctx.shadowBlur = 18;
+    box(-4,-4,w+8,h+8,22,"#fff28d");
+    ctx.shadowColor = "transparent";
+  }
+  box(0,5,w,h,18,"#301c1980");
+  box(0,0,w,h,18,grad(0,0,0,h,"#ffeda1","#d69449","#ffda80"),"#694624",2);
+  box(6,6,w-12,h-12,13,grad(0,0,0,h,"#13383e","#22605a"),"#714328",2);
+  for (const a of [14,w-14]) for (const b of [14,h-14]) screw(a,b,3);
+  const mode = sorting() ? "sort" : round.scored ? "echo" : "free";
+  const stop = sorting() && current.stop;
+  const title = clock<missUntil ? (sorting() ? "retry" : "retryEcho")
+    : stop ? "pass" : sorting() && round.inhibit ? "signal" : sorting() && lit && index>0 && !round.framed ? "change"
+    : phase === "echo" && round.dual ? "recall" : mode;
+  const lampX = w*.105, lampY = h*.205;
+  ctx.shadowColor = "#fff183"; ctx.shadowBlur = lit ? 14 : 0;
+  dot(lampX,lampY,Math.min(9,h*.07),stop ? "#ff5042" : lit || playing && clock-beatAt<310 ? "#fff599" : "#7be1b1","#102e32",2);
+  ctx.shadowColor = "transparent";
+  dot(lampX-1,lampY-2,2,"#ffffdd");
+  label(t(title).toUpperCase(),mid,h*.205,Math.min(h*.135,17),round.inhibit ? "#ffe39b" : "#b8e4d7",w*.674);
+  if (sorting()) {
+    const rule = current.rule;
+    const showRule = !round.scored || state.level < 5 || lit || hint;
+    if (round.framed && showRule && !hint) {
+      for (const [i,key] of ["frame","plain"].entries()) {
+        const cy = h*(.42+.228*i);
+        const r = Math.min(h*.088,15);
+        box(w*.12-r,cy-r,r*2,r*2,4,"#fff4d7",i ? "#fff4d7" : "#ffc421",i ? 1 : 5);
+        label(t(key),w*.36,cy,Math.min(h*.135,18),"#fff5d5",w*.34);
+        symbols(i ? "shape" : "color",w*.745,cy,r*.8);
+      }
+    } else if (showRule) {
+      label(t(rule),mid,h*.422,Math.min(h*.222,28),"#fff5d5",w*.89);
+      symbols(rule,mid,h*.663,Math.min(h*.083,15));
+    } else if (state.level === 5) {
+      ctx.globalAlpha = .6;
+      symbols(rule,mid,h*.525,Math.min(h*.063,10));
+    } else {
+      label("?",mid,h*.53,Math.min(36,h*.31),"#8eb9ac",w*.7);
+    }
+    ctx.globalAlpha = 1;
+  } else {
+    const icon = phase === "listen" ? "♫" : phase === "free" ? "♪" : round.reverse ? "←" : "→";
+    label(icon+"  "+t(instruction()),mid,h*(round.scored ? .487 : .59),Math.min(30,h*.23),"#fff2c9",w*.86);
+  }
+  if (round.scored) progress(mid,h*(sorting() ? .85 : .784),w*.81,Math.min(h*.109,16));
+  ctx.restore();
+}
+function symbols(rule,x,y,r) {
+  for (let i=0;i<round.count;i++) {
+    shape(rule === "shape" ? i : 1,x+(i-(round.count-1)/2)*r*3.1,y,r,
+      rule === "color" ? paint[i] : "#ffda79","#fff6d8",1.4);
+  }
+}
+function gear(x,y,r,angle) {
+  ctx.save();
+  ctx.translate(x,y); ctx.rotate(angle);
+  for (let i=0;i<12;i++) {
+    ctx.rotate(tau/12);
+    box(-r*.102,-r,r*.204,r*.24,2,"#70a6a4");
+  }
+  dot(0,0,r*.8,"#70a6a4","#497c80",2);
+  dot(0,0,r*.6,"#abd7c9");
+  for (let i=0;i<3;i++) {
+    ctx.rotate(tau/3);
+    line(0,-r*.6,0,r*.6,"#70a6a4",r*.16);
+  }
+  screw(0,0,r*.22);
+  ctx.restore();
+}
+function workshop() {
+  box(0,0,W,H,0,grad(0,0,0,H,"#75b7b2","#d6f1d7","#82bcb5"));
+  const {x,y,r} = origin;
+  const beltY = y+r*1.07, thick = Math.min(60,r*.83);
+  const left = wide ? W*.48 : -12;
+  for (const side of [-1,1]) {
+    const rail = side === -1 ? 12 : W-12;
+    box(rail-11,0,22,H,6,grad(rail-11,0,rail+11,0,"#487d7c","#96c5bb","#578889"));
+    for (let j=32;j<H;j+=105) screw(rail,j);
+    const gx = x+side*(wide ? W*.195 : W*.391);
+    gear(gx,y-r*.42,r*.61,side*clock*.00038);
+    gear(gx-side*r*.47,y+r*.297,r*.34,-side*clock*.00069);
+  }
+  const base = rects[0].y-6;
+  box(0,base,W,H-base,0,grad(0,base,0,H,"#87b1a1","#4b7777","#28505a"));
+  line(0,base,W,base,"#f2e4ae",4);
+  box(left,beltY,W-left+8,thick,thick/2,"#25444b","#102f38",3);
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect(left+3,beltY+2,W-left+6,thick-4,thick/2); ctx.clip();
+  const travel = Math.max(0,Math.min(1,(clock-arrived)/480));
+  const offset = (index+travel)*96;
+  for (let i=left-32+offset%24;i<W;i+=24) {
+    line(i,beltY+1,i+5,beltY+thick*.19,"#668385",7);
+    line(i,beltY+thick-2,i-4,beltY+thick*.83,"#667e81",6);
+  }
+  for (let i=left+thick/2;i<W+thick;i+=thick*.99) {
+    const cy = beltY+thick/2;
+    dot(i,cy,thick*.32,"#b8d0bc","#112e35",2);
+    dot(i,cy,thick*.23,"#578183");
+    screw(i,cy,thick*.115);
+    dot(i+Math.cos(offset/17)*thick*.17,cy+Math.sin(offset/17)*thick*.17,thick*.038,"#ebedd3");
+  }
+  ctx.restore();
+  const conveyorGap = base-beltY-thick;
+  if (conveyorGap>18 && !wide) {
+    for (const q of [-1,0,1]) {
+      const px = x+q*23, py = beltY+thick+conveyorGap*.49;
+      line(px-6,py-4,px,py+2,ink,3); line(px,py+2,px+6,py-4,ink,3);
+    }
+  }
+  const current = step() || round.cards.at(-1);
+  rects.forEach((rect,i) => bin(rect,i,held && hit(held.x,held.y)===i));
+  sign();
+  const dx = (x-left+r)*(1-travel)**3;
+  if (delivery && step()) {
+    const p = Math.min(1,Math.max(0,(clock-delivery.at)/320));
+    if (p<1) {
+      const px = x+(delivery.x-x)*p;
+      const py = y+(delivery.y-y)*p*p-(delivery.stop ? 0 : r*.52*Math.sin(Math.PI*p));
+      token(delivery.card,px,py,r*.7*(delivery.stop ? 1 : 1-.95*p*p));
+    } else delivery = null;
+  }
+  const px = held ? held.x : x-dx, py = held ? held.y-12 : y;
+  if (!held) oval(px,beltY-2,r*.98,r*.095,"#173e4850");
+  if (state.level <= 2 && !held) {
+    ctx.shadowColor = "#fff5ab";
+    ctx.shadowBlur = 12+10*Math.sin(clock*.004);
+    box(px-r,py-r,2*r,2*r,r*.23,"#fff5ab");
+    ctx.shadowColor = "transparent";
+  }
+  const gold = round.framed && current.rule === "color";
+  box(px-r,py-r,2*r,2*r,r*.23,"#fffae7",gold ? "#915314" : "#65938d",gold ? 4 : 1);
+  if (gold) box(px-r*.92,py-r*.92,1.84*r,1.84*r,r*.16,null,
+    grad(px-r,py-r,px+r,py+r,"#dd8b00","#ffe945","#e49b07","#ffdd25"),r*.155);
+  token(current.card,px,py,r*.64);
+  if (current.stop) {
+    const cx = px+r*.67, cy = py-r*.59, size = r*.54;
+    ctx.beginPath();
+    for (let i=0;i<8;i++) {
+      const a = tau*(i+.5)/8;
+      ctx.lineTo(cx+size*Math.cos(a),cy+size*Math.sin(a));
+    }
+    ctx.closePath();
+    fill("#df242a","#fff",3);
+    label("STOP",cx,cy,size*.43,"white",size*1.65);
+    const fraction = Math.max(0,Math.min(1,(clock-arrived-380)/2100));
+    box(px-r*.8,py+r*.8,r*1.6,r*.085,3,"#753f37");
+    box(px-r*.8,py+r*.8,r*1.6*(1-fraction),r*.085,3,"#fd6454");
+  }
+}
+function bin({x,y,w,h},i,over) {
+  const dark = shade[i], face = paint[i];
+  ctx.save();
+  ctx.translate(x,y-(over ? 5 : 0));
+  oval(w*.5,h*.974,w*.44,h*.062,"#18363e55");
+  box(w*.06,h*.13,w*.88,h*.84,13,grad(0,0,w,0,dark,face,face,dark),dark,2);
+  box(0,0,w,h*.28,10,grad(0,0,0,h*.28,"#fff7c8",face),over ? "#fff574" : dark,over ? 5 : 2);
+  box(6,h*.05,w-12,h*.123,h*.062,grad(0,0,0,h*.19,"#071d25","#284b4b"),dark,2);
+  for (const a of [.13,.87]) line(w*a,h*.36,w*a,h*.81,"#ffffff57",3);
+  const r = Math.min(w*.285,h*.275), cy = h*.595;
+  box(w/2-r*1.15,cy-r,r*2.3,r*2,r*.33,"#fffae6",dark,2);
+  shape(i,w*.5,cy,r*.78,face,dark,1.6);
+  ctx.restore();
+}
+
+function instrument(id,v) {
+  const brass = grad(0,22,0,85,"#fff9b4","#ffc632","#cb681c","#ffdb59");
+  const brown = "#7b3b20";
+  if (id===0) {
+    ctx.translate(50,50); ctx.rotate(-.16); ctx.translate(-50,-50);
+    for (const y of [32,64]) box(5,y,90,9,3,"#89432a","#542818",2);
+    ["#e45442","#f99d22","#ffce32","#3dcc93","#3e9ded","#8765e0"].forEach((col,i) => {
+      const x = 8+14.2*i, y = 12+i*4+v*(i%2 ? 3 : -3), h = 75-i*8;
+      box(x,y+3,12,h,4,"#552c25");
+      box(x,y,12,h,4,col,"#673629",1.3);
+      line(x+3,y+4,x+3,y+h-5,"#ffffff55",2);
+      for (const a of [y+8,y+h-8]) dot(x+6,a,1.7,"#502b26");
+    });
+    line(81,93,50,59-v*10,"#653424",5);
+    line(81,92,50,58-v*10,"#ffdf95",2.5);
+    dot(50,58-v*10,8,"#fff0c4","#7b4621",2);
+  } else if (id===1) {
+    ctx.translate(50,15); ctx.rotate(v*.175); ctx.translate(-50,-15);
+    dot(50,16,10,null,brown,6);
+    dot(50,16,10,null,"#f8bc38",3.5);
+    ctx.beginPath(); ctx.moveTo(12,75);
+    ctx.bezierCurveTo(32,57,14,21,50,20);
+    ctx.bezierCurveTo(86,21,68,57,88,75);
+    ctx.closePath(); fill(grad(13,0,88,0,"#da7717","#ffe45c","#fff39a","#ed9616","#c7650b"),brown,2.4);
+    oval(50,76,38,10,"#8c431c","#ffd95e",4);
+    dot(50-v*9,80,10,brass,brown,2);
+    ctx.beginPath(); ctx.moveTo(35,33); ctx.quadraticCurveTo(29,40,29,53); fill(null,"#fffbd0",5);
+    box(21,62,58,5,2,"#f79515","#ac5418",1.4);
+  } else if (id===2) {
+    box(13,39,74,40,4,grad(12,0,87,0,"#9f2f24","#ff7865","#da342b","#982925"),"#632521",2);
+    oval(50,78,37,11,"#87271d",brown,2);
+    for (let i=0;i<4;i++) {
+      const x=15+i*17.5, drop= Math.sin((i+.5)*Math.PI/4)*9;
+      line(x,42+drop,x+8.75,74+drop,"#ffd890",2.5);
+      line(x+8.75,74+drop,x+17.5,42+drop,"#ffd890",2.5);
+    }
+    for (const y of [37,74]) {
+      ctx.beginPath(); ctx.moveTo(13,y); ctx.bezierCurveTo(15,y+16,85,y+16,87,y); fill(null,"#ffd55f",5);
+    }
+    oval(50,36,37,12,"#fff1c6",brown,2.5);
+    for (const s of [-1,1]) {
+      line(50+s*40,6,50+s*9,35-s*v*10,brown,5);
+      line(50+s*40,5,50+s*9,34-s*v*10,"#f4b669",3);
+      dot(50+s*9,34-s*v*10,4.6,"#d7873e",brown,1.4);
+    }
+  } else if (id===3) {
+    ctx.translate(50,50); ctx.rotate(-.25); ctx.translate(-50,-50);
+    box(17,41,54,30,14,null,brown,10);
+    box(17,41,54,30,14,null,"#ffb92c",6);
+    box(5,37,68,9,3,brass,brown,2);
+    box(1,34,7,15,2,"#ffe67b",brown,2);
+    ctx.beginPath(); ctx.moveTo(57,37); ctx.quadraticCurveTo(77,35,86,17);
+    ctx.lineTo(86,66); ctx.quadraticCurveTo(74,49,57,46); fill(brass,brown,2);
+    oval(86,41.5,7,25,"#b55019","#78361b",2);
+    oval(86,41.5,5,23,null,"#ffeb79",2);
+    for (let i=0;i<3;i++) {
+      const x = 29+i*10;
+      box(x,28+v*3,7,47,2,"#ffe46a",brown,1.6);
+      box(x-1,24+v*3,9,4,1,"#e3f6e8",brown,1.4);
+    }
+  } else {
+    ctx.translate(50,50); ctx.rotate(.73); ctx.translate(-50,-50);
+    const silver = grad(38,0,62,0,"#3d99a2","#a4f6e8","#f4ffff","#48c8c0","#197686");
+    box(41,4,18,88,6,silver,ink,2);
+    box(38,14,24,21,5,silver,ink,2);
+    box(36,83,28,12,4,silver,ink,2);
+    box(44,20,12,7,1,"#125265");
+    for (let i=0;i<6;i++) dot(50,41+i*7.26,2.55,ink);
+    for (const y of [33,79,86]) box(38,y,24,4,2,"#ffe473","#775122",1.2);
+  }
+}
+function theatre() {
+  box(0,0,W,H,0,grad(0,0,0,H,"#311b34","#773342","#b35938"));
+  const curtain = board.y+board.h+16;
+  for (let x=0;x<W;x+=32) {
+    box(x,0,32,curtain,0,grad(x,0,x+32,0,"#681e32","#bb4251","#65172c"));
+    oval(x+16,curtain-7,17,10,"#97273a","#e9ac5b",2);
+  }
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0,curtain,W,H-curtain); ctx.clip();
+  const plank = Math.min(42,H*.071);
+  for (let j=0,y=curtain;y<H;y+=plank,j++) {
+    box(0,y,W,plank,0,grad(0,y,0,y+plank,"#eaae63","#c77a45","#a75736"),"#78391e",1.6);
+    for (let x=(j%3)*78-240;x<W;x+=234) {
+      line(x,y,x,y+plank,"#814325",1.2);
+      for (let k=1;k<=4;k++) {
+        const cy = y+k*plank*.19;
+        ctx.beginPath(); ctx.moveTo(x+5,cy);
+        ctx.bezierCurveTo(x+84,cy+6,x+146,cy-6,x+226,cy+2);
+        fill(null,"#74351b2e",1);
+      }
+      oval(x+65,y+plank*.49,18,plank*.09,null,"#77341936",1.4);
+    }
+  }
+  ctx.restore();
+  sign();
+  rects.forEach(({x,y,w,h},i) => {
+    const center = x+w/2;
+    const age = clock-(played[i] ?? -1000);
+    const pulse = Math.max(0,1-Math.max(0,age)/550);
+    const lit = phase === "echo" && clock<hintUntil && round.answer[index]===i;
+    const diameter = Math.max(1,Math.min(w*.96,(h-23)*.94,175));
+    const cy = y+h*.48-7;
+    const color = ["#a34846","#226d80","#4d618e","#79476c","#197264"][i];
+    ctx.save();
+    ctx.translate(center,cy);
+    if (lit || pulse>0) {
+      ctx.shadowBlur = 24; ctx.shadowColor = "#fff77b";
+      dot(0,0,diameter*.525,"#fff48d");
+      ctx.shadowColor = "transparent";
+    }
+    dot(0,5,diameter*.49,"#542523af");
+    dot(0,0,diameter*.485,color,lit || pulse>0 ? "#fffac1" : "#ffd78b",3);
+    dot(0,0,diameter*.432,null,"#fff0c04d",1.6);
+    ctx.save();
+    ctx.translate(0,-pulse*diameter*.06);
+    ctx.rotate(pulse*.12*Math.sin(age*.038));
+    const scale = diameter*(.0085+pulse*.0008);
+    ctx.scale(scale,scale);
+    ctx.translate(-50,-50);
+    instrument(i,Math.sin(age*.038)*pulse);
+    ctx.restore();
+    if (pulse>0) {
+      ctx.globalAlpha = Math.min(1,pulse*2);
+      label("♪",diameter*.32,-diameter*(.38+.14*(1-pulse)),23,"#fff9c1",20);
+    }
+    ctx.restore();
+    const tagY = cy+diameter*.48+10, tagW = Math.min(w-3,126);
+    box(center-tagW/2,tagY-12,tagW,24,10,"#fff0c9","#73412c",1.5);
+    label(t(instruments[i]),center,tagY,Math.min(16,w*.15),"#542c22",tagW-8);
+  });
+}
+let frame;
+function animate() {
+  if (frame || document.hidden) return;
+  frame = requestAnimationFrame(now => {
+    frame = null;
+    clock = now;
+    if (W < 120 || H < 120) return;
+    if (!dialog && sorting() && step()?.stop && now-arrived >= 2480) choose(-1);
+    ctx.lineCap = ctx.lineJoin = "round";
+    if (sorting()) workshop();
+    else theatre();
+    if (!dialog && (sorting() || playing && clock-beatAt<340 || clock<hintUntil+60 || clock<missUntil+60 || played.some(at=>clock-at<620))) animate();
+  });
+}
+start(state.level);
+new ResizeObserver(layout).observe(stage);
+</script>
+</body>
+</html>

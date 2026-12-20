@@ -1,0 +1,923 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Tangram — Kształty ze Świata</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🔺 🟩 🔷"></script>
+<style>
+* { box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent }
+html,body { margin:0; width:100%; height:100%; overflow:hidden; color:#47331f; font:700 16px system-ui,sans-serif }
+main { height:100%; display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:10px; padding:7px 8px 10px }
+header,footer,.row { display:flex; align-items:center; gap:7px; justify-content:center }
+header { padding-left:72px; justify-content:space-between }
+button { min-width:44px; min-height:44px; padding:3px 8px; border:none; border-radius:14px; background:#fffdf6;
+  color:inherit; font:850 16px system-ui,sans-serif; cursor:pointer; touch-action:manipulation;
+  box-shadow:inset 0 2px 2px #ffffff80,0 3px #71461e55,0 4px 8px #50230018 }
+button:active { transform:translateY(2px) }
+button:disabled { opacity:.53; cursor:default }
+[hidden] { display:none !important }
+#btnLevels { min-width:65px; font-size:16px }
+#btnLevels.free,.play { background:#338849; color:white }
+#btnLang { background:#126f68; color:white; font-size:14px }
+#btnHelp,.listen { background:#247dcb; color:white }
+#btnHint { background:#ffd449; min-width:50px }
+#btnReset { background:#ecdbb9; font-size:25px }
+#scene { width:100%; height:100%; display:block; touch-action:none; border-radius:22px; box-shadow:0 3px 0 #af784d,0 5px 10px #6844222b }
+footer button { flex:1; min-height:50px; font-size:18px; max-width:380px }
+#btnTurn { background:#fffdf9 }
+#btnFlip { background:#d4ede6; color:#165c55 }
+#btnNext { background:#328046; color:white }
+.overlay { position:fixed; inset:0; padding:54px 10px 12px; background:#183d39bd; display:flex; justify-content:center; align-items:center }
+.cardbox { width:min(100%,560px); max-height:100%; overflow:auto; background:#fff7e7; border:3px solid #e8c89b;
+  box-shadow:0 6px #9d6943; border-radius:23px; padding:12px; text-align:center }
+h2 { font-size:21px; margin:0 0 10px }
+#helpLegend,#pickerGrid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:0 0 12px }
+#helpLegend button { font-size:12px; padding:5px 1px }
+#helpLegend span { display:block; font-size:22px; color:#14625d }
+#helpLegend .speaking { background:#c7e9ff }
+.row button { flex:1 }
+#pickerGrid { grid-template-columns:repeat(4,minmax(0,1fr)) }
+#pickerGrid button { min-width:0; display:grid; justify-items:center; font-size:12px; padding:4px 0 }
+#pickerGrid canvas { height:40px; width:54px }
+#pickerGrid .done { background:#d1edd5 }
+#pickerGrid .current { outline:3px solid #efae34 }
+@media (max-width:380px) {
+  header { gap:3px }
+  header button { padding:2px 4px }
+  #btnLevels { min-width:59px; font-size:15px }
+}
+@media (orientation:landscape) {
+  main { gap:7px; padding:5px 8px 8px; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:44px minmax(0,1fr) }
+  header { grid-row:1; grid-column:1; justify-content:flex-start; gap:10px }
+  #scene { grid-row:2; grid-column:1/-1 }
+  footer { grid-row:1; grid-column:2 }
+  footer button { white-space:nowrap; min-height:44px; font-size:16px; padding:4px 12px }
+  .overlay { padding:8px 14px 10px 72px }
+  .cardbox { width:min(100%,740px); padding:8px }
+  #helpLegend { grid-template-columns:repeat(6,minmax(0,1fr)) }
+  #pickerGrid { grid-template-columns:repeat(10,minmax(0,1fr)) }
+}
+@media (orientation:landscape) and (max-width:620px) {
+  header { gap:4px }
+  footer button { padding:3px; font-size:13px }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <button id="btnLevels">1/20</button>
+    <button id="btnLang">PL</button>
+    <button id="btnHint">💡2</button>
+    <button id="btnReset">↺</button>
+    <button id="btnHelp" aria-label="Jak grać?">?</button>
+  </header>
+  <canvas id="scene"></canvas>
+  <footer>
+    <button id="btnTurn">↻ Obróć</button>
+    <button id="btnFlip">⇄ Odbij</button>
+    <button id="btnNext" hidden></button>
+  </footer>
+</main>
+<div class="overlay" id="helpOverlay" role="dialog" aria-modal="true" hidden>
+  <div class="cardbox">
+    <h2 id="helpTitle"></h2>
+    <div id="helpLegend"></div>
+    <div class="row"><button id="btnHelpListen" class="listen"></button><button id="btnHelpPlay" class="play"></button></div>
+  </div>
+</div>
+<div class="overlay" id="pickerOverlay" role="dialog" aria-modal="true" hidden>
+  <div class="cardbox">
+    <h2 id="pickerTitle"></h2>
+    <div id="pickerGrid"></div>
+    <button class="play" id="btnPickerClose"></button>
+  </div>
+</div>
+<script>
+"use strict";
+// STEM Objective Tag: geometria, symetria, obrót, odbicie i zachowanie pola.
+
+const KB = {
+  load() {
+    try { if (window.KidsBridge && window.KidsBridge.loadState) return JSON.parse(window.KidsBridge.loadState() || "{}"); } catch (e) {}
+    return {};
+  },
+  save(obj) {
+    try { if (window.KidsBridge && window.KidsBridge.saveState) window.KidsBridge.saveState(JSON.stringify(obj)); } catch (e) {}
+  },
+  logLevel(level, success, mistakes, hints, moves, timeSec) {
+    try { if (window.KidsBridge && window.KidsBridge.logLevel) window.KidsBridge.logLevel(level | 0, !!success, mistakes | 0, hints | 0, moves | 0, Math.max(1, Math.round(timeSec))); } catch (e) {}
+  },
+  logAction(action, detail) {
+    try { if (window.KidsBridge && window.KidsBridge.logAction) window.KidsBridge.logAction(String(action), detail ? JSON.stringify(detail) : ""); } catch (e) {}
+  },
+  report(score, done) {
+    try { if (window.KidsBridge && window.KidsBridge.reportProgress) window.KidsBridge.reportProgress(score | 0, !!done); } catch (e) {}
+  },
+  speak(txt, lang = "pl-PL") {
+    try {
+      if (window.KidsBridge) {
+        if (lang !== "pl-PL" && window.KidsBridge.speakLang) { window.KidsBridge.speakLang(String(txt), lang); return; }
+        if (window.KidsBridge.speak) { window.KidsBridge.speak(String(txt)); return; }
+      }
+    } catch (e) {}
+    try {
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(String(txt));
+        u.lang = lang; u.rate = lang.startsWith("en") ? 0.86 : 0.93;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e) {}
+  },
+  stopSpeak() {
+    try { if (window.KidsBridge && window.KidsBridge.stopSpeak) window.KidsBridge.stopSpeak(); } catch (e) {}
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+};
+window.KIDS_STUDIO_CFG = { gameId: "tangram-ksztalty", quickRound: false, lang: "pl-PL", quietPerTap: true, quietWinCheer: true, ownHintLimitVoice: true };
+const LINES = {
+  pl: {
+    title: "Tangram — Kształty ze Świata",
+    intro: "Przeciągnij klocki na cień. Wypełnij go bez luk. Dotknij klocka, a potem strzałki, żeby go obrócić. Te same kształty możesz zamienić miejscami!",
+    first: "Wypełnij klockami cień domku.",
+    match: "Ułóż obrazek taki jak na wzorze.",
+    m1: "Domek", m2: "Łódka", m3: "Rakieta", m4: "Rybka", m5: "Choinka",
+    m6: "Kotek", m7: "Piesek", m8: "Kaczuszka", m9: "Samolot", m10: "Ciężarówka",
+    m11: "Łabędź", m12: "Biegacz", m13: "Lis", m14: "Wieloryb", m15: "Zamek",
+    m16: "Żółw", m17: "Helikopter", m18: "Dinozaur", m19: "Kwadrat Mistrza", m20: "Swobodny Tangram",
+    pick: "Wybierz obrazek", turn: "Obróć", flip: "Odbij", next: "Dalej", reset: "Od nowa",
+    help: "Jak grać?", hint: "Podpowiedź", play: "GRAJ!", listen: "Posłuchaj", close: "Zamknij",
+    language: "Język", drag: "Przesuń", back: "Wróć", free: "Twórz",
+    leg_pick: "Dotknij numeru poziomu, żeby wybrać obrazek. Pod numerem dwadzieścia jest wolna plansza.",
+    leg_drag: "Dotknij klocka i przesuń go na cień. Żeby go odłożyć, przeciągnij go na drewnianą tackę.",
+    leg_turn: "Ta strzałka obraca wybrany klocek o czterdzieści pięć stopni. Osiem kliknięć to pełny obrót.",
+    leg_flip: "Wybierz równoległobok. Strzałki odwrócą go na drugą stronę, jak w lustrze.",
+    leg_hint: "Żarówka pokaże, gdzie może pasować jeden klocek. Masz dwie podpowiedzi.",
+    leg_reset: "Ta strzałka odkłada wszystkie klocki na tackę.",
+    leg_language: "Tu zmienisz język z polskiego na angielski i z powrotem.",
+    leg_help: KidsStart.pl.help,
+    leg_next: "Po ułożeniu obrazka dotknij zielonej strzałki, żeby przejść dalej.",
+    leg_back: "Zamknij wybór obrazków, żeby wrócić do swojej układanki.",
+    leg_free: "Na wolnej planszy ułóż własny obrazek. Kropeczki pomogą ci wyrównać brzegi.",
+    leg_play: "Zielony przycisk wyłącza lektora i wraca do gry.",
+    tryTurn: "Spójrz na rogi. Spróbuj obrócić klocek i dopasować jego bok.",
+    moveFirst: "Tutaj jest już inny klocek. Możesz go przesunąć.",
+    win: "Pasuje! Wszystkie klocki razem tworzą jeden obrazek!",
+    winSquare: "Jeden kwadrat z siedmiu części! A czy dwa małe trójkąty też złożysz w kwadrat?",
+    L: "Duży trójkąt", M: "Średni trójkąt", S: "Mały trójkąt", SQ: "Kwadrat", P: "Równoległobok"
+  },
+  en: {
+    title: "Tangram — Shapes of the World",
+    intro: "Drag the pieces onto the shadow. Fill it without gaps. Tap a piece, then tap the arrow to turn it. Pieces of the same shape and size can trade places!",
+    first: "Fill the house shape with pieces.",
+    match: "Build a picture matching the model.",
+    m1: "House", m2: "Sailboat", m3: "Rocket", m4: "Fish", m5: "Fir tree",
+    m6: "Kitten", m7: "Puppy", m8: "Duckling", m9: "Airplane", m10: "Truck",
+    m11: "Swan", m12: "Runner", m13: "Fox", m14: "Whale", m15: "Castle",
+    m16: "Turtle", m17: "Helicopter", m18: "Dinosaur", m19: "Master Square", m20: "Free Tangram",
+    pick: "Choose a picture", turn: "Turn", flip: "Flip", next: "Next", reset: "Start over",
+    help: "How to play", hint: "Hint", play: "PLAY!", listen: "Listen", close: "Close",
+    language: "Language", drag: "Move", back: "Back", free: "Create",
+    leg_pick: "Tap the level number to choose a picture. Number twenty is a blank board.",
+    leg_drag: "Touch a piece and slide it onto the shadow. Drag it back to the wooden tray to put it away.",
+    leg_turn: "This arrow turns your piece forty-five degrees. Eight taps make a full turn.",
+    leg_flip: "Choose the parallelogram. These arrows flip it over, like a mirror.",
+    leg_hint: "The light bulb shows where one piece could fit. You have two hints.",
+    leg_reset: "This arrow puts all the pieces back on the tray.",
+    leg_language: "Switch between English and Polish here.",
+    leg_help: KidsStart.en.help,
+    leg_next: "When you finish a picture, tap the green arrow to try the next one.",
+    leg_back: "Close the picture menu to return to your puzzle.",
+    leg_free: "Make your own picture on the blank board. The dots help you line up the edges.",
+    leg_play: "The green button stops the voice and takes you back to the game.",
+    tryTurn: "Look at the corners. Try turning the piece to line up the edges.",
+    moveFirst: "There is a piece here already. You can move it.",
+    win: "It fits! All the pieces make one picture!",
+    winSquare: "One square made of seven pieces! Can you make a square with two small triangles too?",
+    L: "Large triangle", M: "Medium triangle", S: "Small triangle", SQ: "Square", P: "Parallelogram"
+  }
+};
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script>
+"use strict";
+// Jednostką jest połowa przeciwprostokątnej małego trójkąta.
+// Początek w kącie prostym (dla P w kącie ostrym), obrót co 45° zgodnie z zegarem.
+const q = Math.SQRT2, STEP = Math.PI / 4, EPS = 1e-7;
+const SHAPES = {
+  L: [[0,0],[2*q,0],[0,2*q]],
+  M: [[0,0],[2,0],[0,2]],
+  S: [[0,0],[q,0],[0,q]],
+  SQ: [[0,0],[q,0],[q,q],[0,q]],
+  P: [[0,0],[2,0],[3,1],[1,1]]
+};
+const L = (x,y,r) => ["L",x,y,r], M = (x,y,r) => ["M",x,y,r], S = (x,y,r) => ["S",x,y,r];
+const SQ = (x,y,r=1) => ["SQ",x,y,r], P = (x,y,r,flip=false) => ["P",x,y,r,flip];
+const DESIGNS = [
+  // Domek, Łódka, Rakieta, Rybka, Choinka
+  [L(1,-2,1), M(0,0,0), S(1,1,7), S(1,1,1)],
+  [P(0,0,0), S(3,1,5), M(2,0,4), S(2,0,6)],
+  [M(0,-q,1), SQ(-q/2,0,0), S(-q/2,q,4), S(q/2,q,6)],
+  [L(0,-2,1), L(0,2,5), M(2,0,7)],
+  [S(0,-1,1), L(0,0,1), SQ(-q/2,2,0)],
+  // Kotek, Piesek, Kaczuszka, Samolot, Ciężarówka
+  [SQ(0,-2), S(0,-2,3), S(0,-2,7), L(0,0,1), L(0,0,7), P(2,2,6)],
+  [L(0,-2,1), L(0,2,5), SQ(-1.5,-2.5), S(-2.5,-1.5,3), S(1,1,7), P(2,0,6), M(-2,2,6)],
+  [L(0,2,5), M(-2,0,6), P(0,0,6), SQ(0,-4), S(2,-3,3)],
+  [L(0,0,0), L(0,0,6), P(-3,-.5,0), S(-3,-.5,6), S(-2,.5,0)],
+  [L(0,0,0), L(2*q,2*q,4), M(2*q,q,6), SQ(2*q,q,0), S(.95,2*q+1,5), S(3.35,2*q+1,5)],
+  // Łabędź, Biegacz, Lis, Wieloryb, Zamek
+  [L(0,2,5), L(-2,-2,1), M(2,0,4), P(2,0,6), SQ(2,-4), S(4,-3,3), S(-3,1,5)],
+  [SQ(.5,-3.5), L(0,-2,1), P(0,0,0), M(3,1,2), S(-4,0,3), L(-2,2,5), S(1,-1,7)],
+  [L(0,2,5), S(-1,-1,1), S(1,-1,1), SQ(0,2), L(2,4,5), M(4,2,6), P(6,2,6,true)],
+  [L(0,-2,1), L(0,2,5), M(-2,-2,0), P(0,2,0,true), SQ(3,-1), S(4,0,7), S(3,-1,5)],
+  [L(0,0,0), L(2*q,2*q,4), M(2*q,2*q,6), SQ(-q,q,0), S(-1,q-1,1), S(2*q+1,2*q-3,1), P(0,0,0,true)],
+  // Żółw, Helikopter, Dinozaur, Kwadrat Mistrza
+  [L(0,-2,1), L(0,2,5), M(2,-2,2), S(-1,1,3), SQ(3,-2), P(-2,0,4), S(1,1,7)],
+  [L(0,-2,1), L(0,2,5), M(-2,0,4), P(-1.5,-3,0), S(-4,0,4), S(1.5,-2,5), SQ(2,-2)],
+  [L(0,-2,1), L(0,2,5), M(-2,0,4), P(1,-1,6,true), SQ(1,-5), S(-1,1,3), S(1,1,7)],
+  [L(2,2,3), L(2,2,5), M(4,4,4), S(1,3,1), S(2,2,7), SQ(2,2), P(4,0,2)]
+];
+function rotate([x,y], r) {
+  const c = Math.cos(r*STEP), s = Math.sin(r*STEP);
+  return [x*c-y*s, x*s+y*c];
+}
+function vertices({type,x,y,r,flip}) {
+  return SHAPES[type].map(([a,b]) => {
+    const [dx,dy] = rotate([a,flip ? -b : b], r);
+    return [x+dx, y+dy];
+  });
+}
+function makeTarget(design) {
+  const count = {L:0,S:0};
+  return design.map(([type,x,y,r,flip=false]) => ({
+    type, x, y, r, flip, id:type in count ? type + (++count[type]) : type
+  }));
+}
+function bounds(poly) {
+  const xs = poly.map(p=>p[0]), ys = poly.map(p=>p[1]);
+  const x = Math.min(...xs), y = Math.min(...ys);
+  return {x, y, w:Math.max(...xs)-x, h:Math.max(...ys)-y};
+}
+function cross(a,b,p) {
+  return (b[0]-a[0])*(p[1]-a[1]) - (b[1]-a[1])*(p[0]-a[0]);
+}
+function signedArea(poly) {
+  let sum = 0;
+  for (let i=1; i+1<poly.length; i++) sum += cross(poly[0],poly[i],poly[i+1]);
+  return sum/2;
+}
+// Przecięcie dwóch wypukłych wielokątów metodą Sutherlanda i Hodgmana.
+function intersection(poly, clip) {
+  const sign = Math.sign(signedArea(clip));
+  for (let i=0; i<clip.length && poly.length; i++) {
+    const a=clip[i], b=clip[(i+1)%clip.length], out=[];
+    let prev=poly.at(-1), u=sign*cross(a,b,prev);
+    for (const point of poly) {
+      const v=sign*cross(a,b,point);
+      if ((u<0) !== (v<0)) {
+        const t=u/(u-v);
+        out.push([prev[0]+t*(point[0]-prev[0]),prev[1]+t*(point[1]-prev[1])]);
+      }
+      if (v>=0) out.push(point);
+      prev=point; u=v;
+    }
+    poly=out;
+  }
+  return Math.abs(signedArea(poly));
+}
+function area(poly) { return Math.abs(signedArea(poly)); }
+function inside(poly, target) {
+  return Math.abs(target.reduce((sum,t)=>sum+intersection(poly,t),0)-area(poly)) < EPS;
+}
+function solved(polys, target) {
+  return target.length>0 && Math.abs(polys.reduce((s,p)=>s+area(p),0)-target.reduce((s,p)=>s+area(p),0)) < EPS &&
+    polys.every((p,i)=>inside(p,target) && polys.slice(0,i).every(other=>intersection(p,other)<EPS));
+}
+
+const $ = id=>document.getElementById(id);
+const scene=$("scene"), ctx=scene.getContext("2d");
+const MAX_HINTS = 2;
+const palette={L1:"#ed6846",L2:"#299e96",M:"#f1ab26",S1:"#5495df",S2:"#97b741",SQ:"#a16bc7",P:"#e65383"};
+const saved=KB.load() || {};
+const state={
+  lang:saved.lang==="en" ? "en" : "pl",
+  hintsAtWin:{...saved.hintsAtWin},
+  hints:saved.hints && typeof saved.hints==="object" ? {...saved.hints} : {},
+  done:Array.isArray(saved.done) ? [...new Set(saved.done.filter(n=>Number.isInteger(n)&&n>=1&&n<=19))] : [],
+  level:Number.isInteger(saved.level)&&saved.level>=1&&saved.level<=20 ? saved.level : 1
+};
+let pieces=[], targets=[], outlines=[], selected, drag, hint, won, startTime, moves, mistakes, hintsUsed;
+let view, frame, flash, animation, background;
+const free=()=>state.level===20;
+const tr=key=>LINES[state.lang][key];
+const locale=()=>state.lang==="en" ? "en-US" : "pl-PL";
+const speak=key=>KB.speak(tr(key),locale());
+const goal=()=>free() ? "leg_free" : state.level===1 ? "first" : "m"+state.level;
+const action=(name,detail={})=>KB.logAction(name,{level:state.level,...detail});
+const guard=window.KidsAdaptive.createConfidenceGuard({onBounceBack(){
+  speak("tryTurn");
+  action("adapt",{reason:"wider_snap"});
+  generous=true;
+}});
+let generous=false;
+
+let audio;
+function sound(kind) {
+  try {
+    audio ||= new AudioContext();
+    if (audio.state==="suspended") audio.resume();
+    function note(hz,delay,duration,gain,wood=false) {
+      const o=audio.createOscillator(), g=audio.createGain(), time=audio.currentTime+delay;
+      o.frequency.setValueAtTime(hz,time);
+      if (wood) o.frequency.exponentialRampToValueAtTime(hz*.65,time+.05);
+      g.gain.setValueAtTime(.0001,time);
+      g.gain.exponentialRampToValueAtTime(gain,time+.004);
+      g.gain.exponentialRampToValueAtTime(.0001,time+duration);
+      o.connect(g).connect(audio.destination); o.start(time); o.stop(time+duration);
+    }
+    if (kind==="win") [523,659,784,1047].forEach((hz,i)=>note(hz,.105*i,.5,.085));
+    else if (kind==="snap") { note(784,0,.24,.08); note(1175,.055,.32,.045); }
+    else {
+      const f=kind==="turn" ? 850 : 425;
+      note(f,0,.094,.15,true); note(f*2.35,.002,.048,.045,true);
+    }
+  } catch (_) {}
+}
+
+function center(poly) {
+  const b=bounds(poly);
+  return [b.x+b.w/2,b.y+b.h/2];
+}
+function at(piece,x,y) {
+  const [cx,cy]=center(vertices(piece));
+  return {...piece,x:piece.x+x-cx,y:piece.y+y-cy};
+}
+function screen([x,y]) { return [view.ox+x*view.scale,view.oy+y*view.scale]; }
+function world(x,y) { return [(x-view.ox)/view.scale,(y-view.oy)/view.scale]; }
+function fitsBoard(poly) {
+  const b=view.board;
+  return poly.every(v=>{
+    const [x,y]=screen(v);
+    return x>=b.x+6 && y>=b.y+6 && x<=b.x+b.w-6 && y<=b.y+b.h-6;
+  });
+}
+function onBoard(except) { return pieces.filter(p=>p.placed && p!==except).map(vertices); }
+function clearOf(poly,others) { return others.every(t=>intersection(poly,t)<EPS); }
+
+// Dopasowanie jest translacją rzeczywistego obrysu. Nie zależy od koloru ani nazwy klocka.
+function magnet(piece,pose) {
+  const poly=vertices(pose), others=onBoard(piece);
+  const reach=Math.min((generous ? 43 : 30)/view.scale, generous ? .94 : .74);
+  const candidates=[], seen=new Set();
+  function offer(dx,dy,rank) {
+    const d=Math.hypot(dx,dy);
+    if (d>reach || (rank>0 && d>reach*.69)) return;
+    const key=Math.round(dx*1e6)+":"+Math.round(dy*1e6);
+    if (seen.has(key)) return;
+    seen.add(key);
+    candidates.push({dx,dy,score:d+rank*reach});
+  }
+  for (const t of outlines) {
+    if (Math.abs(area(t)-area(poly))>EPS) continue;
+    const [x,y]=center(t), [cx,cy]=center(poly);
+    if (Math.hypot(x-cx,y-cy)<=reach && intersection(vertices(at(pose,x,y)),t)>area(t)-EPS)
+      offer(x-cx,y-cy,0);
+  }
+  const sources=others.concat(outlines);
+  for (const [x,y] of poly) {
+    for (const t of sources) for (const [a,b] of t) offer(a-x,b-y,1);
+  }
+  // Także długi bok może się dosunąć, gdy narożniki są daleko od siebie.
+  for (const t of sources) for (let j=0;j<t.length;j++) {
+    const a=t[j], b=t[(j+1)%t.length], u=b[0]-a[0], v=b[1]-a[1], len=u*u+v*v;
+    for (let i=0;i<poly.length;i++) {
+      const p=poly[i], z=poly[(i+1)%poly.length];
+      if (Math.abs(cross(a,b,p)-cross(a,b,z))>EPS) continue;
+      const along=([x,y])=>((x-a[0])*u+(y-a[1])*v)/len;
+      if (Math.min(along(p),along(z))>=1 || Math.max(along(p),along(z))<=0) continue;
+      const offset=cross(a,b,p)/len;
+      offer(v*offset,-u*offset,2);
+    }
+  }
+  if (free()) for (const [x,y] of poly) offer(Math.round(x*2)/2-x,Math.round(y*2)/2-y,3);
+  candidates.sort((a,b)=>a.score-b.score);
+  for (const c of candidates) {
+    const candidate={...pose,x:pose.x+c.dx,y:pose.y+c.dy}, outline=vertices(candidate);
+    if (fitsBoard(outline) && clearOf(outline,others) && (free() || inside(outline,outlines))) return candidate;
+  }
+  return null;
+}
+
+function initialRotation(piece,i,level) {
+  if (free()) return [0,2,4,0,6,0,0][i];
+  if (level<=2) return piece.r;
+  const turns=level<=5 ? Number(i===1) : 1+(i+level)%Math.min(4,Math.floor(level/4));
+  return (piece.r+8-turns)%8;
+}
+function loadLevel(level,announce=true) {
+  drag?.handle.cancel();
+  state.level=level;
+  targets=makeTarget(DESIGNS[level-1] || DESIGNS[18]);
+  outlines=free() ? [] : targets.map(vertices);
+  pieces=targets.map((p,i)=>({
+    ...p,placed:false,x:0,y:0,flip:false,
+    r:initialRotation(p,i,level)
+  }));
+  // Kolejność na tacce jest stała, niezależna od kolejności rysowania sylwetki.
+  pieces.sort((a,b)=>Object.keys(palette).indexOf(a.id)-Object.keys(palette).indexOf(b.id));
+  selected=pieces[0]; won=0; hint=flash=animation=null;
+  moves=mistakes=0; hintsUsed=free() ? 0 : Math.min(MAX_HINTS, Number(state.hints[level]) || 0); generous=false; guard.reset(); startTime=performance.now();
+  KB.save(state);
+  resize(); syncUi();
+  action("level_start",{sandbox:free(),scored:!free()});
+  if (announce) {
+    const cue = free() || level === 1 ? goal() : "match";
+    speak(KidsStart.goal(tr(cue),locale()) ? cue : goal());
+  }
+}
+function checkWin() {
+  if (free() || won || !pieces.every(p=>p.placed) || !solved(onBoard(),outlines)) return;
+  won=performance.now();
+  hint=null;
+  if (!state.done.includes(state.level)) state.done.push(state.level);
+  const attemptHints=KidsHints.finish(state,state.level,hintsUsed,true);
+  KB.save(state);
+  KB.logLevel(state.level,true,mistakes,attemptHints,moves,(won-startTime)/1000);
+  KB.report(state.done.length,state.done.length===19);
+  sound("win"); speak(state.level===19 ? "winSquare" : "win");
+}
+function place(piece,pose,snap) {
+  const poly=vertices(pose), valid=fitsBoard(poly) && clearOf(poly,onBoard(piece));
+  const fit=valid && (free() || inside(poly,outlines));
+  if (valid) Object.assign(piece,pose,{placed:true});
+  if (fit) {
+    generous=false; guard.recordWin();
+    if (hint && intersection(poly,hint.poly)>EPS) hint=null;
+    if (snap) flash={time:performance.now(),point:screen(center(poly))};
+  } else if (!free()) {
+    mistakes++; guard.recordMiss();
+  }
+  sound(fit && snap ? "snap" : "drop");
+  action("piece_drop",{piece:piece.id,valid,fit,snap});
+  checkWin();
+  return valid;
+}
+function transformPiece(flip) {
+  if (drag || won || (flip && selected.type!=="P")) return;
+  const p=selected, start=performance.now(), c=center(vertices(p));
+  const pose=at({...p,flip:flip ? !p.flip : p.flip,r:flip ? p.r : (p.r+1)%8},...c);
+  moves++; sound("turn");
+  action(flip?"flip":"rotate",{piece:p.id,r:pose.r});
+  if (p.placed) {
+    const snapped=magnet(p,pose);
+    if (!place(p,snapped || pose,!!snapped)) Object.assign(p,pose,{placed:false});
+  } else Object.assign(p,pose);
+  animation={piece:p,start,flip};
+  syncUi(); redraw();
+}
+function giveHint() {
+  if (free() || won || drag || hint) return;
+  if (hintsUsed>=MAX_HINTS) {
+    action("hint_blocked",{hintsUsed});
+    KB.speak(state.lang==="en" ? "No more hints for this level — now it is your turn!" : "Podpowiedzi na ten poziom już się skończyły — teraz Twoja kolej!", locale());
+    return;
+  }
+  const occupied=onBoard();
+  const options=outlines.map((poly,i)=>({poly,type:targets[i].type,
+    used:occupied.reduce((sum,o)=>sum+intersection(poly,o),0)}))
+    .filter(x=>x.used<area(x.poly)-EPS)
+    .sort((a,b)=>(a.used-b.used) || +(b.type===selected.type)-+(a.type===selected.type));
+  if (!options.length) return;
+  const current=options[0];
+  hint=current;
+  setTimeout(()=>{
+    if (hint!==current) return;
+    hint=null; syncUi(); redraw();
+  },4000);
+  hintsUsed++;
+  state.hints[state.level]=hintsUsed;
+  KB.save(state);
+  speak(hint.used>EPS ? "moveFirst" : hint.type);
+  action("hint",{hintsUsed,type:hint.type});
+  syncUi(); redraw();
+}
+
+function resize() {
+  const w=scene.clientWidth,h=scene.clientHeight;
+  if (!w || !h) return;
+  drag?.handle.cancel();
+  const dpr=Math.min(2,window.devicePixelRatio || 1);
+  scene.width=Math.round(w*dpr); scene.height=Math.round(h*dpr);
+  const wide=w>h, n=pieces.length;
+  const cols=wide ? (n>6 ? 3 : 2) : (n<=4 ? 2 : Math.ceil(n/2));
+  const rows=Math.ceil(n/cols);
+  const side=wide ? Math.min(w*.42,h*cols/rows+16) : Math.min(h*.395,w*rows/cols+16);
+  const board={x:10,y:46,w:(wide?w-side:w)-20,h:(wide?h:h-side)-56};
+  const tray=wide ? {x:w-side+6,y:8,w:side-14,h:h-16} : {x:8,y:h-side+6,w:w-16,h:side-14};
+  const size=free() ? {x:-4,y:-4,w:8,h:8} : bounds(outlines.flat());
+  const scale=Math.min((board.w-38)/size.w,(board.h-38)/size.h);
+  const ox=board.x+board.w/2-(size.x+size.w/2)*scale;
+  const oy=board.y+board.h/2-(size.y+size.h/2)*scale;
+  const cells=[];
+  for (let row=0;row<rows;row++) {
+    // Duże trójkąty mają więcej miejsca. Ostatni rząd mieści małe klocki.
+    const count=Math.floor((n-cells.length)/(rows-row));
+    const cellW=tray.w/count, cellH=tray.h/rows;
+    for (let col=0;col<count;col++)
+      cells.push({x:tray.x+col*cellW+4,y:tray.y+row*cellH+4,w:cellW-8,h:cellH-8});
+  }
+  view={w,h,dpr,wide,board,tray,cells,scale,ox,oy};
+  for (const p of pieces) if (p.placed && !fitsBoard(vertices(p))) p.placed=false;
+  flash=animation=null;
+  bakeBoard(); redraw();
+}
+function trayView(p) {
+  const cell=view.cells[pieces.indexOf(p)];
+  let scale=view.scale;
+  for (const other of pieces) {
+    if (other.type!==p.type) continue;
+    const c=view.cells[pieces.indexOf(other)], b=bounds(vertices(other));
+    scale=Math.min(scale,(c.w-14)/b.w,(c.h-16)/b.h,Math.min(c.w,c.h)*(p.type==="S" ? .3 : .38));
+  }
+  return {x:cell.x+cell.w/2,y:cell.y+cell.h/2-2,scale};
+}
+function hitPiece(x,y) {
+  let nearest=null,dist=16;
+  for (const p of pieces) {
+    if (!p.placed) {
+      const c=view.cells[pieces.indexOf(p)];
+      if (x>=c.x && y>=c.y && x<=c.x+c.w && y<=c.y+c.h) return p;
+      continue;
+    }
+    const poly=vertices(p).map(screen), sign=Math.sign(signedArea(poly));
+    if (poly.every((a,i)=>sign*cross(a,poly[(i+1)%poly.length],[x,y])>=-EPS)) return p;
+    for (let i=0;i<poly.length;i++) {
+      const a=poly[i], b=poly[(i+1)%poly.length], dx=b[0]-a[0], dy=b[1]-a[1];
+      const t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy)));
+      const d=Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy);
+      if (d<dist) { nearest=p; dist=d; }
+    }
+  }
+  return nearest;
+}
+scene.addEventListener("pointerdown",e=>{
+  if (won || drag || e.isPrimary===false || e.button!==0) return;
+  const rect=scene.getBoundingClientRect();
+  const x=e.clientX-rect.left,y=e.clientY-rect.top,p=hitPiece(x,y);
+  if (!p) return;
+  const prev=selected;
+  selected=p; animation=null;
+  const home=trayView(p);
+  const [sx,sy]=p.placed ? screen(center(vertices(p))) : [home.x,home.y];
+  const d=drag={p,pose:p,snap:null,moved:false,scale:p.placed ? view.scale : home.scale};
+  function track({dx,dy,moved}) {
+    if (!moved) return;
+    d.moved=true;
+    const t=Math.min(1,Math.hypot(dx,dy)/50);
+    const lift=e.pointerType==="mouse" ? 0 : 21;
+    const px=sx+dx+(x-sx)*t, py=sy+dy+(y-sy-lift)*t;
+    d.pose=at(p,...world(px,py));
+    d.scale=p.placed ? view.scale : home.scale+(view.scale-home.scale)*t;
+    d.snap=magnet(p,d.pose);
+    redraw();
+  }
+  d.handle=window.KidsSafeDrag.begin(e,{
+    captureEl:scene,slop:5,
+    onMove:(_,info)=>track(info),
+    onCancel(){
+      selected=prev; drag=null;
+      action("drag_cancel",{piece:p.id}); syncUi(); redraw();
+    },
+    onEnd:(_,info)=>{
+      track(info);
+      drag=null;
+      if (!d.moved) {
+        speak(p.type); action("select",{piece:p.id});
+      } else {
+        moves++;
+        const [cx,cy]=screen(center(vertices(d.pose)));
+        if (view.wide ? cx>=view.tray.x-6 : cy>=view.tray.y-6) {
+          p.placed=false; action("return",{piece:p.id}); sound("drop");
+        } else {
+          place(p,d.snap || d.pose,!!d.snap);
+        }
+      }
+      syncUi(); redraw();
+    }
+  });
+  syncUi(); redraw();
+});
+
+// Słoje w lokalnych współrzędnych klocka, z własnym przebiegiem dla każdego koloru.
+function grain(g,w,h,seed) {
+  let s=seed;
+  const random=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296);
+  const knot=w*(.3+random()*.4), cy=h*(.25+random()*.5);
+  for (let y=-10;y<h+10;y+=.8+random()*2.9) {
+    g.beginPath();
+    const phase=random()*.45,amp=1+random()*1.8;
+    for (let x=0;x<=w+4;x+=4) {
+      const dy=y-cy, bend=dy*Math.exp(-((x-knot)**2/760+dy*dy/165))*1.6;
+      g.lineTo(x,y+bend+Math.sin(x*.038+phase+y*.012)*amp);
+    }
+    g.strokeStyle=random()>.36 ? "rgba(70,23,3,.112)" : "rgba(255,255,225,.21)";
+    g.lineWidth=.28+random()*.92; g.stroke();
+  }
+}
+function path(g,points) {
+  g.beginPath(); g.moveTo(...points[0]);
+  for (let i=1;i<points.length;i++) g.lineTo(...points[i]);
+  g.closePath();
+}
+function round(g,b,r,color) {
+  g.beginPath(); g.roundRect(b.x,b.y,b.w,b.h,r);
+  g.fillStyle=color; g.fill();
+}
+function disk(g,x,y,r,color) {
+  g.beginPath(); g.arc(x,y,r,0,Math.PI*2); g.fillStyle=color; g.fill();
+}
+function star(g,x,y,r,color) {
+  const pts=Array.from({length:8},(_,i)=>{
+    const a=STEP*i, radius=i%2 ? r*.34 : r;
+    return [x+radius*Math.cos(a),y+radius*Math.sin(a)];
+  });
+  path(g,pts); g.fillStyle=color; g.fill();
+}
+function bakeBoard() {
+  background=document.createElement("canvas");
+  background.width=scene.width; background.height=scene.height;
+  const g=background.getContext("2d");
+  const {w,h,dpr,board:b,wide,tray,cells,scale}=view;
+  g.scale(dpr,dpr);
+  const wood=g.createLinearGradient(0,0,w*.5,h);
+  wood.addColorStop(0,"#ffdfaa"); wood.addColorStop(.52,"#eab77b"); wood.addColorStop(1,"#e2a568");
+  g.fillStyle=wood; g.fillRect(0,0,w,h); grain(g,w,h,91);
+  for (const cell of cells) {
+    round(g,{...cell,y:cell.y+2},14,"#ffe7ba");
+    round(g,cell,14,"#a268388c");
+    round(g,{...cell,y:cell.y+3,h:cell.h-3},14,"#ffe3b49c");
+  }
+  const pad={x:5,y:5,w:wide ? tray.x-16 : w-10,h:wide ? h-10 : tray.y-16};
+  const felt=g.createRadialGradient(b.x+b.w/2,b.y+b.h*.4,0,b.x+b.w/2,b.y+b.h*.4,Math.max(b.w,b.h)*.74);
+  felt.addColorStop(0,"#388a80"); felt.addColorStop(1,"#15564f");
+  round(g,pad,18,felt); g.strokeStyle="#734825"; g.lineWidth=2; g.stroke();
+  g.save();
+  g.beginPath(); g.roundRect(12,12,pad.w-14,pad.h-14,13);
+  g.setLineDash([4,5]); g.lineWidth=1.2; g.strokeStyle="#ffedc878"; g.stroke();
+  g.restore();
+  if (free()) {
+    const step=scale/2;
+    for (let i=-Math.floor((b.w/2-10)/step);i*step<b.w/2-9;i++)
+      for (let j=-Math.floor((b.h/2-10)/step);j*step<b.h/2-9;j++)
+        disk(g,...screen([i/2,j/2]),i%2 || j%2 ? 1.25 : 2,"#d1fff584");
+  } else {
+    const polys=outlines.map(poly=>poly.map(screen));
+    g.lineJoin="round";
+    // Najpierw rant wszystkich części, potem jednolite wnętrze bez szwów.
+    for (const [width,color] of [[7,"#aff1d5"],[2,"#123f40"]]) {
+      g.lineWidth=width; g.strokeStyle=color; g.fillStyle=color;
+      for (const poly of polys) { path(g,poly); g.stroke(); g.fill(); }
+    }
+    if (state.level<=5) {
+      g.strokeStyle="#c2efdbab"; g.setLineDash([6,6]); g.lineWidth=1.6;
+      for (const poly of polys) { path(g,poly); g.stroke(); }
+    } else if (state.level<=10) {
+      for (const poly of polys) for (const [x,y] of poly) disk(g,x,y,3,"#d8f8cd");
+    }
+  }
+}
+
+const textures={};
+function texture(id) {
+  if (textures[id]) return textures[id];
+  const image=document.createElement("canvas");
+  image.width=image.height=420;
+  const g=image.getContext("2d");
+  g.scale(2,2); g.fillStyle=palette[id]; g.fillRect(0,0,210,210);
+  grain(g,210,210,1234+Object.keys(palette).indexOf(id)*807);
+  return textures[id]=image;
+}
+function drawPiece(p,pose,scale,x,y,lift,now) {
+  const g=ctx, poly=vertices(pose), [cx,cy]=center(poly);
+  const pts=poly.map(([a,b])=>[(a-cx)*scale,(b-cy)*scale]);
+  const b=bounds(pts);
+  g.save(); g.translate(x,y);
+  if (animation?.piece===p) {
+    const t=Math.min(1,(now-animation.start)/185);
+    if (animation.flip) g.scale(1,Math.max(.05,Math.abs(Math.cos(t*Math.PI))));
+    else g.rotate(-STEP*(1-t)**3);
+  }
+  g.lineJoin="round";
+  const bevel=Math.min(4,scale*.1);
+  g.save();
+  g.translate(0,bevel);
+  path(g,pts);
+  g.shadowColor="#1f0c048c"; g.shadowBlur=(lift?13:4)*view.dpr; g.shadowOffsetY=(lift?10:2)*view.dpr;
+  g.fillStyle="#65371f"; g.fill(); g.restore();
+  path(g,pts);
+  g.strokeStyle=p===selected && !won ? "#fff2a3" : "#6e361bbb";
+  g.lineWidth=p===selected && !won ? 4 : 1.6; g.stroke();
+  g.save(); g.clip();
+  g.save(); g.rotate(pose.r*STEP); if (pose.flip) g.scale(1,-1);
+  g.drawImage(texture(p.id),-scale*2.15,-scale*2.15,scale*4.3,scale*4.3);
+  g.restore();
+  const gloss=g.createLinearGradient(0,b.y,0,b.y+b.h);
+  gloss.addColorStop(0,"#fff8df55"); gloss.addColorStop(.24,"#ffffff09"); gloss.addColorStop(.8,"#4117030c"); gloss.addColorStop(1,"#521b013d");
+  g.fillStyle=gloss; g.fill();
+  const sign=Math.sign(signedArea(pts));
+  for (let i=0;i<pts.length;i++) {
+    const a=pts[i],z=pts[(i+1)%pts.length];
+    g.beginPath(); g.moveTo(...a); g.lineTo(...z);
+    g.strokeStyle=(z[0]-a[0]-(z[1]-a[1])*.52)*sign>0 ? "#fff5d975" : "#5c23064d";
+    g.lineWidth=bevel*2; g.stroke();
+  }
+  g.restore(); g.restore();
+}
+function shine(point,t) {
+  for (let i=0;i<6;i++) {
+    const a=i*Math.PI/3, r=10+33*t;
+    star(ctx,point[0]+Math.cos(a)*r,point[1]+Math.sin(a)*r,9*(1-t),"#ffdf67");
+  }
+}
+function decorate(now) {
+  const eyes={4:[-1,0],6:[0,-1],7:[-1.5,-1.5],8:[0,-3],11:[2,-3],12:[.5,-2.5],
+    13:[0,.55],14:[-1,-.65],16:[3,-1],18:[1,-4]};
+  const face=eyes[state.level];
+  const size=Math.min(11,view.scale*.2);
+  if (face) {
+    const [x,y]=screen(face);
+    const both=[6,13].includes(state.level);
+    for (const dx of both ? [-size*1.68,size*1.68] : [0]) {
+      disk(ctx,x+dx,y,size*1.15,"#fff8dc");
+      disk(ctx,x+dx,y,size*.8,"#28202a");
+      disk(ctx,x+dx-size*.22,y-size*.31,size*.25,"#fff");
+    }
+    if (both) {
+      ctx.beginPath(); ctx.arc(x,y+size*.95,size*.6,0,Math.PI);
+      ctx.strokeStyle="#402d29"; ctx.lineWidth=2; ctx.stroke();
+    }
+  } else if (state.level===1 || state.level===15) {
+    const [x,y]=screen([1,1]);
+    round(ctx,{x:x-size*1.8,y:y-size*1.8,w:size*3.6,h:size*3.6},4,"#582e20");
+    ctx.fillStyle="#fff4b1";
+    for (const dx of [-1,1]) for (const dy of [-1,1])
+      ctx.fillRect(x+dx*size*.8-size*.61,y+dy*size*.8-size*.61,size*1.22,size*1.22);
+  } else {
+    for (const p of targets.slice(0,3)) {
+      const vs=vertices(p);
+      const c=vs.reduce((s,v)=>[s[0]+v[0]/vs.length,s[1]+v[1]/vs.length],[0,0]);
+      star(ctx,...screen(c),size*(1.2+.22*Math.sin((now-won)*.012)),"#fff6b8");
+    }
+  }
+}
+function redraw() { if (!frame) frame=requestAnimationFrame(draw); }
+function draw(now) {
+  frame=0;
+  const {board:b,dpr,cells}=view;
+  ctx.setTransform(1,0,0,1,0,0); ctx.drawImage(background,0,0);
+  ctx.scale(dpr,dpr);
+  const title=(free()?"🛠️ ":"")+tr("m"+state.level);
+  const mid=b.x+b.w/2;
+  ctx.textAlign="center"; ctx.textBaseline="middle";
+  ctx.font="850 20px system-ui"; ctx.fillStyle="#fff6d8";
+  ctx.fillText(title,mid,32,b.w-62);
+  const delta=Math.min(ctx.measureText(title).width,b.w-62)/2+17;
+  for (const d of [-delta,delta]) star(ctx,mid+d,32,6,"#ffcf65");
+  if (animation && now-animation.start>=185) animation=null;
+  if (flash && now-flash.time>=420) flash=null;
+  if (drag?.snap) {
+    path(ctx,vertices(drag.snap).map(screen));
+    ctx.fillStyle="#ffda5b66"; ctx.fill(); ctx.lineWidth=5; ctx.strokeStyle="#ffe080"; ctx.stroke();
+  }
+  ctx.save();
+  if (won) {
+    const t=Math.min(1,(now-won)/860);
+    ctx.translate(0,-Math.abs(Math.sin(t*2*Math.PI))*16*(1-t));
+  }
+  for (const p of pieces) {
+    if (drag?.moved && drag.p===p) continue;
+    if (p.placed) drawPiece(p,p,view.scale,...screen(center(vertices(p))),false,now);
+    else {
+      const cell=cells[pieces.indexOf(p)], home=trayView(p);
+      if (p===selected) {
+        round(ctx,cell,14,"#fff9cf8c"); ctx.strokeStyle="#fffae5"; ctx.lineWidth=2.5; ctx.stroke();
+      }
+      drawPiece(p,p,home.scale,home.x,home.y,false,now);
+    }
+  }
+  if (won) decorate(now);
+  ctx.restore();
+  if (hint) {
+    path(ctx,hint.poly.map(screen)); ctx.fillStyle="#ffe87d4a"; ctx.fill();
+    ctx.strokeStyle="#ffdf72"; ctx.lineWidth=4; ctx.stroke();
+  }
+  if (drag?.moved) {
+    const pose=drag.snap || drag.pose;
+    drawPiece(drag.p,pose,drag.scale,...screen(center(vertices(pose))),true,now);
+  }
+  if (flash) shine(flash.point,(now-flash.time)/420);
+  if (animation || flash || (won && now-won<950)) redraw();
+}
+
+function syncUi() {
+  document.documentElement.lang=state.lang;
+  document.title=tr("title");
+  window.KIDS_STUDIO_CFG.lang=locale();
+  $("btnLevels").textContent=state.level+"/20";
+  $("btnLevels").classList.toggle("free",free());
+  $("btnLang").textContent=state.lang.toUpperCase();
+  $("btnHint").textContent="💡"+(MAX_HINTS-hintsUsed);
+  $("btnHint").hidden=free() || !!won;
+  $("btnHint").disabled=!!hint;
+  $("btnHint").setAttribute("aria-disabled", String(hintsUsed>=MAX_HINTS));
+  $("btnTurn").textContent="↻ "+tr("turn");
+  $("btnFlip").textContent="⇄ "+tr("flip");
+  $("btnTurn").hidden=!!won;
+  $("btnFlip").hidden=!!won || !pieces.some(p=>p.type==="P");
+  $("btnFlip").disabled=selected.type!=="P";
+  $("btnNext").hidden=!won;
+  $("btnNext").textContent=tr("next")+" ▶";
+  for (const [id,key] of Object.entries({Levels:"pick",Help:"help",Lang:"language",Hint:"hint",Reset:"reset"}))
+    $("btn"+id).setAttribute("aria-label",tr(key));
+  scene.setAttribute("aria-label",tr("m"+state.level));
+}
+function openHelp() {
+  drag?.handle.cancel();
+  $("helpTitle").textContent=tr("help");
+  $("btnHelpListen").textContent="🔊 "+tr("listen");
+  $("btnHelpPlay").textContent="▶ "+tr("play");
+  const legend=$("helpLegend");
+  legend.replaceChildren();
+  for (const [key,icon] of Object.entries({drag:"✋",turn:"↻",flip:"⇄",pick:"1/20",language:"PL/EN",hint:"💡",
+    reset:"↺",help:"?",next:"▶",free:"🛠️",back:"✕",play:"▶"})) {
+    const btn=document.createElement("button"), chip=document.createElement("span");
+    chip.textContent=icon; btn.append(chip,tr(key));
+    btn.onclick=()=>{
+      for (const other of legend.children) other.classList.toggle("speaking",other===btn);
+      speak("leg_"+key);
+    };
+    legend.append(btn);
+  }
+  $("helpOverlay").hidden=false;
+  action("intro_open"); speak("intro");
+}
+function openPicker() {
+  drag?.handle.cancel();
+  $("pickerTitle").textContent=tr("pick");
+  $("btnPickerClose").textContent="✕ "+tr("close");
+  const grid=$("pickerGrid"); grid.replaceChildren();
+  for (let n=1;n<=20;n++) {
+    const btn=document.createElement("button"), cv=document.createElement("canvas");
+    cv.width=108; cv.height=80;
+    const g=cv.getContext("2d");
+    if (n===20) {
+      g.font="56px system-ui"; g.textAlign="center"; g.fillText("🛠️",54,61);
+    } else {
+      const polys=makeTarget(DESIGNS[n-1]).map(vertices), b=bounds(polys.flat());
+      const s=Math.min(100/b.w,72/b.h);
+      g.translate(54,40); g.scale(s,s); g.translate(-b.x-b.w/2,-b.y-b.h/2);
+      g.fillStyle=g.strokeStyle="#21685f"; g.lineWidth=1/s;
+      for (const poly of polys) { path(g,poly); g.stroke(); g.fill(); }
+    }
+    btn.classList.toggle("current",state.level===n);
+    btn.classList.toggle("done",state.done.includes(n));
+    btn.setAttribute("aria-label",n+" "+tr("m"+n));
+    btn.append(cv,n+(state.done.includes(n)?" ✓":""));
+    btn.onclick=()=>{
+      $("pickerOverlay").hidden=true;
+      action("level_pick",{to:n});
+      if (n!==state.level) loadLevel(n);
+      else speak("m"+n);
+    };
+    grid.append(btn);
+  }
+  $("pickerOverlay").hidden=false;
+  speak("pick");
+}
+$("btnLevels").onclick=openPicker;
+$("btnPickerClose").onclick=()=>{ $("pickerOverlay").hidden=true; KB.stopSpeak(); };
+$("btnHelp").onclick=openHelp;
+$("btnHelpListen").onclick=()=>speak("intro");
+$("btnHelpPlay").onclick=()=>{
+  KB.stopSpeak(); $("helpOverlay").hidden=true;
+  action("intro_close");
+};
+$("btnLang").onclick=()=>{
+  state.lang=state.lang==="pl" ? "en" : "pl";
+  KB.save(state); action("lang_toggle",{lang:state.lang}); syncUi(); redraw(); speak(goal());
+};
+$("btnReset").onclick=()=>{ action("reset"); loadLevel(state.level,false); };
+$("btnTurn").onclick=()=>transformPiece(false);
+$("btnFlip").onclick=()=>transformPiece(true);
+$("btnHint").onclick=giveHint;
+$("btnNext").onclick=()=>{ if (won) loadLevel(state.level+1); };
+loadLevel(state.level);
+new ResizeObserver(resize).observe(scene);
+</script>
+</body>
+</html>

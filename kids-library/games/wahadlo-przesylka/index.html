@@ -1,0 +1,1157 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Górska Poczta • Wahadło i bezwładność</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="✂️ 📦 🧺"></script>
+<style>
+* { box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent }
+[hidden] { display:none !important }
+body { margin:0; height:100dvh; overflow:hidden; font:800 16px system-ui,sans-serif; color:#48321d }
+main { height:100%; display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:9px; padding:6px 6px 10px }
+header,footer,.row { display:flex; align-items:center; justify-content:center; gap:6px; min-width:0 }
+header { padding-left:72px; justify-content:space-between }
+button { font:900 19px system-ui,sans-serif; color:inherit; background:#fffdf6; border:0; border-radius:14px;
+  min-height:44px; min-width:44px; padding:4px 9px; cursor:pointer; touch-action:manipulation; white-space:nowrap }
+button:disabled { filter:grayscale(.55); opacity:.65 }
+#levels { font-size:15px; border:2px solid #d5c19a }
+#lang { background:#167369; color:white; font-size:14px }
+#hint { background:#ffda3b }
+#reset { background:#ead7af; font-size:25px }
+#help { background:#2787db; color:white }
+.green,.selected,#run,#play { color:white; background:linear-gradient(#48b658,#238244); box-shadow:0 4px #186337 }
+#run { min-width:118px }
+#heading { flex:1; text-align:center; font-size:18px }
+#stage { min-width:0; min-height:0; border:3px solid #644831; border-radius:24px; overflow:hidden; position:relative }
+canvas { display:block; width:100%; height:100%; touch-action:none }
+#caption { flex:1; text-align:center; font-size:15px; line-height:1.28; max-width:540px; white-space:normal; background:transparent }
+#banner { position:absolute; top:4%; left:50%; transform:translateX(-50%); white-space:nowrap; padding:8px 16px; border-radius:25px;
+  background:#fffdf2e8; color:#17495c; pointer-events:none; font-size:18px; box-shadow:0 3px 0 #20587622 }
+#tools button { padding:4px 7px; font-size:17px }
+#tools [aria-pressed=true] { background:#d2f3ff; outline:2px solid #1e829b }
+.overlay { position:fixed; inset:0; background:#18363885; display:grid; place-items:center; padding:10px; z-index:5 }
+.panel { padding:12px; border-radius:24px; border:3px solid #dcc498; background:#fffaf0; width:min(600px,100%); max-height:100%;
+  min-height:0; display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:10px; text-align:center }
+h2 { margin:0; font-size:20px }
+.grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); padding:3px 3px 6px; gap:7px; overflow:auto }
+.grid button { border:1px solid #e0cfac; box-shadow:0 3px #e3d3b6; padding:6px 2px; white-space:normal }
+#legend button { font-size:13px }
+#legend b { display:block; font-size:21px }
+#legend button:focus { background:#c9ecfb }
+#picker button:last-child { grid-column:span 4; font-size:14px }
+@media(max-width:620px) {
+  #heading { display:none }
+  header,.row { gap:4px }
+  header button { padding:3px 5px }
+  footer { flex-wrap:wrap }
+  #caption { flex:0 0 100%; font-size:16px; padding:2px 6px }
+  #run { min-height:52px; flex:1; max-width:280px }
+  .grid { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  #picker button:last-child { grid-column:span 2 }
+}
+@media(min-aspect-ratio: 6/5) {
+  #banner { display:none }
+  main { grid-template-columns:minmax(0,1fr) 276px; grid-template-rows:auto minmax(0,1fr); gap:8px; padding:6px }
+  #stage { grid-area:1 / 1 / 3 / 2 }
+  header { grid-column:2; padding:52px 0 0; gap:4px }
+  header button { padding:3px 5px }
+  #heading { display:none }
+  footer { flex-direction:column; padding-bottom:12px }
+  #caption { flex:0 1 auto; max-width:100% }
+  #caption { font-size:13px }
+  #legend { grid-template-columns:repeat(6,minmax(0,1fr)) }
+  #legend button { padding:2px; font-size:12px }
+  #picker { grid-template-columns:repeat(6,minmax(0,1fr)) }
+  #picker button:last-child { grid-column:span 2 }
+  .panel { gap:6px; padding:8px }
+}
+  button[aria-disabled="true"] { opacity: .45; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <button class="pill" id="levels">1/17</button>
+  <span id="heading"></span>
+  <div class="row">
+    <button class="pill" id="lang">PL</button>
+    <button class="pill" id="hint">💡2</button>
+    <button class="pill" id="reset">↺</button>
+    <button class="pill" id="help" aria-label="Jak grać?">?</button>
+  </div>
+</header>
+<div id="stage"><canvas id="scene"></canvas><div id="banner"></div></div>
+<footer>
+  <button id="caption" aria-live="polite"></button>
+  <div class="row" id="tools">
+    <button class="pill" id="shorter">−</button>
+    <button class="pill" id="longer">+</button>
+    <button class="pill" id="spring">＋🟣</button>
+    <button class="pill" id="auto" hidden>✂️</button>
+  </div>
+  <button class="pill" id="run" hidden></button>
+</footer>
+</main>
+<div class="overlay" id="helpOverlay" hidden>
+  <section class="panel">
+    <h2 id="helpTitle"></h2>
+    <div class="grid" id="legend"></div>
+    <div class="row"><button id="listen" class="pill">🔊</button><button id="play"></button></div>
+  </section>
+</div>
+<div class="overlay" id="pickerOverlay" hidden>
+  <section class="panel">
+    <h2 id="pickTitle"></h2>
+    <div class="grid" id="picker"></div>
+    <button id="close" class="green"></button>
+  </section>
+</div>
+<script>
+window.KIDS_STUDIO_CFG = { gameId: "wahadlo-przesylka", quickRound: false, lang: "pl-PL", quietWinCheer: true, ownHintLimitVoice: true };
+const KB = {
+  load() {
+    try { return JSON.parse((window.KidsBridge && window.KidsBridge.loadState ? window.KidsBridge.loadState() : localStorage.getItem("wahadlo_przesylka")) || "{}") || {}; } catch { return {}; }
+  },
+  save(state) {
+    try {
+      const s = JSON.stringify(state);
+      if (window.KidsBridge && window.KidsBridge.saveState) window.KidsBridge.saveState(s);
+      else localStorage.setItem("wahadlo_przesylka", s);
+    } catch {}
+  },
+  logAction(action, detail) { try { window.KidsBridge && window.KidsBridge.logAction && window.KidsBridge.logAction(action, JSON.stringify(detail)); } catch {} },
+  logLevel(level, success, mistakes, hints, moves, seconds) {
+    try { window.KidsBridge && window.KidsBridge.logLevel && window.KidsBridge.logLevel(level, success, mistakes, hints, moves, Math.max(1, Math.round(seconds))); } catch {}
+  },
+  report(score, done) { try { window.KidsBridge && window.KidsBridge.reportProgress && window.KidsBridge.reportProgress(score, done); } catch {} },
+  stopSpeak() {
+    window.KidsBridge?.stopSpeak?.();
+    window.speechSynthesis?.cancel();
+  },
+  speak(text, lang) {
+    KidsStart.goal(text, lang);
+    KB.stopSpeak();
+    const bridge = window.KidsBridge;
+    if (bridge?.speakLang) bridge.speakLang(text, lang);
+    else if (bridge?.speak) bridge.speak(text);
+    else if (window.speechSynthesis) {
+      const phrase = new SpeechSynthesisUtterance(text);
+      phrase.lang = lang;
+      speechSynthesis.speak(phrase);
+    }
+  }
+};
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script>
+
+const LINES = {
+  pl: {
+    title: "Górska Poczta",
+    hint_done: "To już obie podpowiedzi. Teraz Twoja kolej!",
+    win: "Przesyłka dostarczona! Twój plan zadziałał.",
+    caught: "Magnes złapał paczkę! Zobacz, jak zmienia się kierunek.",
+    level: "Tu wybierzesz dowolne zadanie.",
+    language: "Tu zmienisz język na angielski lub polski.",
+    help: "Tu posłuchasz, jak grać. Dotknij obrazka, żeby go poznać.",
+    play: "Zielony przycisk kończy opowieść i wraca do gry.",
+    rope: "Plus wydłuża linę, a minus ją skraca.",
+    tramp: "Dodaj trampolinę. Przesuń ją palcem. Dotknij krótko, żeby ją schować.",
+    next: "Po dostawie przejdź do następnej stacji.",
+    replay: "Dotknij zdania pod obrazkiem, żeby je usłyszeć jeszcze raz.",
+    arrow: "Strzałka pokazuje, dokąd pędzi paczka. Im jest dłuższa, tym szybciej leci paczka.",
+    retry: "Spróbuj ponownie z tymi samymi ustawieniami.",
+    inertia: "Paczka nie spada prosto w dół. Leci dalej w stronę ruchu! To bezwładność.",
+    up: "Najpierw w górę, potem w dół. Grawitacja zakrzywia tor lotu.",
+    intro: "Przeciągnij palcem przez linę lub stuknij w nią. Paczka leci dalej w kierunku strzałki. Dostarcz ją do wagonika!",
+    m1_intro: "Traf paczką do kosza.",
+    m2_intro: "Kiedy paczka trafi do kosza?",
+    m3_intro: "Dostarcz paczkę na półkę.",
+    m4_intro: "Dosięgnij dalekiego kosza.",
+    m5_intro: "Jak dostarczyć paczkę na dwóch linach?",
+    m6_intro: "Przeskocz mur z odbiciem.",
+    m7_intro: "Traf do jadącego wagonika.",
+    m8_intro: "Dostarcz szkło bez stłuczenia.",
+    m9_intro: "Przeleć przez turkusowy krąg.",
+    m10_intro: "Traf do kosza mimo wiatru.",
+    m11_intro: "Jak ominąć belkę?",
+    m12_intro: "Traf do zakrytego kosza.",
+    m13_intro: "Dostarcz paczkę przez oba magnesy.",
+    m14_intro: "Dowieź szkło na ruchomą poduszkę bez stłuczenia.",
+    m15_intro: "Przeskocz mur mimo wiatru.",
+    m16_intro: "Najpierw paczka do czerwonego kosza.",
+    m17_intro: "Wypróbuj własne pomysły!",
+    second: "Teraz szkło do niebieskiego kosza.",
+    miss: "Zobacz ślad lotu. Spróbuj innego momentu cięcia.",
+    broken: "Szkło pękło. Poduszka nie zatrzymała tak szybkiej paczki.",
+    closed: "Dach jest zamknięty. Przycisk jeszcze czeka!",
+    cut: "Dotknij liny lub przeciągnij przez nią palcem.",
+    hint: "Podpowiedź pomaga zauważyć coś nowego. Masz dwie na stację.",
+    double: "Każda lina ciągnie w stronę swojego haka.",
+    hook: "Porównaj, dokąd sięga wahadło przy każdym haku.",
+    bounce: "Po odbiciu paczka wciąż porusza się w bok.",
+    moving: "Obserwuj, gdzie wagonik zawraca.",
+    soft: "Poduszka ugina się w dół. Uderzenie w bok może stłuc szkło.",
+    magnet: "Magnes zmienia kierunek ruchu. Zobacz, co robi strzałka.",
+    wind: "Im dłużej paczka leci, tym bardziej znosi ją wiatr.",
+    easier: "Spróbujmy wolniej. Możesz też włączyć nożyczki.",
+    scissors: "Po trzech próbach możesz włączyć nożyczki. Dotknij łuku, żeby wybrać miejsce cięcia.",
+    aim: "Dotknij łuku. Nożyczki przetną linę, gdy paczka tam dotrze.",
+    armed: "Nożyczki czekają. Dotknij ich przycisku, żeby je wyłączyć.",
+    reset: "Zacznij stację od nowa. Podpowiedzi się nie odnawiają."
+  },
+  en: {
+    title: "Mountain Mail",
+    hint_done: "You’ve used both hints. Now it’s your turn!",
+    win: "Mail delivered! Your plan worked.",
+    caught: "The magnet caught the parcel! Watch it change direction.",
+    level: "Choose any mission here.",
+    language: "Switch between English and Polish here.",
+    help: "Listen to the instructions. Tap a picture to learn about it.",
+    play: "The green button stops the voice and takes you back to the game.",
+    rope: "Plus makes the rope longer. Minus makes it shorter.",
+    tramp: "Add a trampoline. Drag it to move it. Tap it to put it away.",
+    next: "Go to the next station after a delivery.",
+    replay: "Tap the sentence under the picture to hear it again.",
+    arrow: "The arrow shows where the parcel is going. A longer arrow means it is moving faster.",
+    retry: "Try again with the same settings.",
+    inertia: "The parcel keeps moving forward as it falls! That is inertia.",
+    up: "First up, then down. Gravity bends the path of the parcel.",
+    intro: "Swipe across the rope or tap it. The parcel keeps moving along the arrow. Deliver it to the cart!",
+    m1_intro: "Land in the basket.",
+    m2_intro: "When can you reach the basket?",
+    m3_intro: "Reach the high shelf.",
+    m4_intro: "Reach the distant basket.",
+    m5_intro: "Can two ropes help deliver the parcel?",
+    m6_intro: "Bounce over the wall.",
+    m7_intro: "Reach the moving cart.",
+    m8_intro: "Deliver the glass safely.",
+    m9_intro: "Fly through the turquoise ring.",
+    m10_intro: "Reach the basket despite the wind.",
+    m11_intro: "How can you pass the beam?",
+    m12_intro: "Reach the covered basket.",
+    m13_intro: "Deliver the parcel using both magnets.",
+    m14_intro: "Land gently on the moving cushion.",
+    m15_intro: "Clear the wall despite the wind.",
+    m16_intro: "First, reach the red basket.",
+    m17_intro: "Test your own ideas!",
+    second: "Now take glass to the blue basket.",
+    miss: "Look at the flight path. Try a different moment to cut.",
+    broken: "The glass cracked. The parcel was too fast for the cushion.",
+    closed: "The lid is closed. The button is still waiting!",
+    cut: "Tap the rope or swipe across it.",
+    hint: "A hint helps you notice something new. You get two per station.",
+    double: "Each rope pulls toward its own hook.",
+    hook: "Compare how far the swing reaches on each hook.",
+    bounce: "After a bounce the parcel still moves sideways.",
+    moving: "Watch where the cart turns around.",
+    soft: "The cushion bends downwards. A sideways hit can break glass.",
+    magnet: "A magnet changes the direction of motion. Watch the arrow.",
+    wind: "The longer the flight, the more the wind pushes the parcel.",
+    easier: "Let's slow down. You can also turn on scissors.",
+    scissors: "After three tries you can turn on scissors. Tap the arc to choose where to cut.",
+    aim: "Tap the arc. The scissors will cut when the parcel gets there.",
+    armed: "Scissors are ready. Tap their button to turn them off.",
+    reset: "Start this station again. Hints do not refill."
+  }
+};
+
+
+// Jednostka długości to centymetr na planszy. Czas animacji płynie wolniej od czasu modelu.
+const G = 981, DT = 1 / 360, R = 22, DEG = Math.PI / 180, MAX_HINTS = 2;
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const distance = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
+const angle = (a,p) => Math.atan2(p.x-a.x, p.y-a.y) / DEG;
+const at = (a,deg) => ({x:a.x+a.l*Math.sin(deg*DEG), y:a.y+a.l*Math.cos(deg*DEG)});
+const shelf = (x,y,w,kind) => ({x,y,w,kind,h:kind==="rock" ? 550-y : 24});
+const pad = (x,y,w=138) => shelf(x,y,w,"rubber");
+const rock = (x,y,w) => shelf(x,y,w,"rock");
+const missions = [
+  {name:["Prosto w dół","Straight down"], x:380,l:156,tilt:0,goal:[380,410]},
+  {name:["Pierwsze wahadło","First swing"], x:295,l:207,tilt:56,goal:[535,417]},
+  {name:["Wysoka półka","High shelf"], x:270,l:224,tilt:69,goal:[600,263],blocks:[rock(497,275,78)]},
+  {name:["Zmiana haka","Switch hooks"], x:177,other:402,l:150,tilt:64,goal:[638,410]},
+  {name:["Dwie liny","Two ropes"], x:362,left:95,l:231,tilt:68,goal:[655,268]},
+  {name:["Skok przez mur","Over the wall"], x:230,l:188,tilt:52,goal:[665,281],blocks:[pad(414,374,130),rock(538,356,46)]},
+  {name:["Wagonik w ruchu","Moving cart"], x:240,l:204,tilt:66,goal:[610,414],travel:70},
+  {name:["Kruche szkło","Fragile glass"], x:335,l:225,tilt:64,goal:[540,246],glass:true},
+  {name:["Magnes w locie","Catch in midair"], x:200,l:155,tilt:65,goal:[665,300],magnets:[{x:433,y:60,dx:-80,dy:200}]},
+  {name:["Górski wiatr","Mountain wind"], x:280,l:203,tilt:65,goal:[559,415],wind:-460},
+  {name:["Dwie drogi","Two routes"], x:310,l:230,tilt:75,goal:[590,418],
+    blocks:[shelf(514,233,54,"wood"),rock(466,315,52),{x:682,y:285,w:24,h:210,kind:"wall"}]},
+  {name:["Tajny przycisk","Secret switch"], x:224,l:184,tilt:58,goal:[664,375],blocks:[shelf(448,375,115,"switch")],lid:true},
+  {name:["Przez dolinę","Across the valley"], x:164,l:132,tilt:68,goal:[675,350],
+    magnets:[{x:344,y:60,dx:-72,dy:225},{x:535,y:60,dx:-73,dy:205}]},
+  {name:["Szklany ekspres","Glass express"], x:325,l:230,tilt:68,goal:[556,234],glass:true,travel:-105},
+  {name:["Wietrzny skok","Windy jump"], x:267,left:72,l:192,tilt:56,goal:[650,320],wind:-236,
+    blocks:[pad(436,375,126),rock(536,343,42)]},
+  {name:["Wielka Poczta Ekspresowa","Grand Mail Express"], x:290,l:230,tilt:71,goal:[665,345],heavy:true,
+    second:{x:425,l:213,tilt:-67,goal:[225,238],glass:true}},
+  {name:["🛠️ Wolna Poczta Górska","🛠️ Mountain Mail Lab"], x:300,l:220,tilt:66,goal:[641,417],magnets:[{x:577,y:60,dx:-80,dy:200}]}
+];
+function setup(n,second=false) {
+  const level=missions[n-1], m=second ? level.second : level;
+  return {x:m.x,y:60,l:m.l,m,second,blocks:(m.blocks||[]).map(b=>({...b})),
+    magnets:(m.magnets||[]).map(a=>({...a}))};
+}
+function simulation(n,c) {
+  const m=c.m, a={x:c.x,y:c.y,l:c.l};
+  const p={...at(a,-m.tilt),vx:0,vy:0,spin:0,rot:0};
+  const ropes=[a];
+  if (m.left) {
+    const left={x:m.left,y:60};
+    ropes.unshift({...left,l:distance(p,left)});
+  }
+  return {n,m,c,p,ropes,time:0,phase:"moving",caught:0,bounces:0,open:!m.lid};
+}
+function cut(s,i) {
+  // Usuwamy tylko więzy. Wektor prędkości nie zmienia się przy cięciu.
+  s.ropes.splice(i,1);
+  s.flight=0;
+}
+function swing(p,a,dt) {
+  // Verlet w zmiennej kątowej. Przechwyt wytraca wyłącznie składową promieniową.
+  let t=Math.atan2(p.x-a.x,p.y-a.y);
+  let speed=p.vx*Math.cos(t)-p.vy*Math.sin(t);
+  speed-=G*Math.sin(t)*dt/2;
+  t+=speed*dt/a.l;
+  speed-=G*Math.sin(t)*dt/2;
+  p.x=a.x+a.l*Math.sin(t); p.y=a.y+a.l*Math.cos(t);
+  p.vx=speed*Math.cos(t); p.vy=-speed*Math.sin(t);
+  p.spin+=((-t*.45-p.rot)*46-6*p.spin)*dt;
+}
+function collide(p,b) {
+  // Kołowy obrys paczki i najbliższy punkt półki (także na narożniku).
+  const dx = p.x-clamp(p.x,b.x-b.w/2,b.x+b.w/2);
+  const dy = p.y-clamp(p.y,b.y,b.y+b.h);
+  const d = Math.hypot(dx,dy);
+  if (d>=R || !d) return false;
+  const nx=dx/d, ny=dy/d;
+  p.x += (R-d)*nx;
+  p.y += (R-d)*ny;
+  const vn = p.vx*nx+p.vy*ny;
+  if (vn>=0) return false;
+  const e = b.kind==="rock" ? .28 : b.kind==="wood" ? .52 : .94;
+  p.vx -= (1+e)*vn*nx;
+  p.vy -= (1+e)*vn*ny;
+  p.spin += (p.vx*ny-p.vy*nx)*.002;
+  return vn < -42;
+}
+function beacon(a) { return {x:a.x+a.dx,y:a.y+a.dy}; }
+function goal(s) {
+  const [x,y]=s.m.goal, travel=s.m.travel||0;
+  return {x:x+travel*Math.sin(1.55*s.time),y,vx:1.55*travel*Math.cos(1.55*s.time)};
+}
+function step(s,dt=DT) {
+  const {p,m,c,ropes}=s;
+  s.time+=dt;
+  if (ropes.length===2) return;
+  if (ropes.length) {
+    swing(p,ropes[0],dt);
+    p.rot+=p.spin*dt;
+    return;
+  }
+  const oldY=p.y, wind=m.wind||0;
+  s.flight+=dt;
+  p.x+=(p.vx+wind*dt/2)*dt;
+  p.y+=(p.vy+G*dt/2)*dt;
+  p.vx+=wind*dt;
+  p.vy+=G*dt;
+  p.rot+=p.spin*dt;
+  for (const b of c.blocks) {
+    if (!collide(p,b)) continue;
+    s.bounces++;
+    s.lastBounce=b.kind;
+    if (b.kind==="switch") s.open=true;
+    if (b.kind==="rubber") s.rubber=true;
+  }
+  const mag=c.magnets[s.caught];
+  if (mag && distance(p,beacon(mag))<38) {
+    const a={...mag,l:distance(p,mag)};
+    ropes.push(a);
+    swing(p,a,0);
+    s.caught++;
+    return;
+  }
+  const target=goal(s);
+  if (oldY<target.y-R && p.y>=target.y-R && Math.abs(p.x-target.x)<=(m.travel ? 40 : 55)) {
+    // Poduszka amortyzuje pionowy upadek, ale szkło nie znosi uderzeń w bok.
+    s.broken=m.glass && (p.vy>435 || Math.abs(p.vx-target.vx)>115);
+    const route=s.n===17 || (s.caught===c.magnets.length &&
+      (!c.blocks.some(b=>b.kind==="rubber") || s.rubber));
+    s.phase=s.open && route && !s.broken ? "win" : "miss";
+  }
+  if (p.y>555 || p.x < -R || p.x>760+R || s.flight>3) s.phase="miss";
+}
+
+// UI
+const $ = id => document.getElementById(id);
+const canvas = $("scene"), ctx=canvas.getContext("2d");
+const saved = KB.load();
+const hintsByLevel = {...saved.hints};
+let lang = saved.lang==="en" ? "en" : "pl", n, m, c, sim, key, moves, mistakes, hints, started;
+let ghost=[], trace=[], aiming=false, target=null, slow=false, drag=null, flash=null, swipe=null, paused=false;
+const done = new Set((Array.isArray(saved.done) ? saved.done : []).filter(i=>Number.isInteger(i)&&i>=1&&i<=16));
+const guard = KidsAdaptive.createConfidenceGuard();
+const tr = (pl,en) => lang==="pl" ? pl : en;
+const title = mission => mission.name[lang==="pl" ? 0 : 1];
+function persist() { KB.save({hints:hintsByLevel,hintsAtWin:saved.hintsAtWin,lang,done:[...done],level:n}); }
+function log(action,data={}) { KB.logAction(action,{level:n,...data}); }
+function say(k) {
+  key=k;
+  $("caption").textContent=LINES[lang][k];
+  KB.speak(LINES[lang][k],window.KIDS_STUDIO_CFG.lang);
+}
+function intro() { return c.second ? "second" : "m"+n+"_intro"; }
+function ui() {
+  const live=sim.phase==="moving", lab=n===17;
+  document.documentElement.lang=lang;
+  window.KIDS_STUDIO_CFG.lang=tr("pl-PL","en-US");
+  $("levels").textContent=n+"/17";
+  $("heading").textContent=$("banner").textContent=title(missions[n-1]);
+  $("lang").textContent=lang.toUpperCase();
+  $("hint").hidden=lab;
+  $("hint").setAttribute("aria-disabled",String(hints>=MAX_HINTS));
+  $("hint").textContent="💡"+(MAX_HINTS-hints);
+  $("tools").hidden=!lab && !slow;
+  for (const id of ["shorter","longer","spring"]) $(id).hidden=!lab;
+  $("shorter").disabled=c.l<=110;
+  $("longer").disabled=c.l>=295;
+  $("spring").disabled=c.blocks.length>=4;
+  $("auto").hidden=lab || !slow;
+  $("auto").disabled=!live || sim.ropes.length!==1;
+  $("auto").setAttribute("aria-pressed",String(aiming || target!==null));
+  $("run").hidden=live;
+  $("run").textContent=sim.phase==="win" && !lab ? tr("Dalej ▶","Next ▶") : tr("↻ Jeszcze raz","↻ Retry");
+  for (const [id,k] of Object.entries({levels:"level",lang:"language",reset:"reset",hint:"hint",help:"help",
+      shorter:"rope",longer:"rope",spring:"tramp",auto:"scissors",listen:"intro",scene:"cut"})) {
+    $(id).setAttribute("aria-label",LINES[lang][k]);
+  }
+}
+function resetTrial() {
+  drag?.cancel();
+  trace=[];
+  sim=simulation(n,c);
+  aiming=false;
+  target=flash=swipe=null;
+  ui();
+}
+function loadLevel(i) {
+  drag?.cancel();
+  n=i; c=setup(n); m=c.m;
+  ghost=[]; slow=false;
+  hints=clamp(hintsByLevel[n]|0,0,MAX_HINTS);
+  moves=mistakes=0; started=performance.now();
+  guard.reset();
+  resetTrial();
+  resize();
+  persist();
+  log("level_start",{mode:n===17?"sandbox":"puzzle",scored:n!==17});
+  say(intro());
+}
+function finish() {
+  const won=sim.phase==="win";
+  log("delivery",{won,parcel:c.second?2:1,bounces:sim.bounces,magnet:sim.caught});
+  if (won) {
+    audioCue("bell");
+    if (m.second) {
+      c=setup(n,true); m=c.m;
+      ghost=[];
+      resetTrial();
+      say(intro());
+      return;
+    }
+    if (n!==17) {
+      const used=KidsHints.finish(saved,n,hints,true);
+      done.add(n);
+      persist();
+      KB.logLevel(n,true,mistakes,used,moves,(performance.now()-started)/1000);
+      KB.report(done.size,done.size===16);
+      guard.recordWin();
+    } else kidsCelebrate(false);
+    say(n===2 ? "inertia" : n===3 ? "up" : "win");
+  } else {
+    mistakes++;
+    ghost=trace;
+    trace=[];
+    log("mistake",{reason:sim.broken?"glass":!sim.open?"lid":"trajectory"});
+    const ease=n!==17 && guard.recordMiss().bounceBack && !slow;
+    if (ease) slow=true;
+    say(ease ? "easier" : sim.broken ? "broken" : !sim.open ? "closed" : "miss");
+  }
+  ui();
+}
+function release(i,where,assisted=false) {
+  const a=sim.ropes[i];
+  log("cut",{rope:i,angle:Math.round(angle(a,sim.p)),assisted});
+  moves++;
+  cut(sim,i);
+  target=null;
+  flash={...where,t:performance.now()};
+  audioCue("snip");
+  if (!sim.ropes.length) trace.push({...sim.p,start:true});
+  ui();
+}
+function tick() {
+  const {p,ropes,bounces,caught}=sim;
+  const before=target!==null ? angle(ropes[0],p) : null;
+  step(sim);
+  if (target!==null && (before-target)*(angle(ropes[0],p)-target)<=0) {
+    drag?.cancel();
+    release(0,p,true);
+  }
+  if (sim.bounces>bounces) audioCue(sim.lastBounce==="rock" || sim.lastBounce==="wood" ? "wood" : "boing");
+  if (sim.caught>caught) {
+    audioCue("magnet");
+    log("catch",{index:sim.caught});
+    say("caught");
+    ui();
+  }
+  if (!ropes.length && distance(trace.at(-1),p)>7) trace.push({x:p.x,y:p.y});
+  if (sim.phase!=="moving") finish();
+}
+$("run").onclick=()=>{
+  if (sim.phase==="win" && n!==17) loadLevel(n+1);
+  else { resetTrial(); say(intro()); }
+};
+$("reset").onclick=()=>{
+  drag?.cancel();
+  c=setup(n); m=c.m;
+  if (n===16 && sim.c.second) ghost=[];
+  resetTrial();
+  log("reset");
+  say(intro());
+};
+$("auto").onclick=()=>{
+  if (!slow || sim.ropes.length!==1) return;
+  drag?.cancel();
+  aiming=!aiming && target===null;
+  target=null;
+  ui();
+  say(aiming?"aim":"cut");
+};
+function edit(action) {
+  moves++;
+  resetTrial();
+  log(action);
+  audioCue("creak");
+}
+function changeLength(diff) {
+  c.l=clamp(c.l+diff,110,295);
+  c.x=clamp(c.x,c.l+30,730-c.l);
+  if (Math.abs(c.x-c.magnets[0].x)<52/scale) c.magnets[0].x=c.x+52/scale;
+  edit("length");
+}
+$("shorter").onclick=()=>changeLength(-25);
+$("longer").onclick=()=>changeLength(25);
+$("spring").onclick=()=>{
+  const j=c.blocks.length;
+  c.blocks.push(pad(395+(j%3)*106,390-65*j,122));
+  edit("add_trampoline");
+  say("tramp");
+};
+$("hint").onclick=()=>{
+  if (n===17) return;
+  if (hints>=MAX_HINTS) { log("hint_blocked",{hintsUsed:hints}); say("hint_done"); return; }
+  hintsByLevel[n]=++hints;
+  persist();
+  log("hint",{hints});
+  const clue=["cut","arrow","up","hook","double","bounce","moving","soft","magnet","wind",
+    "bounce","bounce","magnet","moving","wind",c.second?"soft":"arrow"][n-1];
+  const second=n===1 || n===8 ? "arrow" : m.glass ? "soft" : n===15 ? "bounce" : "inertia";
+  say(hints===1 ? clue : second);
+  ui();
+};
+$("lang").onclick=()=>{
+  lang=tr("en","pl");
+  persist();
+  ui();
+  log("lang_toggle",{lang});
+  say(key);
+};
+$("caption").onclick=()=>say(key);
+function overlay(id,show) {
+  drag?.cancel();
+  paused=show;
+  $(id).hidden=!show;
+  KB.stopSpeak();
+  log(id,{show});
+}
+$("levels").onclick=()=>{
+  $("pickTitle").textContent=tr("Wybierz stację","Choose a station");
+  $("close").textContent=tr("✕ Zamknij","✕ Close");
+  $("picker").replaceChildren();
+  missions.forEach((v,j)=>{
+    const b=document.createElement("button");
+    b.textContent=j===16 ? title(v) : (j+1)+(done.has(j+1) ? " ✓" : "");
+    b.setAttribute("aria-label",(j+1)+" "+title(v));
+    if (j+1===n) b.className="selected";
+    b.onclick=()=>{ overlay("pickerOverlay",false); log("level_pick",{to:j+1}); loadLevel(j+1); };
+    $("picker").append(b);
+  });
+  overlay("pickerOverlay",true);
+};
+$("close").onclick=()=>overlay("pickerOverlay",false);
+const legend=[
+  ["1/17","level","Stacje","Stations"],["PL/EN","language","Język","Language"],["💡","hint","Podpowiedź","Hint"],
+  ["↺","reset","Od nowa","Reset"],["?","help","Pomoc","Help"],
+  ["✂️","scissors","Nożyczki","Scissors"],["☝️","cut","Ciach!","Snip!"],["− / +","rope","Lina","Rope"],
+  ["＋🟣","tramp","Trampolina","Trampoline"],["➜","arrow","Prędkość","Speed"],["🛠️","m17_intro","Warsztat","Lab"],
+  ["💬","replay","Powtórz","Repeat"],["↻","retry","Próba","Retry"],["▶▶","next","Dalej","Next"],
+  ["▶","play","Graj","Play"]
+];
+$("help").onclick=()=>{
+  $("helpTitle").textContent=LINES[lang].title+tr(" • Jak grać?"," • How to play");
+  $("play").textContent=tr("▶ GRAJ!","▶ PLAY!");
+  $("listen").textContent=tr("🔊 Posłuchaj","🔊 Listen");
+  $("legend").replaceChildren();
+  for (const [icon,k,pl,en] of legend) {
+    const b=document.createElement("button");
+    b.innerHTML="<b>"+icon+"</b>"+tr(pl,en);
+    b.onclick=()=>{ log("legend",{key:k}); KB.speak(LINES[lang][k],window.KIDS_STUDIO_CFG.lang); };
+    $("legend").append(b);
+  }
+  overlay("helpOverlay",true);
+  $("listen").click();
+};
+$("listen").onclick=()=>KB.speak(LINES[lang].intro,window.KIDS_STUDIO_CFG.lang);
+$("play").onclick=()=>{
+  overlay("helpOverlay",false);
+  log("help_close");
+};
+
+
+
+let audio;
+window.addEventListener("pointerdown",()=>{
+  if (!window.AudioContext) return;
+  audio ??= new AudioContext();
+  if (audio.state==="suspended") audio.resume();
+},{passive:true});
+function audioCue(kind) {
+  if (!audio || audio.state!=="running") return;
+  const t=audio.currentTime;
+  function tone(f,end,length,volume,delay=0,wave="sine") {
+    const o=audio.createOscillator(), gain=audio.createGain(), start=t+delay;
+    o.type=wave;
+    o.frequency.setValueAtTime(f,start);
+    o.frequency.exponentialRampToValueAtTime(end,start+length);
+    gain.gain.setValueAtTime(.0001,start);
+    gain.gain.exponentialRampToValueAtTime(volume,start+.009);
+    gain.gain.exponentialRampToValueAtTime(.0001,start+length);
+    o.connect(gain).connect(audio.destination);
+    o.start(start); o.stop(start+length);
+  }
+  if (kind==="bell") {
+    for (const [f,d] of [[784,0],[1175,.16]]) {
+      tone(f,f,.85,.10,d); tone(f*2.7,f*2.7,.32,.022,d);
+    }
+  } else if (kind==="boing") {
+    tone(135,640,.22,.11,0,"triangle"); tone(490,184,.32,.065,.09);
+  } else if (kind==="creak") {
+    for (let j=0;j<4;j++) tone(182+36*j,143,.095,.026,.037*j,"triangle");
+  } else if (kind==="wood") tone(150,70,.15,.13,0,"triangle");
+  else if (kind==="magnet") tone(660,1320,.23,.08);
+  else {
+    const snip=kind==="snip", len=snip ? .095 : .53;
+    const source=audio.createBufferSource(), gain=audio.createGain(), filter=audio.createBiquadFilter();
+    const buf=audio.createBuffer(1,Math.floor(audio.sampleRate*len),audio.sampleRate);
+    const data=buf.getChannelData(0);
+    for (let i=0;i<data.length;i++) data[i]=Math.random()*2-1;
+    source.buffer=buf;
+    filter.type="bandpass";
+    filter.frequency.setValueAtTime(snip ? 6400 : 680,t);
+    filter.frequency.exponentialRampToValueAtTime(snip ? 2600 : 2100,t+len);
+    gain.gain.setValueAtTime(0,t);
+    gain.gain.linearRampToValueAtTime(snip ? .21 : .038,t+len*.28);
+    gain.gain.linearRampToValueAtTime(0,t+len);
+    source.connect(filter).connect(gain).connect(audio.destination);
+    source.start();
+    if (snip) tone(1500,410,.065,.055,.05,"triangle");
+  }
+}
+
+let w,h,dpr,scale,ox,oy;
+function point(e) {
+  const box=canvas.getBoundingClientRect();
+  return {x:(e.clientX-box.left-ox)/scale,y:(e.clientY-box.top-oy)/scale};
+}
+function along(p,a,b) {
+  const x=b.x-a.x,y=b.y-a.y;
+  const u=clamp(((p.x-a.x)*x+(p.y-a.y)*y)/(x*x+y*y || 1),0,1);
+  return Math.hypot(p.x-a.x-u*x,p.y-a.y-u*y);
+}
+function hitRope(from,to) {
+  const count=Math.ceil(distance(from,to)/12) || 1;
+  for (let j=0;j<=count;j++) {
+    const p={x:from.x+(to.x-from.x)*j/count,y:from.y+(to.y-from.y)*j/count};
+    const i=sim.ropes.findIndex(a=>along(p,a,sim.p)<(n<=2?25:16)/scale);
+    if (i!==-1) return i;
+  }
+  return -1;
+}
+function otherHook() { return {x:c.x===m.x ? m.other : m.x,y:c.y}; }
+function amplitude(a,p) {
+  const energy=(p.y-a.y-(p.vx*p.vx+p.vy*p.vy)/(2*G))/a.l;
+  return Math.acos(clamp(energy,-1,1))/DEG;
+}
+canvas.addEventListener("pointerdown",ev=>{
+  if (drag || paused || !ev.isPrimary || ev.button!==0) return;
+  const start=point(ev), radius=26/scale;
+  const a=sim.ropes[0];
+  const hookChange=m.other && distance(start,otherHook())<=radius;
+  const padIndex=c.blocks.findIndex(b=>Math.abs(start.x-b.x)<=b.w/2 && Math.abs(start.y-b.y-10)<radius);
+  const object=n!==17 ? null : distance(start,c)<radius ? c :
+    distance(start,c.magnets[0])<radius ? c.magnets[0] : c.blocks[padIndex];
+  const mode=hookChange ? "hook" : object ? "move" : aiming ? "aim" : "cut";
+  if (mode==="cut" && (!a || sim.phase!=="moving")) return;
+  const old=object && {x:object.x,y:object.y}, previous=sim;
+  let prev=start;
+  if (mode==="cut") swipe={from:start,to:start,hit:hitRope(start,start)};
+  function move(p) {
+    if (mode==="cut") {
+      swipe.to=p;
+      if (swipe.hit<0) swipe.hit=hitRope(prev,p);
+      prev=p;
+    } else if (object) {
+      const margin=object===c ? c.l+30 : 85;
+      const x=clamp(old.x+p.x-start.x,margin,760-margin);
+      const other=object===c ? c.magnets[0] : c;
+      if (object.kind || Math.abs(x-other.x)>=radius*2) object.x=x;
+      if (object.kind) object.y=clamp(old.y+p.y-start.y,140,455);
+      sim=simulation(n,c);
+    }
+  }
+  if (document.activeElement instanceof HTMLButtonElement) document.activeElement.blur();
+  drag=window.KidsSafeDrag.begin(ev,{
+    onMove(e) { move(point(e)); },
+    onCancel() {
+      drag=swipe=null;
+      if (object) { Object.assign(object,old); sim=previous; ui(); }
+    },
+    onEnd(e,{moved}) {
+      drag=null;
+      const p=point(e);
+      move(p);
+      if (mode==="cut") {
+        const i=swipe.hit;
+        swipe=null;
+        if (i!==-1) release(i,p);
+      } else if (mode==="aim") {
+        const t=angle(a,p);
+        if (Math.abs(t)<=amplitude(a,sim.p) && Math.abs(distance(a,p)-a.l)<radius) {
+          target=t;
+          aiming=false;
+          say("armed");
+        }
+      } else if (mode==="hook") {
+        if (distance(p,otherHook())<=radius) {
+          c.x=otherHook().x;
+          edit("hook");
+          say(intro());
+        }
+      } else {
+        if (object.kind && !moved) c.blocks.splice(padIndex,1);
+        edit("move");
+      }
+    }
+  });
+});
+
+
+// Scenerię rysujemy raz na zmianę rozmiaru. Ruchome części korzystają z tej samej skali w obu osiach.
+const scenery=document.createElement("canvas");
+let g=ctx;
+const TAU=Math.PI*2;
+function paint(fill,stroke,width=1) {
+  if (fill) {g.fillStyle=fill;g.fill();}
+  if (stroke) {g.lineWidth=width;g.strokeStyle=stroke;g.stroke();}
+}
+function box(x,y,w,h,r,fill,stroke,width) {
+  g.beginPath();g.roundRect(x,y,w,h,r);paint(fill,stroke,width);
+}
+function oval(x,y,rx,ry,fill,stroke,width) {
+  g.beginPath();g.ellipse(x,y,rx,ry,0,0,TAU);paint(fill,stroke,width);
+}
+function path(points,fill,stroke,width) {
+  g.beginPath();
+  for (let i=0;i<points.length;i+=2) g.lineTo(points[i],points[i+1]);
+  if (fill) g.closePath();
+  paint(fill,stroke,width);
+}
+function line(x,y,X,Y,color,width) { path([x,y,X,Y],null,color,width); }
+function grad(y,dy,...colors) {
+  const bg=g.createLinearGradient(0,y,0,y+dy);
+  colors.forEach((v,i)=>bg.addColorStop(i/(colors.length-1),v));
+  return bg;
+}
+function place(x,y,fn,rotation=0,size=1) {
+  g.save();g.translate(x,y);g.rotate(rotation);g.scale(size,size);fn();g.restore();
+}
+function pine(x,y,size,light,dark) {
+  place(x,y,()=>{
+    line(0,0,0,-45,"#825835",5);
+    for (let j=0;j<4;j++) {
+      const t=-7-13*j,r=19-3*j;
+      path([-r,t,-r*.55,t-9,-r*.72,t-8,0,t-28,r*.68,t-8,r*.53,t-9,r,t,0,t+3],light);
+      path([0,t-28,r*.7,t-8,r*.53,t-9,r,t,0,t+3],dark);
+    }
+  },0,size);
+}
+function background() {
+  scenery.width=canvas.width;scenery.height=canvas.height;
+  g=scenery.getContext("2d");g.scale(dpr,dpr);
+  g.lineJoin=g.lineCap="round";
+  let seed=97;
+  function rand() { seed=seed*16807%2147483647;return seed/2147483647; }
+  const u=Math.min(w,h), horizon=h*.72;
+  box(0,0,w,h,0,grad(0,h*.8,"#61bdec","#b8edff","#fff2ca"));
+  const sx=w*.82,sy=h*.17;
+  const glow=g.createRadialGradient(sx,sy,0,sx,sy,u*.27);
+  glow.addColorStop(0,"#ffeda1");glow.addColorStop(1,"#fff9c100");
+  oval(sx,sy,u*.27,u*.27,glow);
+  oval(sx,sy,u*.076,u*.076,"#ffdf78","#fff8cc",4);
+  for (const [x,y,z] of [[.06,.21,.9],[.34,.12,.55],[.88,.32,.7],[.52,.38,.65]]) {
+    place(w*x,h*y,()=>{
+      for (const [cx,cy,r] of [[-36,0,19],[-6,-9,29],[22,-5,22],[41,2,14]]) oval(cx,cy,r,r*.75,"#ffffffd9");
+      box(-44,0,91,12,6,"#fff");
+    },0,z*u/320);
+  }
+  // Zachodzące na siebie granie, z oddzielną linią śniegu i cieniem na wschodnich stokach.
+  function peak(x,y,r,light,dark) {
+    const dy=horizon-y;
+    const left=[],right=[];
+    for (let j=0;j<=32;j++) {
+      const t=j/32;
+      const edge=()=>r*(t+.09*Math.sin(t*7)*t+(rand()-.5)*.064);
+      left.push(x-edge(),y+t*dy);right.unshift(x+edge(),y+t*dy);
+    }
+    const ridge=[x-.14*r,y+.27*dy,x-.06*r,y+.32*dy,x-.27*r,y+.68*dy,x-.21*r,horizon];
+    path([...left,...right],light);
+    path([x,y,...ridge,...right],dark);
+    path([x-.38*r,y+.37*dy,x-.23*r,y+.18*dy,x,y,x+.38*r,y+.37*dy,x+.18*r,y+.26*dy,
+      x+.27*r,y+.46*dy,x+.02*r,y+.26*dy,x-.16*r,y+.51*dy,x-.14*r,y+.28*dy], "#fcfcf6");
+    path([x,y,x+.38*r,y+.37*dy,x+.18*r,y+.26*dy,x+.27*r,y+.46*dy,x+.02*r,y+.26*dy,x-.16*r,y+.51*dy,x-.08*r,y+.23*dy],"#d4ebf9");
+    for (let j=0;j<10;j++) {
+      const t=.32+rand()*.45;
+      path([x+t*r*.65,y+dy*t,x+t*r*.76,y+dy*(t+.18),x+t*r*.57,y+dy*(t+.08)],"#ffffff24");
+    }
+  }
+  peak(.34*w,.32*h,.39*w,"#afd7e4","#94bddb");
+  peak(.95*w,.25*h,.43*w,"#a3cddd","#80aaca");
+  peak(.66*w,.35*h,.38*w,"#98c4da","#76a5c6");
+  peak(.07*w,.29*h,.44*w,"#9cc6d6","#79a1ba");
+  for (let k=0;k<3;k++) {
+    const top=x=>h*(.60+k*.118+.07*Math.sin(5*x/w+2*k)+.017*Math.cos(11*x/w+k));
+    const pts=[0,h];
+    for (let x=0;x<=w+6;x+=5) pts.push(x,top(x));
+    path([...pts,w,h],grad(top(w/2),h*.3,...[["#64ac9b","#bbd89b"],["#8ac270","#d9df80"],["#71ac57","#448448"]][k]));
+    for (let x=-10;x<w+10;x+=3+rand()*12) {
+      const size=(.07+rand()*.22)*(k+1)*u/420;
+      if (k===2 && x>w*.15 && x<w*.86) continue;
+      pine(x,top(x)+5,size,["#5d9995","#438a73","#236553"][k],["#49898b","#317362","#1b524b"][k]);
+    }
+  }
+  for (const [x,y,size] of [[.14,.795,.52],[.24,.81,.38],[.74,.876,.74]]) {
+    place(x*w,y*h,()=>{
+      box(-27,-36,54,36,2,"#ffe7b2","#804d36",2);
+      box(12,-59,8,24,1,"#975336");
+      path([-37,-32,0,-62,37,-32,29,-29,0,-51,-29,-29],"#bd5034","#823d2d",3);
+      box(-5,-18,11,18,1,"#885336");
+      for (const i of [-18,18]) box(i-5,-26,10,12,1,"#9ae0e6","#a66342",3);
+    },0,size*u/365);
+  }
+  for(let i=0;i<110;i++) {
+    const x=rand()*w,y=h*(.917+rand()*.09);
+    line(x,y,x+2,y-5,"#5a9342",1.3);
+    oval(x+2,y-5,1.8,1.7,i%3 ? "#ffe670" : "#fff3df");
+  }
+  g=ctx;
+}
+function resize() {
+  drag?.cancel();
+  dpr=Math.min(devicePixelRatio||1,2);
+  w=canvas.clientWidth;h=canvas.clientHeight;
+  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+  const span=n===1 ? 330 : n===2 ? 550 : 760;
+  const top=$("banner").offsetHeight ? h*.04+$("banner").offsetHeight+4 : 0;
+  scale=Math.min(w/span,(h-top)/516);
+  ox=w/2-(n===2?355:380)*scale;
+  oy=(h+top)/2-258*scale;
+  background();
+}
+function bolt(x,y,r=5) {
+  oval(x,y,r,r,"#aac3cd","#344456",2);
+  line(x-r*.5,y+r*.25,x+r*.5,y-r*.25,"#49586b",1.5);
+}
+function beam(x,y,width,height) {
+  box(x,y,width,height,5,grad(y,height,"#ffce87","#cb7938","#9f502c"),"#733d27",3);
+  line(x+6,y+4,x+width-6,y+4,"#ffe1a3",2);
+  for (let j=0;j<3;j++) {
+    const k=x+width*(.12+j*.29);
+    line(k,y+height*.62,k+width*.15,y+height*.52,"#99502499",1.7);
+  }
+  bolt(x+11,y+height*.5);bolt(x+width-11,y+height*.5);
+}
+function ring(x,y,r,color) {
+  oval(x,y,r,r,"#fff5b459","#fffcec",8);
+  oval(x,y,r,r,null,color,5);
+}
+function hook(a,magnet=false,highlight=false) {
+  place(a.x,a.y,()=>{
+    if (highlight) ring(0,-5,34,"#f5a500");
+    box(-14,-38,28,32,5,grad(-38,32,"#607c90","#becbd3","#445465"),"#2b394b",3);
+    bolt(0,-28,6);
+    for (const [col,width] of [["#26394e",13],[magnet?"#29ddcd":"#8ca7b7",7],["#ffffff99",2]]) {
+      g.beginPath();g.moveTo(-2,-10);g.bezierCurveTo(-31,5,7,30,13,1);paint(null,col,width);
+    }
+    if (magnet) oval(0,-10,7,7,"#42fff1","#146361",2);
+  });
+}
+function rope(a,p) {
+  const weight=n<=2 ? 1.65 : 1.25;
+  for (const [col,width,dash] of [["#582a19",10,[]],["#dd9344",6,[]],["#ffdd88",4,[3,7]]]) {
+    g.beginPath();g.moveTo(a.x,a.y);
+    g.lineTo(p.x,p.y);
+    g.setLineDash(dash);paint(null,col,width*weight);
+  }
+  g.setLineDash([]);
+}
+function parcel(p,type=m) {
+  place(p.x,p.y,()=>{
+    oval(0,-23,8,9,null,"#6e391c",4);
+    box(-27,-23,54,47,5,grad(-22,46,"#ffe1a2","#de8b43","#b76531"),"#743917",3);
+    path([-26,-13,-18,-22,23,-22,27,-14],"#ffd591");
+    box(-26,-13,52,5,1,"#975325");
+    box(-5,-22,10,45,1,"#c32f26");
+    box(-26,-3,52,8,1,"#de3b29");
+    line(-24,-2,24,-2,"#ff8b62",1.8);
+    box(9,8,12,9,1,"#fff1c8");
+    line(11,11,18,11,"#927558",1);
+    line(11,14,16,14,"#927558",1);
+    for (const i of [-1,1]) {
+      g.beginPath();g.moveTo(0,-21);g.bezierCurveTo(25*i,-45,22*i,-16,0,-21);paint("#ff5841","#a51e1a",3);
+    }
+    oval(0,-22,5,5,"#ef4e2e","#b22c22",2);
+    oval(0,1,9,9,"#a42b24","#7b271e",1);
+    oval(0,0,6,6,"#f35636","#ffad62",1.5);
+    path([-3,0,-1,3,4,-3],null,"#ffe6b7",1.8);
+    if (type.glass) {
+      box(-22,-17,44,36,6,grad(-17,36,"#f4fcff","#63cbff"),"#225991",3);
+      path([-10,-12,10,-12,7,-2,0,3,-7,-2],"#ffffff","#205883",2);
+      line(0,3,0,12,"#205883",3);line(-7,12,7,12,"#205883",3);
+      if (sim.broken && type===m) path([-16,-18,0,-6,-5,2,12,19],null,"#bd2213",4);
+    } else if (type.heavy) {
+      for (const x of [-19,12]) box(x,-22,7,44,2,"#5e6572","#394254",2);
+      box(-10,-10,20,20,3,"#444651");
+      path([-5,-1,0,6,5,-1,2,-1,2,-6,-2,-6,-2,-1],"white");
+    }
+  },p.rot);
+}
+function cart(type,active,delivered) {
+  const {x,y}=active ? goal(sim) : {x:type.goal[0],y:type.goal[1]};
+  const span=Math.abs(type.travel||0);
+  place(type.goal[0],y,()=>{
+    const base=78, bottom=(h-oy)/scale-y+10;
+    for (let j=0;j<5;j++) {
+      const top=base+j*105;
+      if (top>bottom) break;
+      for(const k of [-1,1]) {
+        line(k*54,top,-k*54,top+105,"#7a452d",12);
+        line(k*54,top,-k*54,top+105,"#c18249",6);
+        box(k*54-8,top,16,108,2,"#ad6e3c","#693f2d",3);
+      }
+    }
+    beam(-85-span,73,170+span*2,19);
+    box(-90-span,65,180+span*2,10,3,"#a4bac4","#394651",3);
+  });
+  place(x,y,()=>{
+    if (type.travel) g.scale(.8,1);
+    for (const i of [-41,41]) {
+      oval(i,51,17,17,"#334152","#252937",3);
+      oval(i,51,11,11,"#748995","#b3ccd1",2);
+      bolt(i,51);
+    }
+    box(-65,31,130,13,5,"#75362a","#512d25",3);
+    oval(0,0,69,11,"#712d20","#872414",4);
+    if (type.glass) oval(0,-4,62,15,grad(-20,30,"#fff","#9be0ff"),"#176197",3);
+    if (delivered) parcel({x:0,y:-11,rot:0},type);
+    path([-68,0,68,0,57,41,-57,41],type.glass ? grad(0,41,"#39bffe","#1368aa") : grad(0,41,"#ff6a42","#df3026","#b72923"),"#84271d",3);
+    box(-73,-6,146,12,5,"#ffcf38","#9f471c",3);
+    line(-57,32,57,32,"#ffb726",5);
+    for (let j of [-51,51]) bolt(j,17,4);
+    box(-20,6,40,25,3,"#fff3d4","#833828",2);
+    path([-19,8,0,21,19,8],null,"#ba5334",2.5);
+    oval(0,20,3,3,"#d63a26");
+    if (type.lid && !sim.open) {
+      box(-72,-21,144,18,6,"#187661","#104838",3);
+      star(0,-15,18);
+    }
+  });
+}
+
+
+function obstacle(b) {
+  const x=b.x-b.w/2;
+  if (b.kind==="wall") {
+    box(x,b.y,b.w,b.h,7,grad(b.y,b.h,"#f27942","#bf4026"),"#86321e",4);
+    for(let i=12;i<b.h-15;i+=32) path([x+17,b.y+i,x+6,b.y+i+9,x+17,b.y+i+18],null,"#fff4cd",4);
+    return;
+  }
+  if (b.kind==="switch") {
+    beam(x,b.y+11,b.w,19);
+    box(x,b.y,b.w,16,6,sim.open?"#45cf81":"#198565","#0d4c40",3);
+    star(b.x,b.y+4,20);
+    return;
+  }
+  if (b.kind==="wood") {beam(x,b.y,b.w,b.h);return;}
+  if (b.kind==="rock") {
+    const y=b.y, r=x+b.w, bottom=Math.max(550,(h-oy)/scale);
+    path([x,y+13,x+15,y,r-12,y,r,y+15,r,bottom,x,bottom],grad(y,250,"#95a1a1","#697e89","#435867"),"#475c64",4);
+    path([x+15,y,x+30,y+14,x+17,y+68,x+39,y+92,x,y+152,x,y+14],"#c3c4b8");
+    path([r-12,y,r-25,y+56,r-5,y+95,r-33,y+180,r,bottom,r,y+13],"#536877");
+    path([x,y+15,x+11,y-1,r-12,y-1,r,y+15,r-21,y+8,x+23,y+17],"#8abf50","#538441",3);
+    return;
+  }
+  for (let j=15;j<b.w-4;j+=23) {
+    path([x+j,b.y+6,x+j-8,b.y+13,x+j+6,b.y+18,x+j,b.y+23],null,"#482574",4);
+  }
+  box(x,b.y+19,b.w,8,4,"#724d9d","#493256",2);
+  box(x,b.y,b.w,12,5,grad(b.y,12,"#e7b6ff","#ab52eb","#8842bc"),"#542577",3);
+  for (const k of [-1,0,1]) path([b.x+25*k-7,b.y+8,b.x+25*k,b.y+3,b.x+25*k+7,b.y+8],null,"#fff",2.5);
+}
+function star(x,y,r) {
+  const pts=[];
+  for (let j=0;j<10;j++) {
+    const a=TAU*j/10,rad=j%2 ? r*.5 : r;
+    pts.push(x+Math.sin(a)*rad,y-Math.cos(a)*rad);
+  }
+  path(pts,"#ffdf36","#b06c13",3);
+  oval(x-2,y-4,r*.14,r*.14,"#fffdd3");
+}
+function scissors(p,r) {
+  place(p.x,p.y,()=>{
+    oval(0,0,26,26,"#fffdf3","#167875",3.4);
+    for(const k of [-1,1]) {
+      path([0,-3,k*12,-16,k*4,2],"#a4bfcb","#344c56",1.9);
+      line(0,0,-k*7,8,"#384859",3.5);
+      oval(k*8,10,5.3,5.3,"#fff9ec","#e9362b",4);
+    }
+    bolt(0,0,3.5);
+  },.48,r/26);
+}
+function arc(a,from,to) {
+  g.beginPath();
+  g.arc(a.x,a.y,a.l,(90-to)*DEG,(90-from)*DEG);
+  paint(null,"#fffff0df",9);
+  g.setLineDash([6,11]);paint(null,"#227a83",4);g.setLineDash([]);
+}
+
+function trail(points,ghosted) {
+  if (!points.length) return;
+  g.beginPath();
+  for (const p of points) {
+    if (p.start) g.moveTo(p.x,p.y);
+    else g.lineTo(p.x,p.y);
+  }
+  if (ghosted) g.setLineDash([12,12]);
+  paint(null,ghosted?"#43317c88":"#fffbeecc",ghosted ? 5 : 4);
+  g.setLineDash([]);
+}
+function flag(now) {
+  place(650,50,()=>{
+    line(0,0,0,80,"#49393b",6);
+    bolt(0,0,6);
+    g.scale(Math.sign(m.wind),1);
+    const y=8*Math.sin(now/200);
+    path([0,5,50,3+y,95,16+y,50,31+y,0,32],"#e74b2c","#863125",3);
+    path([18,10,30,18,18,26,38,25,51,17,38,9],"white");
+  });
+}
+function scene(now) {
+  g.setTransform(dpr,0,0,dpr,0,0);
+  g.drawImage(scenery,0,0,w,h);
+  g.translate(ox,oy);g.scale(scale,scale);g.lineCap=g.lineJoin="round";
+  const {p,ropes,phase}=sim, a=ropes[0];
+  const pulse=Math.sin(now*.005)*3;
+  const handles=[c,...c.magnets];
+  if (m.left) handles.push({x:m.left,y:60});
+  if (m.other) handles.push(otherHook());
+  const xMin=Math.min(...handles.map(v=>v.x))-44,xMax=Math.max(...handles.map(v=>v.x))+44;
+  for (const x of [xMin+15,xMax-15]) {
+    line(x,-oy/scale-5,x,22,"#563528",10);
+    line(x-1,-oy/scale-5,x-1,22,"#ba7946",4);
+  }
+  beam(xMin,12,xMax-xMin,26);
+  for (const v of handles) hook(v,!!v.dy,n===17 || !!m.other);
+  for (const mag of c.magnets.slice(sim.caught)) {
+    const b=beacon(mag);
+    g.setLineDash([5,12]);line(mag.x,mag.y,b.x,b.y,"#178087",5);g.setLineDash([]);
+    ring(b.x,b.y,35+pulse,"#169c9b");
+    oval(b.x,b.y,8,8,"#4eeadd","#127576",3);
+  }
+  if (m.wind) flag(now);
+  if (n===16) cart(c.second?missions[15]:m.second,false,c.second);
+  cart(m,true,phase==="win");
+  for (const b of c.blocks) obstacle(b);
+  trail(ghost,true);trail(trace,false);
+  for (const v of ropes) rope(v,p);
+  if (n<=2 && a) {
+    const x=(a.x+p.x)/2, y=(a.y+p.y)/2;
+    ring(x,y,(21+pulse)/scale,"#fdac0a");
+    for (const k of [-1,1]) {
+      const dx=k*(31+pulse)/scale;
+      path([x+dx+k*7/scale,y-7/scale,x+dx,y,x+dx+k*7/scale,y+7/scale],null,"#116377",4/scale);
+    }
+  }
+  if (phase!=="win") parcel(p);
+  if (aiming) {
+    const max=amplitude(a,p);
+    arc(a,-max,max);
+  }
+  if (target!==null) scissors(at(a,target),Math.max(28,18/scale));
+  if (phase==="moving" && Math.hypot(p.vx,p.vy)>30) {
+    const len=Math.min(110,Math.hypot(p.vx,p.vy)*.14);
+    place(p.x,p.y,()=>{
+      for(const [color,width] of [["#fff",9],["#146685",5]]) {
+        line(32,0,len+42,0,color,width);
+        path([len+28,-10,len+42,0,len+28,10],null,color,width);
+      }
+    },Math.atan2(p.vy,p.vx));
+  }
+  if (flash && now-flash.t<310) {
+    const t=(now-flash.t)/310;
+    place(flash.x,flash.y,()=>{
+      g.globalAlpha=1-t;
+      for(let j=0;j<8;j++){
+        g.rotate(TAU/8);
+        line(5+20*t,0,24+24*t,0,j%2 ? "#fff" : "#ffda3d",5);
+      }
+    });
+  }
+  if (swipe) line(swipe.from.x,swipe.from.y,swipe.to.x,swipe.to.y,"#fff",6);
+}
+let lastTime=0, accumulator=0;
+function frame(now) {
+  if (!paused && !aiming && !document.hidden && sim.phase==="moving" && !(drag && (!swipe || swipe.hit>=0))) {
+    accumulator+=clamp((now-lastTime)/1000,0,.06)*(slow ? .26 : n===2 ? .4 : .50);
+    while (accumulator>=DT && sim.phase==="moving") {
+      tick();
+      accumulator-=DT;
+    }
+  } else accumulator=0;
+  lastTime=now;
+  if (!paused && w && h) scene(now);
+  requestAnimationFrame(frame);
+}
+loadLevel(Number.isInteger(saved.level) && missions[saved.level-1] ? saved.level : 1);
+new ResizeObserver(()=>{
+  if (w!==canvas.clientWidth || h!==canvas.clientHeight) resize();
+}).observe(canvas);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

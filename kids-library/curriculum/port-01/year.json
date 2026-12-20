@@ -1,0 +1,158 @@
+[
+  {
+    "month": 1,
+    "theme": "Port i ciężkie maszyny",
+    "questions": [
+      "Co podtrzymuje dźwig?",
+      "Jak przesunąć ciężar?",
+      "Gdzie podeprzeć most?"
+    ],
+    "interactive": "Porównaj rozstaw podpór i wysięg. W wadze schowaj część skrzyń. W strzałkach ułóż drogę dostawy.",
+    "video": "Prawdziwy żuraw rozstawia podpory. Zatrzymaj przed podniesieniem skrzyni.",
+    "audio": "Radio portowe. „Near, far, lift”. PL — wysłuchaj /m/ w „most” i „motor”.",
+    "offline": "Karton na pudełku. Dziecko projektuje nabrzeże i pokazuje, gdzie przesunąć pomost, gdy zaczyna się przechylać."
+  },
+  {
+    "month": 2,
+    "theme": "Koła, silniki i pociągi",
+    "questions": [
+      "Co zmienia kierunek?",
+      "Jak ruch tłoka obraca wał?",
+      "Skąd koła dostają napęd?"
+    ],
+    "interactive": "Zdejmuj warstwy układu korbowego. Zmień liczbę kół zębatych. We wzorach kontynuuj rytm obrotów.",
+    "video": "Zbliżenie korby roweru lub wiązarów parowozu. Porównaj ruch posuwisty i obrotowy.",
+    "audio": "Odgłosy stacji w kolejności. „Turn, stop, go”. PL — podziel „ko-ło” i „wa-gon” na sylaby.",
+    "offline": "Narysujcie strzałki obrotów. Dziecko odgrywa mechanizm jedną ręką, tata drugą. Zamieńcie role."
+  },
+  {
+    "month": 3,
+    "theme": "Prąd, światło i sygnały",
+    "questions": [
+      "Gdzie jest przerwa?",
+      "Co zasłoni światło?",
+      "Jak przekazać wiadomość?"
+    ],
+    "interactive": "Z rur zrób obwód z baterią, lampką i wyłącznikiem [67]. Zakoduj sekwencję sygnałów. Różnicuj również kształtem.",
+    "video": "Obejrzyjcie sygnalizator i światło latarni. Szukajcie zmiany w rzeczywistym otoczeniu.",
+    "audio": "Dwa rytmy dla statków. „On, off, light”. PL — znajdź /l/ w „lampa”, potem w „las”.",
+    "offline": "Ułóżcie zamkniętą drogę z dużych kartek. Rodzic zabiera jedną. Dziecko wynajduje własny kod klaskania."
+  },
+  {
+    "month": 4,
+    "theme": "Woda, rzeki i pogoda",
+    "questions": [
+      "Dokąd popłynie woda?",
+      "Jak powstaje zakole?",
+      "Skąd deszcz?"
+    ],
+    "interactive": "Zmieniaj nachylenie koryta. Przełączaj mapę terenu i przekrój. W rurach doprowadź wodę do dwóch pól.",
+    "video": "Potok po deszczu i przyspieszony ruch chmur. Wskaż realny kierunek przepływu.",
+    "audio": "Przygody kropli. „Up, down, rain”. PL — wskaż, czy „woda” i „worek” zaczynają się podobnie.",
+    "offline": "Na tacy przechyl lekko mokry talerz. Narysuj trasę kropli. Zmień kierunek pochylenia i sprawdź przewidywanie."
+  },
+  {
+    "month": 5,
+    "theme": "Rośliny i małe zwierzęta",
+    "questions": [
+      "Czego potrzebuje siewka?",
+      "Po co owadom kwiaty?",
+      "Gdzie schował się owad?"
+    ],
+    "interactive": "Zestaw zdjęcia tej samej rośliny z kolejnych dni. Uporządkuj, porównaj wysokość, zakoduj drogę zapylacza.",
+    "video": "Kiełkowanie w przyspieszeniu. Potem prawdziwe zachowanie owada przy kwiecie.",
+    "audio": "Reporter z łąki. „Seed, leaf, bee”. PL — poszukaj rymu do „mak”. Wybierz M z dwóch znanych liter, jeśli gotowy.",
+    "offline": "Na spacerze wyszukaj trzy różne liście. Wymyśl kryterium sortowania, które tata musi odgadnąć."
+  },
+  {
+    "month": 6,
+    "theme": "Ciało w ruchu",
+    "questions": [
+      "Dokąd idzie kęs?",
+      "Dlaczego szybciej oddycham?",
+      "Co zgina rękę?"
+    ],
+    "interactive": "Śledź drogę kęsa, potem osobno powietrza. Porównuj rytmy przed spokojnym ruchem i po nim. Bez diagnozowania.",
+    "video": "Animacja pracy przepony lub wiarygodny przekrój. Zatrzymaj przed kolejnym wdechem.",
+    "audio": "Opowieść o podróży kanapki. „Breathe, bend, stretch”. PL — połącz /m/ i /a/ w „ma”, jeśli oba dźwięki są znane.",
+    "offline": "Zegnij i wyprostuj łokieć. Ułóż z papierowych pasków ruchomą rękę. Pokaż, gdzie wypadnie przegub."
+  },
+  {
+    "month": 7,
+    "theme": "Lotnictwo i powietrze",
+    "questions": [
+      "Co hamuje?",
+      "Co pcha?",
+      "Kiedy samolot leci równo?"
+    ],
+    "interactive": "Porównaj opadanie płaskiej i zgniecionej kartki. Na samolocie w równym locie pokaż parami siły [68]. Planuj trasę na mapie.",
+    "video": "Obserwuj start, spokojny przelot i lądowanie. Nie ucz mitu o obowiązkowym spotkaniu strug za skrzydłem [69].",
+    "audio": "Wieża i pilot. „Ready, take off, land”. PL — rozpoznaj /s/ w „samolot” i „sok”.",
+    "offline": "Upuść dwie kartki o tej samej masie, jedną zgniecioną. Zamień dłonie. Dziecko projektuje wolniej spadający kształt."
+  },
+  {
+    "month": 8,
+    "theme": "Ziemia, skały i wulkany",
+    "questions": [
+      "Co jest pod górą?",
+      "Co zmienia się latami?",
+      "Gdzie są wulkany?"
+    ],
+    "interactive": "Przesuń czas erozji, przełącz przekrój i mapę. Odtwórz z warstw układ wzorów. Pokaż różnicę między magmą i lawą.",
+    "video": "Nagranie lawy i zdjęcia tego samego terenu z dwóch okresów. Zaznacz różne skale czasu.",
+    "audio": "Wiadomość od geologa. „Rock, hot, cold”. PL — ułóż „la-wa” z dźwięków sylab nagranych przez tatę.",
+    "offline": "Z plasteliny zróbcie warstwową górę. Rozdzielcie ją rękami. Porównajcie widok z góry i od środka."
+  },
+  {
+    "month": 9,
+    "theme": "Słońce, Ziemia i Księżyc",
+    "questions": [
+      "Kiedy jest noc?",
+      "Co oświetla Księżyc?",
+      "Skąd różne kształty?"
+    ],
+    "interactive": "Obracaj globus z punktem domu. W osobnej scenie zmień położenie Księżyca i widok obserwatora. Ułóż cykl obrazów [70].",
+    "video": "Seria zdjęć faz z datami. Odróżnij zmienną widoczną część oświetlonej półkuli od zaćmienia.",
+    "audio": "Łączność ze stacją. „Day, night, moon”. PL — znajdź /n/ w „noc” i „nos”.",
+    "offline": "Oświetl piłkę stojącą lampą. Oznacz dom papierowym znakiem i obracaj piłkę. Dziecko wymyśla widok z drugiej strony."
+  },
+  {
+    "month": 10,
+    "theme": "Mapy, miasta i podróżnicy",
+    "questions": [
+      "Jak pokazać pokój z góry?",
+      "Co oznacza symbol?",
+      "Jak wybrać trasę?"
+    ],
+    "interactive": "Przełącz widok miasta z boku i z góry. Wyznacz drogę z jednym objazdem. Porównaj dwie trasy liczbą kroków.",
+    "video": "Widok z góry na znany most lub rzekę. Porównaj ze zdjęciem z ziemi i symbolem na mapie.",
+    "audio": "Instrukcje nawigatora. „Left, right, across”. PL — połącz „ma-pa”, wybierz ilustrację do usłyszanego wyrazu.",
+    "offline": "Narysujcie mapę pokoju. Dziecko chowa zabawkę i zaznacza miejsce. Tata próbuje odnaleźć ją według legendy."
+  },
+  {
+    "month": 11,
+    "theme": "Historia codziennych wynalazków",
+    "questions": [
+      "Jak podróżowano dawniej?",
+      "Co zmieniła kolej?",
+      "Skąd wiemy, jak było?"
+    ],
+    "interactive": "Ułóż trzy zweryfikowane fotografie w czasie. Na tej samej mapie porównaj możliwe środki transportu. Oddziel ślad od domysłu.",
+    "video": "Archiwalny i współczesny widok ulicy. Zaznacz, co widać na zdjęciu, a co dopowiada narrator.",
+    "audio": "Rozmowa z dawnym listonoszem oznaczona jako fikcja. „Old, new, before”. PL — odszukaj znaną literę w nazwie miejsca.",
+    "offline": "Rodzic pokazuje starsze zdjęcie. Dziecko rysuje, jak może wyglądać to miejsce za sto lat. Co na pewno wiemy o przeszłości?"
+  },
+  {
+    "month": 12,
+    "theme": "Własne muzeum wynalazków",
+    "questions": [
+      "Co już rozumiem?",
+      "Jak to wykorzystam inaczej?",
+      "Czego chcę dowiedzieć się teraz?"
+    ],
+    "interactive": "Połącz dwie znane reguły w projekcie miasta lub stacji. Zaprogramuj robota, oświetl port, zaplanuj dojazd. Jedna awaria naraz.",
+    "video": "Wybierz wspólnie dwa znane ujęcia. Dziecko może zostać lektorem i zatrzymać film w ważnym miejscu.",
+    "audio": "Audioprzewodnik opowiedziany tacie. „Show me, try again”. PL — ułóż krótki podpis ze znanych liter z pomocą dorosłego.",
+    "offline": "Zbuduj wystawę z trzech przedmiotów. Tata testuje jeden wynalazek w nowym ustawieniu. Dziecko decyduje, co zachować."
+  }
+]

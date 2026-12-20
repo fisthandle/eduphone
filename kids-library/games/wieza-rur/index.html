@@ -1,0 +1,817 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Sortowanie Rur</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; touch-action: manipulation; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: #FFF6E0; color: #3E2A14;
+    font-family: system-ui, -apple-system, sans-serif; overflow: hidden;
+  }
+  .app {
+    display: flex; flex-direction: column; align-items: stretch;
+    width: 100%; height: 100%; padding: 6px 8px 10px; gap: 6px;
+  }
+  .side { display: flex; flex-direction: column; align-items: center; width: 100%; flex-shrink: 0; }
+  .hud button { min-width: 44px; min-height: 44px; flex-shrink: 0; }
+  .hud button:active { transform: none !important; filter: brightness(0.9); }
+  .hud {
+    display: flex; align-items: center; justify-content: space-between;
+    width: 100%; padding-left: 60px; min-height: 44px; gap: 4px;
+  }
+  .badges { display: flex; gap: 4px; align-items: center; flex-shrink: 0; }
+  .badge {
+    background: #fff; border: 2px solid #E5CFA2; border-radius: 12px;
+    padding: 5px 8px; font-size: 15px; font-weight: 900; white-space: nowrap; color: #3E2A14;
+  }
+  .badge.moves { background: #FFF2B8; border-color: #E8B84B; color: #7C4F00; }
+  .btns { display: flex; gap: 4px; flex-shrink: 0; }
+  .btn {
+    border: none; border-radius: 12px; padding: 6px 8px;
+    font-size: 18px; font-weight: 900; background: #EAD9B7; color: #3E2A14; white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.94); }
+  .btn.undo { background: #F29F32; color: #fff; box-shadow: 0 3px 0 #B86E14; }
+  .btn.hint { background: #FBD000; color: #3E2A14; box-shadow: 0 3px 0 #C79A00; }
+  .stage {
+    flex: 1; min-height: 0; width: 100%;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    align-content: center; gap: 14px 12px; padding: 8px 6px 10px;
+  }
+  .stage.two-rows .pipe-col { width: calc(25% - 12px); max-width: 104px; min-width: 72px; }
+  .stage.three-row .pipe-col { width: calc(33.3% - 14px); max-width: 122px; min-width: 82px; }
+  .pipe-col {
+    flex: 0 1 auto; width: 92px; max-width: 118px;
+    display: flex; flex-direction: column; align-items: center;
+    cursor: pointer; position: relative; transition: transform 0.14s ease;
+  }
+  .pipe-col:active { transform: scale(0.97); }
+  .float-slot {
+    height: 58px; width: 100%; display: flex; align-items: center; justify-content: center;
+    margin-bottom: 2px; position: relative;
+  }
+  .done-star {
+    font-size: 26px; animation: popIn 0.3s ease;
+    filter: drop-shadow(0 2px 4px rgba(180,120,0,0.45));
+  }
+  @keyframes popIn { 0% { transform: scale(0.3); opacity: 0; } 70% { transform: scale(1.22); } 100% { transform: scale(1); opacity: 1; } }
+  .pipe-rim {
+    width: 106%; height: 22px; border-radius: 10px; z-index: 3;
+    background: linear-gradient(90deg, #1E7A26 0%, #5CE061 28%, #43B047 62%, #1D6E23 100%);
+    border: 3px solid #164F1B;
+    box-shadow: inset 0 3px 0 rgba(255,255,255,0.45), 0 4px 6px rgba(0,0,0,0.22);
+    transition: box-shadow 0.15s, border-color 0.15s;
+  }
+  .pipe-body {
+    width: 88%; border-radius: 0 0 20px 20px; margin-top: -3px;
+    background: linear-gradient(90deg, #1B3B24 0%, #2B5738 22%, #1B3B24 80%, #102616 100%);
+    border: 4px solid #1E6E24; border-top: none;
+    padding: 6px 4px 8px;
+    display: flex; flex-direction: column-reverse; align-items: center; justify-content: flex-start;
+    gap: 5px;
+    box-shadow: inset 0 6px 12px rgba(0,0,0,0.45), 0 6px 10px rgba(30,60,25,0.22);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .pipe-col.sel .pipe-rim { border-color: #FBD000; box-shadow: 0 0 0 3px rgba(251,208,0,0.65), 0 4px 8px rgba(0,0,0,0.25); }
+  .pipe-col.sel .pipe-body { border-color: #FBD000; }
+  .pipe-col.hint-from .pipe-rim, .pipe-col.hint-from .pipe-body { border-color: #2D88D8; box-shadow: 0 0 0 4px rgba(45,136,216,0.45); }
+  .pipe-col.hint-to .pipe-rim, .pipe-col.hint-to .pipe-body { border-color: #FBD000; box-shadow: 0 0 0 4px rgba(251,208,0,0.6); }
+  .pipe-col.done .pipe-rim { background: linear-gradient(90deg, #C79200 0%, #FFE45E 30%, #F2B600 65%, #A67400 100%); border-color: #7A5200; }
+  .pipe-col.done .pipe-body { border-color: #C79200; }
+  /* Odrzucony ruch: postać leci nad wybraną rurę, dotyka przeszkody i wraca.
+     Ta sama chwila pokazuje przyczynę: pełną rurę albo parę różnych postaci. */
+  .pipe-col.sel { z-index: 4; }
+  .pipe-col.err { animation: shake 0.28s 0.34s; }
+  .pipe-col.full .pipe-rim, .pipe-col.full .pipe-body { animation: blocked 1.5s 0.3s; }
+  @keyframes blocked { 0%, 70% { border-color: #FF7B1C; box-shadow: 0 0 0 5px #FF7B1C; } }
+  @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+  .token {
+    width: 50px; height: 50px; border-radius: 50%;
+    border: 3px solid rgba(255,255,255,0.82);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: inset 0 4px 4px rgba(255,255,255,0.42), inset 0 -4px 6px rgba(0,0,0,0.26), 0 3px 5px rgba(0,0,0,0.35);
+    flex-shrink: 0; padding: 3px;
+  }
+  .token.compact { width: 42px; height: 42px; padding: 2px; }
+  .token.lifted {
+    pointer-events: none; /* w locie nie przechwytuje dotknięcia rury pod spodem */
+    transform: translateY(-4px) scale(1.1);
+    box-shadow: 0 0 0 3px #FBD000, 0 8px 14px rgba(0,0,0,0.32);
+    animation: bob 0.9s ease-in-out infinite alternate;
+  }
+  .token.lifted.refused { animation: refuse 1.15s ease-in-out, bob 0.9s 1.15s ease-in-out infinite alternate; }
+  @keyframes refuse {
+    18% { translate: var(--dx) var(--over); }
+    30% { translate: var(--dx) var(--dy); }
+    38% { translate: var(--dx) calc(var(--dy) - 9px); }
+    46%, 72% { translate: var(--dx) var(--dy); }
+    84% { translate: var(--dx) var(--over); }
+  }
+  .token.clash { outline: 5px solid transparent; animation: clash 1.5s 0.3s; }
+  .token.lifted.clash { animation: refuse 1.15s ease-in-out, clash 1.5s 0.3s, bob 0.9s 1.15s ease-in-out infinite alternate; }
+  @keyframes clash { 0%, 70% { outline-color: #FF7B1C; } }
+  .pipe-col.invite .token:last-child { animation: invite 1.1s ease-in-out infinite alternate; }
+  @keyframes invite { to { transform: translateY(-5px) scale(1.06); } }
+  @media (prefers-reduced-motion: reduce) {
+    .token.lifted.refused { animation: none; }
+    .token.lifted.clash { animation: clash 1.5s; }
+    .pipe-col.invite .token:last-child { animation: none; }
+  }
+  @keyframes bob { from { transform: translateY(-2px) scale(1.08); } to { transform: translateY(-8px) scale(1.12); } }
+  .token img.sprite-img { width: 94%; height: 94%; }
+
+  .deadlock-bar {
+    position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
+    background: #FFF9EA; border: 3px solid #E57A25; border-radius: 22px;
+    padding: 12px 16px; display: none; flex-direction: column; align-items: center;
+    gap: 10px; z-index: 45; max-width: 94%; width: 340px;
+    box-shadow: 0 10px 26px rgba(62,42,20,0.34); text-align: center;
+  }
+  .deadlock-bar.show { display: flex; }
+  .deadlock-msg { font-size: 17px; font-weight: 900; color: #8A3714; }
+  .deadlock-btns { display: flex; gap: 10px; width: 100%; }
+  .dl-btn {
+    flex: 1; border: none; border-radius: 16px; padding: 12px 10px;
+    font-size: 17px; font-weight: 900; color: #fff;
+  }
+  .dl-btn.undo { background: #F29F32; box-shadow: 0 4px 0 #B86E14; }
+  .dl-btn.restart { background: #E54848; box-shadow: 0 4px 0 #A62121; }
+
+  .win {
+    position: fixed; inset: 0; background: rgba(255,246,224,0.96);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    gap: 16px; z-index: 50; text-align: center;
+  }
+  .win.show { display: flex; }
+  .next-btn {
+    border: none; border-radius: 22px; padding: 18px 44px;
+    font-size: 28px; font-weight: 900; background: #43B047; color: #fff; box-shadow: 0 5px 0 #267829;
+  }
+  @media (max-width: 400px) and (orientation: portrait) {
+    .badge { padding-inline: 4px; font-size: 13px; }
+    .btn { padding-inline: 5px; }
+  }
+  @media (orientation: landscape) {
+    .app { flex-direction: row; align-items: stretch; padding: 6px 10px; gap: 8px; }
+    .side { justify-content: center; width: 92px; padding-top: 48px; }
+    .hud { flex-direction: column; width: 100%; padding-left: 0; gap: 6px; }
+    .badges { flex-direction: column; width: 100%; }
+    .badge { width: 100%; text-align: center; padding: 5px 4px; font-size: 15px; }
+    .btns { flex-direction: column; width: 100%; gap: 5px; }
+    .btn { width: 100%; padding: 7px 4px; font-size: 20px; }
+    .stage { flex-wrap: nowrap; gap: 10px; }
+    .stage.two-rows .pipe-col, .stage.three-row .pipe-col { width: auto; flex: 1; min-width: 62px; max-width: 96px; }
+    .float-slot { height: 48px; }
+    .token { width: 42px; height: 42px; }
+    .token.compact { width: 38px; height: 38px; }
+  }
+  .picker {
+    position: fixed; inset: 0; background: rgba(255,246,224,0.97);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    padding: 54px 16px 16px; gap: 14px; z-index: 60;
+  }
+  .picker.show { display: flex; }
+  .picker-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+    gap: 10px; width: 100%; max-width: 560px; max-height: 75vh; overflow-y: auto; padding: 4px;
+  }
+  .p-btn {
+    border: 3px solid #E2CCA2; border-radius: 16px; padding: 12px 4px;
+    background: #fff; font-size: 19px; font-weight: 900; color: #3E2A14;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+  }
+  .p-btn.done { background: #DDF3E4; border-color: #49A867; }
+  .p-btn.cur { border-color: #E85D5D; outline: 3px solid #F2B632; }
+  .p-btn.locked { opacity: 0.35; pointer-events: none; }
+  .p-close {
+    border: none; border-radius: 18px; padding: 12px 32px;
+    font-size: 22px; font-weight: 900; background: #EAD9B7; color: #3E2A14;
+  }
+
+/* === UNIFIED_VOICE_CSS_START === */
+  .btn-help, #helpBtn {
+    background: #2D88D8 !important; color: #fff !important;
+    box-shadow: 0 3px 0 #1B5A94 !important; border: none !important;
+  }
+  .btn-help:active, #helpBtn:active { transform: scale(0.94); }
+  .v-intro {
+    position: fixed; inset: 0; background: rgba(255,246,224,0.97);
+    display: none; align-items: center; justify-content: center;
+    padding: 52px 12px 12px; z-index: 80;
+  }
+  .v-intro.show { display: flex; }
+  .v-card {
+    background: #fff; border: 4px solid #E5CFA2; border-radius: 26px;
+    padding: 14px 16px; max-width: 480px; width: 96%; max-height: 100%;
+    overflow-y: auto; display: flex; flex-direction: column; align-items: center;
+    gap: 10px; text-align: center; box-shadow: 0 7px 0 #D8BE8C;
+  }
+  .v-head {
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    width: 100%; background: #FFF8E6; border: 3px dashed #E5CFA2;
+    border-radius: 18px; padding: 8px 14px;
+  }
+  .v-demo { font-size: 36px; line-height: 1.1; display: flex; align-items: center; gap: 6px; }
+  .v-title { font-size: 22px; font-weight: 900; color: #3E2A14; }
+  .v-legend { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; width: 100%; }
+  .v-item {
+    border: 2px solid #E5D4B3; border-radius: 16px; background: #FFFDF8;
+    padding: 7px 4px; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 4px; cursor: pointer;
+    box-shadow: 0 3px 0 #E2CCA2; transition: transform 0.1s;
+  }
+  .v-item:active, .v-item.speaking { transform: scale(0.96); border-color: #2D88D8; background: #EAF4FF; }
+  .v-chip {
+    min-width: 42px; height: 34px; padding: 0 9px; border-radius: 11px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 900; box-shadow: 0 2px 0 rgba(0,0,0,0.16);
+  }
+  .v-lbl { font-size: 12px; font-weight: 800; color: #5A4123; line-height: 1.1; }
+  .v-actions { display: flex; gap: 10px; width: 100%; justify-content: center; margin-top: 2px; }
+  .v-speak {
+    border: none; border-radius: 20px; padding: 13px 18px;
+    font-size: 20px; font-weight: 900; background: #2D88D8; color: #fff;
+    box-shadow: 0 4px 0 #1B5A94; display: flex; align-items: center; gap: 6px;
+  }
+  .v-play {
+    flex: 1; max-width: 240px; border: none; border-radius: 20px; padding: 13px 24px;
+    font-size: 24px; font-weight: 900; background: #43B047; color: #fff;
+    box-shadow: 0 4px 0 #267829;
+  }
+  @media (orientation: landscape) {
+    .v-intro { padding: 10px 14px 10px 70px; }
+    .v-card { max-width: 720px; padding: 10px 14px; gap: 7px; }
+    .v-legend { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 6px; }
+    .v-speak, .v-play { padding: 10px 18px; font-size: 20px; }
+  }
+/* === UNIFIED_VOICE_CSS_END === */
+</style>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🔴🔴🔴 🟢🟢🟢"></script>
+</head>
+<body>
+<div class="app">
+  <div class="side">
+    <div class="hud">
+      <div class="badges">
+        <button class="badge" id="lvlLabel">1 / 20</button>
+        <div class="badge moves" id="moveLabel">0</div>
+      </div>
+      <div class="btns">
+        <button class="btn undo" id="undoBtn">↩</button>
+        <button class="btn hint" id="hintBtn">💡2</button>
+        <button class="btn" id="resetBtn">↺</button>
+        <button class="btn" id="helpBtn" aria-label="Jak grać?">?</button>
+      </div>
+    </div>
+  </div>
+  <div class="stage" id="stage"></div>
+</div>
+<div class="deadlock-bar" id="deadlockBar">
+  <div class="deadlock-msg">🧱 Rury się zablokowały! Brak dalszego ruchu.</div>
+  <div class="deadlock-btns">
+    <button class="dl-btn undo" id="dlUndoBtn">↩ Cofnij krok</button>
+    <button class="dl-btn restart" id="dlRestartBtn">↺ Restart</button>
+  </div>
+</div>
+<div class="win" id="win">
+  <div style="display:flex;gap:12px" id="winHero"></div>
+  <div style="font-size:28px;font-weight:900;color:#7C4F00" id="winInfo">⭐⭐⭐</div>
+  <button class="next-btn" id="nextBtn">▶</button>
+</div>
+<script>
+const KB = {
+  load() {
+    try { if (window.KidsBridge && window.KidsBridge.loadState) return JSON.parse(window.KidsBridge.loadState() || "{}"); } catch (e) {}
+    return {};
+  },
+  save(obj) {
+    try { if (window.KidsBridge && window.KidsBridge.saveState) window.KidsBridge.saveState(JSON.stringify(obj)); } catch (e) {}
+  },
+  logLevel(level, success, mistakes, hints, moves, timeSec) {
+    try { if (window.KidsBridge && window.KidsBridge.logLevel) window.KidsBridge.logLevel(level, !!success, mistakes|0, hints|0, moves|0, Math.max(1, Math.round(timeSec))); } catch (e) {}
+  },
+  logAction(action, detail) {
+    try { if (window.KidsBridge && window.KidsBridge.logAction) window.KidsBridge.logAction(String(action), detail ? JSON.stringify(detail) : ""); } catch (e) {}
+  },
+  report(score, done) {
+    try { if (window.KidsBridge && window.KidsBridge.reportProgress) window.KidsBridge.reportProgress(score|0, !!done); } catch (e) {}
+  }
+};
+
+function openLevelPicker(total, curIdx, state, onPick) {
+  let el = document.getElementById("lvlPicker");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "lvlPicker";
+    el.className = "picker";
+    el.innerHTML = '<div class="picker-grid" id="lvlPickerGrid"></div><button class="p-close" id="lvlPickerClose">✕</button>';
+    document.body.appendChild(el);
+    document.getElementById("lvlPickerClose").onclick = () => el.classList.remove("show");
+  }
+  const grid = document.getElementById("lvlPickerGrid");
+  grid.innerHTML = "";
+  const maxU = Math.min(total - 1, Math.max(0, state.maxUnlocked || 0));
+  const doneSet = new Set(state.solved || []);
+  for (let i = 0; i < total; i++) {
+    const b = document.createElement("button");
+    const isDone = doneSet.has(i);
+    const unlocked = i <= maxU;
+    b.className = "p-btn" + (isDone ? " done" : "") + (i === curIdx ? " cur" : "") + (!unlocked ? " locked" : "");
+    b.innerHTML = "<span>" + (i + 1) + "</span><span style='font-size:14px'>" + (isDone ? "⭐" : unlocked ? "▶" : "🔒") + "</span>";
+    if (unlocked) {
+      b.onclick = () => { el.classList.remove("show"); KB.logAction("level_pick", { level: i + 1 }); onPick(i); };
+    }
+    grid.appendChild(b);
+  }
+  el.classList.add("show");
+}
+
+const TOKENS = {
+  1: { name: "Lisek",    bg: "#E52521", src: "/_shared/sprites/fox.png" },
+  2: { name: "Żabka",    bg: "#43B047", src: "/_shared/sprites/frog.png" },
+  3: { name: "Gwiazdka", bg: "#FBD000", src: "/_shared/sprites/star.png" },
+  4: { name: "Wieloryb", bg: "#2D88D8", src: "/_shared/sprites/whale.png" },
+  5: { name: "Motylek",  bg: "#B550D6", src: "/_shared/sprites/butterfly.png" },
+  6: { name: "Kwiatek",  bg: "#FF7B1C", src: "/_shared/sprites/flower.png" }
+};
+
+function tokenImg(id) {
+  const t = TOKENS[id] || TOKENS[1];
+  return `<img class="sprite-img" src="${t.src}" alt="${t.name}" draggable="false">`;
+}
+
+// 20 matematycznie zweryfikowanych poziomów (rosnąco: od 2 postaci i 3 ruchów aż do 6 postaci!)
+const LEVELS = [{"cap":3,"tubes":[[2,2,1],[1,1,2],[]],"opt":3},{"cap":3,"tubes":[[2,1,2],[1,1,2],[]],"opt":4},{"cap":3,"tubes":[[1,3,3],[2,2,3],[1,1,2],[]],"opt":5},{"cap":3,"tubes":[[3,2,3],[2,2,1],[1,1,3],[]],"opt":5},{"cap":3,"tubes":[[3,2,3],[2,1,1],[1,2,3],[]],"opt":8},{"cap":4,"tubes":[[1,1,2,3],[2,2,1,1],[3,2,3,3],[],[]],"opt":9},{"cap":4,"tubes":[[1,3,1,3],[3,1,2,3],[2,2,2,1],[]],"opt":11},{"cap":4,"tubes":[[3,1,1,3],[2,2,3,1],[2,3,2,1],[]],"opt":10},{"cap":4,"tubes":[[1,3,4,4],[3,3,2,4],[2,1,3,4],[1,2,1,2],[],[]],"opt":13},{"cap":4,"tubes":[[3,2,1,3],[1,2,2,3],[4,1,4,3],[2,4,1,4],[],[]],"opt":15},{"cap":4,"tubes":[[2,2,1,3],[4,3,1,2],[2,4,4,4],[3,1,1,3],[],[]],"opt":13},{"cap":4,"tubes":[[1,1,2,2],[4,2,3,2],[4,3,1,1],[4,4,3,3],[],[]],"opt":12},{"cap":4,"tubes":[[1,2,4,5],[4,1,3,3],[1,1,3,5],[5,5,2,4],[4,2,2,3],[],[]],"opt":15},{"cap":4,"tubes":[[1,2,2,4],[1,3,5,4],[2,3,3,5],[3,2,4,5],[1,4,1,5],[],[]],"opt":18},{"cap":4,"tubes":[[1,5,5,3],[4,2,1,4],[4,2,4,5],[5,1,3,3],[1,2,2,3],[],[]],"opt":18},{"cap":4,"tubes":[[3,2,1,4],[3,3,5,2],[4,4,4,5],[1,2,3,1],[2,5,5,1],[],[]],"opt":14},{"cap":4,"tubes":[[2,1,3,6],[4,1,3,1],[5,4,4,4],[2,6,5,6],[3,3,5,5],[2,2,6,1],[],[]],"opt":19},{"cap":4,"tubes":[[1,5,3,4],[5,3,6,6],[2,4,1,3],[5,6,1,3],[5,4,2,2],[4,1,6,2],[],[]],"opt":22},{"cap":4,"tubes":[[5,4,6,1],[2,3,2,6],[3,3,5,4],[6,5,1,6],[4,5,2,4],[3,1,2,1],[],[]],"opt":22},{"cap":4,"tubes":[[2,1,3,2],[1,1,5,3],[2,4,6,1],[4,6,2,3],[4,5,5,6],[6,3,4,5],[],[]],"opt":20}];
+
+let state = KB.load();
+if (state.mode !== "sort") {
+  // Czysta migracja ze starej Wieży Hanoi na Sortowanie Rur
+  state = { mode: "sort", solved: [], maxUnlocked: 1, curLevel: 0 };
+  KB.save(state);
+}
+if (!Array.isArray(state.solved)) state.solved = [];
+state.hintsUsedByLevel ??= {};
+if ((state.maxUnlocked || 0) < 1) state.maxUnlocked = 1;
+
+let levelIdx = Math.min(LEVELS.length - 1, Math.max(0, state.curLevel ?? 0));
+let cap = 3, tubes = [], history = [], heldFrom = -1, hintPair = null;
+let moves = 0, mistakes = 0, hintsUsed = 0, hintsAtStart = 0, startedAt = Date.now(), won = false, deadlocked = false;
+let winTimer = null, audioCtx = null, lastRuleVoiceAt = 0;
+
+function beep(freqs, dur = 0.09) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    let t = audioCtx.currentTime;
+    freqs.forEach((f) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "triangle"; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t + dur); t += dur * 0.85;
+    });
+  } catch (e) {}
+}
+
+function isTubeComplete(t) {
+  return t.length === cap && t.every((x) => x === t[0]);
+}
+
+function isAllWon(ts) {
+  return ts.every((t) => t.length === 0 || (t.length === cap && t.every((x) => x === t[0])));
+}
+
+function canMove(src, dst) {
+  if (!src.length || dst.length >= cap) return false;
+  if (dst.length === 0) return true;
+  return src[src.length - 1] === dst[dst.length - 1];
+}
+
+function hasAnyUsefulMove(ts) {
+  for (let i = 0; i < ts.length; i++) {
+    if (!ts[i].length || isTubeComplete(ts[i])) continue;
+    for (let j = 0; j < ts.length; j++) {
+      if (i !== j && canMove(ts[i], ts[j])) return true;
+    }
+  }
+  return false;
+}
+
+function solveBFS(initTubes, maxNodes = 8000) {
+  if (isAllWon(initTubes)) return [];
+  const canon = (ts) => ts.map((t) => t.join(",")).sort().join("|");
+  const start = initTubes.map((t) => t.slice());
+  const visited = new Set([canon(start)]);
+  const q = [{ ts: start, first: null, depth: 0 }];
+  for (let head = 0; head < q.length && visited.size < maxNodes; head++) {
+    const { ts, first, depth } = q[head];
+    for (let i = 0; i < ts.length; i++) {
+      const src = ts[i];
+      if (!src.length) continue;
+      if (src.length === cap && src.every((x) => x === src[0])) continue;
+      const top = src[src.length - 1];
+      const allSame = src.every((x) => x === top);
+      let usedEmpty = false;
+      for (let j = 0; j < ts.length; j++) {
+        if (i === j) continue;
+        const dst = ts[j];
+        if (dst.length >= cap) continue;
+        if (dst.length === 0) {
+          if (allSame || usedEmpty) continue;
+        } else if (dst[dst.length - 1] !== top) {
+          continue;
+        }
+        const next = ts.map((t) => t.slice());
+        next[j].push(next[i].pop());
+        const move0 = first || [i, j];
+        if (isAllWon(next)) return { first: move0, steps: depth + 1 };
+        const k = canon(next);
+        if (!visited.has(k)) {
+          visited.add(k);
+          q.push({ ts: next, first: move0, depth: depth + 1 });
+        }
+        if (dst.length === 0) usedEmpty = true;
+      }
+    }
+  }
+  return visited.size >= maxNodes ? { capped: true } : null;
+}
+
+function plRuchy(n) {
+  if (n === 1) return "1 ruch";
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return n + " ruchy";
+  return n + " ruchów";
+}
+
+function isDeadlocked(ts) {
+  if (!hasAnyUsefulMove(ts)) return true;
+  const emptyCount = ts.filter((t) => t.length === 0).length;
+  if (emptyCount === 0 || ts.length <= 5) return solveBFS(ts, 4000) === null;
+  return false;
+}
+
+function setDeadlock(flag) {
+  deadlocked = !!flag;
+  const bar = document.getElementById("deadlockBar");
+  if (bar) bar.classList.toggle("show", deadlocked);
+}
+
+function loadLevel(idx, isReset = false) {
+  if (winTimer) { clearTimeout(winTimer); winTimer = null; }
+  levelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
+  const spec = LEVELS[levelIdx];
+  cap = spec.cap;
+  tubes = spec.tubes.map((t) => t.slice());
+  history = [];
+  heldFrom = -1;
+  hintPair = null;
+  moves = 0; mistakes = 0; hintsUsed = state.hintsUsedByLevel[levelIdx] ?? 0; won = false;
+  hintsAtStart = hintsUsed;
+  setDeadlock(false);
+  updateHintBtn();
+  startedAt = Date.now();
+  state.curLevel = levelIdx;
+  KB.save(state);
+  document.getElementById("win").classList.remove("show");
+  document.getElementById("lvlLabel").textContent = (levelIdx + 1) + "/" + LEVELS.length;
+  KB.logAction("level_start", { level: levelIdx + 1, tubes: tubes.length, cap, reset: !!isReset });
+  render();
+}
+
+function tapTube(idx) {
+  if (won) return;
+  if (heldFrom < 0) {
+    if (!tubes[idx].length) return;
+    if (isTubeComplete(tubes[idx])) {
+      beep([784], 0.06);
+      return;
+    }
+    heldFrom = idx;
+    beep([520], 0.06);
+    render();
+    return;
+  }
+  if (heldFrom === idx) {
+    heldFrom = -1;
+    beep([380], 0.05);
+    render();
+    return;
+  }
+  if (!canMove(tubes[heldFrom], tubes[idx])) {
+    mistakes++;
+    KB.logAction("mistake", { level: levelIdx + 1, from: heldFrom, to: idx });
+    beep([220, 180], 0.11);
+    const now = Date.now();
+    if (now - lastRuleVoiceAt > 5000 && window.KidsBridge && window.KidsBridge.speak) {
+      lastRuleVoiceAt = now;
+      const isFull = tubes[idx].length >= cap;
+      const msg = isFull
+        ? "Ta rura jest już pełna! Przełóż postać do innej rury!"
+        : "Do tej rury pasuje tylko ta sama postać albo pusta rura!";
+      try { window.KidsBridge.speak(msg); } catch (e) {}
+    }
+    render(idx);
+    return;
+  }
+  const fromIdx = heldFrom;
+  history.push(tubes.map((t) => t.slice()));
+  const moved = tubes[fromIdx].pop();
+  tubes[idx].push(moved);
+  heldFrom = -1;
+  hintPair = null;
+  moves++;
+  KB.logAction("move", { level: levelIdx + 1, from: fromIdx, to: idx, token: moved, moves });
+  if (isTubeComplete(tubes[idx])) {
+    beep([523, 659, 784], 0.08);
+  } else {
+    beep([480 + moved * 35], 0.07);
+  }
+  render();
+
+  if (isAllWon(tubes)) {
+    setDeadlock(false);
+    won = true;
+    const sec = (Date.now() - startedAt) / 1000;
+    const opt = LEVELS[levelIdx].opt || 5;
+    if (!state.solved.includes(levelIdx)) state.solved.push(levelIdx);
+    state.maxUnlocked = Math.min(LEVELS.length - 1, Math.max(state.maxUnlocked || 0, levelIdx + 1));
+    state.curLevel = Math.min(LEVELS.length - 1, levelIdx + 1);
+    const attemptHints = KidsHints.finish(state, levelIdx, hintsUsed, true);
+    KB.save(state);
+    KB.logLevel(levelIdx + 1, true, mistakes, attemptHints, moves, sec);
+    KB.report(state.solved.length, state.solved.length >= LEVELS.length);
+    document.getElementById("winHero").innerHTML =
+      '<div style="width:82px;height:82px">' + tokenImg(1) + '</div><div style="width:82px;height:82px">' + tokenImg(3) + '</div>';
+    document.getElementById("winInfo").textContent = (!attemptHints && moves <= opt + 3 ? "⭐⭐⭐ " : "⭐⭐ ") + plRuchy(moves);
+    beep([523, 659, 784, 1046], 0.13);
+    winTimer = setTimeout(() => { winTimer = null; if (won) document.getElementById("win").classList.add("show"); }, 260);
+    return;
+  }
+
+  // Sprawdź, czy nie ma już żadnego legalnego ruchu albo układ utknął bez wyjścia
+  const stuck = isDeadlocked(tubes);
+  if (stuck) {
+    if (!deadlocked) {
+      setDeadlock(true);
+      KB.logAction("deadlock", { level: levelIdx + 1, moves });
+      beep([240, 180], 0.12);
+      try {
+        if (window.KidsBridge && window.KidsBridge.speak) {
+          window.KidsBridge.speak("Rury się zablokowały! Cofnij krok albo zacznij od nowa!");
+        }
+      } catch (e) {}
+    }
+  } else if (deadlocked) {
+    setDeadlock(false);
+  }
+}
+
+function render(errIdx = -1) {
+  document.getElementById("moveLabel").textContent = String(moves);
+  const stage = document.getElementById("stage");
+  stage.className = "stage" + (tubes.length >= 6 ? " two-rows" : (tubes.length >= 5 ? " three-row" : ""));
+  stage.innerHTML = "";
+  const compact = cap >= 4 && tubes.length >= 6;
+  const tokPx = (window.innerWidth > window.innerHeight ? (compact ? 38 : 42) : (compact ? 42 : 50));
+  const bodyH = cap * tokPx + (cap - 1) * 5 + 22;
+
+  tubes.forEach((t, idx) => {
+    const col = document.createElement("div");
+    const complete = isTubeComplete(t);
+    let cls = "pipe-col";
+    if (heldFrom === idx) cls += " sel";
+    if (complete) cls += " done";
+    if (hintPair && hintPair[0] === idx) cls += " hint-from";
+    if (hintPair && hintPair[1] === idx) cls += " hint-to";
+    if (errIdx === idx) cls += t.length >= cap ? " err full" : " err";
+    // Na dwóch pierwszych poziomach ruszają się postacie, które można podnieść.
+    if (levelIdx < 2 && !moves && heldFrom < 0 && t.length) cls += " invite";
+    col.className = cls;
+    col.dataset.idx = String(idx);
+    col.onclick = () => tapTube(idx);
+
+    const fl = document.createElement("div");
+    fl.className = "float-slot";
+    if (heldFrom === idx && t.length > 0) {
+      const topVal = t[t.length - 1];
+      const tk = document.createElement("div");
+      tk.className = "token lifted" + (compact ? " compact" : "");
+      tk.style.background = (TOKENS[topVal] || TOKENS[1]).bg;
+      tk.innerHTML = tokenImg(topVal);
+      fl.appendChild(tk);
+    } else if (complete) {
+      const st = document.createElement("span");
+      st.className = "done-star";
+      st.textContent = "⭐";
+      fl.appendChild(st);
+    }
+    col.appendChild(fl);
+
+    const rim = document.createElement("div");
+    rim.className = "pipe-rim";
+    col.appendChild(rim);
+
+    const body = document.createElement("div");
+    body.className = "pipe-body";
+    body.style.height = bodyH + "px";
+    const shownCount = heldFrom === idx ? t.length - 1 : t.length;
+    for (let k = 0; k < shownCount; k++) {
+      const val = t[k];
+      const tk = document.createElement("div");
+      tk.className = "token" + (compact ? " compact" : "");
+      tk.style.background = (TOKENS[val] || TOKENS[1]).bg;
+      tk.innerHTML = tokenImg(val);
+      body.appendChild(tk);
+    }
+    col.appendChild(body);
+    stage.appendChild(col);
+  });
+  if (errIdx >= 0) showRefusal(stage.children[heldFrom], stage.children[errIdx]);
+}
+
+function showRefusal(from, to) {
+  const held = from.querySelector(".lifted"), rim = to.querySelector(".pipe-rim");
+  const full = to.classList.contains("full");
+  const obstacle = full ? rim : to.querySelector(".pipe-body").lastElementChild;
+  const a = held.getBoundingClientRect(), b = rim.getBoundingClientRect();
+  held.style.setProperty("--dx", (b.left + b.width / 2 - a.left - a.width / 2) + "px");
+  held.style.setProperty("--over", (b.top - a.bottom) + "px");
+  held.style.setProperty("--dy", (obstacle.getBoundingClientRect().top - a.bottom) + "px");
+  held.classList.add("refused");
+  if (!full) {
+    held.classList.add("clash");
+    obstacle.classList.add("clash");
+  }
+}
+
+const MAX_HINTS = 2;
+function updateHintBtn() {
+  const b = document.getElementById("hintBtn");
+  if (!b) return;
+  const rem = Math.max(0, MAX_HINTS - hintsUsed);
+  b.textContent = rem > 0 ? "💡" + rem : "💡";
+  b.style.opacity = rem > 0 ? "1" : "0.42";
+}
+
+function doUndo() {
+  if (won || !history.length) return;
+  tubes = history.pop();
+  heldFrom = -1;
+  hintPair = null;
+  KB.logAction("undo", { level: levelIdx + 1 });
+  beep([340], 0.06);
+  setDeadlock(isDeadlocked(tubes));
+  render();
+}
+
+function doReset() {
+  if (winTimer) { clearTimeout(winTimer); winTimer = null; }
+  if (!won) {
+    const attemptHints = KidsHints.finish(state, levelIdx, hintsUsed, false);
+    if (moves || mistakes || hintsUsed > hintsAtStart) {
+      KB.logLevel(levelIdx + 1, false, mistakes, attemptHints, moves, (Date.now() - startedAt) / 1000);
+    }
+  }
+  KB.logAction("reset", { level: levelIdx + 1 });
+  loadLevel(levelIdx, true);
+}
+
+document.getElementById("undoBtn").onclick = doUndo;
+document.getElementById("resetBtn").onclick = doReset;
+document.getElementById("dlUndoBtn").onclick = doUndo;
+document.getElementById("dlRestartBtn").onclick = doReset;
+
+document.getElementById("hintBtn").onclick = () => {
+  if (won) return;
+  if (hintsUsed >= MAX_HINTS) {
+    beep([220, 180], 0.08);
+    KB.logAction("hint_blocked", { level: levelIdx + 1, max: MAX_HINTS });
+    return;
+  }
+  const sol = solveBFS(tubes, 12000);
+  if (!sol || sol.capped || !sol.first) {
+    if (!sol) setDeadlock(true);
+    beep([220, 180], 0.08);
+    return;
+  }
+  hintsUsed++;
+  state.hintsUsedByLevel[levelIdx] = hintsUsed;
+  KB.save(state);
+  updateHintBtn();
+  if (sol.steps <= 1) {
+    KB.logAction("hint", { level: levelIdx + 1, lastOnly: true, used: hintsUsed });
+    beep([520], 0.08);
+    try { if (window.KidsBridge && window.KidsBridge.speak) window.KidsBridge.speak("Został ostatni element — teraz Twoja kolej!"); } catch (e) {}
+    return;
+  }
+  hintPair = sol.first;
+  heldFrom = sol.first[0];
+  KB.logAction("hint", { level: levelIdx + 1, from: sol.first[0], to: sol.first[1], used: hintsUsed });
+  beep([660], 0.08);
+  render();
+};
+
+document.getElementById("lvlLabel").onclick = () => openLevelPicker(LEVELS.length, levelIdx, state, (i) => loadLevel(i));
+document.getElementById("nextBtn").onclick = () => loadLevel((levelIdx + 1) % LEVELS.length);
+window.addEventListener("resize", () => render());
+
+loadLevel(levelIdx);
+
+// === UNIFIED_VOICE_JS_START ===
+(function() {
+  const FIRST_GOAL = "Zbierz takie same postacie razem.";
+  const CFG = {
+    title: "Sortowanie Rur",
+    demo: "🟢 🍄 ⭐ ➡ 🟢",
+    speech: "Sortowanie Rur! Przekładaj postacie między zielonymi rurami tak, żeby w każdej rurze zebrać jedną drużynę! Dotknij rury, żeby podnieść górną postać, a potem pustej rury albo takiej samej postaci. Pomarańczowa strzałka cofa krok, a żółta żarówka podpowiada. Naciśnij zielony przycisk, żeby grać!",
+    legend: [
+      { icon: "1/20", bg: "#FFFFFF", fg: "#3E2A14", label: "Poziomy", say: "Biały przycisk wybiera poziom — od dwóch aż do sześciu drużyn!" },
+      { icon: "↩", bg: "#F29F32", fg: "#FFFFFF", label: "Cofnij", say: "Pomarańczowa strzałka cofa ostatni ruch." },
+      { icon: "💡2", bg: "#FBD000", fg: "#3E2A14", label: "Podpowiedź", say: "Żółta żarówka podpowiada najlepszy ruch — masz dwie podpowiedzi na poziom." },
+      { icon: "↺", bg: "#EAD9B7", fg: "#3E2A14", label: "Od nowa", say: "Strzałka w kółku układa rury od początku." },
+      { icon: "?", bg: "#2D88D8", fg: "#FFFFFF", label: "Pomoc", say: KidsStart.pl.help },
+      { icon: "⬅", bg: "#EAD9B7", fg: "#3E2A14", label: "Wróć", say: "Strzałka w lewym górnym rogu wraca do wszystkich gier." }
+    ]
+  };
+  function kbSpeak(txt) {
+    try { if (window.KidsBridge && window.KidsBridge.speak) { window.KidsBridge.speak(String(txt || "")); return; } } catch (e) {}
+    try {
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(String(txt || ""));
+        u.lang = "pl-PL"; u.rate = 0.92;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e) {}
+  }
+  function kbStop() {
+    try { if (window.KidsBridge && window.KidsBridge.stopSpeak) window.KidsBridge.stopSpeak(); } catch (e) {}
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+  function logAct(name, det) {
+    try { if (window.KidsBridge && window.KidsBridge.logAction) window.KidsBridge.logAction(name, det ? JSON.stringify(det) : ""); } catch (e) {}
+  }
+  const overlay = document.createElement("div");
+  overlay.id = "voiceIntro";
+  overlay.className = "v-intro";
+  const legendHtml = CFG.legend.map((it, idx) =>
+    '<button class="v-item" data-lidx="' + idx + '">' +
+      '<span class="v-chip" style="background:' + it.bg + ';color:' + it.fg + '">' + it.icon + '</span>' +
+      '<span class="v-lbl">' + it.label + '</span>' +
+    '</button>'
+  ).join("");
+  overlay.innerHTML =
+    '<div class="v-card">' +
+      '<div class="v-head"><div class="v-demo">' + CFG.demo + '</div><div class="v-title">' + CFG.title + '</div></div>' +
+      '<div class="v-legend">' + legendHtml + '</div>' +
+      '<div class="v-actions">' +
+        '<button class="v-speak" id="vSpeakBtn">🔊 Posłuchaj</button>' +
+        '<button class="v-play" id="vPlayBtn">▶ GRAJ!</button>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(overlay);
+  let activeTimer = null;
+  overlay.querySelectorAll(".v-item").forEach((btn) => {
+    btn.onclick = () => {
+      const it = CFG.legend[Number(btn.dataset.lidx)];
+      if (!it) return;
+      overlay.querySelectorAll(".v-item").forEach((x) => x.classList.remove("speaking"));
+      btn.classList.add("speaking");
+      clearTimeout(activeTimer);
+      activeTimer = setTimeout(() => btn.classList.remove("speaking"), 2600);
+      logAct("help_item", { item: it.label });
+      kbSpeak(it.say);
+    };
+  });
+  function openHelp() {
+    overlay.classList.add("show");
+    logAct("help_open", {});
+    kbSpeak(CFG.speech);
+  }
+  function closeHelp() {
+    kbStop();
+    overlay.classList.remove("show");
+    logAct("intro_close", {});
+  }
+  document.getElementById("vSpeakBtn").onclick = () => { logAct("help_replay", {}); kbSpeak(CFG.speech); };
+  document.getElementById("vPlayBtn").onclick = closeHelp;
+  const helpBtn = document.getElementById("helpBtn");
+  if (helpBtn) {
+    helpBtn.classList.add("btn-help");
+    helpBtn.onclick = openHelp;
+  }
+  KidsStart.goal(FIRST_GOAL);
+  kbSpeak(FIRST_GOAL);
+})();
+// === UNIFIED_VOICE_JS_END ===
+
+window.KIDS_STUDIO_CFG = { gameId: "wieza-rur", quickRound: false, lang: "pl-PL", quietPerTap: false };
+</script>
+<script src="/_shared/kids-studio.js"></script>
+</body>
+</html>

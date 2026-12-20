@@ -1,0 +1,1186 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Sad i skrzynki</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🌳 🍎 📦"></script>
+<style>
+* { box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent }
+body { margin:0; color:#48321d; font:800 15px system-ui,sans-serif; overflow:hidden }
+main { height:100dvh; display:grid; grid-template-rows:auto minmax(0,1fr) auto auto;
+  padding:7px 8px 11px; gap:8px; align-items:stretch }
+header, footer, .row { display:flex; align-items:center; gap:6px; min-width:0 }
+header { padding-left:72px }
+button { min-width:44px; min-height:44px; padding:4px 8px; background:#fffef7; color:inherit;
+  font:900 16px system-ui,sans-serif; border:0; border-radius:14px; cursor:pointer;
+  box-shadow:inset 0 2px 2px #ffffff80,0 3px 0 #bca27b; touch-action:manipulation }
+button:active { transform:translateY(2px) }
+button:disabled { filter:saturate(.45); opacity:.58; cursor:default }
+#btnLevels { padding-inline:5px; margin-right:auto; border:2px solid #d5bd90; font-size:15px }
+#btnLang { background:#126f65; color:white; font-size:14px }
+#btnHint { background:#ffda35; padding:4px 6px }
+#btnReset { background:#ebd5ac; font-size:23px }
+#btnHelp, #listen { background:#2484d5; color:white; font-size:20px }
+#btnHint[aria-disabled=true] { background:#eee2c9; color:#74624a }
+#board { position:relative; min-width:0; min-height:0 }
+#answers { position:absolute; top:8px; left:0; display:flex; justify-content:center; gap:9px }
+#answers button { min-width:52px; min-height:52px; font-size:22px; color:#164e70; background:#fffbea }
+#answers button[aria-pressed=true] { color:white; background:#226f9f; outline:3px solid white }
+#scene { width:100%; height:100%; min-width:0; min-height:0; display:block; touch-action:none;
+  border-radius:23px; box-shadow:0 3px 0 #a36836,0 6px 12px #73451022; background:#96def7 }
+#say { background:#fffdf6; border:2px solid #e8cca0; border-radius:17px; padding:4px 10px;
+  min-height:55px; display:grid; place-items:center; text-align:center; font-size:14px; line-height:1.23 }
+#say.warn { background:#fff1cf; border-color:#ee9839 }
+footer button { flex:1; padding:5px 1px; min-height:60px; font-size:clamp(12px,3.55vw,16px); line-height:1.22 }
+footer button span { display:block; font-size:21px }
+#pack { background:#ffda6d }
+.guide:not(:disabled) { animation:glow 1s infinite alternate }
+@keyframes glow { to { box-shadow:inset 0 0 0 3px #fff8cc,0 0 11px 3px #ffae00,0 3px #aa6812 } }
+#unpack { background:#c5eafb }
+.green, #btnLevels.free { background:linear-gradient(#47a948,#20823e); color:white; box-shadow:0 3px #135a2c }
+[hidden] { display:none!important }
+.overlay { position:fixed; inset:0; display:grid; place-items:center; padding:54px 10px 12px; background:#33291791; z-index:100 }
+section { width:min(100%,520px); max-height:100%; min-height:0; overflow:auto; background:#fff7e2;
+  padding:13px; border-radius:23px; box-shadow:0 5px #b88651; text-align:center }
+h2 { margin:0 0 11px; font-size:20px }
+#helpLegend, #pickerGrid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; margin-bottom:12px }
+#helpLegend button { font-size:12px; padding:4px 1px; min-height:56px }
+#helpLegend b { display:block; font-size:19px }
+#helpLegend .speaking { background:#bdeaff }
+#pickerGrid { grid-template-columns:repeat(5,minmax(0,1fr)) }
+#pickerGrid button { padding:3px; font-size:15px }
+#pickerGrid small { display:block; font-size:12px }
+#pickerGrid .done { background:#c3efbd }
+#pickerGrid .current { outline:3px solid #f79b23 }
+#pickerGrid button:last-child { grid-column:1/-1 }
+.row button { flex:1 }
+@media (orientation:landscape) {
+  main { grid-template-columns:minmax(0,1fr) 156px; grid-template-rows:auto minmax(0,1fr); gap:8px }
+  header { grid-area:1/1/2/3 }
+  #say { grid-area:1/1/2/3; margin:0 215px 0 157px; min-height:44px; font-size:13px; pointer-events:none }
+  footer { flex-direction:column; align-items:stretch }
+  footer button { min-height:44px; font-size:16px }
+  .overlay { padding:8px 12px 12px 74px }
+  section { width:min(100%,680px); padding:10px }
+  #helpLegend { grid-template-columns:repeat(6,minmax(0,1fr)) }
+  #pickerGrid { grid-template-columns:repeat(8,minmax(0,1fr)) }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <button class="pill" id="btnLevels">1/17</button>
+    <button class="pill" id="btnLang">PL</button>
+    <button class="pill" id="btnHint">💡2</button>
+    <button class="pill" id="btnReset">↺</button>
+    <button class="pill" id="btnHelp" aria-label="Jak grać?">?</button>
+  </header>
+  <div id="board">
+    <canvas id="scene"></canvas>
+    <div id="answers" hidden></div>
+  </div>
+  <div id="say" role="status"></div>
+  <footer>
+    <button id="pack"></button>
+    <button id="unpack"></button>
+    <button class="green" id="send"></button>
+  </footer>
+</main>
+<div class="overlay" id="helpOverlay" hidden>
+  <section>
+    <h2 id="helpTitle"></h2>
+    <div id="helpLegend"></div>
+    <div class="row"><button id="listen">🔊</button><button class="green" id="play"></button></div>
+  </section>
+</div>
+<div class="overlay" id="pickerOverlay" hidden>
+  <section>
+    <h2 id="pickerTitle"></h2>
+    <div id="pickerGrid"></div>
+    <div class="row"><button class="green" id="close"></button></div>
+  </section>
+</div>
+<script>
+"use strict";
+// STEM Objective Tag: Mathematics · place value, regrouping and conservation · ages 5–8.
+window.KIDS_STUDIO_CFG = { gameId: "sad-i-skrzynki", quickRound: false, lang: "pl-PL", quietPerTap: true, quietWinCheer: true };
+const KB = {
+  load() {
+    try { return JSON.parse(window.KidsBridge?.loadState() || "{}") || {}; } catch { return {}; }
+  },
+  save(data) { window.KidsBridge?.saveState?.(JSON.stringify(data)); },
+  logAction(action, detail) { window.KidsBridge?.logAction?.(action, JSON.stringify(detail)); },
+  logLevel(id, success, mistakes, hints, moves, seconds) {
+    window.KidsBridge?.logLevel?.(id, success, mistakes, hints, moves, Math.max(1, Math.round(seconds)));
+  },
+  report(score, done) { window.KidsBridge?.reportProgress?.(score, done); },
+  stopSpeak() { window.KidsBridge?.stopSpeak?.(); window.speechSynthesis?.cancel(); },
+  speak(text) {
+    const locale = window.KIDS_STUDIO_CFG.lang;
+    KidsStart.goal(text, locale);
+    if (window.KidsBridge?.speakLang) window.KidsBridge.speakLang(text, locale);
+    else if (window.KidsBridge?.speak) window.KidsBridge.speak(text);
+    else if (window.speechSynthesis) {
+      const phrase = new SpeechSynthesisUtterance(text);
+      phrase.lang = locale;
+      phrase.rate = .9;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(phrase);
+    }
+  }
+};
+const LINES = {
+  pl: {
+    title: "Sad i skrzynki",
+    intro: "Witaj w sadzie! Dotknij jabłoni, żeby zerwać jabłko. Liczba na aucie mówi, ile jabłek trzeba wysłać. Dziesięć jabłek mieści się w skrzynce, a dziesięć skrzynek na palecie. Dotknij obrazków, żeby posłuchać, jak grać.",
+    m1_intro: "Sklep czeka na pięć jabłek.",
+    m2_intro: "Do sklepu ma trafić osiem jabłek.",
+    m3_intro: "Zamówienie to jedna pełna skrzynka. Ile to jabłek?",
+    m4_intro: "Sklep potrzebuje trzynastu jabłek. Pełne dziesiątki jadą w skrzynkach.",
+    m5_intro: "Zamówienie to dwadzieścia cztery jabłka. Pełne dziesiątki jadą w skrzynkach.",
+    m6_intro: "Sklep czeka na trzydzieści siedem jabłek. Ile zapełnisz skrzynek?",
+    m7_intro: "Pięćdziesiąt dwa jabłka dla sklepu. Ile będzie skrzynek, a ile luźnych jabłek?",
+    m8_intro: "Osiem plus pięć. Ile jabłek jest w obu koszach razem?",
+    m9_intro: "Siedemnaście plus sześć. Ile jabłek będzie razem?",
+    m10_intro: "Dwadzieścia osiem plus piętnaście. Jak myślisz, ile będzie razem?",
+    m11_intro: "Z dwunastu jabłek siedem jedzie do sklepu. Jak myślisz, ile zostanie?",
+    m12_intro: "Z trzydziestu dwóch jabłek osiem jedzie do sklepu. Ile zostanie?",
+    m13_intro: "Z czterdziestu jeden jabłek piętnaście jedzie do sklepu. Ile zostanie?",
+    m14_intro: "Masz dziewięć skrzynek. Przygotuj sto dwadzieścia cztery jabłka. Cała setka jedzie na palecie.",
+    m15_intro: "Masz trzy setki. W zamówieniu ma być dwieście piętnaście jabłek.",
+    m16_intro: "Jedna setka dla dwóch sklepów. Pierwsze auto zabierze trzydzieści sześć jabłek, drugie sześćdziesiąt cztery.",
+    m17_intro: "Wolny sad! Zbieraj, pakuj, otwieraj i wysyłaj własne zamówienia.",
+    predict: "Która liczba pasuje do pytajnika? Wybierz ją przed rozpoczęciem pracy.",
+    answer: "Która liczba pasuje do pytajnika? Wybierz wynik.",
+    compare: "Liczba i jabłka na stole jeszcze się nie zgadzają.",
+    retry: "Zamówienie jeszcze się nie zgadza. Możesz poprawić swój układ.",
+    checkGroups: "W pełnej skrzynce jest dziesięć jabłek. Na pełnej palecie jest dziesięć skrzynek.",
+    split: "Dotknij auta, żeby je wybrać. Powtórne dotknięcie cofa ostatni załadunek tego auta.",
+    otherTruck: "Sprawdź zamówienie drugiego auta. Dotknij go, żeby zmienić auto.",
+    numbers: "Wybierz liczbę zamiast pytajnika. Niebieska liczba to twój wybór. Po próbie możesz go zmienić.",
+    low: "Za mało jabłek. Zbierz jeszcze trochę z drzewa.",
+    high: "Za dużo. Dotknij jabłka na stole, żeby je odłożyć.",
+    takeBack: "Za dużo. Odłóż skrzynkę albo otwórz ją, jeśli potrzebujesz tylko kilku jabłek.",
+    merge: "Dotknij kosza, żeby przenieść jego zawartość na stół.",
+    group: "Wybierz Spakuj. Dziesięć jabłek zmieni się w jedną skrzynkę.",
+    stack: "Spakuj dziesięć skrzynek na paletę. To cała setka!",
+    openBox: "Dotknij skrzynki, a potem wybierz Rozpakuj. Otrzymasz dziesięć jabłek.",
+    openPallet: "Wybierz paletę i rozpakuj ją na dziesięć skrzynek.",
+    deliver: "W aucie brakuje jabłek. Dotykaj jabłek na stole, żeby je przenieść.",
+    deliverBox: "Minus pod skrzynkami przenosi całą dziesiątkę do auta.",
+    undo: "W aucie jest za dużo. Dotknij auta, żeby cofnąć ostatni ruch.",
+    ready: "Jabłka są gotowe. Wyślij zamówienie, żeby je sprawdzić.",
+    equal: "Wciąż tyle samo jabłek! Zmieniło się tylko opakowanie.",
+    full: "Na stole nie ma już miejsca na tyle jabłek.",
+    success: "Zamówienie gotowe! Świetnie dobrane ilości.",
+    difference: "Dostawa gotowa! Na stole widzisz wynik odejmowania.",
+    shipped: "Dostawa w drodze. Co zbierzemy teraz?",
+    levels: "Tu wybierzesz zadanie albo wolny sad. Krzyżyk zamyka listę.",
+    language: "Ten przycisk zmienia język między polskim i angielskim.",
+    hint: "Żarówka podpowiada następny krok. Masz dwie podpowiedzi.",
+    reset: "Strzałka ustawia zadanie od początku.",
+    help: KidsStart.pl.help,
+    play: "Zamknij pomoc i wróć do gry.",
+    tree: "Dotknij drzewa lub przeciągnij jabłko na stół. Plus dziesięć zbiera dziesięć jabłek.",
+    table: "Dotykaj luźnych jabłek na stole, aby je odkładać. Przy odejmowaniu trafią do auta.",
+    packing: "Spakuj dziesięć jabłek w skrzynkę albo dziesięć skrzynek na paletę.",
+    opening: "Wybierz skrzynkę albo paletę na stole i dotknij nożyczek. Zobacz, co jest w środku.",
+    minus: "Minus przenosi całe opakowanie ze stołu do sadu, a przy odejmowaniu do auta.",
+    shipping: "Sprawdź liczbę na aucie i wyślij zamówienie. Po dostawie strzałka prowadzi dalej.",
+    free: "W wolnym sadzie samodzielnie wybierasz wielkość dostawy."
+  },
+  en: {
+    title: "Orchard and crates",
+    intro: "Welcome to the orchard! Tap the tree to pick an apple. The number on the truck tells you how many apples to send. Ten apples fit in a crate. Ten crates fit on a pallet. Tap the pictures to hear how to play.",
+    m1_intro: "The shop is waiting for five apples.",
+    m2_intro: "The shop needs eight apples.",
+    m3_intro: "The order is one full crate. How many apples is that?",
+    m4_intro: "The shop needs thirteen apples. Full groups of ten travel in crates.",
+    m5_intro: "The order is twenty four apples. Full groups of ten travel in crates.",
+    m6_intro: "The shop needs thirty seven apples. How many crates can you fill?",
+    m7_intro: "Fifty two apples for the shop. How many crates and how many loose apples?",
+    m8_intro: "Eight plus five. How many apples are in both baskets together?",
+    m9_intro: "Seventeen plus six. How many apples are there altogether?",
+    m10_intro: "Twenty eight plus fifteen. How many do you think that makes?",
+    m11_intro: "Seven of twelve apples go to the shop. How many do you think will be left?",
+    m12_intro: "Eight of thirty two apples go to the shop. How many will be left?",
+    m13_intro: "Fifteen of forty one apples go to the shop. How many will be left?",
+    m14_intro: "Pack one hundred and twenty-four apples. A full hundred goes on a pallet.",
+    m15_intro: "You have three hundreds. The order is for two hundred and fifteen apples.",
+    m16_intro: "Send thirty-six apples on the first truck and sixty-four on the second.",
+    m17_intro: "Free orchard! Pick, pack, unpack and send your own orders.",
+    predict: "Which number fits the question mark? Pick it before you start.",
+    answer: "Which number fits the question mark? Pick your answer.",
+    compare: "Your number and the apples on the table do not match yet.",
+    retry: "The order does not match yet. You can try again.",
+    checkGroups: "A full crate holds ten apples. A full pallet holds ten crates.",
+    split: "Tap a truck to choose it. Tap it again to undo the last load on that truck.",
+    otherTruck: "Check the other order. Tap the other truck to switch.",
+    numbers: "Pick a number for the question mark. Your choice is blue. You can change it after a try.",
+    low: "Too few apples. Pick some more from the tree.",
+    high: "Too many. Tap an apple on the table to put it back.",
+    takeBack: "Too many. Put back a crate or open one if you only need a few apples.",
+    merge: "Tap a basket to move its contents to the table.",
+    group: "Choose Pack. Ten apples make one crate.",
+    stack: "Pack ten crates on a pallet. That makes one hundred!",
+    openBox: "Tap a crate, then choose Unpack. You will get ten apples.",
+    openPallet: "Choose a pallet and unpack it to get ten crates.",
+    deliver: "The truck needs more apples. Tap apples on the table to move them.",
+    deliverBox: "Tap the minus under the crates to load ten apples.",
+    undo: "Too many on the truck. Tap the truck to undo your last move.",
+    ready: "The apples are ready. Send the order to check it.",
+    equal: "Just as many apples! Only the packaging has changed.",
+    full: "There is no room on the table for that many apples.",
+    success: "Order ready! You found just the right amounts.",
+    difference: "Delivery ready! The table shows the answer to your subtraction.",
+    shipped: "Your delivery is on its way. What shall we pick next?",
+    levels: "Choose a challenge or the free orchard. The cross closes the list.",
+    language: "Switch between English and Polish.",
+    hint: "The light bulb gives you a clue. You have two hints.",
+    reset: "The arrow starts this challenge again.",
+    help: KidsStart.en.help,
+    play: "Close help and return to the game.",
+    tree: "Tap the tree or drag an apple to the table. Plus ten picks ten apples.",
+    table: "Tap loose apples on the table to put them back. When subtracting, they go to the truck.",
+    packing: "Pack ten apples into a crate or ten crates on a pallet.",
+    opening: "Choose a crate or pallet on the table, then tap the scissors to look inside.",
+    minus: "Minus moves a whole package back to the orchard, or onto the truck when subtracting.",
+    shipping: "Check the number on the truck and send your order. After delivery, the arrow takes you ahead.",
+    free: "In the free orchard you choose the size of the delivery."
+  }
+};
+
+const $ = id => document.getElementById(id);
+const canvas = $("scene"), ctx = canvas.getContext("2d");
+const MAX_HINTS = 2;
+const missions = [
+  null, {goal:5}, {goal:8}, {goal:10}, {goal:13}, {goal:24}, {goal:37}, {goal:52},
+  {add:[8,5]}, {add:[17,6]}, {add:[28,15]},
+  {stock:12, take:[7]}, {stock:32, take:[8]}, {stock:41, take:[15]},
+  {stock:90, goal:124}, {stock:300, goal:215}, {stock:100, take:[36,64]}, {free:true}
+];
+const units = [1,10,100];
+function digits(n) { return [n%10, Math.floor(n/10)%10, Math.floor(n/100)]; }
+function total(a) { return a[0] + 10*a[1] + 100*a[2]; }
+function exchange(a, from, to) {
+  if (Math.abs(to-from) !== 1 || !units[from] || !units[to]) return null;
+  const packing = from < to, cost = packing ? 10 : 1;
+  if (a[from] < cost) return null;
+  const result = a.slice();
+  result[from] -= cost;
+  result[to] += packing ? 1 : 10;
+  return result;
+}
+const last = missions.length - 1;
+const saved = KB.load();
+const done = new Set((Array.isArray(saved.done) ? saved.done : []).filter(v => Number.isInteger(v) && v>0 && v<last));
+let lang = saved.lang === "en" ? "en" : "pl";
+let level, mission, stock, baskets, shipped, activeTruck, selected, won, hints, mistakes, moves, started;
+let anim, drag, held, message, warning, guard, helpKey, answer, predictionLocked;
+const usedHints = missions.map((_,i) => Math.min(MAX_HINTS,Math.max(0,saved.usedHints?.[i] | 0)));
+const tr = (pl,en) => lang === "pl" ? pl : en;
+const cargo = (i=activeTruck) => shipped[i].reduce((sum,k) => sum + units[k], 0);
+const order = (i=activeTruck) => mission.take?.[i] ?? mission.goal;
+const amount = () => mission.take ? cargo() : total(stock);
+const arithmetic = () => level>=8 && level<=13;
+const predicting = () => arithmetic() && level>=10 && answer===null;
+const result = () => mission.add ? mission.add[0]+mission.add[1] : mission.stock-order();
+function ready() {
+  if (mission.free) return total(stock)>0;
+  if (baskets.some(Boolean) || stock[0]>=10 || stock[1]>=10) return false;
+  if (mission.take) return mission.take.every((n,i) => cargo(i)===n);
+  return total(stock)===(mission.add ? result() : order());
+}
+const columns = () => level < 3 ? 1 : level < 14 ? 2 : 3;
+const canPick = () => !mission.add && !mission.take;
+const intro = () => "m" + level + "_intro";
+function save() { KB.save({lang, level, done:[...done], usedHints, hintsAtWin:saved.hintsAtWin}); }
+function log(action, data = {}) { KB.logAction(action, {level, ...data}); }
+function speak(key) { KB.speak(LINES[lang][key]); }
+function say(key, voice = true, warn = false) {
+  message = key;
+  warning = warn;
+  $("say").textContent = LINES[lang][key];
+  $("say").classList.toggle("warn", warn);
+  if (voice) speak(key);
+}
+function packType() {
+  if (columns() >= 2 && stock[0] >= 10) return 0;
+  if (columns() === 3 && stock[1] >= 10) return 1;
+  return -1;
+}
+function guidance() {
+  if (predicting()) return "predict";
+  if (baskets.some(Boolean)) return "merge";
+  if (mission.take) {
+    const delta = order()-cargo();
+    if (delta < 0) return "undo";
+    if (mission.take.some((n,i)=>cargo(i)>n || (!delta && cargo(i)<n))) return "otherTruck";
+    if (delta>=10 && stock[1]) return "deliverBox";
+    if (delta>0 && !stock[0]) return stock[1] ? "openBox" : "openPallet";
+    if (delta>0) return "deliver";
+  } else if (!mission.add) {
+    const delta = order()-amount();
+    if (delta<0) {
+      if (stock[2] && !stock[1] && !stock[0]) return "openPallet";
+      return stock[1] && (!stock[0] || delta<=-10) ? "takeBack" : "high";
+    }
+    if (delta>0) return "low";
+  }
+  if (packType()>=0) return packType() ? "stack" : "group";
+  return arithmetic() && answer===null ? "answer" : "ready";
+}
+function setupAnswers() {
+  const panel=$("answers");
+  panel.replaceChildren();
+  if (!arithmetic()) return;
+  for (const n of window.KidsAdaptive.spreadNumberChoices(result())) {
+    const button=document.createElement("button");
+    button.textContent=n;
+    button.onclick=()=>{
+      if (predictionLocked || won || anim || drag) return;
+      answer=n;
+      log(level>=10 && !moves ? "predict" : "answer",{answer});
+      say(intro(),false);
+      sync();
+    };
+    panel.append(button);
+  }
+}
+function sync() {
+  document.documentElement.lang = lang;
+  window.KIDS_STUDIO_CFG.lang = tr("pl-PL","en-US");
+  $("btnLevels").textContent = level + "/" + last;
+  $("btnLevels").classList.toggle("free", !!mission.free);
+  $("btnLang").textContent = lang.toUpperCase();
+  $("btnHint").hidden = !!mission.free || won;
+  $("btnHint").textContent = "💡" + (MAX_HINTS-hints);
+  $("btnHint").setAttribute("aria-disabled",String(hints>=MAX_HINTS));
+  $("answers").hidden = !arithmetic() || won || (level<10 && (baskets.some(Boolean) || anim?.action==="merge"));
+  for (const b of $("answers").children) {
+    b.setAttribute("aria-pressed",String(Number(b.textContent)===answer));
+    b.disabled = predictionLocked && Number(b.textContent)!==answer;
+  }
+  for (const [id,key] of [["btnLevels","levels"],["btnLang","language"],["btnHint","hint"],["btnReset","reset"],["btnHelp","help"]])
+    $(id).setAttribute("aria-label",LINES[lang][key]);
+  canvas.setAttribute("aria-label", LINES[lang][intro()]);
+  $("pack").innerHTML = "<span>📦</span>" + tr("Spakuj 10","Pack 10");
+  $("unpack").innerHTML = "<span>✂️</span>" + tr("Rozpakuj","Unpack");
+  $("pack").hidden = $("unpack").hidden = won || columns() === 1;
+  $("pack").disabled = !!anim || predicting() || packType() < 0;
+  $("unpack").disabled = !!anim || predicting() || !selected;
+  $("send").disabled = !!anim || (arithmetic() && answer===null) || (mission.free && !total(stock));
+  const cue = !won && hints && !warning ? message : "";
+  $("pack").classList.toggle("guide",cue==="stack" || cue==="group");
+  $("unpack").classList.toggle("guide",cue==="openBox" || cue==="openPallet");
+  $("send").classList.toggle("guide",cue==="ready");
+  $("send").innerHTML = won ? "▶ " + tr("Dalej","Next") : "<span>🚚</span>" + tr("Wyślij","Send");
+  say(message, false, warning);
+}
+function start(id) {
+  drag?.cancel();
+  anim = null;
+  level = id;
+  mission = missions[id];
+  stock = digits(mission.stock || 0);
+  baskets = mission.add?.slice() || [];
+  shipped = mission.take?.map(()=>[]) || [];
+  activeTruck = 0;
+  answer = null;
+  predictionLocked = false;
+  setupAnswers();
+  won = false;
+  selected = 0;
+  hints = usedHints[id];
+  mistakes = moves = 0;
+  started = performance.now();
+  guard.reset();
+  message = intro();
+  warning = false;
+  save();
+  sync();
+  log("level_start", {goal:mission.take ?? mission.goal, scored:!mission.free});
+  speak(message);
+}
+let audio;
+function unlock() {
+  if (!window.AudioContext) return;
+  audio ??= new AudioContext();
+  if (audio.state === "suspended") audio.resume();
+}
+document.addEventListener("pointerdown",unlock,{capture:true});
+function tone(freq, end, duration, delay = 0, type = "sine", volume = .075) {
+  if (!audio) return;
+  const t = audio.currentTime + delay, osc = audio.createOscillator(), gain = audio.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq,t);
+  osc.frequency.exponentialRampToValueAtTime(end,t+duration);
+  gain.gain.setValueAtTime(.0001,t);
+  gain.gain.exponentialRampToValueAtTime(volume,t+.009);
+  gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+  osc.connect(gain).connect(audio.destination);
+  osc.start(t);
+  osc.stop(t+duration);
+}
+function pop(index = 0, delay = 0) { tone(380+index*34,840+index*55,.125,delay); }
+function horn() {
+  for (const time of [0,.19]) for (const hz of [330,415]) tone(hz,hz*.97,.26,time,"triangle",.09);
+}
+function fly(action, after, data, duration, nextMessage) {
+  if (arithmetic() && level>=10 && !moves) predictionLocked=true;
+  moves++;
+  anim = {action, before:stock, start:performance.now(), duration, ...data};
+  stock = after;
+  selected = 0;
+  log(action,{stock, cargo:mission.take ? cargo() : 0, activeTruck, ...data});
+  say(nextMessage || intro(),false);
+  sync();
+}
+function pick(n, origin, drop) {
+  if (!canPick() || (n===10 && level<5)) return;
+  if (total(stock)+n > (columns()===1 ? 10 : columns()===2 ? 99 : 999)) return say("full",true,true);
+  const a = stock.slice();
+  a[0] += n;
+  pop(a[0]%10);
+  fly("pick", a, {n,origin,drop}, n===1 ? 205 : 650);
+}
+function merge(index) {
+  if (!baskets[index]) return;
+  const contents = digits(baskets[index]);
+  baskets[index] = 0;
+  pop();
+  fly("merge",stock.map((n,k) => n+contents[k]),{index,contents},760);
+}
+function regroup(from,to) {
+  if (from<0 || to>=columns()) return;
+  const after = exchange(stock,from,to);
+  if (!after) return;
+  const pack = from < to;
+  if (pack) {
+    tone(155,60,.18,.77,"triangle",.17);
+    tone(250,110,.12,.84,"triangle",.11);
+  } else for (let i=0;i<10;i++) pop(i,.05+i*.055);
+  fly(pack ? "pack" : "unpack",after,{from,to},960,
+      mission.free ? "equal" : undefined);
+}
+function remove(k) {
+  if (mission.add || !stock[k] || (k && !minusVisible(k))) return;
+  const a = stock.slice();
+  a[k]--;
+  if (mission.take) shipped[activeTruck].push(k);
+  tone(510,245,.14);
+  fly(mission.take ? "load" : "return",a,{k},300);
+}
+function undo() {
+  if (!shipped[activeTruck].length) return;
+  const a = stock.slice(), k = shipped[activeTruck].pop();
+  a[k]++;
+  pop();
+  fly("undo",a,{k},320);
+}
+function send() {
+  if (anim || drag) return;
+  if (won) { start(level+1); return; }
+  if (arithmetic() && answer===null) return;
+  const packed = ready();
+  if (!packed || (arithmetic() && answer!==result())) {
+    mistakes++;
+    if (packed) predictionLocked=false;
+    const key = packed ? "compare" : "retry";
+    say(key,true,true);
+    tone(290,220,.19);
+    log("check",{goal:mission.take ?? mission.goal,amount:amount(),answer,key});
+    sync();
+    guard.recordMiss();
+    return;
+  }
+  moves++;
+  horn();
+  log("ship",{stock, cargo:shipped.map((_,i)=>cargo(i)),answer});
+  anim = {action:"ship",start:performance.now(),duration:1250,before:stock};
+  won = !mission.free;
+  say(mission.free ? "shipped" : mission.take?.length===1 ? "difference" : "success");
+  if (won) {
+    guard.recordWin();
+    done.add(level);
+    const used = KidsHints.finish(saved,level,hints,true);
+    save();
+    KB.logLevel(level,true,mistakes,used,moves,(performance.now()-started)/1000);
+    KB.report(done.size,done.size===last-1);
+  }
+  sync();
+}
+function completeAnimation() {
+  const {action} = anim;
+  anim = null;
+  if (action==="ship" && mission.free) {
+    stock = [0,0,0];
+    selected = 0;
+  }
+  sync();
+}
+function hint() {
+  if (won || mission.free || anim || drag) return;
+  if (hints>=MAX_HINTS) return log("hint_blocked",{hintsUsed:hints});
+  hints++;
+  usedHints[level] = hints;
+  save();
+  const key = guidance();
+  say(key);
+  log("hint",{key,hints});
+  sync();
+}
+function choose(k) {
+  if (!stock[k]) return;
+  selected = selected===k ? 0 : k;
+  log("select",{selected});
+  if (message!=="openBox" && message!=="openPallet") say(intro(),false);
+  sync();
+}
+$("pack").onclick = () => { if (!anim && !drag && !won) regroup(packType(),packType()+1); };
+$("unpack").onclick = () => { if (!anim && !drag && !won && selected) regroup(selected,selected-1); };
+$("send").onclick = send;
+$("btnHint").onclick = hint;
+$("btnReset").onclick = () => { log("reset"); start(level); };
+$("btnLang").onclick = () => {
+  lang = tr("en","pl");
+  sync();
+  save();
+  log("lang_toggle",{lang});
+  speak(message);
+};
+function openPicker() {
+  drag?.cancel();
+  KB.stopSpeak();
+  $("pickerTitle").textContent = tr("Wybierz zadanie","Choose a challenge");
+  const grid = $("pickerGrid");
+  grid.replaceChildren();
+  missions.forEach((m,id) => {
+    if (!m) return;
+    const b = document.createElement("button");
+    const goal = m.add ? m.add.join("+") : m.take?.length===2 ? m.take.join(" + ") :
+      m.take ? m.stock+"−"+m.take[0] : "🍎 "+m.goal;
+    b.innerHTML = m.free ? "17 · "+tr("Wolny Sad","Free orchard") : id+"<small>"+goal+"</small>";
+    b.classList.toggle("done",done.has(id));
+    b.classList.toggle("current",id===level);
+    b.onclick = () => {
+      $("pickerOverlay").hidden = true;
+      log("level_pick",{to:id});
+      start(id);
+    };
+    grid.append(b);
+  });
+  $("close").textContent = "✕ "+tr("Zamknij","Close");
+  $("pickerOverlay").hidden = false;
+  log("picker_open");
+}
+function openHelp() {
+  drag?.cancel();
+  $("helpTitle").textContent = LINES[lang].title;
+  $("play").textContent = tr("▶ GRAJ!","▶ PLAY!");
+  $("listen").textContent = "🔊 "+tr("Słuchaj","Listen");
+  const items = [
+    ["🍎","Jabłoń","Pick","tree"],["🧺","Kosze","Baskets","merge"],["☝️","Stół","Table","table"],
+    ["📦","Spakuj","Pack","packing"],["✂️","Rozpakuj","Unpack","opening"],["−10","Odłóż","Move","minus"],
+    ["🚚","Wyślij","Send","shipping"],["↶","Cofnij","Undo","undo"],["1/17","Zadania","Levels","levels"],
+    ["123","Wynik","Answer","numbers"],["🚚🚚","Dwa auta","Trucks","split"],
+    ["🛠️","Wolny sad","Free orchard","free"],["PL/EN","Język","Language","language"],
+    ["💡","Podpowiedź","Hint","hint"],["↺","Od nowa","Restart","reset"],["?","Pomoc","Help","help"],
+    ["▶","Graj","Play","play"]
+  ];
+  const legend = $("helpLegend");
+  legend.replaceChildren();
+  for (const [icon,pl,en,key] of items) {
+    const b = document.createElement("button");
+    b.innerHTML = "<b>"+icon+"</b>"+tr(pl,en);
+    b.onclick = () => {
+      helpKey?.classList.remove("speaking");
+      helpKey = b;
+      b.classList.add("speaking");
+      log("legend",{key});
+      speak(key);
+    };
+    legend.append(b);
+  }
+  $("helpOverlay").hidden = false;
+  log("help");
+  speak("intro");
+}
+$("btnLevels").onclick = openPicker;
+$("close").onclick = () => { $("pickerOverlay").hidden = true; log("picker_close"); };
+$("btnHelp").onclick = openHelp;
+$("listen").onclick = () => { speak("intro"); log("help_replay"); };
+$("play").onclick = () => {
+  KB.stopSpeak();
+  $("helpOverlay").hidden = true;
+  log("intro_close");
+};
+
+// All dimensions are CSS pixels. The orchard is painted once per resize.
+let W,H,dpr,field,deck,tree,truck,batch,grove;
+let c = ctx;
+function gradient(x,y,x2,y2,...colors) {
+  const g = c.createLinearGradient(x,y,x2,y2);
+  colors.forEach((v,i) => g.addColorStop(i/(colors.length-1),v));
+  return g;
+}
+function fill(color,edge,width) {
+  c.fillStyle=color;
+  c.fill();
+  if (edge) { c.strokeStyle=edge; c.lineWidth=width; c.stroke(); }
+}
+function rect(x,y,w,h,r,color,edge,width=1) {
+  c.beginPath();
+  c.roundRect(x,y,w,h,r);
+  fill(color,edge,width);
+}
+function oval(x,y,rx,ry,color,angle=0) {
+  c.beginPath();
+  c.ellipse(x,y,rx,ry,angle,0,Math.PI*2);
+  fill(color);
+}
+function line(x,y,x2,y2,color,width) {
+  c.beginPath(); c.moveTo(x,y); c.lineTo(x2,y2);
+  c.strokeStyle=color; c.lineWidth=width; c.lineCap="round"; c.stroke();
+}
+function text(s,x,y,size,color="#48321d",width=1000) {
+  c.fillStyle=color;
+  c.font="900 "+size+"px system-ui,sans-serif";
+  c.textAlign="center"; c.textBaseline="middle";
+  c.fillText(s,x,y,width);
+}
+function badge(x,y,w,h,color,edge) {
+  rect(x-w/2,y-h/2+3,w,h,h*.35,edge);
+  rect(x-w/2,y-h/2,w,h,h*.35,color,"#fff9df",2);
+}
+function sprite(w,h,paint) {
+  const image = document.createElement("canvas");
+  image.width=w; image.height=h;
+  c=image.getContext("2d");
+  paint();
+  c=ctx;
+  return image;
+}
+const apple = sprite(140,160,() => {
+  const red=c.createRadialGradient(41,58,4,70,83,75);
+  ["#ffbc65","#ff543b","#e82c27","#a20f23"].forEach((s,i)=>red.addColorStop(i/3,s));
+  c.beginPath(); c.moveTo(70,43);
+  c.bezierCurveTo(22,16,-14,64,16,121);
+  c.bezierCurveTo(37,161,49,150,70,148);
+  c.bezierCurveTo(98,155,113,151,128,112);
+  c.bezierCurveTo(151,47,104,20,70,43);
+  fill(red,"#94281b",4);
+  line(70,46,61,15,"#663519",8);
+  c.beginPath(); c.moveTo(70,31); c.quadraticCurveTo(77,0,115,8); c.quadraticCurveTo(107,38,70,31);
+  fill("#89c52a","#326c22",3);
+  line(72,30,98,15,"#507c1e",3);
+  oval(34,63,8,15,"#fff5cdcf",.57);
+  oval(26,86,4,5,"#ffd593");
+  oval(99,129,12,4,"#ff6c48",-.68);
+});
+// Same slot geometry for the finished package and the ten objects in flight.
+function slot(k,x,y,w,i) {
+  const cols = k===1 ? 5 : 2;
+  const dx = w*(k===1 ? .18 : .45), dy = w*(k===1 ? .205 : .242);
+  return {x:x+(i%cols-(cols-1)/2)*dx, y:y+(Math.floor(i/cols)-(10/cols-1)/2)*dy-w*.035,
+    w:w*(k===1 ? .169 : .425)};
+}
+function wood(k,x,y,w) {
+  const h=w*(k===1 ? .54 : 1.32), left=x-w/2, top=y-h/2;
+  rect(left,top+w*.055,w,h,w*.048,"#764222");
+  rect(left,top,w,h,w*.048,gradient(left,top,left,y+h/2,"#ffdc87","#d88a38"),"#814720",w*.026);
+  rect(left+w*.04,top+w*.04,w*.92,h-w*.144,w*.024,"#76411f");
+  line(left+w*.04,y+h/2-w*.045,x+w*.46,y+h/2-w*.045,"#ffce72",w*.018);
+  for(const sign of [-1,1]) {
+    oval(x+sign*w*.41,y+h/2-w*.05,w*.017,w*.017,"#6e3a18");
+    if (k===2) rect(x+sign*w*.33,y+h/2,w*.15,w*.085,w*.014,"#834723");
+  }
+}
+const art=[apple];
+function object(k,x,y,w) {
+  const h=w*[160/140,.625,1.52][k];
+  c.drawImage(art[k],x-w/2,y-h*(k ? .46 : .5),w,h);
+}
+for (const k of [1,2]) {
+  const w=k===1 ? 420 : 600, h=w*(k===1 ? .625 : 1.52);
+  art[k]=sprite(w,Math.ceil(h),() => {
+    wood(k,w/2,h*.46,w);
+    for(let i=0;i<10;i++) {
+      const p=slot(k,w/2,h*.46,w,i);
+      object(k-1,p.x,p.y,p.w);
+    }
+  });
+}
+function basket(x,y,w,h) {
+  const left=x-w/2, top=y-h/2;
+  rect(left,top+5,w,h,15,"#8a4927");
+  rect(left,top,w,h,15,gradient(x,top,x,top+h,"#c07a34","#f6c361","#d59244"),"#995028",2);
+  c.save();
+  c.clip();
+  for(let i=0;i<h/9;i++)
+    for(let j=-1;j<w/22;j++)
+      rect(left+j*22+(i%2)*11,top+i*9,21,8,3,i%2 ? "#edad54" : "#ffd87c");
+  c.restore();
+  rect(left+6,top+6,w-12,h-16,12,gradient(x,top,x,top+h,"#ac5d2f","#e39a46","#ffd67e"),"#ffdc8d",2);
+}
+function paintTree(x,y,r,far=false) {
+  oval(x,y+r*.99,r*.61,r*.12,"#43772460");
+  const bark=gradient(x-r*.16,y,x+r*.16,y,"#6e3924","#b76736","#8b4828");
+  c.beginPath(); c.moveTo(x-r*.28,y+r);
+  c.quadraticCurveTo(x-r*.06,y+r*.77,x-r*.15,y-r*.05);
+  c.lineTo(x+r*.16,y-r*.05);
+  c.quadraticCurveTo(x+r*.05,y+r*.78,x+r*.26,y+r);
+  fill(bark);
+  for (const sign of [-1,1]) line(x,y+r*.65,x+sign*r*.48,y+r*.06,"#864926",r*.12);
+  for (const [dx,dy,s] of [[-.36,.03,.56],[.28,.05,.6],[.51,-.14,.47],[-.5,-.21,.48],[0,-.39,.62],[0,.05,.62]]) {
+    const a=x+r*dx,b=y+r*dy;
+    oval(a,b,r*s,r*s,gradient(a,b-r*s,a,b+r*s,"#c6eb4d","#74bb30","#33833a","#20633a"));
+    for(let i=0;i<11;i++) {
+      const t=i*2.4, radius=r*s*(.35+.053*i);
+      oval(a+Math.cos(t)*radius,b+Math.sin(t)*radius,r*.091,r*.042,i%3 ? "#ebff8255" : "#1d713766",t+.68);
+    }
+  }
+  if (far) for(let i=0;i<5;i++) object(0,x+r*Math.cos(i*2.4)*.64,y+r*Math.sin(i*2.4)*.46,r*.22);
+}
+const fruit = [[-.34,-.6],[.15,-.72],[.58,-.39],[-.7,-.24],[-.1,-.28],[.29,-.06],
+               [-.45,.12],[.67,.09],[-.12,.36],[.36,.37]];
+function fruitPoint(i) {
+  const [dx,dy]=fruit[i%10];
+  return {x:tree.x+tree.r*dx,y:tree.y+tree.r*dy,w:tree.r*.32};
+}
+function landscape() {
+  const {w,h}=field;
+  rect(0,0,w,h,0,gradient(0,0,0,h,"#6ecffd","#d6f5f8","#fff6c1"));
+  const sx=w*.79, sy=h*.18, sun=Math.min(w,h)*.097;
+  for(let i=0;i<12;i++) {
+    const t=i*Math.PI/6;
+    line(sx+sun*1.23*Math.cos(t),sy+sun*1.23*Math.sin(t),sx+sun*1.46*Math.cos(t),sy+sun*1.46*Math.sin(t),"#fff5a9",sun*.13);
+  }
+  oval(sx,sy,sun,sun,gradient(sx,sy-sun,sx,sy+sun,"#fffca4","#ffcb41"));
+  for (const [x,y,s] of [[.06,.12,.083],[.54,.25,.081],[.98,.37,.11]]) {
+    for(let j=-1;j<=1;j++) oval(w*x+j*w*s*.67,h*y+Math.abs(j)*w*s*.22,w*s*.74,w*s*(j===0?.68:.49),"#fffff6");
+  }
+  oval(w*.77,h*.86,w*.85,h*.43,gradient(0,h*.43,0,h*.77,"#99ce71","#4ba784"));
+  oval(w*.12,h*.91,w*.88,h*.45,gradient(0,h*.46,0,h*.78,"#d1e86c","#77b746"));
+  for(let i=0;i<7;i++) paintTree(w*(.46+.102*i),h*(.57-.044*Math.sin(i)),w*.052,true);
+  rect(0,h*.68,w,h*.32,0,gradient(0,h*.68,0,h,"#a4d34c","#6bb03c"));
+  for(let i=0;i<14;i++) {
+    const x=i*w/13;
+    line(x,h*.64,x,h*.74,"#fcf0ce",w*.016);
+  }
+  line(0,h*.677,w,h*.677,"#fffae7",w*.013);
+  oval(w*.88,h*.91,w*.55,h*.092,"#eab66c");
+  oval(w*.89,h*.9,w*.52,h*.063,"#ffda8e");
+  for(let i=0;i<40;i++) {
+    const x=(i*.618%1)*w,y=(.76+.225*(i*.382%1))*h;
+    if (x>w*.42 && y>h*.81) continue;
+    line(x,y,x-3,y-6,"#548e26",1.8);
+    line(x,y,x+3,y-6,"#548e26",1.8);
+    if(i%3===0) {
+      for(let j=0;j<5;j++) oval(x+Math.cos(j*1.257)*3,y-6+Math.sin(j*1.257)*3,2.1,2.1,"#fffaf2");
+      oval(x,y-6,2,2,"#ffc323");
+    }
+  }
+  paintTree(tree.x,tree.y,tree.r);
+}
+const colors=["#bc2d2e","#17658d","#644097"], tints=["#ffebe1","#def4ff","#eee6ff"];
+function number(n,x,y,size,maxWidth) {
+  const digits=String(n);
+  const step=Math.min(size*.68,maxWidth/digits.length);
+  [...digits].forEach((d,i)=>text(d,x+(i-(digits.length-1)/2)*step,y,size,colors[digits.length-i-1],step));
+}
+function truckAt(i) {
+  if (mission.take?.length!==2) return truck;
+  return {x:field.w*(i ? .745 : .255), y:field.h*.69, w:field.w*.45};
+}
+function drawTruck(shift,i) {
+  const {x,y,w}=truckAt(i);
+  c.save();
+  c.translate(x+shift,y); c.scale(w/200,w/200);
+  if (mission.take?.length===2) {
+    const active=i===activeTruck;
+    badge(0,-88,124,39,active ? "#ffe060" : "#fcfaff",active ? "#b56712" : "#607384");
+    text((active ? "● " : "")+(i+1),0,-88,28);
+  }
+  oval(0,58,99,10,"#79452247");
+  rect(-97,-58,129,96,12,"#da8636","#7f4626",3);
+  rect(-93,-54,121,84,10,"#fffcdf","#ffcd6c",4);
+  rect(31,-29,52,66,9,"#078780","#13515a",3);
+  rect(37,-23,38,33,6,gradient(38,-24,67,13,"#fffef2","#78cfea"),"#175772",3);
+  line(47,2,62,-17,"#ffffffbf",4);
+  rect(31,8,66,34,8,"#0cad92","#13515a",3);
+  rect(84,13,12,14,4,"#fff1a7","#f5972b",2);
+  rect(-99,32,200,12,5,"#294251");
+  rect(83,31,20,10,4,"#ffb92c");
+  line(41,17,51,17,"#134754",4);
+  for(const a of [-62,61]) {
+    oval(a,42,21,21,"#203043");
+    oval(a,42,13,13,"#849aa6");
+    oval(a,42,8,8,"#edf7f8");
+    oval(a,42,4,4,"#516d79");
+  }
+  if (mission.take) {
+    text(i===activeTruck ? "↶" : "",-74,-32,23,"#226c79");
+    text(cargo(i)+" / "+order(i),-20,-32,21,"#226c79",77);
+  } else text(mission.free ? tr("SKLEP","SHOP") : tr("ZAMÓWIENIE","ORDER"),-32,-32,14,"#7c542e",108);
+  object(0,-70,3,28);
+  if (mission.add) text("?",-16,3,40);
+  else number(mission.free ? total(stock) : order(i),-16,3,40,78);
+  c.restore();
+}
+function resize() {
+  drag?.cancel();
+  W=canvas.clientWidth; H=canvas.clientHeight;
+  if (!W || !H) return;
+  dpr=Math.min(window.devicePixelRatio || 1,3);
+  canvas.width=Math.round(W*dpr); canvas.height=Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const wide=W>H*1.35;
+  field={w:wide ? W*.48 : W, h:wide ? H : Math.min(H*.49,W*.86)};
+  deck={x:wide ? field.w : 0,y:wide ? 0 : field.h,w:wide ? W-field.w : W,h:wide ? H : H-field.h};
+  const {w,h}=field;
+  $("answers").style.width=w+"px";
+  tree={x:w*.278,y:h*.435,r:Math.min(w*.272,h*.41)};
+  truck={x:w*.752,y:h*.68,w:Math.min(w*.469,h*.77)};
+  batch={x:tree.x,y:h-31};
+  grove=sprite(Math.ceil(w*dpr),Math.ceil(h*dpr),()=>{ c.scale(dpr,dpr); landscape(); });
+}
+function source(i) {
+  return {x:field.w*(i ? .392 : .135),y:field.h*.76,w:field.w*.231};
+}
+function basketItem(index,k,j,n) {
+  const {x,y,w}=source(index);
+  return k ? {x:x+(j-(n-1)/2)*w*.4,y:y-w*.25,w:w*.38} :
+    {x:x+(j%5-2)*w*.158,y:y+w*(Math.floor(j/5)*.165-.044),w:w*.145};
+}
+function drawBaskets() {
+  baskets.forEach((n,i)=>{
+    const {x,y,w}=source(i);
+    c.save();
+    if (!n) c.globalAlpha=.6;
+    basket(x,y,w,w*.86);
+    const a=digits(n);
+    for(let k=0;k<2;k++) for(let j=0;j<a[k];j++) {
+      const p=basketItem(i,k,j,a[k]);
+      object(k,p.x,p.y,p.w);
+    }
+    badge(x,y+w*.46,47,27,"#fff8d5","#96502a");
+    text(n || "✓",x,y+w*.46,20);
+    c.restore();
+  });
+}
+function orchard(t,progress) {
+  const {w,h}=field;
+  c.save();
+  c.beginPath(); c.rect(0,0,w,h); c.clip();
+  c.drawImage(grove,0,0,w,h);
+  for(let i=0;i<10;i++) {
+    const p=fruitPoint(i);
+    if (held?.fruit===i) continue;
+    const picked=anim?.action==="pick" && (anim.n===10 || anim.origin===i);
+    const s=picked ? Math.max(0,(progress-.65)/.35) : 1;
+    object(0,p.x,p.y+Math.sin(t*.002+i)*1.3,p.w*s);
+  }
+  const bx=w*(.58+.04*Math.cos(t*.001)), by=h*(.16+.033*Math.sin(t*.002));
+  oval(bx-3,by-5,5,3,"#ffffffcf",Math.sin(t*.03));
+  oval(bx+3,by-5,5,3,"#ffffffcf",-Math.sin(t*.03));
+  oval(bx,by,7,5,"#563821"); oval(bx-2,by,3,5,"#ffca28"); oval(bx+4,by-1,1,1,"white");
+  if (mission.add && !won) drawBaskets();
+  if (canPick() && !won) {
+    const both=level>=5;
+    for (const n of both ? [1,10] : [1]) {
+      const x=batch.x+(both ? n===1 ? -37 : 37 : 0);
+      badge(x,batch.y,65,41,n===1 ? "#fffeea" : "#ffda57","#91551f");
+      text("+"+n,x,batch.y,21,"#554023");
+    }
+  }
+  const shift=anim?.action==="ship" ? w*progress*progress : 0;
+  for (let i=0;i<(mission.take?.length || 1);i++) {
+    if (!won || anim) drawTruck(shift,i);
+    else {
+      const p=truckAt(i);
+      badge(p.x,p.y,p.w*.86,54,"#238443","#17542b");
+      text("✓ "+(mission.add ? result() : order(i)),p.x,p.y,26,"white");
+    }
+  }
+  c.restore();
+}
+
+// Rightmost column is always the ones column.
+function column(k) {
+  const count=columns(), width=(deck.w-12)/count;
+  const x=deck.x+6+(count-k-.5)*width;
+  const offset=showEquation() ? 55 : 9;
+  const y=deck.y+offset, h=deck.h-offset-9;
+  return {x,y,w:width-6,h};
+}
+function grid(k,n) {
+  const col=column(k), first=columns()===1;
+  const width=col.w-14, height=col.h-(first ? 31 : 48)-(k && !mission.add ? 49 : 8);
+  const ratio=[1.17,.65,1.56][k];
+  let size=0, across=1;
+  for(let cols=1;cols<=Math.max(n,1);cols++) {
+    const fit=Math.min(width/cols,height/(Math.ceil(Math.max(1,n)/cols)*ratio),[53,114,106][k]);
+    if (fit>size) { size=fit; across=cols; }
+  }
+  if (first) { across=5; size=Math.min(width/5,height/2.5); }
+  const rows=Math.ceil((first ? 10 : n)/across);
+  return i => {
+    const row=Math.floor(i/across), span=first ? 5 : Math.min(across,n-row*across);
+    return {x:col.x+(i%across-(span-1)/2)*size,
+      y:col.y+(first ? 14 : 43)+height/2+(row-(rows-1)/2)*size*ratio, w:size*.91};
+  };
+}
+function minusVisible(k) {
+  return k && !mission.add && stock[k] && !(level===15 && k===2 && stock[2]===3);
+}
+const showEquation = () => level<5 || arithmetic() || mission.free;
+function displayEquation() {
+  if (arithmetic()) {
+    const expression=mission.add ? mission.add.join(" + ") : mission.stock+" − "+order();
+    return expression+" = "+(won ? result() : "?");
+  }
+  return tr("Na stole","On table")+"   "+total(stock);
+}
+function drawDeck() {
+  const {x,y,w,h}=deck;
+  rect(x,y,w,h,0,gradient(x,y,x,y+h,"#dfa35b","#f9c674","#cf813e"));
+  for (let i=0;i<6;i++) {
+    const by=y+h*i/6;
+    line(x,by,x+w,by,"#a45a29",2);
+    line(x,by+2,x+w,by+2,"#ffdf95",2);
+  }
+  if (showEquation()) {
+    rect(x+8,y+7,w-16,42,13,won ? "#206737" : "#60402a","#fff0bc",2);
+    text(displayEquation(),x+w/2-(level<5 ? 20 : 0),y+28,21,"#fffde8",w-110);
+    if (level<5) {
+      const delta=order()-amount();
+      text(delta===0 ? "✓" : (delta>0 ? "+" : "−")+Math.abs(delta),x+w-43,y+28,19,
+          delta<0 ? "#ffc2a3" : "#ffdf74",54);
+    }
+  }
+  for (let k=0;k<columns();k++) {
+    const b=column(k), active=selected===k && k>0;
+    if (columns()===1) {
+      basket(b.x,b.y+b.h/2,b.w,b.h);
+      const positions=grid(0,10);
+      for(let j=0;j<10;j++) {
+        const p=positions(j);
+        oval(p.x,p.y,p.w*.51,p.w*.54,"#94421844");
+        if (j<order()) {
+          c.setLineDash([5,4]); c.lineWidth=2; c.strokeStyle="#fff6c1"; c.stroke(); c.setLineDash([]);
+        }
+      }
+      continue;
+    }
+    rect(b.x-b.w/2,b.y,b.w,b.h,14,tints[k],active ? "#f7970c" : "#a06235",active ? 4 : 2);
+    rect(b.x-b.w/2+4,b.y+4,b.w-8,34,11,colors[k]);
+    text(stock[k]+" × "+units[k],b.x,b.y+21,18,"white",b.w-14);
+    if (!stock[k] && !(anim?.before[k])) {
+      c.save();
+      c.globalAlpha=.23;
+      object(k,b.x,b.y+b.h*.53,Math.min(b.w*.49,(b.h-60)*.55,64));
+      c.restore();
+    }
+    if (!won && minusVisible(k)) {
+      badge(b.x,b.y+b.h-26,Math.min(83,b.w-12),37,"#fffef5","#b88b62");
+      text("−"+units[k],b.x,b.y+b.h-26,18,colors[k]);
+    }
+  }
+}
+function tween(a,b,t) { return a+(b-a)*t; }
+function point(a,b,t) { return {x:tween(a.x,b.x,t),y:tween(a.y,b.y,t),w:tween(a.w,b.w,t)}; }
+function clamp(t) { return Math.min(1,Math.max(0,t)); }
+function arc(k,a,b,t,j) {
+  const p=point(a,b,t*t*(3-2*t)),lift=4*t*(1-t);
+  p.y-=Math.min(62,Math.min(a.y,b.y)*.45)*(1+j%3*.16)*lift;
+  c.save();
+  c.translate(p.x,p.y);
+  c.rotate((j%2 ? 1 : -1)*.19*lift);
+  object(k,0,0,p.w+lift*(k ? 10 : 9));
+  c.restore();
+}
+function shine(p,t) {
+  const size=Math.sin(Math.PI*t)*6;
+  for(let i=0;i<7;i++) {
+    const a=2*Math.PI*i/7,d=p.w*(.35+.44*t);
+    const x=p.x+Math.cos(a)*d,y=p.y+Math.sin(a)*d;
+    line(x-size,y,x+size,y,"#ffe02d",3);
+    line(x,y-size,x,y+size,"#fffaf1",2.5);
+  }
+}
+function drawStock(t) {
+  const before=anim?.before || stock;
+  const now=stock.map((n,k)=>grid(k,n));
+  const old=anim ? before.map((n,k)=>grid(k,n)) : now;
+  for(let k=0;k<columns();k++) {
+    for(let i=0;i<Math.min(before[k],stock[k]);i++) {
+      const p=point(old[k](i),now[k](i),t);
+      object(k,p.x,p.y,p.w);
+    }
+  }
+  if (!anim) return;
+  const {action,from,to,k,index,origin}=anim;
+  if (action==="pack" || action==="unpack") {
+    const pack=action==="pack", big=Math.max(from,to), small=big-1;
+    const container=pack ? now[big](stock[big]-1) : old[big](before[big]-1);
+    const loose=pack ? old[small] : now[small];
+    const start=Math.min(before[small],stock[small]);
+    const phase=pack ? t : 1-t;
+    c.save();
+    c.globalAlpha=clamp(phase*6);
+    wood(big,container.x,container.y,container.w);
+    c.restore();
+    for(let i=0;i<10;i++) {
+      const end=slot(big,container.x,container.y,container.w,i);
+      arc(small,loose(start+i),end,clamp((phase-.048*i)/.49),i);
+    }
+    if (phase>.85) shine(container,(phase-.85)/.15);
+  } else if (action==="pick" || action==="merge") {
+    for(let unit=0;unit<2;unit++) {
+      const count=stock[unit]-before[unit];
+      for(let i=0;i<count;i++) {
+        const a=action==="pick" ? (anim.drop || fruitPoint(origin+i)) : basketItem(index,unit,i,count);
+        arc(unit,a,now[unit](before[unit]+i),clamp(t*1.6-i*.061),i);
+      }
+    }
+  } else if (action!=="ship") {
+    const target=mission.take ? {...truckAt(activeTruck),w:k ? 42 : 24} : {...tree,w:k ? 42 : 24};
+    if (action==="undo") arc(k,target,now[k](stock[k]-1),t,0);
+    else arc(k,old[k](before[k]-1),target,t,0);
+  }
+}
+function guide(time) {
+  if (won || anim) return;
+  const key=level<=2 && !moves ? "low" : message;
+  let x,y,w,h;
+  if (key==="low") {
+    x=batch.x+(level<5 ? 0 : order()-amount()>=10 ? 37 : -37);
+    y=batch.y; w=66; h=44;
+  } else if (key==="undo" || key==="otherTruck") {
+    const p=truckAt(key==="undo" ? activeTruck : 1-activeTruck);
+    x=p.x; y=p.y; w=p.w*.98; h=p.w*.66;
+  } else if (key==="merge") {
+    const p=source(baskets.findIndex(Boolean));
+    x=p.x; y=p.y; w=p.w; h=p.w;
+  } else {
+    const k=key==="openPallet" ? 2 : ["takeBack","openBox","deliverBox"].includes(key) ? 1 :
+      ["deliver","high"].includes(key) ? 0 : -1;
+    if (k<0) return;
+    const b=column(k);
+    x=b.x; y=b.y+b.h/2; w=b.w; h=b.h;
+    if (key==="deliverBox" || key==="takeBack") { y=b.y+b.h-26; h=42; w=b.w-12; }
+  }
+  c.save();
+  c.beginPath(); c.roundRect(x-w/2,y-h/2,w,h,14);
+  c.strokeStyle="#fff936"; c.lineWidth=4+Math.sin(time*.006); c.stroke();
+  c.restore();
+}
+function frame(time) {
+  if (W && H) {
+    const t=anim ? clamp((time-anim.start)/anim.duration) : 1;
+    if (anim && t>=1) completeAnimation();
+    orchard(time,t);
+    drawDeck();
+    drawStock(t);
+    guide(time);
+    if (held) object(0,held.x,held.y,42);
+  }
+  requestAnimationFrame(frame);
+}
+
+function hit(x,y) {
+  if (x>=deck.x && y>=deck.y) {
+    for (let k=0;k<columns();k++) {
+      const b=column(k);
+      if (Math.abs(x-b.x)>b.w/2+2 || y<b.y || !stock[k]) continue;
+      if (minusVisible(k) && y>b.y+b.h-50) return {action:"remove",k};
+      if (k) return {action:"choose",k};
+      if (!mission.add) return {action:"remove",k};
+    }
+    return null;
+  }
+  for (let i=0;i<shipped.length;i++) {
+    const p=truckAt(i);
+    if (Math.abs(x-p.x)<p.w*.52 && y>=p.y-p.w*.55 && y<=p.y+p.w*.36)
+      return {action:i===activeTruck ? "undo" : "switch",i};
+  }
+  if (mission.add) {
+    for (let i=0;i<2;i++) {
+      const p=source(i);
+      if (baskets[i] && Math.abs(x-p.x)<p.w*.55 && Math.abs(y-p.y)<p.w*.65) return {action:"merge",i};
+    }
+  }
+  if (!canPick()) return null;
+  if (level>=5 && Math.abs(y-batch.y)<26 && Math.abs(x-batch.x-37)<36) return {action:"batch"};
+  const singleX=batch.x-(level>=5 ? 37 : 0);
+  const onButton=Math.abs(x-singleX)<36 && Math.abs(y-batch.y)<26;
+  const onTree=Math.hypot(x-tree.x,y-tree.y+tree.r*.16)<=tree.r*1.04;
+  if (onButton || onTree) {
+    let i=0, best=Infinity;
+    for (let j=0;j<10;j++) {
+      const p=fruitPoint(j), d=Math.hypot(x-p.x,y-p.y);
+      if (d<best) { best=d; i=j; }
+    }
+    return {action:"pick",i};
+  }
+  return null;
+}
+function coords(e) {
+  const r=canvas.getBoundingClientRect();
+  return {x:e.clientX-r.left,y:e.clientY-r.top};
+}
+function cancelGesture() { drag=null; held=null; }
+canvas.addEventListener("pointerdown",e=>{
+  if (drag || anim || won || !e.isPrimary || e.button!==0) return;
+  if (predicting()) return;
+  const start=coords(e), item=hit(start.x,start.y);
+  if (!item) return;
+  const {action,k,i}=item;
+  drag=window.KidsSafeDrag.begin(e,{
+    slop:10,
+    onMove(event,{moved}) {
+      if (moved && action==="pick") held={...coords(event),fruit:i};
+    },
+    onCancel:cancelGesture,
+    onEnd(event,{moved}) {
+      cancelGesture();
+      const p=coords(event);
+      if (p.x<0 || p.y<0 || p.x>W || p.y>H) return;
+      if (moved && !(action==="pick" && p.x>=deck.x && p.y>=deck.y)) return;
+      if (action==="pick") pick(1,i,moved ? {...p,w:42} : undefined);
+      if (action==="batch") pick(10,0);
+      if (action==="merge") merge(i);
+      if (action==="remove") remove(k);
+      if (action==="choose") choose(k);
+      if (action==="undo") undo();
+      if (action==="switch") {
+        activeTruck=i;
+        selected=0;
+        log("truck",{activeTruck});
+        say(intro(),false);
+        sync();
+      }
+    }
+  });
+});
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script>
+guard = window.KidsAdaptive.createConfidenceGuard({
+  onBounceBack() {
+    log("adapt",{reason:"three_misses",from:level,to:level});
+    if (columns()>1) say("checkGroups",true,true);
+  }
+});
+resize();
+new ResizeObserver(resize).observe(canvas);
+start(missions[saved.level] && Number.isInteger(saved.level) ? saved.level : 1);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

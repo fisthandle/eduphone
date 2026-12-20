@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Ułóż z klocków</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🟪 🧩 🟨"></script>
+<style>
+* { box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent }
+body { margin:0; color:#303849; font:800 17px system-ui,sans-serif; touch-action:none }
+[hidden] { display:none !important }
+button { min-width:44px; min-height:44px; border:0; border-radius:14px; padding:0 6px; color:inherit;
+  font:inherit; background:white; box-shadow:0 3px #0002,inset 0 1px 2px #fff9; cursor:pointer }
+button:active { transform:translateY(2px) }
+button:disabled { opacity:.48 }
+main { height:100dvh; padding:8px; display:grid; gap:8px; align-items:stretch;
+  grid-template-areas:"rail" "model" "work" "tray";
+  grid-template-rows:48px minmax(0,1fr) min(96vw,48vh) 174px }
+main > * { min-width:0; min-height:0 }
+.rail { grid-area:rail; display:flex; align-items:stretch; padding-left:62px; justify-content:space-between; gap:5px }
+.rail button { font-size:24px; flex:1; max-width:64px }
+#lvlLabel { font-size:16px; white-space:nowrap; min-width:66px; max-width:88px }
+#rotateBtn { background:#cee9ff }
+#hintBtn { background:#ffd859; font-size:19px; white-space:nowrap; min-width:52px }
+#resetBtn { background:#efd9b4 }
+#helpBtn,#vSpeakBtn { background:#247cca; color:white }
+.model { grid-area:model; display:grid; grid-template-columns:1fr 1fr; gap:8px; align-items:center;
+  text-align:center; background:#fffdf7; border-radius:20px; padding:6px; box-shadow:0 2px 0 #d9c9a9 }
+#previewSvg { width:100%; height:100%; min-height:0; background:#edf5fa; border-radius:16px; padding:4px }
+.caption { display:grid; gap:9px; justify-items:center; font-size:clamp(18px,5vw,25px) }
+.green { background:linear-gradient(#3db676,#168554); color:white; box-shadow:0 4px #0e643b; padding:6px 12px; font-size:19px }
+#checkBtn { width:95%; min-height:48px }
+#work { grid-area:work; display:grid; place-items:center; border-radius:18px; background:#fcfdff; box-shadow:0 3px #d5bd8c }
+#boardSvg { display:block; background:#eff5f9; border-radius:10px }
+#boardSvg .brick { cursor:grab }
+#tray { grid-area:tray; display:grid; align-content:center; justify-content:center;
+  grid-template-columns:repeat(var(--cols),minmax(48px,80px)); grid-auto-rows:minmax(48px,1fr);
+  gap:6px; padding:6px; border-radius:18px; background:#ddc8a4; box-shadow:inset 0 3px 4px #69481731 }
+.piece-btn { min-width:0; min-height:0; padding:2px; max-height:84px; align-self:center; height:100%; background:#fffaf0; border-radius:12px }
+.piece-btn:disabled { background:#c5ab80; box-shadow:inset 0 2px 4px #56360444; cursor:default }
+.piece-btn.selected { outline:3px solid #163e78; background:#d6edff }
+.piece-btn svg { width:100%; height:100%; display:block; pointer-events:none }
+#ghost { position:fixed; top:0; left:0; pointer-events:none; opacity:.87; will-change:transform; filter:drop-shadow(0 5px 3px #14263e50) }
+@keyframes invite { 50% { box-shadow:inset 0 0 0 3px #f4a31c,0 3px #0002 } }
+.invite .piece-btn { animation:invite 1.6s ease-in-out infinite }
+@keyframes pulse { 50% { opacity:.35 } }
+.focus { animation:pulse .85s ease-in-out 4 }
+@keyframes compare { 50% { box-shadow:inset 0 0 0 4px #ed9430 } }
+.compare { animation:compare .8s 3 }
+.overlay { position:fixed; inset:0; background:#fffaedfa; display:grid; place-items:center; padding:60px 12px 12px }
+.cardbox { display:grid; justify-items:stretch; gap:14px; width:min(100%,440px); background:white; padding:16px;
+  border-radius:24px; text-align:center; box-shadow:0 5px #dbc494; font-size:22px }
+#legend,#levels { display:grid; grid-template-columns:repeat(3,1fr); gap:8px }
+#legend button,#levels button,#closeBtn { background:#fff1d6; padding:5px; font-size:22px }
+#legend span { display:block; font-size:13px }
+#legend button.speaking { background:#cce9ff }
+#levels { grid-template-columns:repeat(4,1fr) }
+#levels .done { background:#b8f1cc }
+#levels .current { outline:3px solid #e6a51a }
+.actions { display:flex; gap:12px }
+#vPlayBtn { flex:1 }
+#win { display:flex; flex-direction:column; justify-content:center; gap:20px }
+#trophy { width:min(70vw,52vh); height:min(70vw,52vh) }
+#nextBtn { font-size:28px; min-width:120px }
+@media (orientation:landscape) {
+  main { grid-template-areas:"rail model work tray"; grid-template-rows:minmax(0,1fr);
+    grid-template-columns:70px minmax(0,1fr) min(44vw,96vh) min(24vw,212px) }
+  .rail { flex-direction:column; padding:50px 0 0; gap:7px; align-items:center }
+  .rail button { width:100%; max-height:56px }
+  .model { grid-template-columns:1fr; grid-template-rows:minmax(0,1fr) auto; padding:6px 6px 12px }
+  .caption { font-size:19px; justify-self:stretch }
+  #checkBtn { font-size:17px; padding:4px }
+  .overlay { padding:8px 12px 8px 72px }
+  .cardbox { width:min(100%,600px); gap:10px; padding:12px }
+  #legend { grid-template-columns:repeat(4,1fr) }
+  #levels { grid-template-columns:repeat(8,1fr) }
+}
+@media (prefers-reduced-motion:reduce) { .invite .piece-btn,.focus,.compare { animation:none } }
+</style>
+</head>
+<body>
+<main>
+  <div class="rail">
+    <button id="lvlLabel" class="badge" aria-label="Poziomy"></button>
+    <button id="rotateBtn" aria-label="Obróć o ćwierć obrotu">↻</button>
+    <button id="hintBtn" aria-label="Podpowiedź"></button>
+    <button id="resetBtn" aria-label="Od nowa">↺</button>
+    <button id="helpBtn" aria-label="Jak grać?">?</button>
+  </div>
+  <div class="model">
+    <svg id="previewSvg" aria-label="Wzór"></svg>
+    <div class="caption"><div id="name"></div><button id="checkBtn" class="green">✓ Sprawdź</button></div>
+  </div>
+  <div id="work"><svg id="boardSvg" aria-label="Twoja budowla"></svg></div>
+  <div id="tray"></div>
+</main>
+<svg id="ghost" hidden></svg>
+<div class="overlay" id="voiceIntro" hidden>
+  <div class="cardbox">
+    Ułóż z klocków
+    <div id="legend"></div>
+    <div class="actions"><button id="vSpeakBtn">🔊</button><button id="vPlayBtn" class="green">▶ GRAJ!</button></div>
+  </div>
+</div>
+<div class="overlay" id="picker" hidden>
+  <div class="cardbox"><div id="levels"></div><button id="closeBtn">✕</button></div>
+</div>
+<div class="overlay win" id="win" hidden>
+  <svg id="trophy"></svg><button id="nextBtn" class="green"></button>
+</div>
+<script src="/_shared/kids-lab-kit.js"></script>
+<script>
+window.KIDS_STUDIO_CFG = { gameId:"uloz-obrazek", quickRound:false, lang:"pl-PL" };
+const KB = KidsLab.bridge("uloz-obrazek");
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const board = $("boardSvg"), preview = $("previewSvg"), tray = $("tray"), ghost = $("ghost");
+const LINES = {
+  pl: {
+    goal: "Ułóż obrazek taki jak na wzorze.",
+    intro: "Zbuduj z klocków taki obrazek jak na wzorze. Możesz przesuwać klocki i zmieniać zdanie. Gdy skończysz, sprawdź swoją budowlę!",
+    level: "Tu wybierasz obrazek. Gwiazdka oznacza gotową budowlę. Krzyżyk zamyka wybór.",
+    drag: "Przeciągnij klocek na planszę. Możesz go przesunąć lub odłożyć z powrotem do pudełka.",
+    rotate: "Od piątego obrazka możesz obracać wybrany klocek o ćwierć obrotu.",
+    hint: "Żarówka zwraca uwagę na część wzoru. Masz dwie podpowiedzi na obrazek.",
+    reset: "Ta strzałka odkłada wszystkie klocki do pudełka.",
+    help: KidsStart.pl.help,
+    check: "Zielony haczyk sprawdza cały obrazek. Niektóre klocki mogą zostać w pudełku.",
+    next: "Po sukcesie trójkąt prowadzi do kolejnego obrazka. Po ostatnim możesz zacząć od początku.",
+    retry: "Jeszcze się różnią. Porównaj kolory i kształty ze wzorem.",
+    look: "Spójrz na migający fragment wzoru. Gdzie taki klocek będzie pasować?",
+    extra: "Porównaj brzegi. Czy coś wystaje poza wzór?",
+    space: "Za mało miejsca. Przesuń klocek albo obróć go w pudełku.",
+    easier: "Możesz też wybrać łatwiejszy obrazek pod numerem poziomu."
+  },
+  en: {
+    goal: "Build a picture matching the model.",
+    intro: "Build a picture just like the model. You can move the bricks and change your mind. Check your picture when you are ready!",
+    level: "Choose a picture here. A star means you have built it. The cross closes the menu.",
+    drag: "Drag a brick to the board. Move it again or put it back in the box.",
+    rotate: "From picture five, you can turn the brick you picked a quarter turn.",
+    hint: "The light bulb draws attention to part of the model. You have two hints per picture.",
+    reset: "This arrow puts all the bricks back in the box.",
+    help: KidsStart.en.help,
+    check: "The green check mark checks the whole picture. Some bricks can stay in the box.",
+    next: "After a win, the triangle takes you to the next picture. After the last one you can start again.",
+    retry: "They are still different. Compare the colors and shapes with the model.",
+    look: "Look at the blinking part of the model. Where would that brick fit?",
+    extra: "Compare the edges. Does anything stick out?",
+    space: "There is not enough room. Move the brick or turn it in the box.",
+    easier: "You can also choose an easier picture under the level number."
+  }
+};
+
+// Litera oznacza jeden klocek. Kolory podano w kolejności A, B, C…
+const PAINT = { r:"#ed4843", b:"#287ce0", y:"#ffc529", g:"#3bb670", v:"#8856cf",
+  t:"#14b9bf", o:"#ff882d", w:"#f7faff", k:"#334366", n:"#ad5f34", p:"#eb5597" };
+const LEVELS = [
+  ["Wieża", [".A.","BBB","CCC"], "ryb"],
+  ["Most", ["AAAA","B..C","B..C"], "ybb"],
+  ["Choinka", ["..A..",".BBB.","CCDDD","..E.."], "ygggn"],
+  ["Auto", [".AA..",".BBC.","DDDEE",".F.G."], "rttrrkk"],
+  ["Młotek", ["AAABB","AACBB","..C..","..D..","..D.."], "bkyy"],
+  ["Tulipan", [".A.B.",".ACB.","..D.E","FFDEE","..D.."], "rprggg"],
+  ["Samolot", ["...A...",".B.A.C.","DBBECCF","..GEH..","..GGH.."], "ybbrbrbr"],
+  ["Pies", ["...AB..","C..ADEF","CGGHHH.",".I..J..",".I..J.."], "nonkoktonn", ["y2"]],
+  ["Motyl", ["AA.B.CC","ADEBFGC",".DEHFG.",".IIHJJ."], "pkpyttybvv", ["p2","y1"]],
+  ["Dźwig", ["AAABBCC","D..E..F","D..E..F","G..H.II","..JHK..",".LLLKK."], "oyykykrybyby", ["y2","b1"]],
+  ["Rakieta", ["...A...","..BAC..","..DEF..","..DGF..",".HIIIJ.",".H.K.J.","..LLL.."], "rrrwbwwrtroy", ["b2","w1"]],
+  ["Lokomotywa", ["AAA..B.","CDF..E.","CDFGGGH","IIJJJHH","KKKLLLM",".N.O.P."], "rkbtbbooyybbbkkk", ["b2","y1"]],
+  ["Żaglówka", ["...AA..","..BC...",".DBCE..","FDBCEG.","...H...","IIIJJJJ",".KKLLL."], "rybwyoybnnoo", ["y2","w1"]],
+  ["Robot", ["...A...","..BBB..","..CDE..","..FFF..","GHHHIIJ","GKKKLLJ","..M.N.."], "ybkykowttwbbkk", ["t2","y1"]],
+  ["Zamek", ["A.B.C.D","AEBFCGD","HHHIIII","J.KKK.L","JMM.NNL","JOO.PPL"], "rrrryyybbbwbyyvv", ["b2","r1"]],
+  ["Sowa", ["A.....B","ACCDDDB","EEFGHII","JEKKKIL","JMMNNNL",".MMNNN.",".OO.PP."], "nnnnwkykwntnooyy", ["n2","y1"]]
+];
+
+function shape(cells) {
+  const x = Math.min(...cells.map(c => c[0])), y = Math.min(...cells.map(c => c[1]));
+  const local = cells.map(([a,b]) => [a-x,b-y]);
+  return { cells:local, w:Math.max(...local.map(c => c[0]))+1, h:Math.max(...local.map(c => c[1]))+1 };
+}
+function turn(s) {
+  return shape(s.cells.map(([x,y]) => [-y,x]));
+}
+function pattern(rows, colors) {
+  const groups = {};
+  rows.forEach((row,y) => [...row].forEach((id,x) => {
+    if (id !== ".") (groups[id] ??= []).push([x,y]);
+  }));
+  return Object.entries(groups).map(([id,cells]) => ({
+    color:PAINT[colors[id.charCodeAt(0)-65]], ...shape(cells),
+    x:Math.min(...cells.map(c => c[0])), y:Math.min(...cells.map(c => c[1]))
+  }));
+}
+
+// Wspólne krawędzie znikają, także na styku dwóch klocków w sylwetce.
+function outline(cells) {
+  const edges = new Map();
+  for (const [x,y] of cells) {
+    const corners = [[x,y],[x+1,y],[x+1,y+1],[x,y+1]];
+    corners.forEach((a,i) => {
+      const b = corners[(i+1)%4];
+      if (!edges.delete(b+" "+a)) edges.set(a+" "+b,[a,b]);
+    });
+  }
+  let d = "";
+  while (edges.size) {
+    const [start] = edges.values().next().value;
+    let a = start;
+    d += "M"+a;
+    do {
+      const [key,[,b]] = [...edges].find(([,edge]) => String(edge[0]) === String(a));
+      edges.delete(key);
+      d += "L"+b;
+      a = b;
+    } while (String(a) !== String(start));
+    d += "Z";
+  }
+  return d;
+}
+
+function brick(p, selected=false) {
+  const d = outline(p.cells);
+  return `<g class="brick" fill="${p.color}" stroke-linejoin="round">
+    <path d="${d}" stroke="${selected ? "#15274f" : "#182c4880"}" stroke-width="${selected ? .12 : .055}"/>
+    <path d="${d}" fill="none" stroke="#fff6" stroke-width=".023"/>
+    ${p.cells.map(([x,y]) => `<g transform="translate(${x+.5} ${y+.49})">
+      <circle cy=".045" r=".306" fill="#07142d4a"/>
+      <circle r=".296" stroke="#15274f2e" stroke-width=".023"/>
+      <path d="M-.234 -.094 A.25 .25 0 0 1 .112 -.22" fill="none" stroke="#fff9" stroke-linecap="round" stroke-width=".044"/>
+    </g>`).join("")}
+  </g>`;
+}
+function at(p,active=false) {
+  return `<g transform="translate(${p.x} ${p.y})">${brick(p,active)}</g>`;
+}
+function positions(p) {
+  return p.cells.map(([x,y]) => [p.x+x,p.y+y]);
+}
+function paintMap(list) {
+  const map = new Map();
+  for (const p of list) {
+    if (p.x != null) for (const cell of positions(p)) map.set(String(cell),p.color);
+  }
+  return map;
+}
+
+const LEVEL_KEYS = LEVELS.map(l => l[1].join("/") + ":" + l[2]);
+const LEVEL_INDICES = LEVELS.map((_, i) => i);
+const state = KB.load();
+state.solved ??= [];
+state.hintsUsedByLevel ??= {};
+KidsCourse.reconcilePack(state, LEVEL_KEYS);
+const flow = KidsFlow.create({kind:"mission", max:LEVELS.length});
+const confidence = KidsAdaptive.createConfidenceGuard();
+let lvl, cols, rows, model, target, pieces, selected, drag, base, moves, mistakes, started, won;
+const hints = () => state.hintsUsedByLevel[lvl] || 0;
+const speak = key => KB.speak(LINES.pl[key], "pl-PL");
+function log(action,detail={}) {
+  KB.logAction(action,{level:lvl+1,...detail});
+}
+
+function fit() {
+  const work = $("work");
+  const unit = Math.min((work.clientWidth-6)/cols,(work.clientHeight-6)/rows);
+  board.style.width = unit*cols+"px";
+  board.style.height = unit*rows+"px";
+  const landscape = matchMedia("(orientation:landscape)").matches;
+  const maxCols = landscape ? 3 : 6;
+  const lines = Math.ceil(pieces.length/maxCols);
+  tray.style.setProperty("--cols",Math.ceil(pieces.length/lines));
+  tray.style.gridTemplateRows = "repeat("+lines+",minmax(48px,1fr))";
+}
+
+function render() {
+  $("rotateBtn").disabled = !selected || (selected.w===selected.h && selected.cells.length===selected.w*selected.h);
+  $("hintBtn").textContent = "💡"+(2-hints());
+  tray.classList.toggle("invite",lvl<2 && !selected && !moves);
+  board.innerHTML = base;
+  tray.replaceChildren();
+  for (const p of pieces) {
+    const btn = document.createElement("button");
+    btn.className = "piece-btn" + (p===selected ? " selected" : "");
+    btn.disabled = p.x != null;
+    btn.setAttribute("aria-label",btn.disabled ? "Puste miejsce" : "Klocek");
+    if (btn.disabled) {
+      board.insertAdjacentHTML("beforeend",at(p,p===selected));
+      const node = board.lastElementChild;
+      node.onpointerdown = e => begin(e,p,node);
+    } else {
+      btn.innerHTML = `<svg viewBox="-.11 -.11 ${p.w+.22} ${p.h+.22}">${brick(p)}</svg>`;
+      btn.onpointerdown = e => begin(e,p,btn);
+    }
+    tray.append(btn);
+  }
+}
+
+function loadLevel(i) {
+  drag?.cancel();
+  lvl = i;
+  const [name,layout,colors,extras=[]] = LEVELS[i];
+  cols = layout[0].length;
+  rows = layout.length;
+  model = pattern(layout,colors);
+  target = paintMap(model);
+  pieces = model.map(({color,cells}) => ({color,...shape(cells)}));
+  for (const [color,length] of extras) {
+    pieces.push({color:PAINT[color], ...shape(Array.from({length:Number(length)},(_,x) => [x,0]))});
+  }
+  if (lvl>=4) {
+    // Jeden niesymetryczny klocek ma unikatowy kolor, więc jego obrotu nie zastąpi zamiana.
+    const rotatable = pieces.slice(0,model.length).filter(p => p.h!==p.w || p.cells.length!==p.h*p.w);
+    const first = rotatable.find(p => pieces.filter(q => q.color===p.color).length===1);
+    for (const p of rotatable) {
+      const turns = p===first ? 1 : Math.floor(Math.random()*4);
+      for (let t=0;t<turns;t++) Object.assign(p,turn(p));
+    }
+  }
+  for (let j=pieces.length-1;j>0;j--) {
+    const k = Math.floor(Math.random()*(j+1));
+    [pieces[j],pieces[k]] = [pieces[k],pieces[j]];
+  }
+  selected = null;
+  moves = mistakes = 0;
+  started = Date.now();
+  confidence.reset();
+  won = false;
+  $("work").classList.remove("compare");
+  $("win").hidden = true;
+  $("name").textContent = name;
+  $("lvlLabel").textContent = (lvl+1)+" / "+LEVELS.length;
+  $("rotateBtn").hidden = lvl<4;
+  preview.setAttribute("viewBox",`-.12 -.12 ${cols+.24} ${rows+.24}`);
+  preview.innerHTML = model.map(p => at(p)).join("");
+  board.setAttribute("viewBox",`0 0 ${cols} ${rows}`);
+  base = lvl<4
+    ? Array.from({length:cols*rows},(_,j) => `<rect x="${j%cols}" y="${Math.floor(j/cols)}" width="1" height="1" fill="#eaf3fa" stroke="#a3bfd5" stroke-width=".03"/>`).join("")
+    : `<path d="${outline(model.flatMap(positions))}" fill="#cee0ee" stroke="#6086a5" stroke-width=".064" stroke-linejoin="round"/>`;
+  state.curLevel = lvl;
+  KB.save(state);
+  log("level_start");
+  fit();
+  render();
+}
+
+function fits(piece,proposal) {
+  const others = paintMap(pieces.filter(p => p!==piece));
+  return positions(proposal).every(([x,y]) =>
+    x>=0 && y>=0 && x<cols && y<rows && !others.has([x,y].join()));
+}
+function begin(e,p,source) {
+  if (drag || won || !e.isPrimary || e.button!==0) return;
+  // KidsSafeDrag przechwytuje też blur kontrolki tracącej fokus po wyłączeniu obrotu.
+  document.activeElement?.blur();
+  const r = board.getBoundingClientRect(), unit = r.width/cols;
+  const placed = p.x!=null;
+  const dx = placed ? e.clientX-r.left-p.x*unit : p.w*unit/2;
+  const dy = placed ? e.clientY-r.top-p.y*unit : p.h*unit/2;
+  const origin = ev => [
+    Math.max(0, Math.min(cols-p.w, Math.round((ev.clientX-r.left-dx)/unit))),
+    Math.max(0, Math.min(rows-p.h, Math.round((ev.clientY-r.top-dy)/unit)))
+  ];
+  const inside = (ev,b) => ev.clientX>=b.left && ev.clientX<=b.right && ev.clientY>=b.top && ev.clientY<=b.bottom;
+  function clear() {
+    ghost.setAttribute("hidden","");
+    source.style.opacity = "";
+    drag = null;
+  }
+  drag = window.KidsSafeDrag.begin(e,{
+    onMove(ev,{moved}) {
+      if (!moved) return;
+      if (ghost.hasAttribute("hidden")) {
+        ghost.setAttribute("viewBox",`0 0 ${p.w} ${p.h}`);
+        ghost.style.width = unit*p.w+"px";
+        ghost.style.height = unit*p.h+"px";
+        ghost.innerHTML = brick(p);
+        ghost.removeAttribute("hidden");
+        source.style.opacity = ".22";
+      }
+      const [x,y] = origin(ev);
+      const onBoard = inside(ev,r);
+      ghost.style.transform = `translate3d(${onBoard ? r.left+x*unit : ev.clientX-dx}px,${onBoard ? r.top+y*unit : ev.clientY-dy}px,0)`;
+    },
+    onCancel:clear,
+    onEnd(ev,{moved}) {
+      clear();
+      selected = p;
+      if (!moved) {
+        log("select");
+      } else if (inside(ev,r)) {
+        const [x,y] = origin(ev);
+        if (fits(p,{...p,x,y})) {
+          Object.assign(p,{x,y});
+          moves++;
+          log(placed ? "move" : "place",{x,y});
+          KidsLab.sfx("tap");
+        } else {
+          KidsLab.sfx("bump");
+        }
+      } else if (placed && inside(ev,tray.getBoundingClientRect())) {
+        p.x = p.y = null;
+        moves++;
+        log("return");
+      }
+      render();
+    }
+  });
+}
+
+$("rotateBtn").onclick = () => {
+  if (!selected || drag || lvl<4) return;
+  const rotated = turn(selected);
+  if (selected.x!=null) {
+    rotated.x = Math.min(selected.x,cols-rotated.w);
+    rotated.y = Math.min(selected.y,rows-rotated.h);
+    if (!fits(selected,rotated)) return speak("space");
+  }
+  Object.assign(selected,rotated);
+  moves++;
+  log("rotate");
+  KidsLab.sfx("tap");
+  render();
+};
+
+$("hintBtn").onclick = () => {
+  if (drag || won) return;
+  if (hints()>=2) return log("hint_blocked",{hintsUsed:hints()});
+  const actual = paintMap(pieces);
+  const missing = model.filter(p => positions(p).some(c => actual.get(String(c))!==p.color));
+  if (!missing.length && actual.size===target.size) return speak("check");
+  const focus = missing.length ? missing[hints()%missing.length] : null;
+  state.hintsUsedByLevel[lvl] = hints()+1;
+  KB.save(state);
+  log("hint",{hintsUsed:hints()});
+  $("hintBtn").textContent = "💡"+(2-hints());
+  preview.innerHTML = model.map(p => at(p)).join("");
+  if (focus) preview.children[model.indexOf(focus)].classList.add("focus");
+  speak(focus ? "look" : "extra");
+};
+
+$("checkBtn").onclick = () => {
+  if (won || drag) return;
+  const actual = paintMap(pieces);
+  const success = actual.size===target.size && [...target].every(([key,color]) => actual.get(key)===color);
+  const sec = Math.max(1,(Date.now()-started)/1000);
+  if (!success) mistakes++;
+  const attemptHints = KidsHints.finish(state,lvl,hints(),success);
+  const result = flow.record({level:lvl+1,success,mistakes,hints:attemptHints,timeSec:sec});
+  KB.logLevel(lvl+1,success,mistakes,attemptHints,moves,sec);
+  if (!success) {
+    log("mistake",{mistakes});
+    $("work").classList.remove("compare");
+    void $("work").offsetWidth;
+    $("work").classList.add("compare");
+    const easier = confidence.recordMiss().bounceBack && lvl>0;
+    speak(easier ? "easier" : "retry");
+    if (easier) $("lvlLabel").animate([{opacity:1},{opacity:.4},{opacity:1}],{duration:900,iterations:2});
+    return;
+  }
+  won = true;
+  confidence.recordWin();
+  if (!state.solved.includes(lvl)) state.solved.push(lvl);
+  KidsCourse.markSolvedKey(state, LEVEL_KEYS, lvl);
+  const allSolved = state.solved.length >= LEVELS.length;
+  state.curLevel = KidsCourse.nextUnsolved(LEVEL_INDICES, lvl, state.solved);
+  state.maxUnlocked = Math.max(state.maxUnlocked || 0,state.curLevel);
+  KB.save(state);
+  KB.report(state.solved.length,state.solved.length===LEVELS.length);
+  $("trophy").setAttribute("viewBox",preview.getAttribute("viewBox"));
+  $("trophy").innerHTML = pieces.filter(p => p.x!=null).map(p => at(p)).join("");
+  $("nextBtn").textContent = (allSolved && lvl===LEVELS.length-1) ? "↺" : "▶";
+  $("win").hidden = false;
+  KidsLab.sfx("win");
+};
+$("nextBtn").onclick = () => loadLevel(state.curLevel);
+$("resetBtn").onclick = () => {
+  log("reset");
+  loadLevel(lvl);
+};
+$("lvlLabel").onclick = () => {
+  drag?.cancel();
+  $("levels").replaceChildren();
+  LEVELS.forEach(([name],i) => {
+    const b = document.createElement("button");
+    const done = state.solved.includes(i);
+    b.disabled = i>(state.maxUnlocked || 0);
+    b.className = (done ? "done " : "")+(i===lvl ? "current" : "");
+    b.textContent = (i+1)+(done ? "★" : b.disabled ? "🔒" : "");
+    b.setAttribute("aria-label",name);
+    b.onclick = () => {
+      $("picker").hidden = true;
+      if (i!==lvl) loadLevel(i);
+    };
+    $("levels").append(b);
+  });
+  $("picker").hidden = false;
+};
+$("closeBtn").onclick = () => $("picker").hidden = true;
+
+for (const [icon,label,key] of [
+  ["1 / 16","Poziomy","level"],["✋","Przeciągnij","drag"],["↻","Obróć","rotate"],
+  ["💡","Wskazówka","hint"],["↺","Od nowa","reset"],["?","Pomoc","help"],
+  ["✓","Sprawdź","check"],["▶","Dalej","next"]
+]) {
+  const button = document.createElement("button");
+  button.innerHTML = icon+"<span>"+label+"</span>";
+  button.onclick = () => {
+    $("legend").querySelector(".speaking")?.classList.remove("speaking");
+    button.classList.add("speaking");
+    log("help_item",{item:key});
+    speak(key);
+  };
+  $("legend").append(button);
+}
+function help() {
+  drag?.cancel();
+  $("voiceIntro").hidden = false;
+  log("help_open");
+  speak("intro");
+}
+$("helpBtn").onclick = help;
+$("vSpeakBtn").onclick = () => speak("intro");
+$("vPlayBtn").onclick = () => {
+  KB.stopSpeak();
+  $("voiceIntro").hidden = true;
+  log("intro_close");
+};
+
+loadLevel(Math.max(0,Math.min(LEVELS.length-1,state.curLevel ?? state.maxUnlocked ?? 0)));
+new ResizeObserver(() => {
+  drag?.cancel();
+  fit();
+}).observe($("work"));
+speak("goal");
+</script>
+</body>
+</html>

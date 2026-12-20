@@ -1,0 +1,1805 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Pociąg Sylab i Głosek</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🚂 💬"></script>
+<style>
+* { box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent }
+body { margin:0; height:100dvh; display:grid; grid-template-rows:auto minmax(0,1fr); overflow:hidden; font:800 16px system-ui,sans-serif; color:#193f49 }
+button { min-width:44px; min-height:44px; border:0; padding:0 9px; border-radius:14px; background:#fffef6; color:inherit; font:900 16px system-ui,sans-serif; touch-action:manipulation; box-shadow:0 3px #bfaa87; cursor:pointer }
+button:active { transform:translateY(2px) }
+button:disabled, button.exhausted { filter:grayscale(.6); opacity:.64 }
+[hidden] { display:none !important }
+header { display:flex; align-items:center; gap:clamp(4px,1.4vw,10px); padding:6px 8px 10px 72px }
+#btnLevels { border:2px solid #d5bd98; font-size:15px }
+#name { flex:1; text-align:center; font-size:clamp(16px,2.4vw,22px); color:#704729 }
+#btnLang { background:#10746c; color:white; font-size:14px }
+#btnReset { background:#ecd6ac; font-size:25px }
+#btnHint { background:#ffda35 }
+#btnHelp,#listen { background:#2484ce; color:white; font-size:20px }
+main { position:relative; min-width:0; min-height:0; overflow:hidden; border-radius:22px 22px 0 0 }
+canvas { display:block; width:100%; height:100%; touch-action:none }
+#action { position:absolute; bottom:12px; left:50%; transform:translateX(-50%); min-width:138px; font-size:19px }
+.green { background:linear-gradient(#47b75e,#168052); color:white; box-shadow:0 4px #0e593e }
+dialog { width:min(94%,510px); max-height:calc(100dvh - 22px); border:3px solid #d5ae6d; border-radius:24px; padding:14px; background:#fff6dd; color:inherit; text-align:center }
+dialog::backdrop { background:#163744a8 }
+h2 { font-size:20px; margin:0 0 10px }
+.grid { display:grid; gap:7px; grid-template-columns:repeat(3,minmax(0,1fr)) }
+.grid button { font-size:12px; padding:4px 1px; overflow-wrap:anywhere }
+.grid b { display:block; font-size:21px }
+.grid button.active { background:#ffde72 }
+#pickerGrid button { font-size:17px }
+#tracks { display:flex; gap:6px; justify-content:center; margin-bottom:12px }
+#tracks button { flex:1; padding:2px; font-size:12px }
+#tracks button b { display:block; font-size:16px }
+#tracks button.active { background:#10746c; color:white }
+#pickerGrid { grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px }
+#pickerGrid span { grid-column:1/-1; font-size:14px; margin-top:3px; color:#704729 }
+#pickerOverlay { padding:8px; overflow:auto }
+
+.done { color:#14794e; background:#d8f6df }
+nav { display:flex; gap:10px; margin-top:14px; justify-content:center }
+nav button { flex:1 }
+@media(max-width:575px) {
+  #name { display:none }
+  #btnLevels { margin-right:auto }
+  header button { padding:0 6px }
+}
+@media(orientation:landscape) {
+  #action { left:82% }
+  #pickerGrid { grid-template-columns:repeat(12,minmax(0,1fr)); gap:4px }
+  #tracks { margin-bottom:5px }
+  #pickerGrid span { margin-top:1px }
+  dialog { width:min(82%,720px); margin-left:max(77px,calc(50% - 360px)); padding:9px 14px }
+  .grid { grid-template-columns:repeat(5,minmax(0,1fr)) }
+  .grid button { min-height:44px; padding:2px }
+  .grid b { font-size:18px }
+  h2 { font-size:17px; margin-bottom:6px }
+  nav { margin-top:9px }
+}
+</style>
+</head>
+<body>
+<header>
+  <button class="pill" id="btnLevels">1/24</button>
+  <span id="name"></span>
+  <button class="pill" id="btnLang" data-tool="lang">PL</button>
+  <button class="pill" id="btnHint" data-tool="hint">💡2</button>
+  <button class="pill" id="btnReset" data-tool="reset">↺</button>
+  <button class="pill" id="btnHelp" data-tool="help" aria-label="Jak grać?">?</button>
+</header>
+<main><canvas id="scene"></canvas><button id="action" class="green" hidden></button></main>
+<dialog id="helpOverlay">
+  <h2 id="helpTitle"></h2>
+  <div class="grid" id="legend"></div>
+  <nav><button id="listen">🔊</button><button id="play" class="green"></button></nav>
+</dialog>
+<dialog id="pickerOverlay">
+  <h2 id="pickerTitle"></h2>
+  <div id="tracks"></div>
+  <div class="grid" id="pickerGrid"></div>
+  <nav><button id="close" class="green"></button></nav>
+</dialog>
+<script>
+"use strict";
+window.KIDS_STUDIO_CFG = { gameId: "pociag-glosek", quickRound: false, lang: "pl-PL", quietPerTap: true, quietWinCheer: true };
+const KB = {
+  load() {
+    try { return JSON.parse(window.KidsBridge?.loadState() || "{}") || {}; } catch { return {}; }
+  },
+  save(state) { window.KidsBridge?.saveState?.(JSON.stringify(state)); },
+  logAction(action, detail) { window.KidsBridge?.logAction?.(action, JSON.stringify(detail)); },
+  logLevel(level, success, mistakes, hints, moves, seconds) {
+    window.KidsBridge?.logLevel?.(level, success, mistakes, hints, moves, Math.max(1, Math.round(seconds)));
+  },
+  report(score, done) { window.KidsBridge?.reportProgress?.(score, done); },
+  stopSpeak() {
+    window.KidsBridge?.stopSpeak?.();
+    window.speechSynthesis?.cancel();
+  },
+  speak(text, lang, append = false) {
+    const bridge = window.KidsBridge;
+    if (append && bridge?.speakAdd) return bridge.speakAdd(text, lang, false);
+    if (bridge?.speakLang) return bridge.speakLang(text, lang);
+    if (bridge?.speak) return bridge.speak(text);
+    if (!window.speechSynthesis) return;
+    if (!append) speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang;
+    u.rate = .86;
+    speechSynthesis.speak(u);
+  }
+};
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script src="audio-sprites.js"></script>
+<script>
+"use strict";
+// STEM Objective Tag: Literacy · phonemic awareness, syllable blending and minimal pairs · 5–7
+const LINES = {
+  pl: {
+    title: "Pociąg Sylab i Głosek",
+    intro: "Posłuchaj słowa. Dotknij wagoników po kolei albo przesuń je na tor. Dotknij obrazka, żeby usłyszeć słowo jeszcze raz.",
+    m1_intro: "Ułóż z wagoników słowo mama.",
+    m2_intro: "Złóż słowo z dwóch sylab.",
+    m3_intro: "Wyklaszcz obie sylaby i znajdź ich wagoniki.",
+    m4_intro: "Połącz trzy głoski.",
+    m5_intro: "Jaką samogłoskę słyszysz w środku?",
+    m6_intro: "Posłuchaj uważnie końcówki słowa.",
+    m9_intro: "Trzy sylaby! Powiedz je powoli, a potem razem.",
+    m10_intro: "Długie słowo! Stuknij w rytm każdej sylaby.",
+    m11_intro: "Dwie sylaby. Posłuchaj, jak brzmi początek każdej z nich.",
+    m12_intro: "Szukaj dwuznaków. Dwie litery mogą oznaczać jedną głoskę.",
+    m13_intro: "Angielski ekspres! Połącz trzy angielskie dźwięki.",
+    m14_intro: "Jaką samogłoskę słyszysz w środku angielskiego słowa?",
+    m15_intro: "Posłuchaj końca. Czasem dwie litery jadą razem.",
+    m16_intro: "Cztery angielskie głoski! Posłuchaj, które spółgłoski jadą obok siebie.",
+    free: "Wolna Stacja! Ułóż dwa albo trzy wagony i naciśnij Jedź. Odkrywaj obrazki!",
+    compare: "Powiedz swoje słowo powoli. Porównaj je z obrazkiem. Dotknij wagonika, żeby go zdjąć.",
+    found: "Znam to słowo!",
+    hint: "Spójrz na złoty wagonik i jego miejsce na torze.",
+    levels: "Na pierwszej trasie składasz sylaby. Głoski wybierasz osobno. Klucz otwiera wolną grę.",
+    language: "Zmień język instrukcji. W swobodnej zabawie zmienisz też język słów.",
+    reset: "Zdejmij wagony i zacznij od nowa.",
+    help: "Posłuchaj, jak się bawić.",
+    picture: "Dotknij obrazka, żeby usłyszeć słowo.",
+    car: "Dotknij lub przeciągnij wagonik. Ten sam wagonik może jechać dwa razy.",
+    remove: "Dotknij wagonika na torze, żeby go zdjąć. Możesz też zamienić wagony miejscami.",
+    pages: "Strzałki pokazują kolejne wagoniki.",
+    go: "Naciśnij Jedź, żeby usłyszeć swoje słowo.",
+    next: "Jedź do następnej stacji.",
+    swap: "Zmień jeden wagonik, żeby usłyszeć…",
+    play: "Zamknij pomoc i baw się dalej.",
+    again: "Posłuchaj instrukcji jeszcze raz.",
+    w_mom: "mama",
+    w_dad: "tata",
+    w_summer: "lato",
+    w_owl: "sowa",
+    w_fish: "ryba",
+    w_llama: "lama",
+    w_goat: "koza",
+    w_water: "woda",
+    w_frog: "żaba",
+    w_ice_cream: "lody",
+    w_hen: "kura",
+    w_shoes: "buty",
+    w_cat: "kot",
+    w_house: "dom",
+    w_forest: "las",
+    w_nose: "nos",
+    w_fox: "lis",
+    w_juice: "sok",
+    w_cheese: "ser",
+    w_crayfish: "rak",
+    w_wagon: "wóz",
+    w_poppy: "mak",
+    w_sleep: "sen",
+    w_smoke: "dym",
+    w_blanket: "koc",
+    w_year: "rok",
+    w_pipe: "rura",
+    w_bananas: "banany",
+    w_raspberry: "malina",
+    w_crown: "korona",
+    w_rocket: "rakieta",
+    w_airplane: "samolot",
+    w_butterfly: "motylek",
+    w_umbrella: "parasol",
+    w_sofa: "kanapa",
+    w_wardrobe: "szafa",
+    w_cap: "czapka",
+    w_bell: "dzwon",
+    w_river: "rzeka",
+    w_cloud: "chmura",
+    w_mouse: "mysz",
+    w_scarf: "szal",
+    w_time: "czas",
+    w_dog: "pies",
+    w_sun: "słońce",
+    w_bus: "autobus",
+    w_hat: "kapelusz",
+    w_cup: "kubek",
+    w_bed: "łóżko",
+    w_pig: "świnka",
+    w_map: "mapa",
+    w_box: "pudełko",
+    w_car: "auto",
+    w_ditch: "rów",
+    w_train: "pociąg",
+    w_star: "gwiazda",
+    w_school: "szkoła",
+    w_stop: "stop",
+    w_nest: "gniazdo",
+    w_tent: "namiot",
+    w_hand: "dłoń"
+  },
+  en: {
+    title: "The Sound Train",
+    intro: "Listen to the word. Tap the cars in order or drag them onto the track. Tap the picture to hear the word again.",
+    m1_intro: "Build the Polish word mama.",
+    m2_intro: "Join two syllables.",
+    m3_intro: "Clap both syllables and find their cars.",
+    m4_intro: "Blend three sounds.",
+    m5_intro: "Which vowel do you hear in the middle?",
+    m6_intro: "Listen carefully to the end of the word.",
+    m9_intro: "Three syllables! Say them slowly, then blend them.",
+    m10_intro: "A long word! Tap along with each syllable.",
+    m11_intro: "Two syllables. Listen to the start of each one.",
+    m12_intro: "Look for letter pairs. Two letters can make one sound.",
+    m13_intro: "All aboard! Blend three English sounds.",
+    m14_intro: "Which vowel sound do you hear in the middle?",
+    m15_intro: "Listen to the end. Sometimes two letters ride together.",
+    m16_intro: "Four English sounds! Listen for two consonants riding together.",
+    free: "Free Play Station! Build a train with two or three cars and tap Go. Discover pictures!",
+    compare: "Say your word slowly. Compare it with the picture. Tap a car to take it off.",
+    found: "I know that word!",
+    hint: "Look for the golden car and its spot on the track.",
+    levels: "The first route uses syllables. Choose sounds separately. The wrench opens free play.",
+    language: "Switch the instructions. In free play this also changes the words.",
+    reset: "Clear the track and start again.",
+    help: "Hear how to play.",
+    picture: "Tap the picture to hear the word.",
+    car: "Tap or drag a car. You can use one car twice.",
+    remove: "Tap a car on the track to remove it. You can also swap two cars.",
+    pages: "Use the arrows to see more cars.",
+    go: "Tap Go to hear your word.",
+    next: "Go to the next station.",
+    swap: "Change one car to make…",
+    play: "Close help and keep playing.",
+    again: "Listen to the instructions again.",
+    w_mom: "mom",
+    w_dad: "dad",
+    w_summer: "summer",
+    w_owl: "owl",
+    w_fish: "fish",
+    w_llama: "llama",
+    w_goat: "goat",
+    w_water: "water",
+    w_frog: "frog",
+    w_ice_cream: "ice cream",
+    w_hen: "hen",
+    w_shoes: "shoes",
+    w_cat: "cat",
+    w_house: "house",
+    w_forest: "forest",
+    w_nose: "nose",
+    w_fox: "fox",
+    w_juice: "juice",
+    w_cheese: "cheese",
+    w_crayfish: "crayfish",
+    w_wagon: "wagon",
+    w_poppy: "poppy",
+    w_sleep: "sleep",
+    w_smoke: "smoke",
+    w_blanket: "blanket",
+    w_year: "year",
+    w_pipe: "pipe",
+    w_bananas: "bananas",
+    w_raspberry: "raspberry",
+    w_crown: "crown",
+    w_rocket: "rocket",
+    w_airplane: "airplane",
+    w_butterfly: "butterfly",
+    w_umbrella: "umbrella",
+    w_sofa: "sofa",
+    w_wardrobe: "wardrobe",
+    w_cap: "cap",
+    w_bell: "bell",
+    w_river: "river",
+    w_cloud: "cloud",
+    w_mouse: "mouse",
+    w_scarf: "scarf",
+    w_time: "time",
+    w_dog: "dog",
+    w_sun: "sun",
+    w_bus: "bus",
+    w_hat: "hat",
+    w_cup: "cup",
+    w_bed: "bed",
+    w_pig: "pig",
+    w_map: "map",
+    w_box: "box",
+    w_car: "car",
+    w_ditch: "ditch",
+    w_train: "train",
+    w_star: "star",
+    w_school: "school",
+    w_stop: "stop",
+    w_nest: "nest",
+    w_tent: "tent",
+    w_hand: "hand"
+  }
+};
+
+const MAX_HINTS = 2;
+// Cel[:słowo wyjściowe]/podobnie brzmiące wagony. Jedna jednostka w całym zadaniu.
+// W polskim wygłosie unikaj par typu KOT/KOD. To ćwiczenie słuchu, nie dyktando.
+const LEVELS = [
+  "MA-MA/NA-LA-MO TA-TA/DA-TO-PA LA-TO/RA-LO-DO SO-WA/ZO-SA-FA",
+  "RY-BA/RA-LY-PA LA-MA/RA-NA-MO KO-ZA/GO-KU-SA WO-DA/FO-WA-TA",
+  "ŻA-BA/SZA-ZA-PA LO-DY/RO-LA-TY KU-RA/KO-GU-LA BU-TY/PU-BO-DY",
+  "K-O-T/G-A-M-U D-O-M/T-E-N-A L-A-S/R-O-N-E N-O-S/M-U-SZ-A",
+  "L-I-S/R-Y-SZ-E S-O-K/SZ-A-T-U S-E-R/Z-A-L-I R-A-K/L-O-T-E",
+  "R-O-K/L-A-S-U M-A-K/N-O-S-T S-E-N/SZ-I-M-Z D-Y-M/T-I-N-E",
+  "K-O-C:K-O-T/T-S-CZ-D D-Y-M:D-O-M/O-I-E-A L-I-S:L-A-S/A-Y-E-O R-O-K:S-O-K/S-L-M-W",
+  "R-U-R-A:K-U-R-A/K-L-M-T K-O-T:K-O-C/C-M-P-S M-A-K:R-A-K/R-N-L-P S-E-R:S-E-N/N-L-M-SZ",
+  "BA-NA-NY/PA-MA-NI-DA MA-LI-NA/NO-MO-LA-NY KO-RO-NA/GO-LO-MA-RA RA-KIE-TA/LA-KA-DA-KI",
+  "SA-MO-LOT/ZA-MA-LOK-ROT MO-TY-LEK/NO-DY-LOK-LE PA-RA-SOL/BA-LA-SOK-SO KA-NA-PA/GA-MA-BA-TA",
+  "CZAP-KA/SZAP-CZAK-GA-TA CHMU-RA/CHRU-MU-LA-RO SZKO-ŁA/SKO-SZKA-LA-WA RZE-KA/SZE-RE-GA-KO",
+  "DZ-W-O-N/C-Z-F-M M-Y-SZ/N-I-S-CZ SZ-A-L/S-CZ-O-R CZ-A-S/C-SZ-O-T",
+  "C-A-T/G-E-D-P D-O-G/T-U-C-E S-U-N/SH-A-M-O B-U-S/P-O-SH-A",
+  "H-A-T/F-E-D-I H-E-N/F-I-M-A C-U-P/G-O-B-A B-E-D/P-A-T-I",
+  "P-I-G/B-E-C-A M-A-P/N-E-B-I M-O-M/N-A-U-B F-I-SH/H-E-S-T",
+  "S-T-O-P/SH-D-A-B N-E-S-T/M-I-SH-D T-E-N-T/D-I-M-A H-A-N-D/F-E-M-T"
+].map((row, i) => row.split(" ").map(entry => {
+  const [pair, distractors] = entry.split("/");
+  const [goal, from] = pair.split(":");
+  const parts = goal.split("-");
+  return { word:parts.join(""), parts, from:from?.split("-"), foils:distractors.split("-"), lang:i >= 12 ? "en" : "pl" };
+}));
+
+// Oryginalne identyfikatory 0–15 i 16 (swobodna zabawa) są też kluczami zapisów.
+// Trasa wyznacza kolejność, niezależnie od numeracji z pierwszej wersji gry.
+const FREE = 16;
+const SYLLABLE_STATIONS = [
+  "MA-PA RU-RA SZA-FA BU-DA",
+  "KO-TY SO-WY LI-SY RA-KI",
+  "KO-ŁO LA-LA KU-LA NU-TA",
+  "BA-LON MO-TYL WA-GON DO-MEK",
+  "KU-BEK PA-JĄK RO-WER ZE-GAR",
+  "PIŁ-KA ŁÓŻ-KO LAM-PA ŁÓD-KA",
+  "KSIĄŻ-KA PLE-CAK NA-MIOT ŚWIN-KA",
+  "SŁOŃ-CE DRZE-WO GÓ-RA PO-CIĄG",
+  "PU-DEŁ-KO KA-PE-LUSZ KA-NA-REK PA-PU-GA",
+  "TE-LE-FON PO-MI-DOR TU-LI-PAN BU-TEL-KA",
+  "MA-LI-NY KO-RO-NY JA-GO-DA BA-TE-RIA",
+  "KO-TA-RA KA-ME-RA KA-RE-TA GI-TA-RA",
+  "ŻY-RA-FA SA-ŁA-TA CE-BU-LA ŁO-PA-TA",
+  "SŁO-NECZ-KO KRO-KO-DYL BAŁ-WA-NEK AU-TO-BUS",
+  "PO-MI-DO-RY TE-LE-FO-NY TU-LI-PA-NY PA-RA-SO-LE",
+  "SA-MO-LO-TY KA-PE-LU-SZE PI-RA-MI-DA KA-RU-ZE-LA",
+  "BA-LE-RI-NA KA-LO-RY-FER CZE-KO-LA-DA GA-LA-RET-KA",
+  "HU-LAJ-NO-GA PA-RA-SOL-KA BU-TE-LECZ-KA WA-LI-ZECZ-KA"
+];
+LEVELS[FREE] = null;
+for (const row of SYLLABLE_STATIONS) {
+  LEVELS.push(row.split(" ").map(text=>{
+    const parts=text.split("-");
+    return {word:parts.join(""),parts,lang:"pl"};
+  }));
+}
+const routes = {
+  syllables:[0,1,2,17,18,19,20,21,22,23,10,24,8,9,25,26,27,28,29,30,31,32,33,34],
+  sounds:[3,4,5,6,7,11],
+  english:[12,13,14,15],
+  free:[FREE]
+};
+const routeOf = i => Object.keys(routes).find(key=>routes[key].includes(i));
+const routeFor = i => routes[routeOf(i)];
+function nextIndex(i) {
+  const route=routeFor(i);
+  return KidsCourse.nextUnsolved(route,route.indexOf(i),saved.completed);
+}
+
+const pictures = { pl:new Map(), en:new Map() };
+for (const lang of ["pl","en"]) {
+  for (const [key, text] of Object.entries(LINES[lang])) {
+    if (key.startsWith("w_")) pictures[lang].set(text.toUpperCase(), key.slice(2));
+  }
+}
+for(const level of LEVELS.slice(FREE+1))
+  for(const {word} of level) if(!pictures.pl.has(word)) pictures.pl.set(word,word);
+const BANK = { pl:[], en:[] };
+for (const {lang,parts,from} of LEVELS.flat().filter(Boolean)) BANK[lang].push(...parts,...(from || []));
+BANK.pl.push("AU","Ó","Z","F","SZA","FA","PO","CIĄG","CH","ŁA","ON");
+BANK.en.push("X","AR");
+// Słownik zabawy obejmuje też słowa bez ilustracji. Nie przyznaje punktów.
+const dictionary = {
+  pl:new Set("ALA AS BAR BUT DOMKI DOMY ILE JA KASA KAWA KOS KOSA KOTA KOTKA KOTKI KOTY KOZY KOŁO KULA KURY LALA LALKA LAMY LASY LATA LISY LOS LOT MA MAKI MAM MAMO MAMY MASKA MATA MAŁA MIASTO MISKA MLEKO MY NOSY OKNA OKNO OKO ON ONA ONI ONO OSA PARA PARY PAS PASY POLA RAKI RAMA RANA ROMA RYBY RYMY RYTM SALA SOKI SOWY SÓL TAK TAM TAMA TATO TATY TEN TO TOLA TU TY WATA WOLA ŁAPA".split(" ")),
+  en:new Set("AM AN AND ANT AS AT BAD BAG BAT BE BEST BIG BIN BIT BUG BUN CAN CATS COP COT CUT DAM DIG DIP DO DOGS DOT DUG FAN FAST FAT FIN FIT FOG FUN GAS GET GO GOT GUN HE HI HIT HOP HOT HUG HUT IF IN IS IT MAN MAT ME MEN MET MUD MY NET NO NOT NUT OF ON PAN PAT PEN PEST PET PIN PIT POND POT PUP PUT RUN SAD SAND SAT SET SHIP SHOP SHUT SING SIP SIT SO SON SUM TEN TEST TIP TO TOP TUB UP US".split(" "))
+};
+for (const lang of ["pl","en"]) BANK[lang] = [...new Set(BANK[lang])].sort((a,b) => a.length-b.length || a.localeCompare(b,lang));
+
+// Ilustracje na tablicy stacyjnej. Współrzędne w kwadracie 100 × 100.
+const $ = id => document.getElementById(id);
+const canvas = $("scene"), c = canvas.getContext("2d");
+const ink="#243846", gold="#ffbc35", red="#eb4e32", cream="#fff9df", teal="#188978", sky="#80dcf5";
+function paint(fill,stroke,width=2) {
+  if (fill) { c.fillStyle=fill; c.fill(); }
+  if (stroke) { c.strokeStyle=stroke; c.lineWidth=width; c.stroke(); }
+}
+function rect(x,y,w,h,r,fill,stroke,width) {
+  c.beginPath(); c.roundRect(x,y,w,h,r); paint(fill,stroke,width);
+}
+function oval(x,y,rx,ry,fill,stroke,width) {
+  c.beginPath(); c.ellipse(x,y,rx,ry,0,0,Math.PI*2); paint(fill,stroke,width);
+}
+function dot(x,y,r,fill,stroke,width) { oval(x,y,r,r,fill,stroke,width); }
+function path(d,fill,stroke,width=2) {
+  const shape = new Path2D(d);
+  if (fill) { c.fillStyle=fill; c.fill(shape); }
+  if (stroke) { c.strokeStyle=stroke; c.lineWidth=width; c.stroke(shape); }
+}
+function line(x,y,x2,y2,color,width=2) {
+  c.beginPath(); c.moveTo(x,y); c.lineTo(x2,y2); paint(null,color,width);
+}
+function label(text,x,y,size,color,maxWidth=999) {
+  c.fillStyle=color;
+  c.font="900 "+size+"px system-ui, sans-serif";
+  c.textBaseline="middle"; c.textAlign="center";
+  c.fillText(text,x,y,maxWidth);
+}
+function at(x,y,s,fn,angle=0) {
+  c.save(); c.translate(x,y); c.scale(s,s); c.rotate(angle); fn(); c.restore();
+}
+function gradient(y,h,...colors) {
+  const g=c.createLinearGradient(0,y,0,y+h);
+  colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));
+  return g;
+}
+function eyes(x,y,space=14) {
+  for (const d of [-space,space]) {
+    oval(x+d,y,3.8,5,ink); dot(x+d+1,y-2,1.35,"white");
+  }
+}
+function smile(x,y) {
+  c.beginPath(); c.moveTo(x-7,y); c.quadraticCurveTo(x,y+9,x+7,y); paint(null,ink,2.4);
+}
+function star(x,y,r,color) {
+  c.beginPath();
+  for(let i=0;i<10;i++) {
+    const a=i*Math.PI/5, d=i%2?r*.52:r;
+    c.lineTo(x+d*Math.sin(a),y-d*Math.cos(a));
+  }
+  c.closePath(); paint(color,"#e99728",1.3);
+}
+function cloud(x,y,s,color) {
+  at(x,y,s,()=>path("M-28 12C-47 12-45-11-29-10C-26-31 6-34 12-14C26-21 34-10 33-5C46-4 45 12 30 12Z",color));
+}
+function tree(x,y,s) {
+  rect(x-3*s,y-30*s,6*s,30*s,2,"#975b3e");
+  for(let i=0;i<3;i++) at(x,y-(15+i*13)*s,s*(1-i*.14),()=>path("M-23 0Q-10-12 0-35Q10-12 23 0Q0 6-23 0",["#167065","#218d68","#54b858"][i]));
+}
+function drawParent(mom) {
+  const hair=mom?"#783f32":"#523630", skin="#ffcc94";
+  if(mom) oval(50,50,37,43,hair);
+  path("M16 93Q17 66 50 66Q83 66 84 93Z",mom?"#e9506c":"#318fc6");
+  dot(50,69,9,skin);
+  for(const x of [22,78]) dot(x,46,6,skin);
+  oval(50,43,28,30,skin);
+  path("M20 42Q12 7 47 7Q86 3 80 43Q63 37 56 24Q47 38 20 42",hair);
+  if(mom) { dot(24,18,8,"#ff7189"); dot(35,14,7,"#ff7189"); dot(30,18,4,gold); }
+  else path("M29 56Q50 73 71 56Q70 76 50 76Q30 76 29 56",hair);
+  eyes(50,46,12); smile(50,56);
+  for(const x of [30,70]) oval(x,54,5,3,"#f99e7f");
+}
+function pet(kind) {
+  const fur={cat:"#ffad42",fox:"#ec6428",dog:"#d99149",pig:"#ff96ad",mouse:"#9aaebf",goat:"#f4ddaf",llama:"#f7ce98"}[kind];
+  for(const side of [-1,1]) at(50,0,1,()=>{
+    c.scale(side,1);
+    if(kind==="mouse") { dot(27,30,20,fur,ink); dot(27,30,13,"#ffadba"); }
+    else if(kind==="dog") at(30,38,1,()=>oval(0,0,13,28,"#83462f",ink),-.36);
+    else if(kind==="goat") {
+      path("M9 33Q8 9 23 5L19 34M21 39Q53 19 43 41Q38 52 21 47",fur,ink);
+    } else {
+      path(kind==="llama"?"M9 35Q8 4 21 4Q31 5 25 41Z":"M6 32Q24 10 37 10L32 52Z",fur,ink);
+      path(kind==="llama"?"M14 30Q17 3 21 17L21 30Z":"M14 31L31 18L28 36Z","#ff9f91");
+    }
+  });
+  if(kind==="goat") path("M40 77L50 99L60 77",cream,ink);
+  if(kind==="fox") {
+    path("M5 56Q50-15 95 56L50 92Z",fur,ink);
+    path("M5 56Q37 44 50 76Q63 44 95 56L50 92Z",cream,ink);
+  } else oval(50,56,kind==="llama"?28:36,33,fur,ink);
+  if(kind==="cat") {
+    for(let i=-1;i<=1;i++) line(50+i*10,27+Math.abs(i)*2,50+i*7,37,"#c16728",4);
+    for(const s of [-1,1]) for(const k of [-1,1]) line(50+s*21,66+k*3,50+s*45,66+k*7,ink);
+  }
+  if(kind==="dog") oval(34,48,13,17,"#9f522e");
+  if(kind==="llama") for(let i=0;i<4;i++) dot(32+12*i,30,10,cream);
+  eyes(50,52,15);
+  if(kind==="pig") {
+    oval(50,68,17,11,"#ef698e",ink);
+    for(const x of [44,56]) oval(x,68,2.8,4,"#9e3355");
+  } else {
+    oval(50,71,16,12,cream);
+    path("M43 64Q50 61 57 64Q56 70 50 71Q44 70 43 64",kind==="mouse"?"#f47e87":ink);
+    smile(50,73);
+  }
+}
+const ART = {
+  mom:()=>drawParent(true), dad:()=>drawParent(false),
+  cat:()=>pet("cat"), dog:()=>pet("dog"), fox:()=>pet("fox"), pig:()=>pet("pig"),
+  mouse:()=>pet("mouse"), goat:()=>pet("goat"), llama:()=>pet("llama"),
+  sun() {
+    for(let i=0;i<12;i++) at(50,50,1,()=>line(0,35,0,44,"#ffa226",6),i*Math.PI/6);
+    dot(50,50,30,"#ffcf35","#fa951b",2.5); eyes(50,47,12); smile(50,57);
+  },
+  summer() {
+    at(46,0,.52,ART.sun);
+    path("M4 61Q25 54 50 61T96 60V82H4Z","#43bfdd");
+    path("M2 80Q50 61 98 80V91H2Z","#efbc5a");
+    at(44,81,.72,()=>{line(0,0,0,-55,ink,4); path("M-46-50Q0-98 46-50Z",red,ink);path("M-18-50Q0-98 18-50Z",cream);},-.23);
+    dot(78,77,11,red,ink); path("M69 70Q79 67 86 84Q70 82 69 70",cream);
+  },
+  owl() {
+    path("M15 14L32 24Q50 18 68 24L85 14Q80 33 86 54Q89 92 50 92Q11 92 14 54Q20 33 15 14","#a95937",ink);
+    oval(50,68,23,22,"#ffdca4");
+    for(const x of [33,67]) { dot(x,43,18,cream); dot(x,43,11,ink); dot(x+3,39,4,"white"); line(x-4,90,x+4,90,gold,6); }
+    path("M41 54H59L50 66Z",gold,ink);
+    for(const x of [39,51,63]) at(x,71,.55,()=>smile(0,0));
+  },
+  fish() {
+    path("M35 50Q17 28 5 25Q11 50 5 75Q18 74 35 50M38 31Q56 6 71 28L60 41M38 65Q52 94 67 72Z","#ff9c21",ink);
+    oval(58,50,36,26,"#ff7030",ink);
+    path("M40 28Q24 50 40 72L50 75Q34 50 50 25M61 24Q48 50 61 76L69 74Q57 50 69 26",cream);
+    dot(78,44,7,ink); dot(80,42,2.5,"white"); smile(83,55);
+    dot(90,22,6,sky); dot(79,10,3,sky);
+  },
+  water() {
+    path("M50 5C42 23 15 48 18 65C22 104 78 104 82 65C85 48 58 23 50 5Z","#38bff0","#147bb3",3);
+    path("M29 60Q29 49 40 38",null,"white",6); eyes(52,62); smile(52,73);
+  },
+  frog() {
+    oval(50,59,43,29,"#77c847",ink);
+    for(const x of [28,72]) { dot(x,34,18,"#77c847",ink); dot(x,34,13,"white"); dot(x,34,8,ink); dot(x+2,31,3,"white"); oval(x-2,63,7,4,"#f7a58f"); }
+    path("M28 66Q50 88 72 66",null,ink,3); dot(46,54,2,ink); dot(54,54,2,ink);
+  },
+  ice_cream() {
+    path("M25 42H75L50 97Z","#e8a348","#99522d");
+    path("M34 59L56 81M64 59L44 79",null,"#bd712d",3);
+    for(const [x,y,t] of [[35,39,"#ff85aa"],[65,39,"#7bdcc4"],[50,24,"#ffdc7e"]]) dot(x,y,19,t,ink);
+    dot(50,7,6,red); eyes(50,22,8); smile(50,29);
+  },
+  hen() {
+    path("M36 72L31 91H20M56 72L58 91H48",null,"#e7932c",4);
+    path("M25 46Q6 21 5 41Q3 64 26 66","#388077",ink);
+    for(let i=0;i<3;i++) dot(53+i*10,17,8,red);
+    path("M14 51Q36 53 44 30Q56 8 75 23Q87 32 80 54Q76 86 40 80Q20 77 14 51",cream,ink);
+    path("M80 34L95 41L80 47Z",gold,ink); dot(68,34,4,ink); oval(76,52,5,8,red);
+    path("M24 54Q63 38 57 58Q48 78 24 54","#ffbf52",ink);
+  },
+  shoes() {
+    for(const [x,y,t] of [[1,-13,"#379dd2"],[15,19,red]]) at(x,y,.88,()=>{
+      path("M10 28H36Q43 48 76 51Q89 52 89 71H8Z",t,ink);rect(6,64,85,11,5,cream,ink);
+      for(let i=0;i<3;i++) line(44+i*8,39+i*5,36+i*8,48+i*5,cream,4);
+      dot(22,46,8,cream);
+    });
+  },
+  house() {
+    rect(63,15,12,32,1,"#b35b42",ink); rect(14,39,72,52,3,"#ffda88",ink);
+    path("M4 42L50 5L96 42L89 50L50 21L11 50Z",red,ink);
+    rect(25,57,20,34,3,"#995038",ink);dot(40,74,2,gold);
+    rect(55,56,21,21,2,sky,ink);line(65,57,65,76,cream);line(56,66,75,66,cream);
+  },
+  forest() {
+    oval(50,84,48,9,"#a7d764");tree(23,87,.9);tree(76,87,.95);tree(49,92,1.26);
+  },
+  nose() {
+    path("M36 13Q39 47 21 57C0 76 29 88 40 82Q50 92 60 82C71 88 100 76 79 57Q61 47 64 13","#ffbd8b","#ac593b",3);
+    oval(33,76,8,4,"#9c4939");oval(67,76,8,4,"#9c4939");oval(50,64,17,12,"#ff9576");oval(45,59,7,3,"#ffe7c6");
+  },
+  juice() {
+    path("M48 54L62 11H85",null,"#18a597",6);
+    path("M19 30H78L70 91H27Z","#e4fbff",ink);
+    path("M24 44Q36 39 52 44T74 44L67 87H30Z","#ffaa18");
+    dot(74,38,17,"#ff9815",ink);dot(74,38,14,"#ffba21",cream,2);
+    for(let i=0;i<4;i++) at(74,38,1,()=>line(-13,0,13,0,cream),i*Math.PI/4);
+    line(32,50,35,74,"#fff8cd",4);
+  },
+  cheese() {
+    path("M7 47L64 14Q90 20 94 45L61 68Z","#ffdb53","#b76b1e",3);
+    path("M7 47L94 45V82L7 85Z","#ffb729","#b76b1e",3);
+    for(const [x,y,r] of [[20,62,7],[43,74,6],[59,56,5],[81,68,9],[60,31,8]]) oval(x,y,r,y<45?4:r,"#de7f13");
+  },
+  crayfish() {
+    for(const side of [-1,1]) at(50,0,1,()=>{
+      c.scale(side,1);
+      path("M6 32Q8 7 28 7M14 51L34 38M8 60L32 56M7 69L27 74",null,ink,3);
+      path("M29 48Q8 30 24 10L30 26L44 15Q52 42 29 48",red,ink);
+      path("M0 72Q34 93 0 94",red,ink);
+    });
+    oval(50,55,17,29,"#ff7041",ink);eyes(50,40,9);
+    for(const y of [56,65,74]) line(40,y,60,y,"#bc3725",3);
+  },
+  wagon() {
+    path("M65 64L92 24H98",null,ink,5);
+    rect(6,35,70,33,7,red,ink);line(9,43,72,43,"#ffad4c",4);
+    for(const x of [22,60]) { dot(x,72,12,ink);dot(x,72,6,cream); }
+  },
+  poppy() {
+    path("M47 41Q56 68 44 96M48 85Q50 62 81 60Q73 83 48 85","#5fad49","#36844a",4);
+    for(let i=0;i<5;i++) at(48,39,1,()=>oval(0,-16,20,19,i%2?red:"#ea3341","#ba2c38"),i*1.257);
+    dot(48,39,12,ink);dot(48,39,5,"#799e39");
+  },
+  sleep() {
+    path("M53 8A42 42 0 1 0 91 60Q41 71 53 8","#ffcf46","#da8a24");
+    smile(29,52); star(75,22,11,gold);star(86,45,6,gold);
+    label("Z",50,69,15,ink);label("Z",64,51,19,ink);
+  },
+  smoke() {
+    rect(27,62,32,33,2,"#bb5a37",ink); rect(22,56,42,11,2,red,ink);
+    for(const [x,y,r] of [[42,49,6],[49,39,9],[41,27,13],[60,20,16],[78,15,11]]) dot(x,y,r,"#778999");
+  },
+  blanket() {
+    at(50,50,1,()=>{
+      rect(-38,-31,76,62,5,"#e86a5a",ink);
+      for(let i=-30;i<38;i+=19) line(i,-30,i,30,"#fff2cd",7);
+      for(let i=-20;i<31;i+=18) line(-37,i,37,i,"#216790bb",8);
+      for(let i=-34;i<38;i+=8) line(i,32,i,40,"#ab4932",4);
+    },-.25);
+  },
+  year() {
+    rect(9,17,82,72,8,cream,ink);rect(9,17,82,22,6,red,ink);
+    for(const x of [26,74]) line(x,10,x,24,ink,6);
+    label("12",50,62,36,teal);
+  },
+  pipe() {
+    path("M14 89V45Q14 15 44 15H89V42H50Q41 42 41 51V89Z","#69b3c2",ink,3);
+    path("M24 80V46Q24 25 46 25H79",null,"#cbf3f5",6);
+    rect(9,78,37,13,3,"#4092a7",ink);rect(77,10,13,37,3,"#4092a7",ink);
+  },
+  bananas() {
+    for(let i=0;i<3;i++) at(65,13,1,()=>{
+      path("M0 0Q15 53-56 58Q-60 61-52 67Q-5 91 17 42Q22 26 7 0Z",["#f2ad22","#ffca27","#ffdf52"][i],"#a16425",2);
+      path("M10 19Q13 57-34 65",null,"#fff8a4",4);
+      line(-56,60,-53,65,"#60382c",4);
+    },.36-i*.36);
+    rect(62,5,12,16,3,"#809533",ink);
+  },
+  raspberry() {
+    for(let i=0;i<5;i++) for(let j=0;j<5-i;j++) {
+      const x=50+(j-(4-i)/2)*15, y=33+i*13;
+      dot(x,y,11,"#de2758","#9f2347");dot(x-3,y-3,3,"#ff859a");
+    }
+    path("M50 24Q22 0 15 26Q33 20 47 30L36 42L54 33Q66 19 84 23Q75 5 54 18L60 5","#459548","#27734c",3);
+  },
+  crown() {
+    path("M8 26L30 48L50 12L70 48L92 26L81 84H19Z","#ffcb2e","#b16b1e",3);
+    for(const [x,y] of [[8,26],[50,12],[92,26]]) dot(x,y,6,gold,"#b16b1e");
+    rect(16,71,68,15,4,gold,"#b16b1e");path("M50 40L60 53L50 66L40 53Z","#e44249",ink);
+    for(const x of [30,70]) dot(x,59,5,teal);
+  },
+  rocket() {
+    at(50,50,1,()=>{
+      path("M-12 25Q-12 38 0 50Q12 38 12 25","#ffad21",red,3);
+      path("M-15-1Q-32 10-28 33L-10 23H10L28 33Q32 10 15-1Z",red,ink);
+      path("M-14 25Q-28-20 0-51Q28-20 14 25Z","#e4faff",ink);
+      path("M-14-26Q-11-40 0-51Q11-40 14-26Z",red,ink);
+      dot(0,-6,11,"#328bc7",ink);dot(-3,-10,3,"white");rect(-15,17,30,9,2,teal,ink);
+    },.64);
+  },
+  airplane() {
+    at(50,50,1,()=>{
+      path("M-13 0L-25-37H-11L21 0L-11 37H-25Z","#72c9e8",ink);
+      path("M-43 4L-48-21H-38L-28-8H29Q47-7 49 3Q44 13-27 10Z","#fefdfa",ink);
+      path("M-41 0H44M-44-17L-40-7",null,red,5);
+      for(let x=-20;x<=30;x+=10) dot(x,-4,2.4,ink);
+      path("M-6 4L-26 37H-10L22 4","#62b6e0",ink);
+    },-.48);
+  },
+  butterfly() {
+    for(const side of [-1,1]) at(50,50,1,()=>{
+      c.scale(side,1);
+      path("M0 5C14-32 48-57 45-19Q43 1 27 5C60 32 14 59 0 9Z","#ee765b",ink,3);
+      oval(26,-11,11,14,gold);dot(21,19,10,"#86dddc",ink);dot(34,-23,5,cream);
+      path("M0-12Q0-32 13-36",null,ink,3);dot(13,-36,3,ink);
+    });
+    oval(50,56,6,26,ink);dot(50,34,9,ink);
+  },
+  umbrella() {
+    path("M50 9V80C50 98 72 97 72 81",null,ink,5);
+    path("M5 54C8 0 92 0 95 54Q84 43 73 54Q50 42 27 54Q16 43 5 54",red,ink);
+    path("M27 54Q29 23 50 14Q71 23 73 54Q50 42 27 54","#ffcd38",ink);
+  },
+  sofa() {
+    for(const x of [15,76]) rect(x,69,9,16,3,ink);
+    rect(12,21,76,51,13,teal,ink);line(50,22,50,49,ink);
+    rect(9,49,82,29,8,"#3cc1a4",ink);
+    for(const x of [4,78]) rect(x,42,18,35,7,"#42d3b6",ink);
+    line(23,61,77,61,ink);for(const x of [31,69]) dot(x,35,3,"#146758");
+  },
+  wardrobe() {
+    rect(14,9,72,81,4,"#be733e",ink);
+    for(const x of [19,52]) {
+      rect(x,14,29,69,2,"#f7b762","#955229");dot(x===19?41:59,50,3,ink);
+      rect(x,89,13,6,1,ink);
+    }
+    rect(10,4,80,9,3,"#af5d32",ink);
+  },
+  cap() {
+    path("M14 59Q16 9 50 9Q84 9 86 59Z",red,ink);dot(50,9,6,gold,ink);
+    path("M50 10Q32 20 35 56M50 10Q68 20 65 56",null,"#af342b",2);
+    path("M13 57Q45 45 85 57Q69 61 49 78Q11 97 4 77Z","#278fbd",ink);
+    star(50,36,12,gold);
+  },
+  bell() {
+    dot(50,13,8,gold,ink);dot(50,82,11,"#ce7226",ink);
+    path("M12 75Q26 66 25 43C24 7 76 7 75 43Q74 66 88 75Z","#ffcb30",ink);
+    rect(9,72,82,10,5,gold,ink);path("M35 50Q35 36 42 31",null,cream,6);
+  },
+  river() {
+    path("M3 52L24 15L46 39L65 8L96 51Z","#6399ac");
+    path("M51 25L65 8L82 31L66 24L61 29Z",cream);
+    rect(3,46,94,44,5,"#84c851");
+    path("M49 44C-11 54 93 58 7 90H78C109 57 16 59 57 44Z","#279eda");
+    path("M49 51Q91 62 47 78",null,"#a3ebff",3);tree(83,61,.49);tree(16,68,.4);
+  },
+  cloud() { cloud(50,56,1.15,"#75c3e3");cloud(50,51,1.12,"#c6ecff");eyes(50,48);smile(50,55); },
+  scarf() {
+    path("M22 30L15 85L37 89L49 38M52 34L64 81L85 75L76 30","#f55845",ink);
+    for(let i=0;i<4;i++) {
+      line(17+i*6,86+i,15+i*6,94+i,red,3);line(64+i*6,81-i*2,66+i*6,89-i*2,red,3);
+    }
+    path("M20 59L41 63M60 60L80 55",null,gold,9);
+    rect(11,14,78,32,14,red,ink);
+    for(let x=23;x<85;x+=16) line(x,18,x-5,41,gold,5);
+  },
+  time() {
+    dot(50,50,44,red,ink);dot(50,50,37,"#fffdf1",ink);
+    for(let i=0;i<12;i++) at(50,50,1,()=>line(0,29,0,33,ink,3),i*Math.PI/6);
+    path("M50 25V50L69 60",null,ink,5);dot(50,50,5,red);
+  },
+  bus() {
+    rect(4,21,92,55,10,"#ffbf2e",ink);
+    for(let i=0;i<4;i++) rect(10+21*i,28,16,21,3,"#b3edff",ink);
+    rect(72,28,17,46,2,sky,ink);line(5,58,70,58,ink,4);
+    for(const x of [22,62]) {dot(x,75,11,ink);dot(x,75,5,"#ccc");}
+    dot(92,62,3,cream);
+  },
+  hat() {
+    oval(50,70,47,14,"#574275",ink);
+    path("M23 70L19 19Q50 11 81 19L77 70Q50 81 23 70","#51426c",ink);
+    path("M22 51Q50 60 78 51L77 68Q50 77 23 68",red,ink);rect(53,56,15,13,2,gold,ink);
+  },
+  cup() {
+    oval(75,49,19,18,cream,ink,5);oval(75,49,15,13,null,"#399dd2",6);
+    path("M9 29H75Q78 83 48 84H37Q8 80 9 29Z","#4ab4e9",ink);
+    oval(42,29,33,8,cream,ink);oval(42,31,26,5,"#944c35");star(43,58,14,"#ffdf55");
+  },
+  bed() {
+    rect(6,23,11,61,3,"#a05938",ink);rect(14,43,76,25,5,cream,ink);
+    oval(30,40,15,8,cream,ink);rect(44,40,45,28,5,"#42aecb",ink);
+    rect(84,36,11,48,3,"#a05938",ink);rect(7,62,87,11,2,"#bf7b48",ink);
+    star(60,52,9,gold);
+  },
+  map() {
+    path("M6 22L35 11L66 23L94 12V77L66 88L35 76L6 87Z","#ffe39a",ink);
+    path("M35 12V75M66 23V87",null,"#d1a359");
+    path("M10 33Q27 23 41 35T90 36",null,"#70c8d6",9);
+    c.setLineDash([3,5]);path("M17 69C17 24 53 89 73 51",null,ink,3);c.setLineDash([]);
+    path("M67 40L82 55M67 55L82 40",null,red,5);dot(17,69,5,teal);
+  },
+  box() {
+    path("M12 31L50 12L88 31V73L50 92L12 73Z","#df944d",ink);
+    path("M12 31L50 49L88 31L50 12Z","#ffcd89",ink);path("M50 49V92L88 73V31Z","#b8703d",ink);
+    path("M28 22L66 41V59L77 54V36L39 17","#ffe3ac");
+    line(21,65,41,74,ink,3);
+  },
+  car() {
+    path("M7 67V46L22 42L34 21H66L80 42L94 46V67Z",red,ink);
+    path("M30 42L38 26H62L73 42Z",sky,ink);line(50,26,50,42,ink);
+    for(const x of [24,76]) { dot(x,69,12,ink);dot(x,69,6,cream); }
+  },
+  ditch() {
+    path("M3 34H27L44 77H56L74 34H97V91H3Z","#ae6e43",ink);
+    path("M3 33H27M74 33H97",null,"#69ae37",9);
+    path("M36 60H64L56 77H44Z",sky);path("M50 9V50M42 42L50 50L58 42",null,red,5);
+  },
+  school() {
+    rect(9,43,82,46,3,"#ffd77c",ink);
+    for(const x of [16,71]) for(const y of [51,69]) rect(x,y,13,12,2,sky,ink);
+    rect(33,28,34,61,2,"#fff1c8",ink);
+    path("M24 33L50 10L76 33Z",red,ink);
+    dot(50,46,9,"white",ink);path("M50 40V46L55 48",null,ink);
+    rect(40,62,20,27,3,teal,ink);line(50,62,50,89,ink,2);
+  },
+  stop() {
+    rect(45,55,10,41,3,"#abc5cb",ink);
+    path("M34 5H66L89 28V60L66 83H34L11 60V28Z",red,ink,3);
+    path("M36 11H64L83 30V58L64 77H36L17 58V30Z",null,cream,3);
+    at(23,16,.56,ART.hand);
+  },
+  book() {
+    path("M5 22Q27 14 50 28Q73 14 95 22V83Q72 74 50 88Q28 74 5 83Z",cream,teal,5);
+    line(50,28,50,87,teal,3);
+    for(const y of [37,50,63]) {
+      line(15,y,39,y+4,ink,3);line(61,y+4,85,y,ink,3);
+    }
+  },
+  nest() {
+    for(const x of [29,50,71]) oval(x,x===50?38:45,13,20,"#c4f4fa",ink);
+    path("M4 48Q50 64 96 48Q87 91 50 91Q13 91 4 48Z","#b36732",ink);
+    for(let i=0;i<4;i++) {
+      const y=53+i*6;
+      path("M"+(9+i*4)+" "+y+" Q50 "+(y+18)+" "+(91-i*4)+" "+y,null,i%2?gold:"#78391c",3);
+    }
+  },
+  tent() {
+    path("M3 80L34 16L74 22L98 85L63 90Z","#ffa93c",ink);
+    path("M3 80L34 16L63 90Z","#ffda6d",ink);
+    path("M19 82L34 41L48 86Z",ink);
+    line(34,16,34,5,ink,3);path("M34 5L53 11L34 17Z",red,ink);
+  },
+  hand() {
+    path("M31 92V79Q16 65 8 47Q7 34 19 41L28 50V21Q30 9 40 19V11Q47 1 54 11V17Q62 5 68 18V29Q80 18 82 32V59Q82 72 71 80V92Z","#ffc18a",ink,3);
+    for(const [x,y] of [[40,18],[54,16],[68,27]]) line(x,y,x,42,ink,2);
+    path("M28 50Q50 52 50 71",null,"#bd693a",3);
+  },
+  train() { at(2,89,.94,()=>engine(0)); },
+  star() { star(50,52,47,"#ffdc3c");eyes(50,49,11);smile(50,57); }
+};
+
+// Na tablicy liczba mnoga ma zawsze dwa przedmioty.
+function pair(draw) {
+  return ()=>{ at(0,15,.51,draw);at(49,31,.51,draw); };
+}
+function bird(parrot) {
+  const plumage=parrot?red:"#ffdb44";
+  path("M42 54L5 82L42 75Z",parrot?teal:gold,ink);
+  for(const x of [49,62]) path("M"+x+" 70v14h9",null,ink,3);
+  oval(50,53,28,25,plumage,ink);
+  dot(65,32,20,plumage,ink);
+  dot(70,28,8,cream);dot(72,28,4,ink);dot(73,26,1,"white");
+  path(parrot?"M80 29Q99 29 90 49L79 41Z":"M84 31L98 37L83 40Z",parrot?gold:"#ef862c",ink);
+  path("M54 45Q39 39 15 62Q52 74 54 45Z",parrot?sky:gold,ink);
+}
+function girl(dancing) {
+  const skin="#ffc58f",hair="#94452c",pink="#f56391";
+  path(dancing?"M45 66L44 93M54 66L83 80":"M39 67L36 91M61 67L64 91",null,skin,9);
+  path(dancing?"M38 43Q14 44 14 19M62 43Q86 44 86 19":"M37 48L15 63M63 48L85 63",null,skin,8);
+  path(dancing?"M38 39H62L58 53L86 67Q50 77 14 67L42 53Z":"M38 39H62L76 78H24Z",pink,ink);
+  star(50,57,9,cream);
+  if(dancing) dot(50,11,10,hair,ink);
+  else for(const x of [28,72]) {dot(x,31,12,hair,ink);dot(x,22,6,pink);}
+  dot(50,27,19,skin,ink);
+  path("M30 27C29 0 71 0 70 27Q56 24 48 15Q42 24 30 27",hair,ink);
+  eyes(50,29,8);smile(50,36);
+  for(const [x,y] of dancing?[[43,94],[85,81]]:[[34,92],[66,92]]) oval(x,y,7,4,pink,ink);
+}
+Object.assign(ART,{
+  KOTY:pair(ART.cat), SOWY:pair(ART.owl), LISY:pair(ART.fox), RAKI:pair(ART.crayfish),
+  DOMEK:ART.house, MOTYL:ART.butterfly, ZEGAR:ART.time, KSIĄŻKA:ART.book,
+  MALINY:pair(ART.raspberry), KORONY:pair(ART.crown), SŁONECZKO:ART.sun,
+  PARASOLE:pair(ART.umbrella), SAMOLOTY:pair(ART.airplane), KAPELUSZE:pair(ART.hat),
+  PARASOLKA:ART.umbrella, KANAREK:()=>bird(false), PAPUGA:()=>bird(true),
+  LALA:()=>girl(false), BALERINA:()=>girl(true),
+  BUDA() {
+    path("M13 44L50 12L87 44V89H13Z","#d68741",ink);
+    for(const y of [51,63,75]) line(14,y,86,y,"#a55325");
+    path("M30 89V62A20 20 0 0 1 70 62V89Z",ink);
+    at(25,41,.5,ART.dog);
+    path("M4 45L50 7L96 45L90 53L50 20L10 53Z",red,ink);
+  },
+  KOŁO() { wheel(50,50,43,.4); },
+  KULA() {
+    const g=c.createRadialGradient(35,28,1,50,50,42);
+    g.addColorStop(0,"#d4fbff");g.addColorStop(.45,"#32b0ec");g.addColorStop(1,"#164388");
+    dot(50,50,42,g,ink);oval(32,27,8,5,"white");
+  },
+  NUTA() {
+    for(let i=0;i<5;i++) line(4,28+i*11,96,28+i*11,"#bcc9c3");
+    path("M35 73V26L77 13V61",null,ink,7);
+    path("M35 24L77 12V28L35 40Z",ink);
+    oval(24,75,15,11,red,ink);oval(66,63,15,11,teal,ink);
+  },
+  BALON() {
+    path("M50 66Q29 81 53 83Q70 86 52 96",null,ink);
+    path("M50 62L44 73H56Z",red,ink);
+    oval(50,36,29,32,gradient(5,63,"#ff9669","#e12950"),ink);
+    oval(37,21,6,9,cream);eyes(51,39);smile(51,46);
+  },
+  WAGON() {
+    for(const x of [24,76]) wheel(x,76,12,0);
+    rect(5,25,90,44,5,teal,ink);
+    rect(3,18,94,10,5,red,ink);rect(4,65,92,7,2,ink);
+    for(const x of [12,39,66]) rect(x,33,21,21,4,sky,ink);
+    line(7,60,93,60,gold,4);
+  },
+  PAJĄK() {
+    line(50,0,50,43,ink);
+    for(const side of [-1,1]) at(50,53,1,()=>{
+      c.scale(side,1);
+      path("M14-7L28-26L44-17M17 0L34-9L46 3M17 6L34 11L43 25M12 12L23 24L21 37",null,ink,5);
+    });
+    dot(50,54,23,"#64528c",ink);
+    for(const x of [41,59]) {dot(x,50,8,"white");dot(x,51,4,ink);}
+    path("M43 63Q50 70 57 63",null,cream,3);
+  },
+  ROWER() {
+    for(const x of [23,77]) {dot(x,64,19,null,ink,5);dot(x,64,4,teal);}
+    path("M23 64L38 36H66L47 64H23M47 64L34 25M77 64L62 20",null,red,5);
+    path("M25 25H41M56 19H72M47 64L53 72H60",null,ink,5);
+    dot(47,64,6,gold,ink);
+  },
+  PIŁKA() {
+    dot(50,50,41,"white",ink,3);
+    for(let i=0;i<5;i++) at(50,50,1,()=>{
+      line(0,-12,0,-34,ink,2);path("M-12-39L-10-33L0-28L10-33L12-39Q0-43-12-39",ink);
+    },i*2*Math.PI/5);
+    path("M50 34L66 46L60 63H40L34 46Z",ink);
+  },
+  LAMPA() {
+    line(50,40,50,86,teal,8);oval(50,86,26,6,teal,ink);
+    dot(50,52,13,gold,ink);
+    path("M30 12H70L88 55H12Z",red,ink);
+    path("M41 13H59L65 54H35Z","#ff9c42");star(50,36,11,cream);
+    line(75,55,75,69,ink);dot(75,71,4,gold,ink);
+  },
+  ŁÓDKA() {
+    line(49,6,49,72,ink,4);
+    path("M45 12L12 60H45Z",sky,ink);path("M54 23L86 60H54Z",gold,ink);
+    path("M5 67H95L77 87H22Z",red,ink);line(14,75,86,75,cream,4);
+    path("M2 88Q14 78 26 88T50 88T74 88T98 88",null,"#188bbf",6);
+  },
+  PLECAK() {
+    rect(37,6,26,24,10,null,ink,6);
+    rect(10,44,80,40,9,gold,ink);rect(18,15,64,77,19,"#328abf",ink,3);
+    rect(26,52,48,32,7,red,ink);line(28,61,72,61,ink,3);
+    line(61,62,61,70,gold,5);star(50,34,13,"#fff053");
+  },
+  DRZEWO() { tree(50,93,1.34); },
+  GÓRA() {
+    dot(76,25,14,gold);
+    path("M3 86L50 9L97 86Z","#6184ae",ink);
+    path("M24 52L50 9L76 52L58 44L48 55L40 41Z","white",ink);
+    tree(18,90,.5);tree(87,92,.42);
+  },
+  TELEFON() {
+    rect(22,5,56,90,10,ink);
+    rect(26,14,48,68,4,sky);line(44,10,56,10,"#ccddef",2);dot(50,88,4,cream);
+    dot(50,48,19,teal);
+    path("M38 41L44 36L49 43L46 47Q47 51 52 53L56 50L63 55L58 61Q41 58 38 41",cream);
+  },
+  POMIDOR() {
+    oval(50,56,42,35,gradient(22,65,"#ff8156","#d31729"),ink);
+    path("M51 25L54 9M24 20L43 22L37 12L52 22L72 15L64 25L79 32L56 30L47 42L42 30L24 35L34 26Z","#48b047","#21643c",3);
+    oval(25,41,7,5,cream);eyes(50,56);smile(50,64);
+  },
+  TULIPAN() {
+    line(50,45,50,92,teal,6);
+    path("M50 91Q15 83 11 50Q39 56 50 91Q55 58 89 53Q79 86 50 91","#64bf46",teal);
+    path("M21 13L38 25L50 6L62 25L79 13Q85 56 50 56Q15 56 21 13Z","#fa4060",ink);
+    path("M22 15Q52 27 52 55",null,"#af293c",3);
+  },
+  BUTELKA() {
+    path("M38 12H62V28Q62 34 72 41V86Q72 93 65 93H35Q28 93 28 86V41Q38 34 38 28Z","#aff1f3",ink);
+    rect(34,5,32,12,4,red,ink);rect(29,48,42,29,2,"#1695bd",ink);
+    path("M50 52Q34 72 50 72Q66 72 50 52","white");line(37,39,37,44,"white",5);
+  },
+  JAGODA() {
+    path("M48 34Q45 7 15 8Q18 32 48 34Q67 5 85 12Q82 33 48 34","#74bf48",teal);
+    dot(50,58,34,gradient(20,73,"#8897ea","#383483"),ink);
+    star(50,39,12,"#302768");oval(31,53,5,8,"#d9deff");
+  },
+  BATERIA() {
+    rect(39,5,22,13,3,ink);rect(25,14,50,77,7,teal,ink,3);
+    rect(26,15,48,25,6,gold);
+    path("M43 28H57M50 21V35M43 81H57",null,ink,4);
+    path("M53 41L36 62H48L44 76L65 53H53Z",cream);
+  },
+  KOTARA() {
+    rect(6,14,88,74,3,"#77253a",ink);
+    for(const dir of [-1,1]) at(50,0,1,()=>{
+      c.scale(dir,1);
+      path("M0 13H44V89H14L29 58Q-2 47 0 13",red,ink);
+      path("M13 14Q13 42 35 58L27 88",null,"#ad2735",4);line(26,58,45,58,gold,6);
+    });
+    line(5,12,95,12,ink,6);dot(6,12,5,gold);dot(94,12,5,gold);
+  },
+  KAMERA() {
+    dot(28,28,16,teal,ink);dot(60,25,19,teal,ink);
+    for(const x of [28,60]) dot(x,27,6,cream);
+    path("M68 55L95 40V82L68 69Z",ink);
+    rect(6,42,66,37,6,"#426097",ink);dot(19,54,5,red);
+    line(39,79,31,95,ink,6);line(39,79,49,95,ink,6);
+  },
+  KARETA() {
+    oval(50,46,38,33,"#ffab3c",ink);rect(35,20,30,53,7,red,ink);
+    rect(39,24,22,27,4,sky,ink);dot(58,57,3,cream);
+    for(const x of [23,77]) wheel(x,77,17,.4);
+    star(50,13,11,gold);
+  },
+  GITARA() {
+    path("M29 47Q27 22 49 34Q71 46 54 61C66 91 29 104 12 82Q-6 55 29 47Z",gold,ink);
+    line(43,53,81,18,"#71391e",12);line(76,23,89,10,ink,16);
+    dot(37,59,12,ink);line(24,73,81,17,cream,3);line(16,65,32,81,ink,5);
+  },
+  ŻYRAFA() {
+    path("M33 90L38 35H62L68 90",gold,ink);
+    for(const y of [55,70,83]) dot(y===70?56:44,y,6,"#a9562c");
+    for(const x of [36,64]) {line(x,26,x,10,ink,5);dot(x,9,6,"#995033");oval(x<50?21:79,27,12,8,gold,ink);}
+    oval(50,38,24,22,gold,ink);eyes(50,34,11);oval(50,51,24,12,"#ffdb93",ink);smile(50,53);
+  },
+  SAŁATA() {
+    for(let i=0;i<8;i++) at(50,52,1,()=>oval(0,-20,20,23,i%2?"#7ec63d":"#a8e458",teal),i*Math.PI/4);
+    dot(50,53,26,"#bdea69",teal);path("M28 34Q31 70 69 70M48 62Q70 59 71 36",null,teal,3);
+  },
+  CEBULA() {
+    path("M46 23L34 5L49 12L61 5L55 24",teal);
+    path("M50 13C44 37 12 33 14 63C16 105 85 103 86 62C88 36 58 36 50 13Z","#ffbb5a",ink);
+    path("M50 20C21 52 26 79 46 91M54 25Q83 70 55 91",null,"#ac5b29",3);
+    path("M50 90L43 96M50 90L55 96",null,ink,3);
+  },
+  ŁOPATA() {
+    path("M42 61L72 31",null,"#a66334",9);
+    path("M69 34Q53 19 70 6L94 30Q83 48 69 34Z",null,red,7);
+    path("M29 43L58 72Q39 96 10 92Q7 60 29 43Z","#8fc0cf",ink);line(42,59,24,77,ink,3);
+  },
+  KROKODYL() {
+    path("M9 29Q30 19 39 36H91Q102 51 90 71H36Q5 71 9 29Z","#69be53",ink);
+    for(const x of [19,38]) {dot(x,29,11,"#79cf5d",ink);dot(x,28,5,ink);}
+    path("M30 49Q32 61 47 60H94",null,ink,3);dot(83,45,3,ink);
+    for(const x of [46,63,80]) path("M"+x+" 60l5 8l5-8Z",cream,ink,1);
+  },
+  BAŁWANEK() {
+    line(33,62,7,43,ink,4);line(67,62,93,42,ink,4);
+    dot(50,70,26,"white",ink);dot(50,34,21,"white",ink);
+    for(const y of [68,80]) dot(50,y,3,ink);
+    eyes(50,33,10);path("M49 37L75 42L49 45Z","#ff8319",ink);
+    rect(27,51,46,10,5,red,ink);rect(33,6,34,15,4,ink);rect(25,16,50,7,3,ink);
+  },
+  PIRAMIDA() {
+    dot(76,20,14,gold);path("M3 74L51 13L97 74L42 91Z","#ffcf69",ink);
+    path("M42 91L51 13L97 74Z","#d48630",ink);
+    path("M16 57L44 68L83 55M29 41L47 49L70 39",null,"#a9672b",2);
+  },
+  KARUZELA() {
+    line(50,27,50,83,ink,7);
+    for(const x of [22,78]) {
+      line(x,36,x,81,"#b05725",3);rect(x-12,54,24,14,6,teal,ink);
+      star(x,61,6,cream);
+    }
+    rect(7,78,86,11,5,gold,ink);
+    path("M5 38L50 10L95 38Z",red,ink);path("M32 38L50 10L68 38Z",cream,ink);
+    for(let x=14;x<95;x+=18) dot(x,39,7,gold,ink);
+    star(50,11,10,gold);
+  },
+  KALORYFER() {
+    path("M5 77H95M15 37H89V26",null,ink,7);
+    for(let x=11;x<86;x+=15) rect(x,26,15,62,6,"#c0e8ef",ink);
+    for(const x of [26,48,70]) path("M"+x+" 21q7-4 0-9t0-8",null,red,3);
+    rect(84,17,12,11,2,red,ink);
+  },
+  CZEKOLADA() {
+    rect(22,5,56,90,4,"#693521",ink);
+    for(const x of [25,51]) for(const y of [8,30,52]) {
+      rect(x,y,23,19,3,"#a45a39","#472419");line(x+4,y+4,x+18,y+4,"#e19660",3);
+    }
+    path("M20 49L34 58L48 52L64 60L80 49V96H20Z",red,ink);star(50,76,15,cream);
+  },
+  GALARETKA() {
+    oval(50,79,46,11,sky,ink);
+    path("M13 70L25 29Q50 15 75 29L87 70Q83 85 69 78Q50 91 31 78Q12 85 13 70",gradient(24,61,"#ff8197","#d61b43"),ink);
+    oval(50,30,25,8,"#ffadbf",ink);line(34,42,28,69,"#ffd9ca",5);
+    dot(50,22,9,red,ink);path("M50 17Q51 6 62 4",null,teal,3);
+  },
+  HULAJNOGA() {
+    for(const x of [16,82]) {dot(x,77,12,ink);dot(x,77,6,gold);}
+    path("M16 76H57L74 49",null,red,8);
+    path("M82 75L68 16H54",null,teal,6);line(47,16,62,16,ink,9);
+  },
+  WALIZECZKA() {
+    rect(37,12,26,23,6,null,ink,6);rect(7,25,86,59,9,"#d68036",ink,3);
+    for(const x of [19,69]) {rect(x,26,12,58,3,"#99462f",ink);rect(x,45,12,11,2,gold,ink);}
+    star(48,57,16,cream);
+  }
+});
+ART.POMIDORY=pair(ART.POMIDOR);
+ART.TELEFONY=pair(ART.TELEFON);
+ART.TULIPANY=pair(ART.TULIPAN);
+ART.BUTELECZKA=ART.BUTELKA;
+
+// Przyczep korbowodu obraca się wraz z kołem. Kąt wynika z przebytej drogi.
+function wheel(x,y,r,angle) {
+  dot(x,y,r,ink);dot(x,y,r*.79,"#ee6049");dot(x,y,r*.61,"#8c3530");
+  for(let i=0;i<4;i++) at(x,y,r,()=>line(-.65,0,.65,0,"#ffab60",.12),angle+i*Math.PI/4);
+  dot(x,y,r*.25,cream);
+}
+function engine(a) {
+  const brass=gradient(-65,42,"#fff097","#e5961a","#ffda52");
+  rect(4,-66,40,52,5,gradient(-66,51,"#ff6251","#b52122"),ink,2.6);
+  rect(0,-72,47,10,5,"#294457",ink);
+  line(4,-69,43,-69,"#6b8da1",2);
+  rect(11,-59,24,24,6,brass,ink);
+  rect(14,-56,18,18,4,sky,ink);
+  path("M17-53H29L17-42Z","#d6f9ff");
+  rect(49,-59,15,20,7,brass,ink);
+  path("M73-41L69-71H88L84-41",ink);
+  rect(66,-76,25,9,3,brass,ink);
+  rect(39,-49,53,32,8,gradient(-49,32,"#ff9b62","#f23c25","#a92124"),ink,2.5);
+  for(const x of [44,64,82]) rect(x,-49,5,31,2,brass,"#9c481f",1);
+  rect(88,-45,7,24,3,"#38536a",ink);dot(94,-38,5,gold,ink);dot(95,-39,2.5,cream);
+  rect(1,-25,96,10,4,"#ec4533",ink);
+  line(5,-23,91,-23,gold,3);
+  path("M82-15H94L102-2H77Z",red,ink);
+  for(const x of [20,49,78]) wheel(x,-13,13,a);
+  const x=20+6*Math.cos(a),y=-13+6*Math.sin(a);
+  line(x,y,x+58,y,ink,6);line(x,y,x+58,y,"#c0d7dc",3);
+  for(const dx of [0,29,58]) dot(x+dx,y,3,gold,ink,1.3);
+}
+function letters(text,x,y,size,limit) {
+  c.font="900 "+size+"px system-ui, sans-serif";
+  const widths=[...text].map(t=>c.measureText(t).width);
+  const total=widths.reduce((a,b)=>a+b,0);
+  const s=Math.min(1,limit/total);
+  let left=x-total*s/2;
+  for(let i=0;i<text.length;i++) {
+    // W KIE (rakieta) i CIĄG litera I zmiękcza, nie tworzy osobnej sylaby.
+    const softener=language()==="pl" && text[i]==="I" && i>0 && /[AĄEĘOÓUY]/.test(text[i+1]);
+    label(text[i],left+widths[i]*s/2,y,size*s,!softener && "AĄEĘIOÓUY".includes(text[i])?"#1166bf":"#cc372e");
+    left+=widths[i]*s;
+  }
+}
+function wagon(b,text,lit=false,distance=0) {
+  const {x,y,w,h}=b;
+  const r=Math.min(w*.114,h*.136), foot=y+h-r*1.52;
+  if(lit) rect(x-3,y-4,w+6,h+7,15,"#ffeb64","#ffac16",3);
+  line(x-4,foot-4,x+w+4,foot-4,ink,6);
+  for(const dx of [.22,.78]) wheel(x+w*dx,y+h-r,r,distance/r);
+  rect(x,foot-9,w,10,4,ink);
+  rect(x+1,y+2,w-2,foot-y-7,8,gradient(y,h,"#ffd280","#db853d","#a84f29"),"#6e3f27",2);
+  for(const f of [.18,.47,.74]) line(x+4,y+h*f,x+w-4,y+h*f,"#bc713e",1);
+  rect(x+5,y+6,w-10,foot-y-16,6,lit?"#fff4a8":"#fffbee","#b36b34",1.5);
+  rect(x-1,y,w+2,6,3,"#ffca6c","#88502b",1.5);
+  letters(text,x+w/2,(y+foot)/2-1,h*.49,w-14);
+}
+function scenery(w,h,rail,t,rolling) {
+  rect(0,0,w,h,0,gradient(0,h,"#68ccef","#dcf8ef","#ffe5ae"));
+  const sun=Math.min(w*.075,h*.068);
+  dot(w*.13,h*.145,sun*1.38,"#fffaaf73");dot(w*.13,h*.145,sun,"#ffdf55");
+  for(let i=0;i<4;i++) cloud(((i*.29+t*.006)%1.25-.12)*w,h*(.12+i%2*.18),.8+i*.18,"#ffffffbc");
+  for(const [x,y,r,color] of [[.16,.65,.56,"#7dc1b0"],[.93,.7,.53,"#62ae9d"],[.33,.79,.7,"#a4cf60"],[.86,.85,.66,"#65b36b"]])
+    oval(w*x,h*y,w*r,h*.29,color);
+  for(const [x,s] of [[.02,.92],[.13,.66],[.82,.8],[.93,1.14],[.99,.66]])
+    tree(w*x,rail*.86,h/340*s);
+  const postX=w*.1,postY=rail*.5;
+  rect(postX-4,postY,8,rail-postY,3,cream,ink);
+  for(let i=0;i<3;i++) rect(postX-3,postY+38+i*18,6,9,0,red);
+  rect(postX-13,postY-16,26,48,13,ink);
+  dot(postX,postY-3,8,rolling?"#6a4140":"#ff6243");
+  dot(postX,postY+18,8,rolling?"#7dff8d":"#286657");
+  rect(0,rail,w,h-rail,0,gradient(rail,h-rail,"#59d6da","#278dc2"));
+  for(let i=0;i<16;i++) {
+    const x=(i*93+t*12)%(w+50)-35,y=rail+(h-rail)*(.41+i%4*.16);
+    line(x,y,x+17+i%3*8,y,"#c7ffff94",2);
+  }
+  const span=w/3;
+  for(let i=0;i<3;i++) {
+    const x=span*i;
+    c.beginPath();c.moveTo(x,rail); c.lineTo(x+span,rail);c.lineTo(x+span,h);
+    c.lineTo(x+span-8,h);c.bezierCurveTo(x+span-8,rail+8,x+8,rail+8,x+8,h);
+    c.lineTo(x,h);c.closePath();paint("#b76544","#773f32",2);
+    rect(x-13,h-8,26,9,3,"#e38d55",ink,1);
+  }
+  rect(0,rail+5,w,13,0,"#e79b59","#834930");
+  for(let x=0;x<w;x+=23) rect(x,rail+2,15,7,2,"#724135");
+  rect(0,rail,w,5,0,"#526373",ink);
+  line(0,rail,w,rail,"#d1e4e6",2);
+}
+function station(box,key,pop,word) {
+  const {x,y,w,h}=box;
+  const mid=x+w/2;
+  for(const f of [.09,.91]) rect(x+f*w-5,y+14,10,h,2,"#a76132","#6c3e2e");
+  rect(x-5,y+h-4,w+10,10,4,"#df9048","#814932");
+  rect(x,y+6,w,h-12,14,"#d3914a","#77422c",3);
+  rect(x+5,y+10,w-10,h-22,10,"#fff9e6","#ffe1a3",3);
+  for(let i=0;i<9;i++) {
+    const dx=(w+12)/9;
+    rect(x-6+dx*i,y,dx+.5,h*.13, [4,4,9,9],i%2?"#fff2c7":"#ed5841","#a9482a",.8);
+  }
+  const size=Math.min(w*.76,h*(word?.55:.72));
+  const cy=y+h*(word?.43:.52);
+  if(key) at(mid,cy,size/100*pop,()=>at(-50,-50,1,ART[key]));
+  else if(!word) label("?",mid,cy,size*.77,"#d49850");
+  if(word) letters(word,mid,y+h*.803,h*.2,w*.78);
+  const sx=x+w-4,sy=y+h-14;
+  dot(sx,sy,19,"#197cb4","white",3);
+  at(sx,sy,1,()=>{
+    path("M-12-4H-7L-2-9V9L-7 4H-12Z","white");
+    path("M3-5Q9 0 3 5M7-9Q17 0 7 9",null,"white",2.4);
+  });
+}
+
+// Próbki eSpeak NG +f3, 22,05 kHz. Krótkie głoski zamiast nazw liter z TTS.
+const SOUNDS = {"plA": [0.05011, 0.36503], "plAU": [0.50585, 0.39442], "plBA": [0.99098, 0.42789], "plBU": [1.50957, 0.41678], "plC": [2.01705, 0.24653], "plCH": [2.35429, 0.15052], "plCIĄG": [2.59551, 0.54739], "plCZ": [3.23361, 0.22785], "plD": [3.55215, 0.13605], "plDA": [3.77891, 0.39052], "plDY": [4.26014, 0.3863], "plDZ": [4.73714, 0.13605], "plE": [4.9639, 0.35052], "plF": [5.40512, 0.14404], "plFA": [5.63986, 0.46966], "plI": [6.20023, 0.34499], "plK": [6.63592, 0.14535], "plKA": [6.87197, 0.42254], "plKIE": [7.38522, 0.44385], "plKO": [7.91977, 0.4132], "plKU": [8.42367, 0.41143], "plL": [8.9258, 0.17828], "plLA": [9.19478, 0.44122], "plLEK": [9.72671, 0.41678], "plLI": [10.2342, 0.42236], "plLO": [10.74726, 0.46086], "plLOT": [11.29882, 0.38136], "plM": [11.77088, 0.14975], "plMA": [12.01134, 0.46032], "plMO": [12.56236, 0.44095], "plN": [13.09401, 0.14975], "plNA": [13.33447, 0.46531], "plNY": [13.89048, 0.44866], "plO": [14.42984, 0.35524], "plON": [14.87578, 0.42195], "plPA": [15.38844, 0.4063], "plPO": [16.55211, 0.39696], "plR": [17.03977, 0.18685], "plRA": [17.31732, 0.48054], "plRO": [17.88857, 0.46417], "plRY": [18.44345, 0.4639], "plRZ": [18.99805, 0.22871], "plS": [19.31746, 0.2585], "plSA": [19.66667, 0.46608], "plSO": [20.22345, 0.45678], "plSOL": [20.77093, 0.5185], "plSZ": [21.38014, 0.26027], "plT": [21.73111, 0.14957], "plTA": [21.97138, 0.4141], "plTO": [22.47619, 0.40145], "plTY": [22.96834, 0.40299], "plU": [23.46204, 0.35891], "plW": [24.53102, 0.18109], "plWA": [24.80281, 0.48975], "plWO": [25.38327, 0.48009], "plY": [25.95406, 0.35497], "plZ": [26.39973, 0.21805], "plZA": [26.70848, 0.47506], "plÓ": [27.27424, 0.35891], "plŻA": [27.72385, 0.47601], "enA": [28.29057, 0.48707], "enAR": [28.86834, 0.55066], "enB": [29.50971, 0.13605], "enC": [29.73646, 0.14535], "enD": [29.97252, 0.13605], "enE": [30.19927, 0.4581], "enF": [30.74807, 0.14404], "enG": [30.98281, 0.13605], "enH": [31.20957, 0.09574], "enI": [31.39601, 0.42331], "enM": [31.91002, 0.14975], "enN": [32.15048, 0.14975], "enO": [32.39093, 0.49746], "enP": [32.97909, 0.11243], "enS": [33.18222, 0.2585], "enSH": [33.53143, 0.26027], "enST": [33.8824, 0.25401], "enT": [34.22712, 0.17007], "enU": [34.48789, 0.42857], "enX": [35.00717, 0.31324], "plG": [30.98281, 0.13605], "plP": [32.97909, 0.11243], "plBO": [35.56286, 0.30023], "plCHMU": [35.95379, 0.42032], "plCHRU": [36.46481, 0.42032], "plCZAK": [36.97583, 0.42032], "plCZAP": [37.48685, 0.42032], "plDO": [37.99787, 0.24018], "plFO": [38.32875, 0.30023], "plGA": [38.71968, 0.30023], "plGO": [39.11061, 0.24018], "plGU": [39.4415, 0.24018], "plKI": [39.77238, 0.30023], "plLE": [40.16331, 0.30023], "plLOK": [40.55424, 0.36027], "plLY": [41.00522, 0.30023], "plMU": [41.39615, 0.30023], "plNI": [41.78707, 0.30023], "plNO": [42.178, 0.30023], "plPU": [42.56893, 0.30023], "plRE": [42.95986, 0.30023], "plROT": [43.35079, 0.36027], "plRZE": [43.80177, 0.30023], "plSKO": [44.1927, 0.36027], "plSOK": [44.64367, 0.36027], "plSZA": [45.09465, 0.36027], "plSZAP": [45.54562, 0.42032], "plSZE": [46.05664, 0.36027], "plSZKA": [46.50762, 0.42032], "plSZKO": [47.01864, 0.36027], "plZO": [47.46961, 0.36027], "plŁA": [47.92059, 0.36027], "plBAŁ": [0.05011, 0.42989, 1], "plBEK": [0.5707, 0.38549, 1], "plBUS": [1.04689, 0.33991, 1], "plCAK": [1.47751, 0.40934, 1], "plCE": [1.97755, 0.44971, 1], "plCZE": [2.51796, 0.40535, 1], "plDEŁ": [3.01401, 0.40363, 1], "plDOR": [3.50834, 0.41451, 1], "plDRZE": [4.01356, 0.458, 1], "plDYL": [4.56227, 0.4327, 1], "plFER": [5.08567, 0.47909, 1], "plFON": [5.65546, 0.50059, 1], "plGAR": [6.24676, 0.42626, 1], "plGI": [6.76372, 0.37374, 1], "plGON": [7.22816, 0.43565, 1], "plGÓ": [7.75451, 0.36776, 1], "plHU": [8.21297, 0.44608, 1], "plJA": [8.74975, 0.42698, 1], "plJĄK": [9.26744, 0.49973, 1], "plKRO": [9.85787, 0.51787, 1], "plKSIĄŻ": [10.46644, 0.60812, 1], "plLAJ": [11.16526, 0.44168, 1], "plLAM": [11.69764, 0.4707, 1], "plLECZ": [12.25905, 0.44195, 1], "plLON": [12.7917, 0.48839, 1], "plLU": [13.37079, 0.40522, 1], "plLUSZ": [13.86671, 0.44961, 1], "plME": [14.40703, 0.41583, 1], "plMEK": [14.91356, 0.40694, 1], "plMI": [15.4112, 0.40848, 1], "plMIOT": [15.91039, 0.37959, 1], "plNECZ": [16.38068, 0.45138, 1], "plNEK": [16.92277, 0.40585, 1], "plNU": [17.41932, 0.41574, 1], "plPAN": [17.92576, 0.4527, 1], "plPE": [18.46916, 0.37506, 1], "plPI": [18.93492, 0.36975, 1], "plPIŁ": [19.39537, 0.41887, 1], "plPLE": [19.90494, 0.43211, 1], "plREK": [20.42776, 0.37079, 1], "plRET": [20.88925, 0.3707, 1], "plRI": [21.35066, 0.43034, 1], "plRIA": [21.8717, 0.48866, 1], "plRU": [22.45107, 0.43542, 1], "plSY": [22.97719, 0.43043, 1], "plSŁO": [23.49832, 0.52603, 1], "plSŁOŃ": [24.11506, 0.64444, 1], "plTE": [24.8502, 0.38172, 1], "plTEL": [25.32263, 0.45959, 1], "plTU": [25.87293, 0.38077, 1], "plTYL": [26.3444, 0.45678, 1], "plWER": [26.89188, 0.49424, 1], "plWY": [27.47683, 0.45501, 1], "plZE": [28.02254, 0.43841, 1], "plZECZ": [28.55166, 0.4732, 1], "plŁO": [29.11556, 0.43107, 1], "plŁÓD": [29.63732, 0.36041, 1], "plŁÓŻ": [30.08844, 0.46327, 1], "plŚWIN": [30.6424, 0.60118, 1], "plŻY": [31.33429, 0.43977, 1]};
+
+// Oba strumienie MP3 są w audio-sprites.js. Trzecia wartość przy próbce oznacza drugi bank.
+const { MP3 = "", SYLLABLE_MP3 = "" } = window.POCIAG_AUDIO || {};
+
+const audio = window.AudioContext ? new AudioContext() : null;
+const samples=[];
+let voice;
+[MP3,SYLLABLE_MP3].forEach((data,i)=>{
+  const fallback=()=>KB.logAction("audio_fallback",{bank:i});
+  if(!data) return fallback();
+  audio?.decodeAudioData(Uint8Array.from(atob(data),ch=>ch.charCodeAt(0)).buffer)
+    .then(decoded=>samples[i]=decoded).catch(fallback);
+});
+window.addEventListener("pointerdown",()=>audio?.resume(),true);
+function stopVoice() {
+  KB.stopSpeak();
+  voice?.stop(); voice=null;
+}
+function soundPart(part,word="") {
+  stopVoice();
+  // Wygłosowe ubezdźwięcznienie w „wóz” i „rów”.
+  if(word==="WÓZ" && part==="Z") part="S";
+  if(word==="RÓW" && part==="W") part="F";
+  const clip=SOUNDS[language()+part];
+  const buffer=clip && samples[clip[2] || 0];
+  if(!buffer) return speakWord(part);
+  voice=audio.createBufferSource();
+  voice.buffer=buffer;
+  voice.connect(audio.destination);
+  voice.start(0,clip[0],clip[1]);
+}
+function tone(hz,end,length,volume,delay=0,wave="sine") {
+  if(!audio) return;
+  const t=audio.currentTime+delay, osc=audio.createOscillator(), gain=audio.createGain();
+  osc.type=wave;
+  osc.frequency.setValueAtTime(hz,t);
+  osc.frequency.exponentialRampToValueAtTime(end,t+length*.6);
+  gain.gain.setValueAtTime(.0001,t);
+  gain.gain.exponentialRampToValueAtTime(volume,t+Math.min(.036,length*.15));
+  gain.gain.exponentialRampToValueAtTime(.0001,t+length);
+  osc.connect(gain).connect(audio.destination);osc.start(t);osc.stop(t+length);
+}
+function whistle() {
+  for(const [delay,length] of [[0,.26],[.24,.82]]) {
+    for(const f of [554,698,831]) tone(f*.91,f,length,.047,delay);
+  }
+}
+function bell() {
+  tone(988,988,.73,.067);tone(1480,1480,.6,.038,.06);
+}
+function chuff() {
+  if(!audio) return;
+  const buf=audio.createBuffer(1,Math.floor(audio.sampleRate*.2),audio.sampleRate);
+  const a=buf.getChannelData(0);
+  for(let i=0;i<a.length;i++) a[i]=(Math.random()-.5)*.24*Math.sin(Math.PI*i/a.length)**2;
+  const noise=audio.createBufferSource(),filter=audio.createBiquadFilter();
+  noise.buffer=buf;filter.type="lowpass"; filter.frequency.value=1300;
+  noise.connect(filter).connect(audio.destination);noise.start();
+  tone(128,64,.18,.07);
+}
+
+const COURSE_SIG=KidsCourse.signature(routes.syllables);
+const saved=KB.load();
+// Gdy zmienia się trasa, zachowujemy osiągnięcia i przerwane kursy,
+// ale wracamy na pierwszą niezaliczoną stację sylab.
+const legacy=!Array.isArray(saved.completed);
+if(legacy) {
+  saved.completed=Array.from({length:FREE},(_,i)=>i).filter(i=>saved.done & (1<<i));
+  delete saved.done;
+}
+if((legacy || (saved.courseSig && saved.courseSig!==COURSE_SIG)) && saved.level!==FREE) {
+  saved.level=KidsCourse.firstUnsolved(routes.syllables,saved.completed);
+}
+saved.courseSig=COURSE_SIG;
+const guard=KidsAdaptive.createConfidenceGuard({threshold:3});
+let ui=saved.lang==="en"?"en":"pl";
+let level=0, step=0, task, slots, choices, page, phase, showWord, hint, lit, drag, gesture;
+let stats, rideAt, bumpAt, popAt, message;
+let W,H,layout;
+// Jeden zegar rozgrywki. Dialog i ukrycie aplikacji wstrzymują całą sekwencję.
+const timers=[];
+let gameTime=0, previous=0;
+function advance(ms) {
+  gameTime+=ms;
+  while(timers.length && timers[0].at<=gameTime) timers.shift().fn();
+}
+const sandbox=()=>level===FREE;
+const language=()=>sandbox()?ui:task.lang;
+const locale=lang=>lang==="en"?"en-US":"pl-PL";
+const tr=(pl,en)=>ui==="pl"?pl:en;
+const wordKey=word=>pictures[language()].get(word);
+const say=(key,append=false)=>KB.speak(LINES[ui][key],locale(ui),append);
+function speakWord(word,append=false) {
+  const key=wordKey(word);
+  KB.speak(LINES[language()]["w_"+key] ?? word.toLowerCase(),locale(language()),append);
+}
+function openingCue() {
+  if(sandbox()) return "free";
+  if(task.from) return "swap";
+  if(level===0 || level>FREE) return ({2:"m2_intro",3:"m9_intro",4:"m10_intro"})[task.parts.length];
+  return "m"+(level+1)+"_intro";
+}
+function readTask() {
+  if(!task) return;
+  if(task.from) {
+    speakWord(task.from.join(""));
+    say("swap",true);
+  }
+  speakWord(task.word,!!task.from);
+}
+function announce(intro) {
+  stopVoice();
+  if(intro) {
+    const cue=openingCue();
+    // Najpierw zasada w języku gry. Zapis szukanego słowa pozostaje ukryty.
+    if(KidsStart.goal(LINES[ui][cue],ui,readTask)) return say(cue);
+  }
+  if(sandbox()) return say("free");
+  if(!intro || level>FREE) return speakWord(task.word);
+  if(level===0) return task.word==="MAMA" ? say("m1_intro") : speakWord(task.word);
+  if(task.from) return readTask();
+  say("m"+(level+1)+"_intro");
+  speakWord(task.word,true);
+}
+function later(ms,fn) {
+  timers.push({at:gameTime+ms,fn});
+  timers.sort((a,b)=>a.at-b.at);
+}
+function cancel() {
+  gesture?.cancel();
+  timers.length=0;stopVoice();
+}
+function persist() {
+  saved.lang=ui;
+  saved.level=level;
+  saved.progress ??= {};
+  if(task) {
+    saved.hints[level]=stats.hints;
+    const resumeAt=phase==="done"?step+1:step;
+    if(resumeAt===LEVELS[level].length) {
+      delete saved.progress[level];
+      saved.level=nextIndex(level);
+    }
+    else saved.progress[level]={step:resumeAt,stats};
+  }
+  KB.save(saved);
+}
+function shuffle(items) {
+  for(let i=items.length-1;i>0;i--) {
+    const j=Math.floor(Math.random()*(i+1));
+    [items[i],items[j]]=[items[j],items[i]];
+  }
+  return items;
+}
+function begin(index) {
+  level=index;
+  const progress=saved.progress?.[level];
+  step=progress?.step || 0;
+  stats=progress?.stats || {moves:0,hints:0,mistakes:0,seconds:0};
+  saved.hints ??= {};
+  stats.hints=Math.min(MAX_HINTS,Math.max(stats.hints,saved.hints[level] || 0));
+  // Ostatnie słowo powtarzanej stacji pochodzi z tego samego pasma.
+  const route=routeFor(level), previous=route[route.indexOf(level)-1];
+  if(previous!=null && LEVELS[previous][0].parts.length===LEVELS[level][0].parts.length
+      && !!LEVELS[previous][0].from===!!LEVELS[level][0].from) {
+    if(!progress && saved.completed.includes(level)) stats.review=Math.floor(Math.random()*LEVELS[previous].length);
+    if(stats.review!=null) stats.reviewLevel=previous;
+  }
+  guard.reset();
+  const lesson=routeOf(level);
+  const track={syllables:"Sylaby",sounds:"Głoski",english:"English"}[lesson];
+  KB.logAction("level_start",{level:level+1,step:route.indexOf(level)+1,word:step+1,lesson,track,scored:!sandbox()});
+  loadWord(true);
+}
+let started;
+function loadWord(intro=false) {
+  cancel();
+  task=(step===3 && LEVELS[stats.reviewLevel]?.[stats.review]) || LEVELS[level]?.[step];
+  slots=task?.from?.slice() || Array(task?.parts.length || 3).fill("");
+  page=0; lit=-1; hint=-1;
+  phase="build"; showWord=""; message="";
+  rideAt=bumpAt=popAt=-Infinity;
+  started=gameTime;
+  if(sandbox()) choices=BANK[ui];
+  else {
+    const fast=guard.getWinStreak()>=2 && stats.seconds<15*step;
+    const syllables=routeOf(level)==="syllables";
+    const count=syllables ? Math.min(fast?4:3,6-task.parts.length) : level>=8 || fast ? 4 : 3;
+    const foils=task.foils || shuffle(["MA","RA","PA","KA","WA","TA","LO","TO","SO","LA","DA","KI"]);
+    choices=shuffle([...new Set(task.parts), ...foils.filter(x=>!task.parts.includes(x)).slice(0,count)]);
+  }
+  sync();persist();announce(intro);
+}
+function sync() {
+  document.documentElement.lang=ui;
+  window.KIDS_STUDIO_CFG.lang=locale(ui);
+  $("name").textContent=LINES[ui].title;
+  const route=routeFor(level);
+  $("btnLevels").textContent=sandbox()?"🛠️":(route.indexOf(level)+1)+"/"+route.length;
+  $("btnLang").textContent=ui.toUpperCase();
+  $("btnHint").hidden=sandbox();
+  $("btnLang").disabled=phase==="ride" || phase==="listen";
+  $("btnHint").disabled=phase!=="build";
+  $("btnHint").classList.toggle("exhausted",stats.hints>=MAX_HINTS);
+  $("btnHint").textContent="💡"+(MAX_HINTS-stats.hints);
+  for(const [id,key] of Object.entries({btnHint:"hint",btnLevels:"levels",btnReset:"reset",btnLang:"language",btnHelp:"help"}))
+    $(id).setAttribute("aria-label",LINES[ui][key]);
+  $("action").hidden=phase!=="done" && !sandbox();
+  $("action").disabled=sandbox() && (phase!=="build" || slots.filter(Boolean).length<2);
+  $("action").textContent=sandbox()?tr("🚂 Jedź!","🚂 Go!"):tr("Dalej ▶","Next ▶");
+  if(W) arrange();
+}
+function clue() {
+  if(!task || phase!=="build") return;
+  if(stats.hints>=MAX_HINTS) {
+    KB.logAction("hint_blocked",{level:level+1,step});
+    return;
+  }
+  const i=task.parts.findIndex((part,i)=>part!==slots[i]);
+  if(i<0) return;
+  hint=i;stats.hints++;
+  KB.logAction("hint",{level:level+1,step,i});
+  sync();persist();say("hint");
+}
+function checkTrain() {
+  const word=slots.join("");
+  phase="listen";hint=-1;sync();
+  KB.logAction("blend",{level:level+1,step,word});
+  // Odsłuch przebiega tak samo dla wszystkich wagonów, także po pomyłce.
+  const wrong=task && !task.parts.every((p,i)=>p===slots[i]);
+  if(wrong) {
+    stats.mistakes++;
+    KB.logAction("mistake",{level:level+1,step,word});
+    persist();
+  } else if(task) guard.recordWin();
+  let time=420;
+  slots.forEach((part,i)=>{
+    later(time,()=>{ lit=i; soundPart(part,word); });
+    time+=Math.max(470,(SOUNDS[language()+part]?.[1] || .55)*1000+120);
+  });
+  later(time,()=>{
+    lit=-1;
+    stopVoice();
+    if(wrong) {
+      bumpAt=gameTime;
+      const compare=guard.recordMiss().bounceBack;
+      if(compare) say("compare");
+      speakWord(task.word,compare);
+      message=tr("Popraw swój pociąg","Change your train");
+      return;
+    }
+    showWord=word;popAt=gameTime;
+    speakWord(word);
+    if(!task) {
+      // Słownik jest mały. Brak hasła (np. MO-DA) nic nie mówi o poprawności wyrazu.
+      const known=pictures[ui].has(word) || dictionary[ui].has(word);
+      message=known?LINES[ui].found:"";
+      if(known) say("found",true);
+      KB.logAction("free_word",{word,lang:ui,known});
+    }
+  });
+  if(wrong) {
+    later(time+750,()=>{ phase="build";sync(); });
+    return;
+  }
+  later(time+850,()=>{
+    phase="ride";rideAt=gameTime;whistle();
+    for(let i=0;i<7;i++) later(450+i*208,chuff);
+  });
+  later(time+2900,()=>{
+    bell();
+    if(task) {
+      phase="done";stats.seconds+=(gameTime-started)/1000;
+      if(step===LEVELS[level].length-1) {
+        if(!saved.completed.includes(level)) saved.completed.push(level);
+        const hints=KidsHints.finish(saved,level,stats.hints,true);
+        KB.logLevel(level+1,true,stats.mistakes,hints,stats.moves,stats.seconds);
+        KB.report(saved.completed.length,saved.completed.length===LEVELS.length-1);
+      }
+    } else {
+      while(slots.length<3) slots.push("");
+      phase="build";
+    }
+    sync();persist();
+  });
+}
+function next() {
+  if(sandbox()) {
+    if(phase==="build" && !gesture?.isActive() && slots.filter(Boolean).length>=2) {
+      slots=slots.filter(Boolean);
+      checkTrain();
+    }
+  } else if(phase==="done") {
+    if(step+1===LEVELS[level].length) begin(nextIndex(level));
+    else { step++;loadWord(); }
+  }
+}
+function edit(from,to,text) {
+  if(phase!=="build") return;
+  if(from>=0) {
+    if(to===from) return;
+    slots[from]=to<0?"":slots[to];
+  }
+  if(to>=0) slots[to]=text;
+  stats.moves++;hint=-1;message="";showWord="";
+  KB.logAction("car",{level:level+1,step,from,to,text});
+  tone(310,160,.12,.12,0,"triangle");tone(760,350,.09,.06,.052);
+  if(task && slots.every(Boolean)) checkTrain();
+  else sync();
+}
+function arrange() {
+  const wide=innerWidth>innerHeight, w=wide?W*.64:W, h=wide?H:H*.64;
+  const rail=h*.813;
+  const unit=Math.min(w/(slots.length+1.47),h*.312);
+  const x0=(w-unit*(slots.length+1.24))/2;
+  const wh=Math.min(unit*.94,h*.27);
+  const track=slots.map((_,i)=>({x:x0+unit*i+4,y:rail-wh,w:unit-8,h:wh}));
+  const stationSize=Math.min(w*.49,rail-wh-30,h*.423);
+  const sign={x:(w-stationSize)/2,y:Math.max(9,(rail-wh-stationSize)*.4),w:stationSize,h:stationSize};
+  const left=wide?w:0, top=wide?0:h, width=W-left, height=H-top;
+  const count=sandbox()?6:choices.length;
+  const cols=Math.ceil(count/2);
+  const rows=Math.ceil(count/cols);
+  const foot=sandbox() || phase==="done"?65:12;
+  const available=height-foot-50;
+  const cell=Math.min(width/cols-12,available/rows*1.35,wide?123:130);
+  const bh=Math.min(available/rows-6,cell*1.02,108);
+  const tray=choices.slice(page*6,page*6+count).map((text,i)=>{
+    const row=Math.floor(i/cols), col=i%cols;
+    const rowSize=Math.min(cols,count-row*cols);
+    return {text,x:left+width/2+(col-(rowSize-1)/2)*(cell+10)-cell/2,
+      y:top+50+available*(row+.5)/rows-bh/2,w:cell,h:bh};
+  });
+  layout={w,h,rail,unit,x0,track,sign,left,top,width,height,tray};
+}
+function resize() {
+  gesture?.cancel();
+  W=canvas.clientWidth;H=canvas.clientHeight;
+  const dpr=Math.min(devicePixelRatio || 1,2);
+  canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
+  c.setTransform(dpr,0,0,dpr,0,0);c.lineJoin="round";c.lineCap="round";
+  arrange();
+}
+function hit(b,p,pad=0) {
+  return p.x>=b.x-pad && p.x<=b.x+b.w+pad && p.y>=b.y-pad && p.y<=b.y+b.h+pad;
+}
+function point(e) {
+  const b=canvas.getBoundingClientRect();
+  return {x:e.clientX-b.left,y:e.clientY-b.top};
+}
+function target(p) {
+  return layout.track.findIndex(b=>hit(b,p,4));
+}
+canvas.addEventListener("pointerdown",e=>{
+  if(!e.isPrimary || gesture?.isActive() || phase==="listen" || phase==="ride") return;
+  const start=point(e);
+  const {sign,top,left,width,tray,track}=layout;
+  if(hit(sign,start,15)) {
+    if(showWord) speakWord(showWord);
+    else announce(sandbox());
+    return;
+  }
+  if(phase!=="build") return;
+  if(sandbox() && (Math.abs(start.x-left-32)<26 || Math.abs(start.x-W+32)<26) && start.y>=top && start.y<top+50) {
+    const pages=Math.ceil(choices.length/6);
+    page=(page+(start.x<left+width/2?-1:1)+pages)%pages;message="";
+    arrange();return;
+  }
+  const car=tray.find(b=>hit(b,start,5));
+  const from=track.findIndex((b,i)=>slots[i] && hit(b,start,4));
+  const text=car?.text || slots[from];
+  if(!text) return;
+  soundPart(text,task?.word || slots.join(""));
+  tone(560,230,.12,.09,0,"triangle");
+  const source=car || track[from];
+  gesture=KidsSafeDrag.begin(e,{
+    onMove(event,{moved}) {
+      if(!moved) return;
+      const p=point(event);
+      drag={...source,x:p.x-source.w/2,y:p.y-source.h*.65,text,from,to:target(p)};
+    },
+    onCancel() { drag=null; },
+    onEnd(event,{moved}) {
+      drag=null;
+      const end=point(event);
+      if(!moved && Math.hypot(end.x-start.x,end.y-start.y)<10) {
+        const to=from>=0?-1:slots.indexOf("");
+        if(from>=0 || to>=0) edit(from,to,text);
+      } else {
+        const to=target(end);
+        if(to>=0 || (from>=0 && end.x>=left && end.y>=top)) edit(from,to,text);
+      }
+    }
+  });
+});
+
+function draw(timestamp) {
+  if(previous && !document.hidden && !$("kidsStart") && !$("helpOverlay").open && !$("pickerOverlay").open) {
+    advance(Math.min(100,timestamp-previous));
+  }
+  previous=timestamp;
+  const now=gameTime;
+  const {w,h,unit,x0,rail,track,sign,top,left,width,height,tray}=layout;
+  const t=now/1000;
+  const ride=phase==="ride"?Math.min(1,(now-rideAt)/2000):0;
+  const distance=2*w*ride*ride*(3-2*ride);
+  const pop=1+.13*Math.sin(Math.min(1,(now-popAt)/460)*Math.PI);
+  const pulse=.5+.5*Math.sin(t*5);
+  c.save();
+  c.beginPath();c.rect(0,0,w,h);c.clip();
+  scenery(w,h,rail,t,phase==="ride" || phase==="done");
+  const shown=showWord || task?.word;
+  const picture=wordKey(shown) || (showWord && (dictionary[ui].has(showWord)?"book":"star"));
+  station(sign,picture,pop,showWord);
+  if(task) {
+    const sx=w-46,sy=Math.min(32,h*.074);
+    rect(sx-39,sy-13,78,26,13,"#13556fc9");
+    for(let i=0;i<4;i++) {
+      const px=sx+(i-1.5)*16;
+      dot(px,sy,5.4,i<step || i===step && showWord?gold:i===step?"white":"#77b1bc");
+      if(i===step) dot(px,sy,7.5,null,cream,1.3);
+    }
+  }
+  c.save();
+  c.translate(distance>w?distance-2*w:distance,0);
+  for(let i=0;i<track.length;i++) {
+    const b=track[i], selected=drag?.to===i || i===hint;
+    if(selected) rect(b.x-4,b.y-5,b.w+8,b.h+6,15,"#ffdf55",cream,1+pulse*3);
+    if(slots[i] && drag?.from!==i) {
+      wagon(b,slots[i],lit===i || selected,distance);
+    } else {
+      c.setLineDash([7,5]);
+      rect(b.x,b.y,b.w,b.h-3,12,"#fffde4c9",selected?"#da7420":"#35645c",2.5);
+      c.setLineDash([]);
+      label(String(i+1),b.x+b.w/2,b.y+b.h*.49,b.h*.4,"#42786e");
+    }
+  }
+  const ex=x0+unit*slots.length, scale=unit*.012;
+  for(let i=0;i<6;i++) {
+    const f=(t*(ride?1.5:.68)+i/6)%1;
+    c.globalAlpha=(1-f)*.88;
+    cloud(ex+(78-f*(ride?110:25)+4*Math.sin(f*7))*scale,rail-(74+f*62)*scale,scale*(.07+.38*f),"#fff");
+  }
+  c.globalAlpha=1;
+  const bump=10*Math.sin(Math.min(1,(now-bumpAt)/430)*Math.PI);
+  at(ex,rail-bump,scale,()=>engine(distance/(13*scale)));
+  c.restore();c.restore();
+
+  rect(left,top,width,height,0,gradient(top,height,"#22646a","#103944"));
+  line(left,top+2,W,top+2,"#f7ca71",4);
+  const mid=left+width/2;
+  if(sandbox()) {
+    for(const side of [-1,1]) {
+      const x=mid+side*(width/2-32);
+      rect(x-24,top+5,48,44,13,"#fff2cd");
+      label(side<0?"◀":"▶",x,top+27,20,ink);
+    }
+    label(message || (page+1)+" / "+Math.ceil(choices.length/6),mid,top+27,17,cream,width-122);
+  } else {
+    const prompt=phase==="done"?tr("Brawo!","Well done!"):message ||
+      (task.from?tr("Wymień wagonik","Swap one car"):tr("Ułóż słowo","Build the word"));
+    label(prompt,mid,top+28,20,cream,width-24);
+  }
+  if(phase==="done") {
+    // Jasna tablica pod słowem pozwala porównać barwy liter.
+    rect(left+12,top+52,width-24,height-126,16,cream,"#f8ce81",3);
+    const answer=routeOf(level)==="syllables" ? task.parts.join("·") : task.word;
+    letters(answer,mid,top+(height-22)/2,Math.min(58,height*.29),width-40);
+  } else {
+    for(const b of tray) {
+      const active=hint>=0 && task.parts[hint]===b.text;
+      if(active) rect(b.x-5,b.y-6,b.w+10,b.h+12,13,null,"#ffef7a",3+pulse*3);
+      if(level<2 && !slots.some(Boolean) && phase==="build" && hint<0)
+        rect(b.x-3,b.y-3,b.w+6,b.h+6,12,null,"rgba(255,235,140,"+(.2+.65*pulse)+")",2);
+      wagon(b,b.text,active);
+    }
+  }
+  if(drag) wagon(drag,drag.text,true);
+  requestAnimationFrame(draw);
+}
+
+const legend=[
+  ["1/"+routes.syllables.length,"levels","Stacje","Stations"],["PL","language","Język","Language"],
+  ["💡","hint","Podpowiedź","Hint"],["↺","reset","Od nowa","Reset"],["?","help","Pomoc","Help"],
+  ["☀️","picture","Obrazek","Picture"],["MA","car","Wagonik","Car"],["↔","remove","Przesuń","Move"],
+  ["◀ ▶","pages","Wagony","More cars"],["🚂","go","Jedź","Go"],["▶","next","Dalej","Next"],
+  ["🛠️","free","Wolna Stacja","Free play"],["🔊","again","Posłuchaj","Listen"],["▶","play","Graj","Play"]
+];
+function showHelp() {
+  gesture?.cancel();stopVoice();
+  $("helpTitle").textContent=LINES[ui].title;
+  $("legend").replaceChildren();
+  for(const [icon,key,pl,en] of legend) {
+    const button=document.createElement("button");
+    const symbol=document.createElement("b");
+    symbol.textContent=icon;
+    button.append(symbol,tr(pl,en));
+    button.onclick=()=>{
+      $("legend").querySelector(".active")?.classList.remove("active");
+      button.classList.add("active");say(key);
+    };
+    $("legend").append(button);
+  }
+  $("listen").textContent=tr("🔊 Posłuchaj","🔊 Listen");
+  $("play").textContent=tr("▶ GRAJ!","▶ PLAY!");
+  $("helpOverlay").showModal();say("intro");
+  KB.logAction("help",{level:level+1});
+}
+function showStations(key) {
+  const grid=$("pickerGrid");
+  grid.replaceChildren();
+  for(const tab of $("tracks").children) {
+    const active=tab.dataset.track===key;
+    tab.classList.toggle("active",active);
+    tab.setAttribute("aria-pressed",active);
+  }
+  let length=0;
+  routes[key].forEach((i,n)=>{
+    const count=LEVELS[i][0].parts.length;
+    if(key==="syllables" && count!==length) {
+      const group=document.createElement("span");
+      group.textContent=count+tr(" sylaby"," syllables");
+      grid.append(group);
+      length=count;
+    }
+    const b=document.createElement("button");
+    b.dataset.station=i;
+    b.textContent=n+1;
+    b.classList.toggle("done",saved.completed.includes(i));
+    b.classList.toggle("active",i===level);
+    b.onclick=()=>chooseStation(i);
+    grid.append(b);
+  });
+}
+function chooseStation(i) {
+  $("pickerOverlay").close();
+  if(level!==i) begin(i);
+  else announce(false);
+}
+function picker() {
+  gesture?.cancel();stopVoice();
+  $("pickerTitle").textContent=tr("Wybierz stację","Choose a station");
+  $("tracks").replaceChildren();
+  for(const [key,sample,title] of [
+    ["syllables","MA · MA",tr("Sylaby","Syllables")],
+    ["sounds","K · O · T",tr("Głoski","Sounds")],
+    ["english","C · A · T","English"],
+    ["free","🛠️",tr("Wolna gra","Free play")]
+  ]) {
+    const b=document.createElement("button");
+    b.dataset.track=key;
+    const example=document.createElement("b");
+    example.textContent=sample;
+    b.append(example,title);
+    b.onclick=()=>key==="free"?chooseStation(FREE):showStations(key);
+    $("tracks").append(b);
+  }
+  showStations(sandbox()?"syllables":routeOf(level));
+  $("close").textContent=tr("✕ Zamknij","✕ Close");
+  $("pickerOverlay").showModal();
+  document.querySelector("#pickerGrid .active")?.scrollIntoView({block:"nearest"});
+}
+$("action").onclick=next;
+$("btnHint").onclick=clue;
+$("btnReset").onclick=()=>{
+  KB.logAction("reset",{level:level+1,step});
+  if(phase==="done" && step===LEVELS[level].length-1) begin(level);
+  else loadWord();
+};
+$("btnLang").onclick=()=>{
+  ui=ui==="pl"?"en":"pl";
+  KB.logAction("lang_toggle",{lang:ui});
+  if(sandbox()) loadWord(true);
+  else { message="";sync();persist();announce(true); }
+};
+$("btnLevels").onclick=picker;
+$("btnHelp").onclick=showHelp;
+$("listen").onclick=()=>say("intro");
+$("play").onclick=()=>$("helpOverlay").close();
+$("helpOverlay").onclose=()=>{
+  KB.logAction("intro_close",{level:level+1});
+  stopVoice();
+  KidsStart.resume();
+};
+$("close").onclick=()=>$("pickerOverlay").close();
+begin(routeOf(saved.level)?saved.level:0);
+resize();
+new ResizeObserver(resize).observe(canvas);
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden) { gesture?.cancel();stopVoice(); }
+  previous=0;
+});
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>

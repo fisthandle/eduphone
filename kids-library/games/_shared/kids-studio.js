@@ -1,0 +1,505 @@
+/* Wspólna warstwa informacji zwrotnej, konfetti i lektora dla gier HTML5 (serwowana z /_shared/). */
+(function() {
+  if (window.__kidsStudioV07) return;
+  window.__kidsStudioV07 = true;
+  const CFG = window.KIDS_STUDIO_CFG || { gameId: "", quickRound: false, lang: "pl-PL", quietPerTap: false };
+
+  let confettiFrame = null;
+  function stopConfetti() {
+    if (confettiFrame === null) return;
+    cancelAnimationFrame(confettiFrame);
+    confettiFrame = null;
+    document.getElementById("kidsConfettiCanvas")?.remove();
+  }
+  function burstConfetti(heavy) {
+    if (confettiFrame !== null || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    try {
+      const cv = document.createElement("canvas");
+      cv.id = "kidsConfettiCanvas";
+      document.body.appendChild(cv);
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      cv.width = Math.round(window.innerWidth * dpr);
+      cv.height = Math.round(window.innerHeight * dpr);
+      const ctx = cv.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const W = window.innerWidth, H = window.innerHeight;
+      const colors = ["#FF4B4B","#FFD42A","#43D154","#3BA5FF","#B06BFF","#FF8F2B","#FF66B2"];
+      const count = heavy ? 46 : 24;
+      const parts = [];
+      for (let i = 0; i < count; i++) {
+        const ang = -Math.PI / 2 + (Math.random() - 0.5) * 1.9;
+        const spd = (heavy ? 7 : 5) + Math.random() * (heavy ? 8 : 6);
+        parts.push({
+          x: W * (0.25 + Math.random() * 0.5),
+          y: H * (heavy ? 0.52 : 0.42),
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 2,
+          sz: 6 + Math.random() * 6,
+          col: colors[i % colors.length],
+          rot: Math.random() * 6.28,
+          vr: (Math.random() - 0.5) * 0.25,
+          life: 1.0
+        });
+      }
+      let frames = 0;
+      function tick() {
+        ctx.clearRect(0, 0, W, H);
+        let alive = false;
+        for (const p of parts) {
+          p.x += p.vx; p.y += p.vy; p.vy += 0.34; p.vx *= 0.99;
+          p.rot += p.vr; p.life -= 0.022;
+          if (p.life > 0 && p.y < H + 30) {
+            alive = true;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.life);
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.col;
+            ctx.fillRect(-p.sz / 2, -p.sz * 0.35, p.sz, p.sz * 0.7);
+            ctx.restore();
+          }
+        }
+        if (alive && ++frames < 55) confettiFrame = requestAnimationFrame(tick);
+        else stopConfetti();
+      }
+      confettiFrame = requestAnimationFrame(tick);
+    } catch (e) {}
+  }
+  window.kidsCelebrate = burstConfetti;
+
+  // Lektor potwierdza wynik. Czas ani liczba ruchów nie mówią, jak powstał pomysł.
+  const CHEERS_PL = [
+    "Brawo! Poziom zaliczony!",
+    "Udało się! Dobre rozwiązanie!",
+    "Kolejna zagadka rozpracowana!",
+    "Wspaniale! Dokładnie o to chodziło!"
+  ];
+  const QUICK_PL = [
+    "Dobrze!", "Zgadza się!", "Trafione!", "Pasuje!", "Super!", "Brawo!"
+  ];
+  const CHEERS_EN = [
+    "You did it!",
+    "Fantastic work!",
+    "Great job! Level complete!"
+  ];
+  // Krótkie, naturalne echa angielskie dokładane okazjonalnie po znanych polskich zwrotach (mikro-immersja EN).
+  const BILINGUAL_PAIRS = {
+    "Brawo! Poziom zaliczony!": "Great job! Level complete!",
+    "Udało się! Dobre rozwiązanie!": "You did it!",
+    "Super!": "Super! Well done!",
+    "Dobrze!": "Good job!",
+    "Brawo!": "Well done!"
+  };
+  const BILINGUAL_EN = [
+    "Great job! Level complete!",
+    "You did it!",
+    "Super! Well done!",
+    "Good job!",
+    "Well done!"
+  ];
+
+  window.KidsStudioPools = {
+    CHEERS_PL, QUICK_PL, CHEERS_EN, BILINGUAL_EN,
+    FIXED_PL: [
+      "Droga wolna! Brumm, wyjeżdżamy!",
+      "Podpowiedzi już się skończyły — sprawdź, które auto blokuje drogę!",
+      "Podpowiedzi na ten poziom już się skończyły — teraz Twoja kolej!",
+      "Został ostatni element — teraz Twoja kolej!",
+      "Do tej rury pasuje tylko ta sama postać albo pusta rura!",
+      "Rury się zablokowały! Cofnij krok albo zacznij od nowa!",
+      "Oj, skrzynka utknęła i nie ma już drogi! Cofnij krok albo zacznij poziom od nowa!"
+    ],
+    FIXED_EN: [
+      "No more hints for this level — now it is your turn!"
+    ]
+  };
+
+  /**
+   * Bezpieczny kontroler przeciągania (wzorzec QLOBE interaction-patterns §11):
+   * - listenery na window filtrowane po pojedynczym pointerId (ignoruje drugi palec),
+   * - pointercancel i utrata fokusu całego okna anulują ruch,
+   * - try/catch/finally gwarantuje brak „przyklejonego” elementu po błędzie.
+   */
+  window.KidsSafeDrag = {
+    begin(ev, opts) {
+      if (!ev || ev.isPrimary === false) return null;
+      if (ev.pointerType === "mouse" && typeof ev.button === "number" && ev.button !== 0) return null;
+      const o = opts || {};
+      const pid = ev.pointerId;
+      const srcEl = o.captureEl || ev.currentTarget || null;
+      let active = true;
+      let moved = false;
+      const startX = ev.clientX;
+      const startY = ev.clientY;
+      const slop = typeof o.slop === "number" ? o.slop : 6;
+      if (o.preventDefault !== false && ev.preventDefault) {
+        try { ev.preventDefault(); } catch (_) {}
+      }
+      if (srcEl && srcEl.setPointerCapture && pid != null) {
+        try { srcEl.setPointerCapture(pid); } catch (_) {}
+      }
+      const cleanup = () => {
+        if (!active) return;
+        active = false;
+        window.removeEventListener("pointermove", onMove, true);
+        window.removeEventListener("pointerup", onUp, true);
+        window.removeEventListener("pointercancel", onCancel, true);
+        window.removeEventListener("blur", onBlur);
+        if (srcEl && srcEl.releasePointerCapture && pid != null) {
+          try { srcEl.releasePointerCapture(pid); } catch (_) {}
+        }
+      };
+      const onMove = (m) => {
+        if (!active || m.pointerId !== pid) return;
+        if (m.pointerType === "mouse" && typeof m.buttons === "number" && m.buttons === 0) {
+          onUp(m);
+          return;
+        }
+        const dx = m.clientX - startX;
+        const dy = m.clientY - startY;
+        if (!moved && (dx * dx + dy * dy) >= slop * slop) moved = true;
+        try { if (o.onMove) o.onMove(m, { dx, dy, moved, startX, startY }); } catch (_) {}
+      };
+      const onUp = (u) => {
+        if (!active || u.pointerId !== pid) return;
+        const dx = u.clientX - startX;
+        const dy = u.clientY - startY;
+        try { if (o.onEnd) o.onEnd(u, { dx, dy, moved, startX, startY }); }
+        catch (_) {}
+        finally { cleanup(); }
+      };
+      const onCancel = (c) => {
+        if (!active || (c && c.pointerId !== undefined && c.pointerId !== pid)) return;
+        try { if (o.onCancel) o.onCancel(c, { moved, startX, startY }); }
+        catch (_) {}
+        finally { cleanup(); }
+      };
+      const onBlur = () => onCancel(null);
+      window.addEventListener("pointermove", onMove, true);
+      window.addEventListener("pointerup", onUp, true);
+      window.addEventListener("pointercancel", onCancel, true);
+      // Nie przechwytuj blur przycisku zamykanego panelu podczas pierwszego ruchu.
+      window.addEventListener("blur", onBlur);
+      return { cancel: () => onCancel(null), isActive: () => active };
+    }
+  };
+  if (typeof window !== "undefined" && window.addEventListener) {
+    window.addEventListener("dragstart", (e) => {
+      if (e && e.preventDefault) e.preventDefault();
+    }, true);
+  }
+
+  /**
+   * Narzędzia adaptacyjne (wzorzec Brainforest engine.js + QLOBE idle-nudge.js):
+   * - spreadNumberChoices: równomierna ranga poprawnej odpowiedzi (bez zgadywania „drugiej od końca”),
+   * - createConfidenceGuard: natychmiastowy „bounce-back” po 3 pomyłkach z rzędu,
+   * - createIdleNudger: delikatna podpowiedź po bezczynności, zerowana każdym dotykiem.
+   */
+  window.KidsAdaptive = {
+    spreadNumberChoices(answer, opts) {
+      const o = opts || {};
+      const ans = Math.round(Number(answer));
+      const count = Math.max(2, Math.min(8, Number(o.count) || 4));
+      const minVal = typeof o.min === "number" ? o.min : 1;
+      const maxVal = typeof o.max === "number" ? o.max : Math.max(minVal + count - 1, ans + count + 2);
+      const step = Math.max(1, Number(o.step) || 1);
+      const rng = typeof o.rng === "function" ? o.rng : Math.random;
+      const clampedMax = Math.max(minVal + (count - 1) * step, maxVal);
+      // Równomiernie wylosuj pozycję (rangę) poprawnej odpowiedzi wśród posortowanych opcji [0 .. count-1].
+      const maxBelow = Math.min(count - 1, Math.floor((ans - minVal) / step));
+      const minBelow = Math.max(0, (count - 1) - Math.floor((clampedMax - ans) / step));
+      const rank = minBelow + Math.floor(rng() * Math.max(1, maxBelow - minBelow + 1));
+      let lo = ans - rank * step;
+      if (lo < minVal) lo = minVal;
+      if (lo + (count - 1) * step > clampedMax) lo = Math.max(minVal, clampedMax - (count - 1) * step);
+      const set = new Set([ans]);
+      for (let i = 0; i < count; i++) {
+        const v = lo + i * step;
+        if (v >= minVal && v <= clampedMax) set.add(v);
+      }
+      // Uzupełnij w razie ciasnego przedziału lub nietypowego kroku (zawsze skończona pętla).
+      for (let delta = step; set.size < count && delta <= (clampedMax - minVal) + count; delta += step) {
+        if (ans + delta <= clampedMax) set.add(ans + delta);
+        if (set.size < count && ans - delta >= minVal) set.add(ans - delta);
+      }
+      const arr = Array.from(set).slice(0, count);
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+      }
+      return arr;
+    },
+
+    createConfidenceGuard(opts) {
+      const o = opts || {};
+      const threshold = Math.max(2, Number(o.threshold) || 3);
+      let missStreak = 0;
+      let winStreak = 0;
+      return {
+        recordMiss() {
+          winStreak = 0;
+          missStreak++;
+          const triggered = missStreak >= threshold;
+          if (triggered) {
+            missStreak = 0;
+            if (typeof o.onBounceBack === "function") {
+              try { o.onBounceBack(); } catch (_) {}
+            }
+          }
+          return { missStreak, bounceBack: triggered };
+        },
+        recordWin() {
+          missStreak = 0;
+          winStreak++;
+          return { winStreak, bounceBack: false };
+        },
+        reset() { missStreak = 0; winStreak = 0; },
+        getMissStreak() { return missStreak; },
+        getWinStreak() { return winStreak; }
+      };
+    },
+
+    createIdleNudger(opts) {
+      const o = opts || {};
+      const firstMs = Math.max(3000, Number(o.firstMs) || 12000);
+      const repeatMs = Math.max(3000, Number(o.repeatMs) || 14000);
+      let armed = false;
+      let timer = null;
+      let count = 0;
+      const scheduleNext = (delay) => {
+        clearTimeout(timer);
+        if (!armed) return;
+        timer = setTimeout(() => {
+          if (!armed) return;
+          if (typeof document !== "undefined" && document.hidden) {
+            scheduleNext(repeatMs);
+            return;
+          }
+          const idx = count++;
+          try { if (typeof o.onNudge === "function") o.onNudge(idx); } catch (_) {}
+          scheduleNext(repeatMs);
+        }, delay);
+      };
+      const onPointer = () => { if (armed) { count = 0; scheduleNext(firstMs); } };
+      return {
+        arm() {
+          if (!armed && typeof window !== "undefined") {
+            window.addEventListener("pointerdown", onPointer, true);
+          }
+          armed = true;
+          count = 0;
+          scheduleNext(firstMs);
+        },
+        poke() {
+          if (!armed) return;
+          count = 0;
+          scheduleNext(firstMs);
+        },
+        stop() {
+          if (armed && typeof window !== "undefined") {
+            window.removeEventListener("pointerdown", onPointer, true);
+          }
+          armed = false;
+          clearTimeout(timer);
+          timer = null;
+        }
+      };
+    }
+  };
+
+  /**
+   * Mikro-immersja angielska: po osłuchaniu się z powtarzanym polskim zwrotem (>= 2 razy),
+   * co kilka razy dokłada ciepłe angielskie echo (en-US-AnaNeural) przez speakSeq / speakAdd.
+   */
+  const BILINGUAL_STORE_KEY = "kids_bilingual_v1";
+  let lastBilingualEchoAt = 0;
+  let memBilingualCounts = {};
+  function loadBilingualCounts() {
+    try {
+      const raw = typeof localStorage !== "undefined" ? localStorage.getItem(BILINGUAL_STORE_KEY) : null;
+      if (raw) {
+        memBilingualCounts = JSON.parse(raw) || {};
+        return memBilingualCounts;
+      }
+    } catch (_) {}
+    return memBilingualCounts;
+  }
+  function saveBilingualCounts(obj) {
+    memBilingualCounts = obj || {};
+    try {
+      if (typeof localStorage !== "undefined") localStorage.setItem(BILINGUAL_STORE_KEY, JSON.stringify(memBilingualCounts));
+    } catch (_) {}
+  }
+  function pickBilingualEcho(plTxt, opts) {
+    const enTxt = BILINGUAL_PAIRS[plTxt];
+    if (!enTxt) return null;
+    const o = opts || {};
+    const now = Date.now();
+    const minGapMs = typeof o.minGapMs === "number" ? o.minGapMs : 18000;
+    const counts = loadBilingualCounts();
+    const seen = (counts[plTxt] | 0) + 1;
+    counts[plTxt] = Math.min(9999, seen);
+    saveBilingualCounts(counts);
+    if (seen < 3) return null;
+    if (!o.force && now - lastBilingualEchoAt < minGapMs) return null;
+    const chance = typeof o.chance === "number" ? o.chance : 0.35;
+    if (!o.force && Math.random() > chance) return null;
+    lastBilingualEchoAt = now;
+    return enTxt;
+  }
+  window.KidsBilingual = {
+    pairs: BILINGUAL_PAIRS,
+    maybeEcho: pickBilingualEcho,
+    reset() { lastBilingualEchoAt = 0; saveBilingualCounts({}); }
+  };
+
+  /**
+   * Wspólny silnik adaptacyjnego tempa (KidsFlow v1 — wzorzec Brainforest + DragonBox):
+   * - bez ręcznych suwaków trudności,
+   * - 2 samodzielne szybkie wygrane -> fast-track (+1 dodatkowy krok),
+   * - ~20% nienastępujących po sobie powtórek z wcześniejszych poziomów,
+   * - 3 kolejne pomyłki -> łagodny krok w dół dla odbudowy pewności.
+   */
+  window.KidsFlow = {
+    create(opts) {
+      const o = opts || {};
+      const min = Math.max(1, Number(o.min) || 1);
+      const max = Math.max(min, Number(o.max) || 12);
+      const kind = o.kind || "mission";
+      const allowSkip = o.allowSkip !== undefined ? !!o.allowSkip : (kind !== "mission");
+      const st = Object.assign({
+        level: min,
+        cleanStreak: 0,
+        missStreak: 0,
+        lastReview: false,
+        history: []
+      }, o.state || {});
+      return {
+        record(attempt) {
+          const a = attempt || {};
+          const lvl = Math.max(min, Math.min(max, Number(a.level) || st.level));
+          const ok = !!a.success;
+          const clean = ok && (a.mistakes | 0) <= 1 && (a.hints | 0) === 0;
+          st.history.push({ level: lvl, ok, clean, t: Date.now() });
+          if (st.history.length > 30) st.history.shift();
+          if (clean) {
+            st.cleanStreak++;
+            st.missStreak = 0;
+            const step = (allowSkip && st.cleanStreak >= 2 && (a.timeSec || 99) <= 25) ? 2 : 1;
+            st.level = Math.min(max, lvl + step);
+            if (step > 1) st.cleanStreak = 0;
+          } else if (ok) {
+            st.cleanStreak = 0;
+            st.missStreak = 0;
+            st.level = Math.min(max, lvl + 1);
+          } else {
+            st.cleanStreak = 0;
+            st.missStreak++;
+            if (st.missStreak >= 3) {
+              st.missStreak = 0;
+              st.level = Math.max(min, lvl - 1);
+            }
+          }
+          return { level: st.level, clean, state: st };
+        },
+        next(rng) {
+          const r = typeof rng === "function" ? rng : Math.random;
+          const canReview = allowSkip && !st.lastReview && st.level > min + 1;
+          if (canReview && r() < 0.20) {
+            st.lastReview = true;
+            const rev = min + Math.floor(r() * (st.level - min));
+            return { level: rev, review: true, reason: "spaced_review" };
+          }
+          st.lastReview = false;
+          return { level: st.level, review: false, reason: "progression" };
+        },
+        getState() { return st; }
+      };
+    }
+  };
+
+  // Limit żarówki dotyczy całej planszy, a wynik tylko pracy od ostatniego rozwiązania.
+  // Wywołaj raz przy ocenie, przed zapisem stanu. Reset i nieudana próba nie kasują pomocy.
+  window.KidsHints = {
+    finish(state, key, spent, success) {
+      const used = Math.max(0, (spent | 0) - (state.hintsAtWin?.[key] | 0));
+      if (success && used > 0) {
+        state.hintsAtWin ??= {};
+        state.hintsAtWin[key] = spent;
+      }
+      return used;
+    }
+  };
+
+  const lastPick = {};
+  function pickFrom(key, arr) {
+    let idx = Math.floor(Math.random() * arr.length);
+    if (arr.length > 1 && idx === lastPick[key]) idx = (idx + 1) % arr.length;
+    lastPick[key] = idx;
+    return arr[idx];
+  }
+
+  function cheerSay(txt, lang = "pl-PL", append = false) {
+    try {
+      if (window.KidsBridge) {
+        const echoEn = (lang === "pl-PL" && !append && !CFG.noBilingualEcho) ? pickBilingualEcho(txt) : null;
+        if (echoEn && window.KidsBridge.speakSeq) {
+          window.KidsBridge.speakSeq(JSON.stringify([
+            { text: txt, lang: "pl-PL", cheer: true },
+            { text: echoEn, lang: "en-US", cheer: true }
+          ]));
+          return;
+        }
+        if (append && window.KidsBridge.speakAdd) { window.KidsBridge.speakAdd(txt, lang, true); return; }
+        if (lang !== "pl-PL" && window.KidsBridge.speakLangCheer) { window.KidsBridge.speakLangCheer(txt, lang); return; }
+        if (lang === "pl-PL" && window.KidsBridge.speakCheer) { window.KidsBridge.speakCheer(txt); return; }
+        if (lang !== "pl-PL" && window.KidsBridge.speakLang) { window.KidsBridge.speakLang(txt, lang); return; }
+        if (window.KidsBridge.speak) { window.KidsBridge.speak(txt); return; }
+      }
+    } catch (e) {}
+  }
+
+  let lastAutoExitAt = 0;
+
+  if (typeof KB !== "undefined" && KB) {
+    const origLogLevel = KB.logLevel;
+    KB.logLevel = function(level, success, mistakes, hints, moves, timeSec) {
+      const res = origLogLevel ? origLogLevel.apply(this, arguments) : undefined;
+      if (success) {
+        burstConfetti(!CFG.quickRound);
+        if (CFG.quietWinCheer || Date.now() - lastAutoExitAt < 1200) return res;
+        if (CFG.lang === "en-US") {
+          cheerSay(pickFrom("en", CHEERS_EN), "en-US", true);
+        } else if (CFG.quickRound) {
+          if ((mistakes | 0) === 0) cheerSay(pickFrom("qk", QUICK_PL));
+        } else {
+          cheerSay(pickFrom("pl", CHEERS_PL));
+        }
+      }
+      return res;
+    };
+
+    const origLogAction = KB.logAction;
+    KB.logAction = function(action, detail) {
+      const res = origLogAction ? origLogAction.apply(this, arguments) : undefined;
+      const now = Date.now();
+      if (action === "level_start" || action === "reset") {
+        stopConfetti();
+      } else if (action === "auto_exit") {
+        lastAutoExitAt = now;
+        burstConfetti(true);
+        cheerSay("Droga wolna! Brumm, wyjeżdżamy!", "pl-PL", false);
+      } else if (action === "hint_blocked" && !CFG.ownHintLimitVoice) {
+        if (CFG.lang === "en-US") {
+          cheerSay("No more hints for this level — now it is your turn!", "en-US", false);
+        } else {
+          const msg = CFG.gameId === "wyjedz-autkiem"
+            ? "Podpowiedzi już się skończyły — sprawdź, które auto blokuje drogę!"
+            : "Podpowiedzi na ten poziom już się skończyły — teraz Twoja kolej!";
+          cheerSay(msg, "pl-PL", false);
+        }
+      }
+      return res;
+    };
+  }
+})();

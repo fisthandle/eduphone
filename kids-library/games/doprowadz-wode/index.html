@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Woda do kwiatka</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="💧 🌻"></script>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  body, html { margin: 0; width: 100%; height: 100%; overflow: hidden; color: #233f37; font-family: system-ui, sans-serif; }
+  .app { display: grid; height: 100%; grid-template-rows: auto minmax(0,1fr); }
+  .hud { display: flex; padding: 6px 9px 9px 76px; gap: 8px; align-items: center; }
+  button {
+    background: #fffdf6; color: inherit; border: 0; border-radius: 15px; padding: 0 12px;
+    min-width: 46px; height: 44px; cursor: pointer; font: 900 20px system-ui;
+    box-shadow: inset 0 2px 2px #ffffff90, 0 3px #c4ab7f; touch-action: manipulation;
+  }
+  button:active { transform: translateY(2px); }
+  button:disabled { opacity: .53; cursor: default; }
+  button:focus-visible { outline: 3px solid #134f95; outline-offset: 2px; }
+  #lvlLabel { margin-right: auto; border: 2px solid #dec799; font-size: 17px; }
+  #hintBtn { background: #ffda44; box-shadow: 0 3px #cc931a; font-size: 17px; }
+  #resetBtn { background: #efdcba; font-size: 26px; }
+  #helpBtn, #listen { background: #2d88d8; box-shadow: 0 3px #1b5a94; color: white; }
+  #stage { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+  canvas { position: absolute; display: block; width: 100%; height: 100%; }
+  #tiles { position: absolute; display: grid; }
+  #tiles button { min-width: 0; width: 100%; height: 100%; padding: 0; background: transparent; box-shadow: none; }
+  #tiles button:focus-visible { outline-offset: -5px; outline-color: #ffdc2e; }
+  .sign, #nextBtn { position: absolute; left: 50%; transform: translate(-50%,-50%); white-space: nowrap; }
+  .sign {
+    display: flex; align-items: center; gap: 12px; background: #fffff2f5; border-radius: 24px;
+    padding: 8px 16px; box-shadow: 0 4px #36745635; font-size: clamp(16px,4.4vw,22px); font-weight: 900;
+  }
+  #count { color: #086c70; }
+  #nextBtn { color: white; padding: 0 24px; height: 52px; }
+  [hidden] { display: none !important; }
+  .overlay {
+    position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    background: #fff4dce8; padding: 54px 10px 12px; z-index: 100;
+  }
+  .overlay.show { display: flex; }
+  .modal-card {
+    display: grid; gap: 14px; padding: 14px; width: min(100%,480px); max-height: 100%; overflow: auto;
+    border-radius: 26px; border: 4px solid #d6c3a1; box-shadow: 0 6px #bda883; background: white; text-align: center;
+  }
+  h2 { font-size: 21px; margin: 0; }
+  .v-legend, .picker-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+  .v-item, .p-btn { border: 2px solid #e8d8ba; padding: 3px 0; font-size: 12px; min-width: 0; height: 65px; }
+  .v-item span { display: block; font-size: 22px; }
+  .v-item.speaking { border-color: #2d88d8; background: #e8faff; }
+  .v-actions { display: flex; gap: 8px; }
+  .v-actions button, #pickerClose { flex: 1; background: #339947; color: white; box-shadow: 0 3px #1b6c2b; font-size: 16px; }
+  .picker-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .p-btn { font-size: 16px; height: 48px; }
+  .p-btn.done { background: #ddf5e6; border-color: #43b047; }
+  .p-btn.cur { outline: 3px solid #f4b827; }
+  @media (orientation: landscape) {
+    .hud { padding-block: 4px 6px; }
+    .hud button { height: 44px; }
+    .sign { flex-direction: column; font-size: clamp(14px,2.1vw,20px); gap: 4px; padding: 10px; }
+    .overlay { padding: 8px 12px 12px 72px; }
+    .modal-card { width: min(100%,700px); gap: 10px; padding: 10px 14px; }
+    .v-legend, .picker-grid { grid-template-columns: repeat(6,minmax(0,1fr)); }
+    .p-btn { height: 44px; }
+  }
+  @media (max-aspect-ratio: 7/5) and (min-aspect-ratio: 3/4) {
+    .sign { display: none; }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="hud">
+    <button id="lvlLabel" aria-label="Wybierz poziom">1/24</button>
+    <button id="hintBtn" data-tool="hint" aria-label="Podpowiedź">💡2</button>
+    <button id="resetBtn" data-tool="reset" aria-label="Od nowa">↺</button>
+    <button id="helpBtn" data-tool="help" aria-label="Jak grać?">?</button>
+  </header>
+  <div id="stage">
+    <canvas id="garden" aria-hidden="true"></canvas>
+    <div id="tiles" aria-label="Rury"></div>
+    <div class="sign"><span id="title"></span><span id="count" aria-live="polite"></span></div>
+    <button class="next" id="nextBtn" hidden>Dalej ▶</button>
+  </div>
+</main>
+<div class="overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <section class="modal-card">
+    <h2 id="helpTitle">🚰 Woda do kwiatka 🌷</h2>
+    <div id="legend" class="v-legend"></div>
+    <div class="v-actions">
+      <button id="listen">🔊 Posłuchaj</button>
+      <button id="play">▶ GRAJ!</button>
+    </div>
+  </section>
+</div>
+<div class="overlay" id="pickerOverlay" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+  <section class="modal-card">
+    <h2 id="pickerTitle">Wybierz ogródek</h2>
+    <div class="picker-grid" id="pickerGrid"></div>
+    <button id="pickerClose">✕ Zamknij</button>
+  </section>
+</div>
+<script>
+"use strict";
+window.KIDS_STUDIO_CFG = { gameId: "doprowadz-wode", quickRound: false, lang: "pl-PL", quietPerTap: true };
+
+const MAX_HINTS = 2;
+const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+const DIRS = [0, 1, 2, 3];
+const ports = mask => DIRS.filter(d => mask & (1 << d));
+const rotate = (mask, turns) => ((mask << (turns & 3)) | (mask >> (4 - (turns & 3)))) & 15;
+const movable = mask => mask !== 15 && ports(mask).length >= 2;
+
+// Współrzędne xy od 00. Pierwsza łamana biegnie od kranu do doniczki.
+// Kolejne zaczynają się na trójnikach. Przecięcie dwóch prostych tworzy mostek.
+const DESIGNS = [
+  ["Pierwsza kropla", 4,4,1, "01 21 23"],
+  ["Za rogiem",      4,4,2, "00 02 32"],
+  ["Schodki",        4,4,3, "03 01 21 20 30"],
+  ["Zakręt",         4,4,4, "30 10 12 32 33"],
+  ["Strumyk",        4,4,5, "00 20 21 01 03 33"],
+  ["Wężyk",          4,4,6, "03 13 10 30 31 21 23 33"],
+
+  ["Dwie grządki",   5,5,4, "02 42,22 20"],
+  ["Rozwidlenie",    5,5,5, "20 23 03,21 41 44"],
+  ["Dwa brzegi",     5,5,6, "40 10 13 43,12 02 04"],
+  ["Podkowa",        5,5,7, "04 01 41 44,21 23 13"],
+  ["Labirynt",       5,5,8, "00 30 32 12 14 44,31 41 43"],
+  ["Długi spacer",   5,5,9, "44 04 01 21 23 33,02 12 13"],
+
+  ["Nad strugą",     5,5,6, "02 42,12 10 30 34,33 43", "", "00 21 04"],
+  ["Pod mostem",     5,5,7, "20 24,21 41 43 03,13 10", "", "00 32 44"],
+  ["Ogród skalny",   5,5,8, "40 42 02 04,32 34 14 10,11 31", "", "00 23 44"],
+  ["Kaskada",        6,5,9, "00 02 52 54,12 10 40 44,30 31 21", "", "03 23 51"],
+  ["Pętla",          6,5,10,"54 50 10 14 34,51 01 03,31 33 43", "", "00 22 44"],
+  ["Dwa mosty",      6,5,11,"02 52,12 10 40 44 24 21,43 53", "", "00 31 03"],
+
+  ["Złoty deszcz",   6,6,7, "00 02 52", "30 35", "11 44"],
+  ["Dwa źródła",     6,6,9, "00 03 53,13 15", "20 40 45", "11 32 54"],
+  ["Słoneczny sad",  6,6,10,"05 01 51,21 24", "30 35 55,33 53", "10 14 42"],
+  ["Splot",          6,6,12,"00 40 44 04,14 11", "50 52 02 03,32 35", "21 53 25"],
+  ["Złote mosty",    6,6,14,"01 51 54 04,21 23", "30 35 15,33 43 40", "00 13 55"],
+  ["Rajski ogród",   6,6,16,"00 02 52 55 15,12 10 30", "40 44 04 05,34 31 21 23", "50 13"]
+];
+
+function makeLevel([title,w,h,wrong,blue,gold,rocks], index) {
+  const cells = Array.from({length: w*h}, () => ({mask:0, turns:0}));
+  function id(xy) {
+    const [x,y] = [...xy].map(Number);
+    if (!(x < w && y < h)) throw Error(title + " poza planszą");
+    return y*w+x;
+  }
+  [blue,gold].forEach((network, color) => {
+    if (!network) return;
+    network.split(",").forEach((route, branch) => {
+      const points = route.split(" ").map(id);
+      let i = points[0];
+      if (!branch) cells[i].source = color+1;
+      for (const end of points.slice(1)) {
+        const d = i%w === end%w ? (i<end ? 2 : 0) : (i<end ? 1 : 3);
+        if (DX[d] && Math.floor(i/w) !== Math.floor(end/w)) throw Error(title);
+        while (i !== end) {
+          if (cells[i].mask & (1<<d)) throw Error(title + " podwójna rura");
+          cells[i].mask |= 1<<d;
+          i += DY[d]*w + DX[d];
+          cells[i].mask |= 1<<(d^2);
+        }
+      }
+      cells[i].goal = color+1;
+    });
+  });
+  if (rocks) for (const xy of rocks.split(" ")) cells[id(xy)].rock = true;
+  const level = {title,w,h,cells,goals:cells.filter(c => c.goal).length};
+  const solved = bfs(level);
+  if (!solved.win || !level.goals ||
+      cells.some((c,i) => (c.rock && c.mask) || (c.mask && !solved.nodes[i*2]) ||
+        (c.mask === 15 && !solved.nodes[i*2+1]) || ((c.source || c.goal) && ports(c.mask).length !== 1))) {
+    throw Error("Niepełna sieć: " + title);
+  }
+  level.order = solved.queue.map(node => node.i).filter(i => movable(cells[i].mask));
+  if (wrong > level.order.length) throw Error(title);
+  // Rozłóż błędy na całej trasie. Początkowo wystarcza jedno dotknięcie na rurę.
+  for (let k=0; k<wrong; k++) {
+    const i = level.order[Math.floor((k+.5)*level.order.length/wrong)];
+    cells[i].turns = index<3 || k%3===0 ? 3 : 1 + (index+i)%3;
+    if (rotate(cells[i].mask,cells[i].turns) === cells[i].mask) cells[i].turns = 3;
+  }
+  if (bfs(level).win) throw Error("Gotowa plansza: " + title);
+  return level;
+}
+
+// Każde pole ma dwa adresy BFS. Mostek ma pion pod adresem parzystym
+// i niezależny poziom pod nieparzystym. Na pozostałych polach wystarcza pierwszy.
+function bfs({cells,w,h}) {
+  const nodes = [], queue = [], leaks = [], conflicts = [];
+  const masks = cells.map(c => rotate(c.mask,c.turns));
+  let watered = 0, total = 0;
+  function add(i, entry, color, parent) {
+    const bridge = masks[i] === 15;
+    const horizontal = bridge && (entry & 1);
+    const key = i*2 + Number(horizontal);
+    if (nodes[key]) {
+      if (nodes[key].color !== color) conflicts.push(key);
+      return;
+    }
+    const mask = bridge ? (horizontal ? 10 : 5) : masks[i];
+    const node = {key,i,entry,color,mask,parent};
+    nodes[key] = node;
+    queue.push(node);
+  }
+  cells.forEach((c,i) => {
+    if (c.source) add(i,-1,c.source,null);
+    if (c.goal) total++;
+  });
+  for (let head=0; head<queue.length; head++) {
+    const node = queue[head], {i,entry,color,mask} = node;
+    if (cells[i].goal) {
+      if (cells[i].goal === color) watered++;
+      else conflicts.push(node.key);
+    }
+    for (const d of ports(mask)) {
+      if (d === entry) continue;
+      const x = i%w + DX[d], y = Math.floor(i/w) + DY[d], next = y*w+x;
+      if (x<0 || y<0 || x>=w || y>=h || !(masks[next] & (1<<(d^2)))) {
+        leaks.push({node,d});
+      } else add(next,d^2,color,node);
+    }
+  }
+  return {nodes,queue,leaks,conflicts,watered,win:watered===total && !leaks.length && !conflicts.length};
+}
+
+const LEVELS = DESIGNS.map(makeLevel);
+
+const KB = {
+  load() {
+    try { return JSON.parse(window.KidsBridge.loadState() || "{}") || {}; } catch { return {}; }
+  },
+  save(obj) {
+    try { window.KidsBridge.saveState(JSON.stringify(obj)); } catch {}
+  },
+  logLevel(level, success, mistakes, hints, moves, seconds) {
+    try { window.KidsBridge.logLevel(level,success,mistakes,hints,moves,Math.max(1,Math.round(seconds))); } catch {}
+  },
+  logAction(action, detail) {
+    try { window.KidsBridge.logAction(action,JSON.stringify(detail)); } catch {}
+  },
+  report(score, done) {
+    try { window.KidsBridge.reportProgress(score,done); } catch {}
+  },
+  speak(text) {
+    KidsStart.goal(text);
+    try {
+      if (window.KidsBridge?.speak) return window.KidsBridge.speak(text);
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "pl-PL";
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    } catch {}
+  },
+  stopSpeak() {
+    try { window.KidsBridge?.stopSpeak(); window.speechSynthesis?.cancel(); } catch {}
+  }
+};
+
+const LEVEL_KEYS = DESIGNS.map(d => d.slice(1).join("|"));
+const LEVEL_INDICES = LEVELS.map((_, i) => i);
+const $ = id => document.getElementById(id);
+const state = KB.load();
+state.solved = [...new Set(Array.isArray(state.solved) ? state.solved : [])]
+  .filter(i => Number.isInteger(i) && LEVELS[i]);
+KidsCourse.reconcilePack(state, LEVEL_KEYS);
+state.maxUnlocked = Math.min(LEVELS.length-1,Math.max(0,state.maxUnlocked|0));
+let lvl = Math.min(state.maxUnlocked, Math.max(0,(state.curLevel ?? state.maxUnlocked)|0));
+let board, flow, started, taps, hints, hint, won, finishAt, audio;
+const STEP = 150;
+const TAU = Math.PI*2;
+const clamp = x => Math.max(0,Math.min(x,1));
+
+function chime(notes) {
+  try {
+    audio ??= new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === "suspended") audio.resume();
+    for (const [delay,from,to,duration,volume] of notes) {
+      const t = audio.currentTime+delay, osc = audio.createOscillator(), gain = audio.createGain();
+      osc.frequency.setValueAtTime(from,t);
+      osc.frequency.exponentialRampToValueAtTime(to,t+duration);
+      gain.gain.setValueAtTime(.0001,t);
+      gain.gain.exponentialRampToValueAtTime(volume,t+.005);
+      gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+      osc.connect(gain); gain.connect(audio.destination);
+      osc.start(t); osc.stop(t+duration);
+    }
+  } catch {}
+}
+function splash() {
+  chime([[0,460,980,.12,.08],[.045,720,1540,.11,.045],[.1,350,770,.14,.065]]);
+}
+
+function updateFlow(now, old) {
+  flow = bfs(board);
+  let latest = now;
+  for (const node of flow.queue) {
+    const prev = old?.nodes[node.key];
+    const unchanged = prev && prev.mask === node.mask && prev.color === node.color &&
+      prev.entry === node.entry && prev.parent?.start === node.parent?.start;
+    node.start = unchanged ? prev.start : Math.max(now,node.parent ? node.parent.start+STEP : now);
+    latest = Math.max(latest,node.start+STEP);
+  }
+  finishAt = flow.win ? latest+470 : Infinity;
+  updateHint();
+}
+function angle(cell,now) {
+  const x = clamp((now-cell.since)/220), u = 1-x;
+  return cell.turns + (cell.from-cell.turns)*u*u*(1-2.55*x);
+}
+
+function turn(i) {
+  const c = board.cells[i];
+  if (flow.win || !movable(c.mask)) return;
+  const now = performance.now(), old = flow;
+  c.from = angle(c,now);
+  c.since = now;
+  c.turns++;
+  taps++;
+  if (hint === i) hint = -1;
+  updateFlow(now,old);
+  KB.logAction("move",{level:lvl+1,cell:i,rot:c.turns&3,taps,leaks:flow.leaks.length,watered:flow.watered});
+  chime([[0,360,145,.085,.075],[.13,1330,880,.067,.05],[.14,2320,2010,.047,.022]]);
+  if (flow.queue.length > old.queue.length || flow.win) splash();
+}
+
+function nextHint() {
+  return board.order.find(i => {
+    const c = board.cells[i];
+    return i !== hint && rotate(c.mask,c.turns) !== c.mask;
+  });
+}
+function giveHint() {
+  if (flow.win || hints>=MAX_HINTS) return;
+  const next = nextHint();
+  if (next === undefined) return;
+  hint = next;
+  hints++;
+  state.hints[lvl] = hints;
+  KB.save(state);
+  updateHint();
+  KB.logAction("hint",{level:lvl+1,cell:hint,hintsUsed:hints});
+  chime([[0,740,740,.2,.08],[.09,990,990,.24,.07]]);
+}
+function updateHint() {
+  $("hintBtn").textContent = "💡"+(MAX_HINTS-hints);
+  $("hintBtn").disabled = hints >= MAX_HINTS || flow.win || nextHint() === undefined;
+}
+function win() {
+  won = true;
+  const used = KidsHints.finish(state,lvl,hints,true);
+  if (!state.solved.includes(lvl)) state.solved.push(lvl);
+  KidsCourse.markSolvedKey(state, LEVEL_KEYS, lvl);
+  const allSolved = state.solved.length >= LEVELS.length;
+  state.curLevel = KidsCourse.nextUnsolved(LEVEL_INDICES, lvl, state.solved);
+  state.maxUnlocked = Math.max(state.maxUnlocked,state.curLevel);
+  KB.save(state);
+  KB.logLevel(lvl+1,true,0,used,taps,(Date.now()-started)/1000);
+  KB.report(state.solved.length,state.solved.length===LEVELS.length);
+  chime([523,659,784,1046].map((f,i)=>[i*.1,f,f,.38,.09]));
+  $("nextBtn").textContent = (allSolved && lvl+1===LEVELS.length) ? "Jeszcze raz ↺" : "Dalej ▶";
+  $("nextBtn").hidden = false;
+}
+
+function loadLevel(i,reset=false) {
+  if (reset) {
+    if (!won && taps) {
+      const used = KidsHints.finish(state,lvl,hints,false);
+      KB.logLevel(lvl+1,false,1,used,taps,(Date.now()-started)/1000);
+    }
+    KB.logAction("reset",{level:lvl+1});
+  }
+  lvl = i;
+  const now = performance.now();
+  board = {...LEVELS[i],cells:LEVELS[i].cells.map(c=>({...c,from:c.turns,since:now,bloom:0}))};
+  won = false;
+  started = Date.now();
+  taps = 0;
+  hint = -1;
+  state.curLevel = i;
+  state.hints ??= {};
+  hints = Math.min(MAX_HINTS,Math.max(0,state.hints[i]|0));
+  KB.save(state);
+  KB.logAction("level_start",{level:i+1,reset});
+  $("lvlLabel").textContent = (i+1)+"/"+LEVELS.length;
+  $("nextBtn").hidden = true;
+  $("title").textContent = board.title;
+  if (!reset) KB.speak(FIRST_GOAL);
+  $("count").textContent = "🌷 0/"+board.goals;
+  updateFlow(now);
+  const tiles = $("tiles");
+  tiles.replaceChildren();
+  tiles.style.gridTemplateColumns = "repeat("+board.w+",1fr)";
+  tiles.style.gridTemplateRows = "repeat("+board.h+",1fr)";
+  board.cells.forEach((c,j) => {
+    if (!movable(c.mask)) return;
+    const b = document.createElement("button");
+    b.style.gridArea = (Math.floor(j/board.w)+1)+" / "+(j%board.w+1);
+    const kind = ports(c.mask).length===3 ? "trójnik" : [5,10].includes(c.mask) ? "prostą rurę" : "kolanko";
+    b.ariaLabel = "Obróć "+kind+", rząd "+(Math.floor(j/board.w)+1)+", kolumna "+(j%board.w+1);
+    b.onclick = () => turn(j);
+    tiles.appendChild(b);
+  });
+  layout();
+}
+
+// Rysunek w jednostkach 100 na kafel. Nieruchome warstwy powstają tylko przy zmianie planszy lub skali.
+const canvas = $("garden"), ctx = canvas.getContext("2d",{alpha:false});
+const backdrop = document.createElement("canvas");
+let W,H,left,topY,size,ratio;
+const metal = new Map(), tracks = new Map();
+const water = ["","#00cee6","#ffbc15"];
+const deep = ["","#0378a4","#bd6204"];
+const glint = ["","#bcffff","#fff5b0"];
+function oval(g,x,y,rx,ry,fill,rot=0) {
+  g.beginPath(); g.ellipse(x,y,rx,ry,rot,0,TAU); g.fillStyle=fill; g.fill();
+}
+function box(g,x,y,w,h,r,fill) {
+  g.beginPath(); g.roundRect(x,y,w,h,r); g.fillStyle=fill; g.fill();
+}
+function gradient(g,x,y,u,v,...colors) {
+  const paint = g.createLinearGradient(x,y,u,v);
+  colors.forEach((c,i) => paint.addColorStop(i/(colors.length-1),c));
+  return paint;
+}
+function stroke(g,path,width,color) {
+  g.lineWidth=width; g.strokeStyle=color; g.stroke(path);
+}
+function layout() {
+  W = $("stage").clientWidth; H = $("stage").clientHeight;
+  if (!W || !H) return;
+  ratio = Math.min(2,window.devicePixelRatio || 1);
+  canvas.width = backdrop.width = Math.round(W*ratio);
+  canvas.height = backdrop.height = Math.round(H*ratio);
+  const wide = W>H*1.52;
+  size = Math.min((W-14)/board.w,(H-14)/board.h);
+  left = (W-size*board.w)/2;
+  topY = (H-size*board.h)/2;
+  Object.assign($("tiles").style,{left:left+"px",top:topY+"px",width:size*board.w+"px",height:size*board.h+"px"});
+  const sign = document.querySelector(".sign");
+  sign.style.left = (wide ? left/2 : W/2)+"px";
+  sign.style.top = (wide ? H/2 : topY/2)+"px";
+  sign.hidden = wide ? left<165 : topY<64;
+  $("nextBtn").style.left = (wide ? W-Math.max(99,left/2) : W/2)+"px";
+  $("nextBtn").style.top = (wide ? H/2 : H-Math.max(40,topY/2))+"px";
+  metal.clear();
+  paintGarden();
+}
+
+function paintGarden() {
+  const g = backdrop.getContext("2d");
+  g.setTransform(ratio,0,0,ratio,0,0);
+  let seed = 1987+lvl;
+  const random = () => (seed = seed*16807%2147483647)/2147483647;
+  g.fillStyle = gradient(g,0,0,0,H*.53,"#85d5f3","#fff9d4");
+  g.fillRect(0,0,W,H);
+  const sunX=W*.84, sunY=H*.113;
+  for (let i=3;i>=0;i--) oval(g,sunX,sunY,24+i*10,24+i*10,i ? "#fff6b342" : "#ffed93");
+  for (const [x,y] of [[.1,.1],[.71,.19],[.94,.26],[.32,.23]]) {
+    for (const [u,v,r] of [[-25,0,17],[0,-9,24],[24,0,14],[2,4,30]]) {
+      oval(g,W*x+u,H*y+v,r,r*.62,"#ffffffdd");
+    }
+  }
+  for (let j=0;j<3;j++) {
+    for (let i=0;i<5;i++) {
+      oval(g,W*(i*.33-j*.09),H*(.78+j*.08+random()*.12),W*.55,H*.54,["#88c998","#69b78c","#5da877"][j]);
+    }
+  }
+  const fence = H*.59;
+  for (const y of [10,34]) box(g,0,fence+y,W,9,2,"#e4be87");
+  for (let x=0;x<W;x+=26) {
+    box(g,x,fence-4+random()*5,19,62,7,gradient(g,x,0,x+19,0,"#ffe3af","#fff7d1","#e6bf8c"));
+    oval(g,x+10,fence+14,1.8,1.8,"#a17754");
+  }
+  g.fillStyle = gradient(g,0,fence+40,0,H,"#acd86a","#58ae69");
+  g.fillRect(0,fence+45,W,H);
+  for (let i=0;i<190;i++) {
+    const x=random()*W, y=fence+38+random()*(H-fence-30);
+    oval(g,x,y,2,7,"#428c5255",.55);
+    oval(g,x-4,y,2,6,"#eff58475",-.62);
+    if (i%6===0) {
+      for (let a=0;a<5;a++) oval(g,x+Math.sin(a*TAU/5)*4,y+Math.cos(a*TAU/5)*4,3,3,i%4?"#fffcef":"#ffc6c6");
+      oval(g,x,y,2.7,2.7,"#ffb319");
+    }
+  }
+  g.translate(left,topY);
+  g.scale(size/100,size/100);
+  const bw=board.w*100,bh=board.h*100;
+  box(g,-6,-2,bw+12,bh+10,20,"#245d49");
+  box(g,-6,-6,bw+12,bh+10,20,"#47895e");
+  board.cells.forEach((cell,i) => {
+    g.save();
+    g.translate(i%board.w*100+50,Math.floor(i/board.w)*100+50);
+    const turf = cell.mask ? ["#d0ed94","#9cd576"] : ["#a9d970","#7bbc62"];
+    box(g,-49,-49,98,98,14,gradient(g,0,-49,0,49,...turf));
+    box(g,-45,-48,90,3,2,"#ffffff42");
+    for (let j=0;j<9;j++) {
+      const x=random()*75-38,y=random()*72-36;
+      oval(g,x,y,1.5,4,"#50884245",-.6);
+      oval(g,x+3,y,1.5,4,"#ffffca77",.45);
+    }
+    if (cell.rock) {
+      for (const [x,y,r] of [[-3,3,32],[20,20,16],[-26,24,10]]) {
+        oval(g,x,y+6,r+3,r*.78,"#44654277");
+        oval(g,x,y,r,r*.83,gradient(g,x-r,y-r,x+r,y+r,"#e2e4d8","#919d99","#536568","#485559"),-.2);
+        oval(g,x-r*.22,y-r*.46,r*.48,r*.18,"#ffffff50",-.28);
+        oval(g,x+r*.35,y+r*.24,r*.12,r*.07,"#30474950");
+      }
+    }
+    g.restore();
+  });
+}
+
+// Przewód ma jeden tor dla wody i bąbelków. Łuk kołowy łączy dwie styczne.
+function track(a,b) {
+  const key = a*10+b;
+  if (tracks.has(key)) return tracks.get(key);
+  const x = a<0 ? 0 : DX[a], y = a<0 ? 0 : DY[a];
+  const u = b<0 ? 0 : DX[b], v = b<0 ? 0 : DY[b];
+  const bend = a>=0 && b>=0 && (a^2)!==b;
+  const length = bend ? 40+30*Math.PI/2 : a<0 || b<0 ? 50 : 100;
+  const path = new Path2D();
+  path.moveTo(x*50,y*50);
+  if (bend) path.arcTo(0,0,u*50,v*50,30);
+  path.lineTo(u*50,v*50);
+  function point(t) {
+    if (!bend) return [50*(x+(u-x)*t),50*(y+(v-y)*t)];
+    const s = t*length;
+    if (s<=20) return [x*(50-s),y*(50-s)];
+    if (length-s<=20) return [u*(50-length+s),v*(50-length+s)];
+    const p = 30*(1-Math.sin((s-20)/30)), q = 30*(1-Math.cos((s-20)/30));
+    return [x*p+u*q,y*p+v*q];
+  }
+  const route = {path,length,point};
+  tracks.set(key,route);
+  return route;
+}
+
+function casting(mask,over) {
+  const key = mask+(over ? 16 : 0);
+  if (metal.has(key)) return metal.get(key);
+  const img = document.createElement("canvas");
+  img.width = img.height = Math.ceil(size*ratio);
+  const g = img.getContext("2d");
+  g.scale(img.width/100,img.height/100);
+  g.translate(50,50);
+  const ends = ports(mask);
+  const path = new Path2D();
+  if (ends.length===2) path.addPath(track(...ends).path);
+  else for (const d of ends) path.addPath(track(-1,d).path);
+  g.lineJoin = "round";
+  function layer(width,color) {
+    stroke(g,path,width,color);
+    if (ends.length===3) oval(g,0,0,width/2,width/2,color);
+  }
+  g.save(); g.translate(0,over ? 6 : 4);
+  layer(over ? 48 : 43,over ? "#102e35b0" : "#37472655");
+  g.restore();
+  layer(42,"#753e27");
+  layer(38,"#ba6230");
+  layer(33,"#ffbd73");
+  layer(29,"#ffe5ac");
+  layer(25,"#664331");
+  layer(21,"#315258");
+  layer(15,"#456e70");
+  layer(9,"#527c7e");
+  for (const d of ends) {
+    g.save();
+    g.rotate(d*TAU/4);
+    const brass = gradient(g,-26,0,26,0,"#97401f","#ec8c48","#fff0bc","#ed9350","#924829");
+    box(g,-25,-50,50,12,3,"#683a24");
+    box(g,-23,-49,46,9,2,brass);
+    box(g,-22,-48,44,2,1,"#fff0c17a");
+    box(g,-11,-50,22,12,1,"#314e50");
+    for (const x of [-17,17]) {
+      oval(g,x,-44,3.8,3.8,"#73492f");
+      oval(g,x,-44.7,2.9,2.9,"#ffe6ad");
+      box(g,x-2,-45.5,4,1.6,.6,"#885233");
+    }
+    g.restore();
+  }
+  if (over) {
+    for (const x of [-32,26]) {
+      box(g,x,-21,6,42,2,gradient(g,0,-21,0,21,"#79431c","#ffda80","#ff9d39","#773312"));
+    }
+  }
+  metal.set(key,img);
+  return img;
+}
+function stream(route,progress,now,color) {
+  if (progress<=0) return;
+  const {path,length,point} = route;
+  if (progress<1) ctx.setLineDash([progress*length,110]);
+  stroke(ctx,path,19,deep[color]);
+  stroke(ctx,path,15,water[color]);
+  stroke(ctx,path,6,color===1 ? "#52eff8" : "#ffda52");
+  if (progress<1) {
+    ctx.setLineDash([]);
+    const [x,y] = point(progress);
+    oval(ctx,x,y,8,8,water[color]);
+    oval(ctx,x-2,y-2,4,3,glint[color]);
+  }
+  for (let j=0;j<2;j++) {
+    const t = (now/880+j*.53)%1;
+    if (t>progress || t<.04 || t>.96) continue;
+    const [x,y] = point(t);
+    oval(ctx,x-1,y-1,j?2:3,j?2:3,glint[color]);
+    if (!j) oval(ctx,x-1,y,1.7,1.7,water[color]);
+  }
+}
+function drawPipe(mask,node,now,over=false) {
+  ctx.drawImage(casting(mask,over),-50,-50,100,100);
+  if (!node) return;
+  const t = clamp((now-node.start)/STEP), ends = ports(mask);
+  const {entry,color} = node;
+  if (ends.length===1) {
+    stream(entry<0 ? track(-1,ends[0]) : track(entry,-1),t,now,color);
+  } else if (ends.length===2) {
+    stream(track(entry,ends.find(d=>d!==entry)),t,now,color);
+  } else {
+    stream(track(entry,-1),clamp(t*2),now,color);
+    for (const d of ends) if (d!==entry) stream(track(-1,d),clamp(t*2-1),now,color);
+    if (t>=.5) oval(ctx,0,0,7,7,water[color]);
+  }
+}
+
+function emblem(color,x,y,r) {
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(r/10,r/10);
+  oval(ctx,0,1,11,11,"#773d27");
+  oval(ctx,0,0,10,10,deep[color]);
+  ctx.beginPath();
+  if (color===1) {
+    ctx.moveTo(0,-8); ctx.bezierCurveTo(3,-3,6,0,5,3);
+    ctx.bezierCurveTo(3,9,-6,8,-5,1); ctx.quadraticCurveTo(-4,-2,0,-8);
+  } else {
+    for (let j=0;j<10;j++) {
+      const r=j%2 ? 4 : 8;
+      ctx.lineTo(Math.sin(j*Math.PI/5)*r,-Math.cos(j*Math.PI/5)*r);
+    }
+  }
+  ctx.fillStyle=glint[color]; ctx.fill();
+  ctx.restore();
+}
+function faucet(color) {
+  const brass = gradient(ctx,-22,-18,22,16,"#7d3519","#ffc46e","#fff1b1","#ce7336","#764025");
+  oval(ctx,0,4,31,31,"#53432c6b");
+  oval(ctx,0,0,30,30,"#79391d");
+  oval(ctx,0,0,27,27,brass);
+  oval(ctx,0,0,22,22,"#6e3b2a");
+  oval(ctx,0,0,20,20,water[color]);
+  box(ctx,-5,-34,10,14,2,"#7a432b");
+  box(ctx,-21,-40,42,10,5,"#872e22");
+  box(ctx,-20,-41,40,8,4,"#f35d3c");
+  box(ctx,-16,-40,32,2,1,"#ffb782");
+  oval(ctx,0,-37,6,6,"#923928");
+  oval(ctx,0,-38,4,4,"#ffd683");
+  emblem(color,0,0,16);
+}
+
+function flower(c,i,now) {
+  const t=c.bloom, y=-12-10*t;
+  const hue=[345,275,19,204,318][(lvl+i)%5];
+  oval(ctx,0,33,26,6,"#2f583f4a");
+  box(ctx,-3,y,6,32,3,"#277443");
+  oval(ctx,-10,1,13,6,"#196738",.55);
+  oval(ctx,10,-3,14,6,"#277f38",-.6);
+  oval(ctx,10,-5,11,3,"#75d452",-.6);
+  const pot = gradient(ctx,-22,0,22,0,"#a64526","#f39351","#d46531","#833a24");
+  box(ctx,-18,11,36,23,7,pot);
+  box(ctx,-22,7,44,10,4,"#8a4529");
+  box(ctx,-22,6,44,8,4,pot);
+  emblem(c.goal,0,21,11);
+  ctx.save();
+  ctx.translate(0,y);
+  ctx.rotate(Math.sin(now*.003+i)*.12*t);
+  if (t<1) {
+    ctx.globalAlpha=1-t;
+    oval(ctx,0,-4,9,13,"hsl("+hue+" 80% 47%)");
+    oval(ctx,-2,-6,5,10,"hsl("+hue+" 94% 69%)",.22);
+    oval(ctx,-5,2,4,10,"#277f38",-.6);
+    oval(ctx,5,2,4,10,"#47a642",.6);
+  }
+  if (!t) { ctx.restore(); return; }
+  ctx.globalAlpha=t;
+  for (let j=0;j<8;j++) {
+    ctx.rotate(TAU/8);
+    oval(ctx,0,-4-10*t,4+4*t,7+4*t,"hsl("+hue+" 80% 47%)");
+    oval(ctx,0,-5-10*t,3+3.8*t,6+3*t,"hsl("+hue+" 94% 69%)");
+    oval(ctx,0,-7-10*t,1+1.6*t,4,"#ffffff65");
+  }
+  oval(ctx,0,0,4+5*t,4+5*t,"#a65318");
+  oval(ctx,0,-1,3+5*t,3+5*t,"#ffcd32");
+  oval(ctx,-2,-3,2,2,"#fff8b7");
+  ctx.restore();
+}
+function butterfly(i,now,scale) {
+  const t = now*.002+i*3;
+  ctx.save();
+  ctx.translate(Math.cos(t)*33,-21+Math.sin(2*t)*16);
+  ctx.rotate(.4*Math.sin(t));
+  ctx.scale(scale,scale);
+  const flap = .55+.43*Math.cos(t*10);
+  for (const side of [-1,1]) {
+    ctx.save(); ctx.scale(side*flap,1);
+    oval(ctx,8,-4,9,6,"#442644",-.62);
+    oval(ctx,7,5,6,5,"#442644",.3);
+    oval(ctx,8,-4,7,4.4,"#ff9730",-.62);
+    oval(ctx,7,5,4,3.6,"#ffcf36",.3);
+    oval(ctx,12,-7,1.7,1.7,"#fffae0");
+    ctx.restore();
+  }
+  oval(ctx,0,0,2,9,"#46243a");
+  ctx.restore();
+}
+
+function spray({node,d},now) {
+  const age = now-node.start-STEP;
+  if (age<0) return;
+  const x = DX[d]*49,y = DY[d]*49;
+  // Wąski strumień przed rozpadem na swobodne krople.
+  const jet = new Path2D(), f = clamp(age/100);
+  jet.moveTo(x,y);
+  jet.quadraticCurveTo(x+DX[d]*6*f,y+(DY[d]*6-2)*f,x+DX[d]*12*f,y+DY[d]*12*f+f*f);
+  stroke(ctx,jet,6,deep[node.color]);
+  stroke(ctx,jet,4,water[node.color]);
+  for (let j=0;j<13;j++) {
+    const t = ((age-j*25)%325)/325;
+    if (t<0) continue;
+    const spread = Math.sin(j*47)*t*11;
+    const speed = 26+8*Math.cos(j*11);
+    const px=x+DX[d]*t*speed+DY[d]*spread;
+    const py=y+DY[d]*t*speed-DX[d]*spread+29*t*t-9*t;
+    const r=4.4-t*2;
+    ctx.globalAlpha=clamp(3-3*t);
+    oval(ctx,px,py,r,r+1,deep[node.color]);
+    oval(ctx,px,py-1,r*.84,r,water[node.color]);
+    oval(ctx,px-1,py-2,r*.46,r*.46,glint[node.color]);
+  }
+  ctx.globalAlpha=1;
+}
+
+function atCell(i) {
+  const scale = size*ratio/100;
+  ctx.setTransform(scale,0,0,scale,ratio*(left+size*(i%board.w+.5)),ratio*(topY+size*(Math.floor(i/board.w)+.5)));
+}
+let previous = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(60,now-previous);
+  previous = now;
+  if (!size || document.querySelector(".app").inert) return;
+  ctx.resetTransform();
+  ctx.drawImage(backdrop,0,0);
+  let blooming=0;
+  board.cells.forEach((c,i) => {
+    if (!c.mask) return;
+    atCell(i);
+    const node=flow.nodes[i*2];
+    if (i===hint) {
+      const r=45+2*Math.sin(now*.009);
+      box(ctx,-r,-r,2*r,2*r,16,"#ffeb49c9");
+      ctx.lineWidth=5; ctx.strokeStyle="#f98c00"; ctx.stroke();
+    }
+    if (c.mask===15) {
+      drawPipe(5,node,now);
+      drawPipe(10,flow.nodes[i*2+1],now,true);
+    } else {
+      const a = angle(c,now)-c.turns;
+      if (a) ctx.rotate(a*TAU/4);
+      drawPipe(rotate(c.mask,c.turns),node,now);
+    }
+    if (c.source) faucet(c.source);
+    if (c.goal) {
+      const wet = node?.color===c.goal && now>=node.start+STEP;
+      if (wet && !c.bloom && taps) splash();
+      if (wet) blooming++;
+      c.bloom = clamp(c.bloom+(wet ? dt/400 : -dt/200));
+      flower(c,i,now);
+    }
+  });
+  for (const leak of flow.leaks) {
+    atCell(leak.node.i);
+    spray(leak,now);
+  }
+  for (const key of flow.conflicts) {
+    const node = flow.nodes[key];
+    if (now<node.start+STEP) continue;
+    atCell(node.i);
+    oval(ctx,25,-25,15,15,"#c83c25");
+    ctx.fillStyle="white"; ctx.font="bold 23px system-ui"; ctx.fillText("!",21,-17);
+  }
+  board.cells.forEach((c,i) => {
+    if (c.bloom>.5) {
+      atCell(i);
+      butterfly(i,now,2*c.bloom-1);
+    }
+  });
+  const status = "🌷 "+blooming+"/"+board.goals;
+  if ($("count").textContent!==status) $("count").textContent=status;
+  if (!won && now>=finishAt) win();
+}
+
+const FIRST_GOAL = "Połącz rury i podlej ogród.";
+const HELP_SPEECH = "Dotykaj rur, żeby je obracać. Podlej wszystkie kwiatki i zatrzymaj wycieki.";
+const HELP_LEGEND = [
+  {icon:"1/24",label:"Poziomy",say:"Wybierz ogródek. Gwiazdka oznacza, że już zakwitł."},
+  {icon:"💡",label:"Podpowiedź",say:"Masz dwie podpowiedzi na poziom."},
+  {icon:"↺",label:"Od nowa",say:"Spróbuj od początku."},
+  {icon:"?",label:"Pomoc",say:"Posłuchaj zasad."},
+  {icon:"↻",label:"Obracaj",say:"Jeden dotyk to ćwierć obrotu rury."},
+  {icon:"💦",label:"Wyciek",say:"Gdzie tryska woda, połącz końce rur."},
+  {icon:"🌉",label:"Mostek",say:"Jedna rura biegnie nad drugą. Woda płynie prosto."},
+  {icon:"💧⭐",label:"Dwa krany",say:"Połącz krople z kroplami, a gwiazdki z gwiazdkami. Wykrzyknik oznacza mieszanie kolorów."},
+  {icon:"🌻",label:"Kwiatki",say:"Trójnik rozdziela wodę między kwiatki."},
+  {icon:"▶",label:"Graj",say:"Graj zamyka pomoc i wycisza głos. Dalej otwiera kolejny ogródek."},
+  {icon:"✕",label:"Zamknij",say:"Zamknij wybór poziomów."},
+  {icon:"⬅",label:"Wróć",say:"Wróć do listy gier."}
+];
+function modal(id,show) {
+  $(id).classList.toggle("show",show);
+  document.querySelector(".app").inert=show;
+}
+for (const {icon,label,say} of HELP_LEGEND) {
+  const button = document.createElement("button");
+  button.className="v-item";
+  button.innerHTML="<span>"+icon+"</span>"+label;
+  button.onclick = () => {
+    document.querySelector(".speaking")?.classList.remove("speaking");
+    button.classList.add("speaking");
+    KB.logAction("help_item",{item:label});
+    KB.speak(say);
+  };
+  $("legend").appendChild(button);
+}
+function help() {
+  modal("helpOverlay",true);
+  $("play").focus();
+  KB.logAction("help_open",{level:lvl+1});
+  KB.speak(HELP_SPEECH);
+}
+$("play").onclick = () => {
+  KB.stopSpeak();
+  modal("helpOverlay",false);
+  document.querySelector(".speaking")?.classList.remove("speaking");
+  KB.logAction("intro_close",{level:lvl+1});
+};
+$("listen").onclick = () => { KB.logAction("help_replay",{}); KB.speak(HELP_SPEECH); };
+$("helpBtn").onclick = help;
+$("hintBtn").onclick = giveHint;
+$("resetBtn").onclick = () => loadLevel(lvl,true);
+$("nextBtn").onclick = () => loadLevel(state.curLevel);
+$("pickerClose").onclick = () => modal("pickerOverlay",false);
+$("lvlLabel").onclick = () => {
+  $("pickerGrid").replaceChildren();
+  LEVELS.forEach((level,i) => {
+    const b = document.createElement("button");
+    const done = state.solved.includes(i);
+    b.disabled = i>state.maxUnlocked;
+    b.className = "p-btn"+(done?" done":"")+(i===lvl?" cur":"");
+    b.textContent = (i+1)+(done?" ⭐":b.disabled?" 🔒":"");
+    b.ariaLabel = (i+1)+" "+level.title;
+    b.onclick = () => {
+      modal("pickerOverlay",false);
+      KB.logAction("level_pick",{level:i+1});
+      loadLevel(i);
+    };
+    $("pickerGrid").appendChild(b);
+  });
+  modal("pickerOverlay",true);
+  $("pickerClose").focus();
+};
+document.addEventListener("keydown",event => {
+  if (event.key!=="Escape") return;
+  if ($("helpOverlay").classList.contains("show")) $("play").click();
+  else if ($("pickerOverlay").classList.contains("show")) $("pickerClose").click();
+});
+loadLevel(lvl);
+new ResizeObserver(layout).observe($("stage"));
+requestAnimationFrame(frame);
+</script>
+<script src="/_shared/kids-studio.js"></script>
+</body>
+</html>
