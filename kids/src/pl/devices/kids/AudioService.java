@@ -65,6 +65,7 @@ public class AudioService extends Service {
     private Library.AudioStory story;
     private Library.AudioTrack track;
     private String trackProfileId = Policy.DEFAULT_PROFILE;
+    private boolean trackParentMode = false;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private long listenedMs = 0;
     private long lastTickMs = 0;
@@ -247,6 +248,8 @@ public class AudioService extends Service {
         story = s;
         track = tr;
         trackProfileId = Policy.activeProfileId(this);
+        // Rodzic sprawdzający nagranie nie zmienia półki ani postępów dziecka (jak w grach).
+        trackParentMode = Policy.parentMode(this);
         listenedMs = 0;
         prepared = false;
         completed = false;
@@ -277,6 +280,7 @@ public class AudioService extends Service {
                     mp.seekTo(saved);
                 }
                 mp.start();
+                if (!trackParentMode) Library.recordAudioListened(this, trackProfileId, s.id);
                 lastTickMs = System.currentTimeMillis();
                 lastSaveMs = lastTickMs;
                 logAudioAction("start", mp.getCurrentPosition() / 1000, mp.getDuration() / 1000);
@@ -287,7 +291,8 @@ public class AudioService extends Service {
             player.setOnCompletionListener(mp -> {
                 if (playbackError) return;
                 completed = true;
-                Library.saveAudioPos(this, trackProfileId, tr.id, 0);
+                if (trackParentMode) Library.saveAudioPos(this, trackProfileId, tr.id, 0);
+                else Library.markAudioCompleted(this, trackProfileId, tr.id);
                 logSession();
                 handler.removeCallbacks(tick);
                 notifyUi();

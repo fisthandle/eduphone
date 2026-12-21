@@ -12,6 +12,7 @@ Moduły nie importują kids_lib. Atrapę w teście podstaw w module, który uży
 from __future__ import annotations
 
 import argparse
+from datetime import date
 from pathlib import Path
 import sys
 
@@ -45,6 +46,7 @@ from kids_analytics import (  # noqa: E402, F401
     summarize_events,
 )
 from kids_core import (  # noqa: E402, F401
+    AUDIO_GROUPS,
     ALLOWED_GAME_GROUPS,
     ALLOWED_GAME_TIERS,
     CACHEDIR_SIG,
@@ -161,6 +163,9 @@ def build_parser() -> argparse.ArgumentParser:
     ia.add_argument("--story-title", help="Nazwa nowej historii")
     ia.add_argument("--lang", default="pl", help="Język (domyślnie pl)")
     ia.add_argument("--color", help="Kolor kafelka (np. #4A8FE7)")
+    ia.add_argument("--group", choices=AUDIO_GROUPS, help="Rodzaj na półce słuchania (domyślnie bajki/english)")
+    ia.add_argument("--unlock-date", type=lambda v: date.fromisoformat(v).isoformat(),
+                    help="Premiera nowej historii na półce (RRRR-MM-DD)")
     ia.set_defaults(func=cmd_import_audio)
 
     rep = sub.add_parser("report", help="Podsumowanie aktywności z raportów telefonu")

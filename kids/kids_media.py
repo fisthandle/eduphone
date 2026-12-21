@@ -370,6 +370,10 @@ def cmd_import_audio(args: argparse.Namespace) -> int:
             "color": args.color or "#4A8FE7",
             "tracks": [],
         }
+        if args.group:
+            story["group"] = args.group
+        if args.unlock_date:
+            story["unlockDate"] = args.unlock_date
         audio_list.append(story)
     if out_cover.is_file() and not story.get("cover"):
         story["cover"] = out_cover.relative_to(library_dir).as_posix()

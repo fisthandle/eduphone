@@ -240,7 +240,8 @@
           "durationSec": 419
         }
       ],
-      "cover": "audio/bajkowisko-pl/cover.jpg"
+      "cover": "audio/bajkowisko-pl/cover.jpg",
+      "group": "bajki"
     },
     {
       "id": "ciekawy-swiat-pl",
@@ -273,7 +274,8 @@
           "durationSec": 566
         }
       ],
-      "cover": "audio/ciekawy-swiat-pl/cover.jpg"
+      "cover": "audio/ciekawy-swiat-pl/cover.jpg",
+      "group": "swiat"
     },
     {
       "id": "english-stories",
@@ -306,7 +308,860 @@
           "durationSec": 702
         }
       ],
-      "cover": "audio/english-stories/cover.jpg"
+      "cover": "audio/english-stories/cover.jpg",
+      "group": "english"
+    },
+    {
+      "id": "wierszyki-tuwima",
+      "title": "Wierszyki Tuwima",
+      "lang": "pl",
+      "color": "#E2574C",
+      "tracks": [
+        {
+          "id": "wierszyki-tuwima-001-lokomotywa",
+          "title": "Lokomotywa",
+          "file": "audio/wierszyki-tuwima/001-lokomotywa.m4a",
+          "durationSec": 262
+        },
+        {
+          "id": "wierszyki-tuwima-002-rzepka",
+          "title": "Rzepka",
+          "file": "audio/wierszyki-tuwima/002-rzepka.m4a",
+          "durationSec": 289
+        },
+        {
+          "id": "wierszyki-tuwima-003-ptasie-radio",
+          "title": "Ptasie radio",
+          "file": "audio/wierszyki-tuwima/003-ptasie-radio.m4a",
+          "durationSec": 243
+        },
+        {
+          "id": "wierszyki-tuwima-004-son-trabalski",
+          "title": "Słoń Trąbalski",
+          "file": "audio/wierszyki-tuwima/004-son-trabalski.m4a",
+          "durationSec": 238
+        },
+        {
+          "id": "wierszyki-tuwima-005-okulary",
+          "title": "Okulary",
+          "file": "audio/wierszyki-tuwima/005-okulary.m4a",
+          "durationSec": 82
+        },
+        {
+          "id": "wierszyki-tuwima-006-abecado",
+          "title": "Abecadło",
+          "file": "audio/wierszyki-tuwima/006-abecado.m4a",
+          "durationSec": 78
+        },
+        {
+          "id": "wierszyki-tuwima-007-pstryk",
+          "title": "Pstryk!",
+          "file": "audio/wierszyki-tuwima/007-pstryk.m4a",
+          "durationSec": 94
+        },
+        {
+          "id": "wierszyki-tuwima-008-spozniony-sowik",
+          "title": "Spóźniony słowik",
+          "file": "audio/wierszyki-tuwima/008-spozniony-sowik.m4a",
+          "durationSec": 107
+        },
+        {
+          "id": "wierszyki-tuwima-009-dyzio-marzyciel",
+          "title": "Dyzio marzyciel",
+          "file": "audio/wierszyki-tuwima/009-dyzio-marzyciel.m4a",
+          "durationSec": 80
+        },
+        {
+          "id": "wierszyki-tuwima-010-wszyscy-dla-wszystkich",
+          "title": "Wszyscy dla wszystkich",
+          "file": "audio/wierszyki-tuwima/010-wszyscy-dla-wszystkich.m4a",
+          "durationSec": 69
+        }
+      ],
+      "cover": "audio/wierszyki-tuwima/cover.jpg",
+      "group": "wiersze",
+      "unlockDate": "2026-12-21",
+      "credit": "Wolne Lektury · czyta Diana Giurow · CC BY-SA 4.0"
+    },
+    {
+      "id": "zajac-i-jez",
+      "title": "Zając i jeż",
+      "lang": "pl",
+      "color": "#C9782E",
+      "tracks": [
+        {
+          "id": "zajac-i-jez-001-zajac-i-jez",
+          "title": "Zając i jeż",
+          "file": "audio/zajac-i-jez/001-zajac-i-jez.m4a",
+          "durationSec": 321
+        }
+      ],
+      "cover": "audio/zajac-i-jez/cover.jpg",
+      "group": "bajki",
+      "unlockDate": "2026-12-21",
+      "credit": "Wolne Lektury · czyta Wiktor Korzeniewski · CC BY-SA 3.0"
+    },
+    {
+      "id": "doktor-dolittle",
+      "title": "Doktor Dolittle",
+      "lang": "pl",
+      "color": "#2F8F6B",
+      "tracks": [
+        {
+          "id": "doktor-dolittle-001-rozdzia-1",
+          "title": "Rozdział 1",
+          "file": "audio/doktor-dolittle/001-rozdzia-1.m4a",
+          "durationSec": 332
+        },
+        {
+          "id": "doktor-dolittle-002-rozdzia-2",
+          "title": "Rozdział 2",
+          "file": "audio/doktor-dolittle/002-rozdzia-2.m4a",
+          "durationSec": 742
+        },
+        {
+          "id": "doktor-dolittle-003-rozdzia-3",
+          "title": "Rozdział 3",
+          "file": "audio/doktor-dolittle/003-rozdzia-3.m4a",
+          "durationSec": 442
+        },
+        {
+          "id": "doktor-dolittle-004-rozdzia-4",
+          "title": "Rozdział 4",
+          "file": "audio/doktor-dolittle/004-rozdzia-4.m4a",
+          "durationSec": 395
+        },
+        {
+          "id": "doktor-dolittle-005-rozdzia-5",
+          "title": "Rozdział 5",
+          "file": "audio/doktor-dolittle/005-rozdzia-5.m4a",
+          "durationSec": 440
+        },
+        {
+          "id": "doktor-dolittle-006-rozdzia-6",
+          "title": "Rozdział 6",
+          "file": "audio/doktor-dolittle/006-rozdzia-6.m4a",
+          "durationSec": 406
+        },
+        {
+          "id": "doktor-dolittle-007-rozdzia-7",
+          "title": "Rozdział 7",
+          "file": "audio/doktor-dolittle/007-rozdzia-7.m4a",
+          "durationSec": 576
+        },
+        {
+          "id": "doktor-dolittle-008-rozdzia-8",
+          "title": "Rozdział 8",
+          "file": "audio/doktor-dolittle/008-rozdzia-8.m4a",
+          "durationSec": 398
+        },
+        {
+          "id": "doktor-dolittle-009-rozdzia-9",
+          "title": "Rozdział 9",
+          "file": "audio/doktor-dolittle/009-rozdzia-9.m4a",
+          "durationSec": 296
+        },
+        {
+          "id": "doktor-dolittle-010-rozdzia-10",
+          "title": "Rozdział 10",
+          "file": "audio/doktor-dolittle/010-rozdzia-10.m4a",
+          "durationSec": 481
+        },
+        {
+          "id": "doktor-dolittle-011-rozdzia-11",
+          "title": "Rozdział 11",
+          "file": "audio/doktor-dolittle/011-rozdzia-11.m4a",
+          "durationSec": 433
+        },
+        {
+          "id": "doktor-dolittle-012-rozdzia-12",
+          "title": "Rozdział 12",
+          "file": "audio/doktor-dolittle/012-rozdzia-12.m4a",
+          "durationSec": 699
+        },
+        {
+          "id": "doktor-dolittle-013-rozdzia-13",
+          "title": "Rozdział 13",
+          "file": "audio/doktor-dolittle/013-rozdzia-13.m4a",
+          "durationSec": 308
+        },
+        {
+          "id": "doktor-dolittle-014-rozdzia-14",
+          "title": "Rozdział 14",
+          "file": "audio/doktor-dolittle/014-rozdzia-14.m4a",
+          "durationSec": 353
+        },
+        {
+          "id": "doktor-dolittle-015-rozdzia-15",
+          "title": "Rozdział 15",
+          "file": "audio/doktor-dolittle/015-rozdzia-15.m4a",
+          "durationSec": 479
+        },
+        {
+          "id": "doktor-dolittle-016-rozdzia-16",
+          "title": "Rozdział 16",
+          "file": "audio/doktor-dolittle/016-rozdzia-16.m4a",
+          "durationSec": 397
+        },
+        {
+          "id": "doktor-dolittle-017-rozdzia-17",
+          "title": "Rozdział 17",
+          "file": "audio/doktor-dolittle/017-rozdzia-17.m4a",
+          "durationSec": 389
+        },
+        {
+          "id": "doktor-dolittle-018-rozdzia-18",
+          "title": "Rozdział 18",
+          "file": "audio/doktor-dolittle/018-rozdzia-18.m4a",
+          "durationSec": 616
+        },
+        {
+          "id": "doktor-dolittle-019-rozdzia-19",
+          "title": "Rozdział 19",
+          "file": "audio/doktor-dolittle/019-rozdzia-19.m4a",
+          "durationSec": 433
+        },
+        {
+          "id": "doktor-dolittle-020-rozdzia-20",
+          "title": "Rozdział 20",
+          "file": "audio/doktor-dolittle/020-rozdzia-20.m4a",
+          "durationSec": 395
+        },
+        {
+          "id": "doktor-dolittle-021-rozdzia-21",
+          "title": "Rozdział 21",
+          "file": "audio/doktor-dolittle/021-rozdzia-21.m4a",
+          "durationSec": 311
+        }
+      ],
+      "cover": "audio/doktor-dolittle/cover.jpg",
+      "group": "powiesci",
+      "unlockDate": "2026-12-21",
+      "credit": "Wolne Lektury · czyta Jakub Kamieński · Licencja Wolnej Sztuki"
+    },
+    {
+      "id": "czerwony-kapturek",
+      "title": "Czerwony Kapturek",
+      "lang": "pl",
+      "color": "#D2453F",
+      "tracks": [
+        {
+          "id": "czerwony-kapturek-001-czerwony-kapturek",
+          "title": "Czerwony Kapturek",
+          "file": "audio/czerwony-kapturek/001-czerwony-kapturek.m4a",
+          "durationSec": 416
+        }
+      ],
+      "cover": "audio/czerwony-kapturek/cover.jpg",
+      "group": "bajki",
+      "unlockDate": "2026-12-22",
+      "credit": "Wolne Lektury · czyta Mariusz Rzepka · Licencja Wolnej Sztuki"
+    },
+    {
+      "id": "bajki-z-moralem",
+      "title": "Bajki z morałem",
+      "lang": "pl",
+      "color": "#8E6BBF",
+      "tracks": [
+        {
+          "id": "bajki-z-moralem-001-pawe-i-gawe",
+          "title": "Paweł i Gaweł",
+          "file": "audio/bajki-z-moralem/001-pawe-i-gawe.m4a",
+          "durationSec": 155
+        },
+        {
+          "id": "bajki-z-moralem-002-mapa-w-kapieli",
+          "title": "Małpa w kąpieli",
+          "file": "audio/bajki-z-moralem/002-mapa-w-kapieli.m4a",
+          "durationSec": 142
+        },
+        {
+          "id": "bajki-z-moralem-003-osiokowi-w-zoby-dano",
+          "title": "Osiołkowi w żłoby dano",
+          "file": "audio/bajki-z-moralem/003-osiokowi-w-zoby-dano.m4a",
+          "durationSec": 89
+        },
+        {
+          "id": "bajki-z-moralem-004-dwa-koguty",
+          "title": "Dwa koguty",
+          "file": "audio/bajki-z-moralem/004-dwa-koguty.m4a",
+          "durationSec": 100
+        },
+        {
+          "id": "bajki-z-moralem-005-sowa",
+          "title": "Sowa",
+          "file": "audio/bajki-z-moralem/005-sowa.m4a",
+          "durationSec": 101
+        },
+        {
+          "id": "bajki-z-moralem-006-chory-kotek",
+          "title": "Chory kotek",
+          "file": "audio/bajki-z-moralem/006-chory-kotek.m4a",
+          "durationSec": 96
+        },
+        {
+          "id": "bajki-z-moralem-007-wrobelek-i-kurczatko",
+          "title": "Wróbelek i kurczątko",
+          "file": "audio/bajki-z-moralem/007-wrobelek-i-kurczatko.m4a",
+          "durationSec": 70
+        },
+        {
+          "id": "bajki-z-moralem-008-karolek-i-sonce",
+          "title": "Karolek i słońce",
+          "file": "audio/bajki-z-moralem/008-karolek-i-sonce.m4a",
+          "durationSec": 86
+        },
+        {
+          "id": "bajki-z-moralem-009-dziecie-i-zegar",
+          "title": "Dziecię i zegar",
+          "file": "audio/bajki-z-moralem/009-dziecie-i-zegar.m4a",
+          "durationSec": 107
+        }
+      ],
+      "cover": "audio/bajki-z-moralem/cover.jpg",
+      "group": "wiersze",
+      "unlockDate": "2026-12-22",
+      "credit": "Wolne Lektury · czyta Robert Koszucki, Mariusz Rzepka · Licencja Wolnej Sztuki"
+    },
+    {
+      "id": "takie-sobie-bajeczki",
+      "title": "Takie sobie bajeczki",
+      "lang": "pl",
+      "color": "#D69A2D",
+      "tracks": [
+        {
+          "id": "takie-sobie-bajeczki-001-w-jaki-sposob-wieloryb-nabawi-sie-swego-przeyku",
+          "title": "W jaki sposób wieloryb nabawił się swego przełyku",
+          "file": "audio/takie-sobie-bajeczki/001-w-jaki-sposob-wieloryb-nabawi-sie-swego-przeyku.m4a",
+          "durationSec": 519
+        },
+        {
+          "id": "takie-sobie-bajeczki-002-jak-wielbad-dosta-garbu",
+          "title": "Jak wielbłąd dostał garbu",
+          "file": "audio/takie-sobie-bajeczki/002-jak-wielbad-dosta-garbu.m4a",
+          "durationSec": 448
+        },
+        {
+          "id": "takie-sobie-bajeczki-003-jak-nosorozec-nabawi-sie-swej-skory",
+          "title": "Jak nosorożec nabawił się swej skóry",
+          "file": "audio/takie-sobie-bajeczki/003-jak-nosorozec-nabawi-sie-swej-skory.m4a",
+          "durationSec": 443
+        },
+        {
+          "id": "takie-sobie-bajeczki-004-jak-lampart-dosta-plam-na-skorze",
+          "title": "Jak lampart dostał plam na skórze",
+          "file": "audio/takie-sobie-bajeczki/004-jak-lampart-dosta-plam-na-skorze.m4a",
+          "durationSec": 856
+        },
+        {
+          "id": "takie-sobie-bajeczki-005-o-malutkim-soniu",
+          "title": "O malutkim słoniu",
+          "file": "audio/takie-sobie-bajeczki/005-o-malutkim-soniu.m4a",
+          "durationSec": 1055
+        },
+        {
+          "id": "takie-sobie-bajeczki-006-spiewka-o-staruszku-kangurze",
+          "title": "Śpiewka o staruszku kangurze",
+          "file": "audio/takie-sobie-bajeczki/006-spiewka-o-staruszku-kangurze.m4a",
+          "durationSec": 545
+        },
+        {
+          "id": "takie-sobie-bajeczki-007-o-powstaniu-zowcow",
+          "title": "O powstaniu żółwców",
+          "file": "audio/takie-sobie-bajeczki/007-o-powstaniu-zowcow.m4a",
+          "durationSec": 1031
+        },
+        {
+          "id": "takie-sobie-bajeczki-008-jak-zosta-napisany-pierwszy-list",
+          "title": "Jak został napisany pierwszy list",
+          "file": "audio/takie-sobie-bajeczki/008-jak-zosta-napisany-pierwszy-list.m4a",
+          "durationSec": 1312
+        },
+        {
+          "id": "takie-sobie-bajeczki-009-jak-powstao-abecado",
+          "title": "Jak powstało abecadło",
+          "file": "audio/takie-sobie-bajeczki/009-jak-powstao-abecado.m4a",
+          "durationSec": 1683
+        },
+        {
+          "id": "takie-sobie-bajeczki-010-o-krabie-ktory-igra-z-morzem",
+          "title": "O krabie, który igrał z morzem",
+          "file": "audio/takie-sobie-bajeczki/010-o-krabie-ktory-igra-z-morzem.m4a",
+          "durationSec": 1511
+        },
+        {
+          "id": "takie-sobie-bajeczki-011-o-kocie-ktory-sam-chadza-na-przechadzke",
+          "title": "O kocie, który sam chadzał na przechadzkę",
+          "file": "audio/takie-sobie-bajeczki/011-o-kocie-ktory-sam-chadza-na-przechadzke.m4a",
+          "durationSec": 1530
+        },
+        {
+          "id": "takie-sobie-bajeczki-012-o-motylu-ktory-tupa-noga",
+          "title": "O motylu, który tupał nogą",
+          "file": "audio/takie-sobie-bajeczki/012-o-motylu-ktory-tupa-noga.m4a",
+          "durationSec": 1488
+        }
+      ],
+      "cover": "audio/takie-sobie-bajeczki/cover.jpg",
+      "group": "powiesci",
+      "unlockDate": "2026-12-23",
+      "credit": "Wolne Lektury · czyta Jan Staszczyk · Licencja Wolnej Sztuki"
+    },
+    {
+      "id": "rybak-i-rybka",
+      "title": "O rybaku i złotej rybce",
+      "lang": "pl",
+      "color": "#2C7FB8",
+      "tracks": [
+        {
+          "id": "rybak-i-rybka-001-bajka-o-rybaku-i-rybce",
+          "title": "Bajka o rybaku i rybce",
+          "file": "audio/rybak-i-rybka/001-bajka-o-rybaku-i-rybce.m4a",
+          "durationSec": 717
+        }
+      ],
+      "cover": "audio/rybak-i-rybka/cover.jpg",
+      "group": "bajki",
+      "unlockDate": "2026-12-24",
+      "credit": "Wolne Lektury · czyta Masza Bogucka · Licencja Wolnej Sztuki"
+    },
+    {
+      "id": "krotkie-basnie-grimm",
+      "title": "Krótkie baśnie Grimmów",
+      "lang": "pl",
+      "color": "#6E8B3D",
+      "tracks": [
+        {
+          "id": "krotkie-basnie-grimm-001-krasnoludki",
+          "title": "Krasnoludki",
+          "file": "audio/krotkie-basnie-grimm/001-krasnoludki.m4a",
+          "durationSec": 115
+        },
+        {
+          "id": "krotkie-basnie-grimm-002-sodka-potrawa",
+          "title": "Słodka potrawa",
+          "file": "audio/krotkie-basnie-grimm/002-sodka-potrawa.m4a",
+          "durationSec": 96
+        },
+        {
+          "id": "krotkie-basnie-grimm-003-pastuszek",
+          "title": "Pastuszek",
+          "file": "audio/krotkie-basnie-grimm/003-pastuszek.m4a",
+          "durationSec": 119
+        },
+        {
+          "id": "krotkie-basnie-grimm-004-trzej-bracia",
+          "title": "Trzej bracia",
+          "file": "audio/krotkie-basnie-grimm/004-trzej-bracia.m4a",
+          "durationSec": 230
+        }
+      ],
+      "cover": "audio/krotkie-basnie-grimm/cover.jpg",
+      "group": "bajki",
+      "unlockDate": "2026-12-25",
+      "credit": "Wolne Lektury · czyta Wiktor Korzeniewski · CC BY-SA 3.0"
+    },
+    {
+      "id": "wierszyki-konopnickiej",
+      "title": "Wierszyki Konopnickiej",
+      "lang": "pl",
+      "color": "#E07A9B",
+      "tracks": [
+        {
+          "id": "wierszyki-konopnickiej-001-kotek-psotek",
+          "title": "Kotek Psotek",
+          "file": "audio/wierszyki-konopnickiej/001-kotek-psotek.m4a",
+          "durationSec": 125
+        },
+        {
+          "id": "wierszyki-konopnickiej-002-pszczoki",
+          "title": "Pszczółki",
+          "file": "audio/wierszyki-konopnickiej/002-pszczoki.m4a",
+          "durationSec": 39
+        },
+        {
+          "id": "wierszyki-konopnickiej-003-nasz-domek",
+          "title": "Nasz domek",
+          "file": "audio/wierszyki-konopnickiej/003-nasz-domek.m4a",
+          "durationSec": 84
+        },
+        {
+          "id": "wierszyki-konopnickiej-004-jabonka",
+          "title": "Jabłonka",
+          "file": "audio/wierszyki-konopnickiej/004-jabonka.m4a",
+          "durationSec": 26
+        },
+        {
+          "id": "wierszyki-konopnickiej-005-co-sonko-widziao",
+          "title": "Co słonko widziało",
+          "file": "audio/wierszyki-konopnickiej/005-co-sonko-widziao.m4a",
+          "durationSec": 84
+        },
+        {
+          "id": "wierszyki-konopnickiej-006-przygoda-w-koszu",
+          "title": "Przygoda w koszu",
+          "file": "audio/wierszyki-konopnickiej/006-przygoda-w-koszu.m4a",
+          "durationSec": 85
+        }
+      ],
+      "cover": "audio/wierszyki-konopnickiej/cover.jpg",
+      "group": "wiersze",
+      "unlockDate": "2026-12-26",
+      "credit": "Wolne Lektury · czyta Mariusz Rzepka · Licencja Wolnej Sztuki"
+    },
+    {
+      "id": "brzydkie-kaczatko",
+      "title": "Brzydkie kaczątko",
+      "lang": "pl",
+      "color": "#4E9AC7",
+      "tracks": [
+        {
+          "id": "brzydkie-kaczatko-001-brzydkie-kaczatko",
+          "title": "Brzydkie kaczątko",
+          "file": "audio/brzydkie-kaczatko/001-brzydkie-kaczatko.m4a",
+          "durationSec": 1509
+        }
+      ],
+      "cover": "audio/brzydkie-kaczatko/cover.jpg",
+      "group": "bajki",
+      "unlockDate": "2026-12-27",
+      "credit": "Wolne Lektury · czyta Katarzyna Maciąg · CC BY-SA 3.0"
+    },
+    {
+      "id": "legendy-polskie",
+      "title": "Legendy polskie",
+      "lang": "pl",
+      "color": "#B5473A",
+      "tracks": [
+        {
+          "id": "legendy-polskie-001-podanie-o-lechu",
+          "title": "Podanie o Lechu",
+          "file": "audio/legendy-polskie/001-podanie-o-lechu.m4a",
+          "durationSec": 126
+        },
+        {
+          "id": "legendy-polskie-002-podanie-o-krakusie",
+          "title": "Podanie o Krakusie",
+          "file": "audio/legendy-polskie/002-podanie-o-krakusie.m4a",
+          "durationSec": 245
+        },
+        {
+          "id": "legendy-polskie-003-piast",
+          "title": "Piast",
+          "file": "audio/legendy-polskie/003-piast.m4a",
+          "durationSec": 626
+        },
+        {
+          "id": "legendy-polskie-004-syrena",
+          "title": "Syrena",
+          "file": "audio/legendy-polskie/004-syrena.m4a",
+          "durationSec": 1304
+        },
+        {
+          "id": "legendy-polskie-005-zota-kaczka",
+          "title": "Złota kaczka",
+          "file": "audio/legendy-polskie/005-zota-kaczka.m4a",
+          "durationSec": 780
+        }
+      ],
+      "cover": "audio/legendy-polskie/cover.jpg",
+      "group": "bajki",
+      "unlockDate": "2026-12-28",
+      "credit": "Wolne Lektury · czyta Paulina Chruściel, Daniel Brzeziński · Licencja Wolnej Sztuki / CC BY-SA 4.0"
+    },
+    {
+      "id": "krol-zab",
+      "title": "Król żab",
+      "lang": "pl",
+      "color": "#3F9C5A",
+      "tracks": [
+        {
+          "id": "krol-zab-001-krol-zab",
+          "title": "Król żab",
+          "file": "audio/krol-zab/001-krol-zab.m4a",
+          "durationSec": 472
+        }
+      ],
+      "cover": "audio/krol-zab/cover.jpg",
+      "group": "bajki",
+      "unlockDate": "2026-12-29",
+      "credit": "Wolne Lektury · czyta Wiktor Korzeniewski · CC BY-SA 3.0"
+    },
+    {
+      "id": "sierotka-marysia",
+      "title": "O krasnoludkach i sierotce Marysi",
+      "lang": "pl",
+      "color": "#7A5BA6",
+      "tracks": [
+        {
+          "id": "sierotka-marysia-001-poczatek",
+          "title": "Początek",
+          "file": "audio/sierotka-marysia/001-poczatek.m4a",
+          "durationSec": 118
+        },
+        {
+          "id": "sierotka-marysia-002-jak-nadworny-kronikarz-krola-bystka-rozpoznawa-wiosne-i-iii",
+          "title": "Jak nadworny kronikarz króla Błystka rozpoznawał wiosnę, I-III",
+          "file": "audio/sierotka-marysia/002-jak-nadworny-kronikarz-krola-bystka-rozpoznawa-wiosne-i-iii.m4a",
+          "durationSec": 1856
+        },
+        {
+          "id": "sierotka-marysia-003-jak-nadworny-kronikarz-krola-bystka-rozpoznawa-wiosne-iv-vii",
+          "title": "Jak nadworny kronikarz króla Błystka rozpoznawał wiosnę, IV-VIII",
+          "file": "audio/sierotka-marysia/003-jak-nadworny-kronikarz-krola-bystka-rozpoznawa-wiosne-iv-vii.m4a",
+          "durationSec": 2181
+        },
+        {
+          "id": "sierotka-marysia-004-wyprawa-podziomka-i-iii",
+          "title": "Wyprawa Podziomka, I-III",
+          "file": "audio/sierotka-marysia/004-wyprawa-podziomka-i-iii.m4a",
+          "durationSec": 1727
+        },
+        {
+          "id": "sierotka-marysia-005-wyprawa-podziomka-iv-v",
+          "title": "Wyprawa Podziomka, IV-V",
+          "file": "audio/sierotka-marysia/005-wyprawa-podziomka-iv-v.m4a",
+          "durationSec": 1294
+        },
+        {
+          "id": "sierotka-marysia-006-krol-bystek-opuszcza-krysztaowa-grote",
+          "title": "Król Błystek opuszcza Kryształową Grotę",
+          "file": "audio/sierotka-marysia/006-krol-bystek-opuszcza-krysztaowa-grote.m4a",
+          "durationSec": 1033
+        },
+        {
+          "id": "sierotka-marysia-007-podziomek-spotyka-sierotke-marysie",
+          "title": "Podziomek spotyka sierotkę Marysię",
+          "file": "audio/sierotka-marysia/007-podziomek-spotyka-sierotke-marysie.m4a",
+          "durationSec": 1488
+        },
+        {
+          "id": "sierotka-marysia-008-podziomek-spotyka-sierotke-marysie-vi-vii",
+          "title": "Podziomek spotyka sierotkę Marysię, VI-VII",
+          "file": "audio/sierotka-marysia/008-podziomek-spotyka-sierotke-marysie-vi-vii.m4a",
+          "durationSec": 1700
+        },
+        {
+          "id": "sierotka-marysia-009-dobre-czasy",
+          "title": "Dobre czasy",
+          "file": "audio/sierotka-marysia/009-dobre-czasy.m4a",
+          "durationSec": 1702
+        },
+        {
+          "id": "sierotka-marysia-010-koncert-mistrza-sarabandy",
+          "title": "Koncert mistrza Sarabandy",
+          "file": "audio/sierotka-marysia/010-koncert-mistrza-sarabandy.m4a",
+          "durationSec": 1282
+        },
+        {
+          "id": "sierotka-marysia-011-modraczek-i-jego-uczen",
+          "title": "Modraczek i jego uczeń",
+          "file": "audio/sierotka-marysia/011-modraczek-i-jego-uczen.m4a",
+          "durationSec": 1159
+        },
+        {
+          "id": "sierotka-marysia-012-u-krolowej-tatry",
+          "title": "U królowej Tatry",
+          "file": "audio/sierotka-marysia/012-u-krolowej-tatry.m4a",
+          "durationSec": 1632
+        },
+        {
+          "id": "sierotka-marysia-013-sobotka",
+          "title": "Sobótka",
+          "file": "audio/sierotka-marysia/013-sobotka.m4a",
+          "durationSec": 1492
+        },
+        {
+          "id": "sierotka-marysia-014-sprawa-wiechetka-i-iii",
+          "title": "Sprawa Wiechetka, I-III",
+          "file": "audio/sierotka-marysia/014-sprawa-wiechetka-i-iii.m4a",
+          "durationSec": 1418
+        },
+        {
+          "id": "sierotka-marysia-015-sprawa-wiechetka-iv-v",
+          "title": "Sprawa Wiechetka, IV-V",
+          "file": "audio/sierotka-marysia/015-sprawa-wiechetka-iv-v.m4a",
+          "durationSec": 1144
+        },
+        {
+          "id": "sierotka-marysia-016-jamuzna-popanka",
+          "title": "Jałmużna Półpanka",
+          "file": "audio/sierotka-marysia/016-jamuzna-popanka.m4a",
+          "durationSec": 1105
+        },
+        {
+          "id": "sierotka-marysia-017-powrot-krasnoludkow-pod-ziemie",
+          "title": "Powrót Krasnoludków pod ziemię",
+          "file": "audio/sierotka-marysia/017-powrot-krasnoludkow-pod-ziemie.m4a",
+          "durationSec": 644
+        }
+      ],
+      "cover": "audio/sierotka-marysia/cover.jpg",
+      "group": "powiesci",
+      "unlockDate": "2026-12-30",
+      "credit": "Wolne Lektury · czyta Diana Giurow · CC BY-SA 4.0"
+    },
+    {
+      "id": "na-jagody",
+      "title": "Na jagody",
+      "lang": "pl",
+      "color": "#4B5FB0",
+      "tracks": [
+        {
+          "id": "na-jagody-001-na-jagody",
+          "title": "Na jagody",
+          "file": "audio/na-jagody/001-na-jagody.m4a",
+          "durationSec": 925
+        }
+      ],
+      "cover": "audio/na-jagody/cover.jpg",
+      "group": "bajki",
+      "unlockDate": "2026-12-31",
+      "credit": "Wolne Lektury · czyta Diana Giurow · CC BY-SA 4.0"
+    },
+    {
+      "id": "kopciuszek",
+      "title": "Kopciuszek",
+      "lang": "pl",
+      "color": "#5B8FD6",
+      "tracks": [
+        {
+          "id": "kopciuszek-001-kopciuszek",
+          "title": "Kopciuszek",
+          "file": "audio/kopciuszek/001-kopciuszek.m4a",
+          "durationSec": 1106
+        }
+      ],
+      "cover": "audio/kopciuszek/cover.jpg",
+      "group": "bajki",
+      "unlockDate": "2027-01-01",
+      "credit": "Wolne Lektury · czyta Jan Staszczyk · Licencja Wolnej Sztuki"
+    },
+    {
+      "id": "mysi-krolik-i-niedzwiedz",
+      "title": "Mysi-królik i niedźwiedź",
+      "lang": "pl",
+      "color": "#8A6A44",
+      "tracks": [
+        {
+          "id": "mysi-krolik-i-niedzwiedz-001-mysi-krolik-i-niedzwiedz",
+          "title": "Mysi-królik i niedźwiedź",
+          "file": "audio/mysi-krolik-i-niedzwiedz/001-mysi-krolik-i-niedzwiedz.m4a",
+          "durationSec": 321
+        }
+      ],
+      "cover": "audio/mysi-krolik-i-niedzwiedz/cover.jpg",
+      "group": "bajki",
+      "unlockDate": "2027-01-02",
+      "credit": "Wolne Lektury · czyta Wiktor Korzeniewski · CC BY-SA 3.0"
+    },
+    {
+      "id": "calineczka",
+      "title": "Calineczka",
+      "lang": "pl",
+      "color": "#D86FA0",
+      "tracks": [
+        {
+          "id": "calineczka-001-calineczka",
+          "title": "Calineczka",
+          "file": "audio/calineczka/001-calineczka.m4a",
+          "durationSec": 1712
+        }
+      ],
+      "cover": "audio/calineczka/cover.jpg",
+      "group": "bajki",
+      "unlockDate": "2027-01-03",
+      "credit": "Wolne Lektury · czyta Wiktor Korzeniewski · CC BY-SA 3.0"
+    },
+    {
+      "id": "o-czym-dudni-woda",
+      "title": "O czym dudni woda w studni",
+      "lang": "pl",
+      "color": "#3B8EA5",
+      "tracks": [
+        {
+          "id": "o-czym-dudni-woda-001-o-czym-dudni-woda-w-studni",
+          "title": "O czym dudni woda w studni",
+          "file": "audio/o-czym-dudni-woda/001-o-czym-dudni-woda-w-studni.m4a",
+          "durationSec": 608
+        }
+      ],
+      "cover": "audio/o-czym-dudni-woda/cover.jpg",
+      "group": "bajki",
+      "unlockDate": "2027-01-04",
+      "credit": "Wolne Lektury · czyta Mariusz Rzepka · Licencja Wolnej Sztuki"
+    },
+    {
+      "id": "spiaca-krolewna",
+      "title": "Śpiąca królewna",
+      "lang": "pl",
+      "color": "#9B6FC4",
+      "tracks": [
+        {
+          "id": "spiaca-krolewna-001-spiaca-krolewna",
+          "title": "Śpiąca królewna",
+          "file": "audio/spiaca-krolewna/001-spiaca-krolewna.m4a",
+          "durationSec": 816
+        }
+      ],
+      "cover": "audio/spiaca-krolewna/cover.jpg",
+      "group": "bajki",
+      "unlockDate": "2027-01-05",
+      "credit": "Wolne Lektury · czyta Gabriela Oberbek i Adrian Wisniewski · CC BY-SA 3.0"
+    },
+    {
+      "id": "bialosniezka-i-rozanka",
+      "title": "Białośnieżka i Różanka",
+      "lang": "pl",
+      "color": "#C44E6A",
+      "tracks": [
+        {
+          "id": "bialosniezka-i-rozanka-001-biaosniezka-i-rozanka",
+          "title": "Białośnieżka i Różanka",
+          "file": "audio/bialosniezka-i-rozanka/001-biaosniezka-i-rozanka.m4a",
+          "durationSec": 688
+        }
+      ],
+      "cover": "audio/bialosniezka-i-rozanka/cover.jpg",
+      "group": "bajki",
+      "unlockDate": "2027-01-06",
+      "credit": "Wolne Lektury · czyta Wiktor Korzeniewski · CC BY-SA 3.0"
+    },
+    {
+      "id": "janek-wedrowniczek",
+      "title": "O Janku Wędrowniczku",
+      "lang": "pl",
+      "color": "#5A9E8F",
+      "tracks": [
+        {
+          "id": "janek-wedrowniczek-001-o-janku-wedrowniczku",
+          "title": "O Janku Wędrowniczku",
+          "file": "audio/janek-wedrowniczek/001-o-janku-wedrowniczku.m4a",
+          "durationSec": 781
+        }
+      ],
+      "cover": "audio/janek-wedrowniczek/cover.jpg",
+      "group": "bajki",
+      "unlockDate": "2027-01-07",
+      "credit": "Wolne Lektury · czyta Diana Giurow · CC BY-SA 4.0"
+    },
+    {
+      "id": "bak-i-pilka",
+      "title": "Bąk i piłka",
+      "lang": "pl",
+      "color": "#E08A3C",
+      "tracks": [
+        {
+          "id": "bak-i-pilka-001-bak-i-pika",
+          "title": "Bąk i piłka",
+          "file": "audio/bak-i-pilka/001-bak-i-pika.m4a",
+          "durationSec": 373
+        }
+      ],
+      "cover": "audio/bak-i-pilka/cover.jpg",
+      "group": "bajki",
+      "unlockDate": "2027-01-08",
+      "credit": "Wolne Lektury · czyta Mariusz Rzepka · Licencja Wolnej Sztuki"
     }
   ],
   "games": [

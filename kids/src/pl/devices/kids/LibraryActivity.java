@@ -36,9 +36,8 @@ public class LibraryActivity extends Activity {
         if (mode == null) mode = "video";
         itemId = getIntent().getStringExtra("id");
 
-        boolean dark = "audio".equals(mode);
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(dark ? Ui.DARK_BG : Ui.BG);
+        scroll.setBackgroundColor(Ui.BG);
         scroll.setFillViewport(true);
 
         content = new LinearLayout(this);
@@ -144,7 +143,7 @@ public class LibraryActivity extends Activity {
     private void renderVideoSeries(Library.Catalog cat) {
         content.addView(Ui.headerBar(this, "🎬 Filmy", Ui.INK, 0xFFEAD9B7, Ui.INK, this::finish));
         if (cat.videos.isEmpty()) {
-            content.addView(emptyHint("Brak filmów w bibliotece.\nDodaj je z laptopa: kidsctl.sh import-video + sync.", false));
+            content.addView(emptyHint("Brak filmów w bibliotece.\nDodaj je z laptopa: kidsctl.sh import-video + sync."));
             return;
         }
         Library.Progress p = Library.loadProgress(this);
@@ -152,7 +151,7 @@ public class LibraryActivity extends Activity {
         for (Library.VideoSeries s : cat.videos) {
             int done = Library.completedCount(s, p);
             String sub = done + " / " + s.episodes.size() + " · " + s.lang.toUpperCase(java.util.Locale.US);
-            cards.add(squareGridCard(s.title, sub, s.color, s.cover, "🎬", false, v -> {
+            cards.add(squareGridCard(s.title, sub, s.color, s.cover, "🎬", v -> {
                 Library.logUiTap(this, "library:video", "series:" + s.id, s.title, false);
                 Intent i = new Intent(this, LibraryActivity.class);
                 i.putExtra("mode", "video");
@@ -271,16 +270,34 @@ public class LibraryActivity extends Activity {
     }
 
     private void renderAudioStories(Library.Catalog cat) {
-        content.addView(Ui.headerBar(this, "🎧 Słuchanie", Color.WHITE, Ui.DARK_CARD, Color.WHITE, this::finish));
+        content.addView(Ui.headerBar(this, "🎧 Słuchanie", Ui.INK, 0xFFD9E6FA, Ui.INK, this::finish));
         if (cat.audio.isEmpty()) {
-            content.addView(emptyHint("Brak nagrań audio.\nDodaj je z laptopa: kidsctl.sh import-audio + sync.", true));
+            content.addView(emptyHint("Brak nagrań audio.\nDodaj je z laptopa: kidsctl.sh import-audio + sync."));
             return;
         }
+        String today = Library.todayKey();
+        boolean parent = Policy.parentMode(this);
+        boolean showAll = parent || Policy.isGuestMode(this);
+        Library.AudioShelf shelf = Library.resolveAudioShelf(this, cat, today);
+        Library.Progress p = shelf.progress;
+        java.util.Set<String> onShelf = new java.util.HashSet<>();
+        for (Library.AudioStory vs : shelf.visible) onShelf.add(vs.id);
+
         List<View> cards = new ArrayList<>();
-        for (Library.AudioStory s : cat.audio) {
-            String sub = s.tracks.size() + (s.tracks.size() == 1 ? " nagranie" : " nagrań")
-                + " · " + s.lang.toUpperCase(java.util.Locale.US);
-            cards.add(squareGridCard(s.title, sub, s.color, s.cover, "🎧", true, v -> {
+        for (Library.AudioStory s : showAll ? cat.audio : shelf.visible) {
+            if (s.tracks.isEmpty()) continue;
+            String sub;
+            String badge = shelf.badges.get(s.id);
+            if (parent) {
+                if (s.unlockDate != null && s.unlockDate.compareTo(today) > 0) sub = "📅 " + s.unlockDate;
+                else if (!onShelf.contains(s.id)) sub = "📦 Odpoczywa";
+                else sub = RotationRules.BADGE_NEW.equals(badge) ? "🆕 Na półce (nowa)" : "📌 Dziś na półce";
+            } else {
+                sub = audioStoryStatus(s, p);
+                if (!showAll && RotationRules.BADGE_NEW.equals(badge)) sub = "🆕 Nowa!";
+                else if (!showAll && RotationRules.BADGE_BACK.equals(badge) && !sub.startsWith("▶")) sub = "✨ Wróciła!";
+            }
+            cards.add(squareGridCard(s.title, sub, s.color, s.cover, "🎧", v -> {
                 Library.logUiTap(this, "library:audio", "story:" + s.id, s.title, false);
                 if (s.tracks.size() == 1) {
                     openAudioPlayer(s.id, s.tracks.get(0).id);
@@ -292,7 +309,43 @@ public class LibraryActivity extends Activity {
                 }
             }));
         }
-        addGrid(cards, 2, 3, 178);
+        if (!showAll && shelf.nextLocked != null) {
+            final Library.AudioStory lockedRef = shelf.nextLocked;
+            final String waitMsg = shelf.daysUntilNextLocked <= 1
+                ? "🎁 Już jutro!"
+                : ("🎁 Za " + shelf.daysUntilNextLocked + " dni");
+            View gift = squareGridCard("Nowa bajka wkrótce!", waitMsg, 0xFF8AA6D6, null, "🎁", v -> {
+                Library.logUiTap(this, "library:audio", "locked_story:" + lockedRef.id, lockedRef.title, true);
+                String toast = shelf.daysUntilNextLocked <= 1
+                    ? "🎁 Nowa bajka już jutro!"
+                    : ("🎁 Nowa bajka za " + shelf.daysUntilNextLocked + " dni!");
+                Toast.makeText(this, toast, Toast.LENGTH_SHORT).show();
+            });
+            gift.setAlpha(0.8f);
+            cards.add(gift);
+        }
+        // Każdy kafelek bajki ma podpis, więc jest wyższy niż w grach (dwuwierszowy tytuł się mieści).
+        addGrid(cards, 2, 3, isLandscape() ? 186 : 212);
+        if (!showAll && shelf.restingCount > 0) {
+            TextView note = new TextView(this);
+            note.setText("🔄 Inne bajki odpoczywają w pudełku i wrócą za kilka dni");
+            note.setTextSize(13);
+            note.setTextColor(Ui.MUTED);
+            note.setGravity(Gravity.CENTER);
+            note.setPadding(Ui.dp(this, 8), Ui.dp(this, 4), Ui.dp(this, 8), Ui.dp(this, 12));
+            content.addView(note);
+        }
+    }
+
+    /** Krótki, obrazkowy stan bajki dla dziecka: słuchaj dalej, ile rozdziałów, wysłuchana albo czas. */
+    private String audioStoryStatus(Library.AudioStory s, Library.Progress p) {
+        int done = Library.completedAudioCount(s, p);
+        int next = Library.nextAudioIndex(s, p);
+        if (next >= 0 && p.audioPositions.containsKey(s.tracks.get(next).id)) return "▶ Słuchaj dalej";
+        if (s.tracks.size() > 1) return "📖 " + done + " / " + s.tracks.size();
+        if (done > 0) return "✓ Wysłuchana";
+        int min = Math.max(1, Math.round(s.tracks.get(0).durationSec / 60f));
+        return "⏱ " + min + " min";
     }
 
     private void renderAudioTracks(Library.AudioStory s) {
@@ -300,39 +353,85 @@ public class LibraryActivity extends Activity {
             finish();
             return;
         }
-        content.addView(Ui.headerBar(this, s.title, Color.WHITE, Ui.DARK_CARD, Color.WHITE, this::finish));
+        content.addView(Ui.headerBar(this, s.title, Ui.INK, 0xFFD9E6FA, Ui.INK, this::finish));
+        Library.Progress p = Library.loadProgress(this);
+        int next = Library.nextAudioIndex(s, p);
+
+        if (s.cover != null || s.credit != null) {
+            LinearLayout hero = new LinearLayout(this);
+            hero.setOrientation(LinearLayout.HORIZONTAL);
+            hero.setGravity(Gravity.CENTER_VERTICAL);
+            hero.setPadding(Ui.dp(this, 4), 0, Ui.dp(this, 4), Ui.dp(this, 14));
+            Bitmap bm = s.cover != null ? Library.loadBitmap(Library.safeFile(this, s.cover), 320) : null;
+            if (bm != null) {
+                ImageView iv = new ImageView(this);
+                iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                iv.setImageBitmap(bm);
+                Ui.clipRounded(iv, 18);
+                hero.addView(iv, new LinearLayout.LayoutParams(Ui.dp(this, 96), Ui.dp(this, 96)));
+            }
+            TextView info = new TextView(this);
+            String count = s.tracks.size() + " części · ✓ " + Library.completedAudioCount(s, p);
+            info.setText(s.credit != null ? count + "\n" + s.credit : count);
+            info.setTextSize(13);
+            info.setTextColor(Ui.MUTED);
+            info.setPadding(Ui.dp(this, 14), 0, 0, 0);
+            hero.addView(info, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            content.addView(hero);
+        }
+
         List<View> cards = new ArrayList<>();
         for (int idx = 0; idx < s.tracks.size(); idx++) {
             Library.AudioTrack tr = s.tracks.get(idx);
+            boolean done = p.completedAudio.containsKey(tr.id);
+            boolean isNext = idx == next;
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.HORIZONTAL);
             card.setGravity(Gravity.CENTER_VERTICAL);
-            card.setBackground(Ui.rounded(this, Ui.DARK_CARD, 20));
-            card.setPadding(Ui.dp(this, 18), Ui.dp(this, 16), Ui.dp(this, 18), Ui.dp(this, 16));
+            card.setBackground(Ui.roundedBorder(this, isNext ? 0xFFFFFBF0 : Ui.CARD_LIGHT,
+                isNext ? Ui.ACCENT_GOLD : 0xFFE5D4B3, isNext ? 3 : 1, 20));
+            card.setPadding(Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 12));
+
+            TextView num = new TextView(this);
+            num.setText(done ? "✓" : String.valueOf(idx + 1));
+            num.setTextSize(20);
+            num.setTypeface(Typeface.DEFAULT_BOLD);
+            num.setTextColor(Color.WHITE);
+            num.setGravity(Gravity.CENTER);
+            num.setBackground(Ui.rounded(this, done ? Ui.ACCENT_GAME : s.color, 16));
+            card.addView(num, new LinearLayout.LayoutParams(Ui.dp(this, 52), Ui.dp(this, 52)));
 
             LinearLayout info = new LinearLayout(this);
             info.setOrientation(LinearLayout.VERTICAL);
+            info.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 8), 0);
             TextView title = new TextView(this);
-            title.setText((idx + 1) + ". " + tr.title);
-            title.setTextSize(20);
+            title.setText(tr.title);
+            title.setTextSize(19);
             title.setTypeface(Typeface.DEFAULT_BOLD);
-            title.setTextColor(Color.WHITE);
+            title.setTextColor(Ui.INK);
             info.addView(title);
 
-            if (tr.durationSec > 0) {
-                TextView dur = new TextView(this);
-                dur.setText(Ui.formatDuration(tr.durationSec));
-                dur.setTextSize(14);
-                dur.setTextColor(0xFFAEC2DE);
-                dur.setPadding(0, Ui.dp(this, 4), 0, 0);
-                info.addView(dur);
+            String meta = Ui.formatDuration(tr.durationSec);
+            if (isNext || p.audioPositions.containsKey(tr.id)) {
+                String lead = p.audioPositions.containsKey(tr.id) ? "▶ Słuchaj dalej" : "⭐ Następna";
+                meta = meta.isEmpty() ? lead : lead + " · " + meta;
+            } else if (done) {
+                meta = meta.isEmpty() ? "✓ Wysłuchana" : "✓ Wysłuchana · " + meta;
+            }
+            if (!meta.isEmpty()) {
+                TextView sub = new TextView(this);
+                sub.setText(meta);
+                sub.setTextSize(14);
+                sub.setTextColor(isNext ? 0xFFB07800 : Ui.MUTED);
+                sub.setPadding(0, Ui.dp(this, 4), 0, 0);
+                info.addView(sub);
             }
             card.addView(info, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
             TextView play = new TextView(this);
             play.setText("▶");
             play.setTextSize(26);
-            play.setTextColor(0xFF7CB4FF);
+            play.setTextColor(s.color);
             card.addView(play);
 
             final String tid = tr.id;
@@ -393,7 +492,7 @@ public class LibraryActivity extends Activity {
                 if (RotationRules.BADGE_NEW.equals(b)) sub = "🆕 Nowa!";
                 else if (RotationRules.BADGE_BACK.equals(b)) sub = "✨ Wróciła!";
             }
-            View card = squareGridCard(g.title, sub, g.color, g.icon, "🎮", false, v -> {
+            View card = squareGridCard(g.title, sub, g.color, g.icon, "🎮", v -> {
                 boolean blocked = Policy.enforce(this);
                 Library.logUiTap(this, "library:game", "game:" + g.id, g.title, blocked);
                 if (blocked) {
@@ -419,7 +518,7 @@ public class LibraryActivity extends Activity {
             final String waitMsg = shelf.daysUntilNextLocked <= 1
                 ? "🎁 Już jutro!"
                 : ("🎁 Za " + shelf.daysUntilNextLocked + " dni");
-            View gift = squareGridCard("Nowa gra wkrótce!", waitMsg, 0xFFC59B5F, null, "🎁", false, v -> {
+            View gift = squareGridCard("Nowa gra wkrótce!", waitMsg, 0xFFC59B5F, null, "🎁", v -> {
                 Library.logUiTap(this, "library:game", "locked_game:" + lockedRef.id, lockedRef.title, true);
                 String toast = shelf.daysUntilNextLocked <= 1
                     ? "🎁 Niespodzianka otworzy się już jutro!"
@@ -431,7 +530,7 @@ public class LibraryActivity extends Activity {
         }
 
         if (logicCards.isEmpty() && mathCards.isEmpty() && worldCards.isEmpty()) {
-            content.addView(emptyHint("Brak gier.\nDodaj grę HTML5 w kids-library/games/ albo zainstaluj Khan Academy Kids.", false));
+            content.addView(emptyHint("Brak gier.\nDodaj grę HTML5 w kids-library/games/ albo zainstaluj Khan Academy Kids."));
             return;
         }
         int cardH = isLandscape() ? 156 : 186;
@@ -503,12 +602,11 @@ public class LibraryActivity extends Activity {
 
     /** Kwadratowy, obrazkowy kafelek do siatki z zaokrągloną okładką 3D i gradientem. */
     private View squareGridCard(String title, String subtitle, int accentColor,
-                                String imageRel, String fallbackEmoji, boolean dark, View.OnClickListener onClick) {
+                                String imageRel, String fallbackEmoji, View.OnClickListener onClick) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER);
-        card.setBackground(dark ? Ui.roundedBorder(this, Ui.DARK_CARD, 0xFF33435E, 2, 26)
-            : Ui.glossyCard(this, accentColor, 26));
+        card.setBackground(Ui.glossyCard(this, accentColor, 26));
         card.setPadding(Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10));
         card.setElevation(Ui.dp(this, 5));
         card.setOnClickListener(onClick);
@@ -528,7 +626,7 @@ public class LibraryActivity extends Activity {
             em.setText(fallbackEmoji);
             em.setTextSize(46);
             em.setGravity(Gravity.CENTER);
-            em.setBackground(Ui.rounded(this, dark ? accentColor : Ui.darken(accentColor, 0.82f), 20));
+            em.setBackground(Ui.rounded(this, Ui.darken(accentColor, 0.82f), 20));
             card.addView(em, new LinearLayout.LayoutParams(iconSize, iconSize));
         }
 
@@ -547,7 +645,7 @@ public class LibraryActivity extends Activity {
             TextView tvSub = new TextView(this);
             tvSub.setText(subtitle);
             tvSub.setTextSize(13);
-            tvSub.setTextColor(dark ? 0xFFAEC2DE : 0xEEFFFFFF);
+            tvSub.setTextColor(0xEEFFFFFF);
             tvSub.setGravity(Gravity.CENTER);
             tvSub.setPadding(0, Ui.dp(this, 2), 0, 0);
             card.addView(tvSub);
@@ -555,11 +653,11 @@ public class LibraryActivity extends Activity {
         return card;
     }
 
-    private TextView emptyHint(String text, boolean dark) {
+    private TextView emptyHint(String text) {
         TextView tv = new TextView(this);
         tv.setText(text);
         tv.setTextSize(18);
-        tv.setTextColor(dark ? 0xFFAEC2DE : Ui.MUTED);
+        tv.setTextColor(Ui.MUTED);
         tv.setGravity(Gravity.CENTER);
         tv.setPadding(Ui.dp(this, 24), Ui.dp(this, 48), Ui.dp(this, 24), Ui.dp(this, 24));
         return tv;

@@ -17,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -108,14 +109,21 @@ final class Library {
         final String lang;
         final int color;
         final String cover;
+        final String group;
+        final String unlockDate;
+        final String credit;
         final List<AudioTrack> tracks;
 
-        AudioStory(String id, String title, String lang, int color, String cover, List<AudioTrack> tracks) {
+        AudioStory(String id, String title, String lang, int color, String cover,
+                   String group, String unlockDate, String credit, List<AudioTrack> tracks) {
             this.id = id;
             this.title = title;
             this.lang = lang;
             this.color = color;
             this.cover = cover;
+            this.group = group;
+            this.unlockDate = unlockDate;
+            this.credit = credit;
             this.tracks = tracks;
         }
 
@@ -308,7 +316,9 @@ final class Library {
     static final class Progress {
         final Map<String, String> completedVideos = new HashMap<>();
         final Map<String, Integer> audioPositions = new HashMap<>();
+        final Map<String, String> completedAudio = new HashMap<>();
         final RotationRules.State rotation = new RotationRules.State();
+        final RotationRules.State audioRotation = new RotationRules.State();
         String lastPlayedGameId;
         JSONObject masteryV2 = new JSONObject();
 
@@ -571,7 +581,10 @@ final class Library {
                     tracks.add(new AudioTrack(tid, id, ttitle, file, to.optInt("durationSec", 0)));
                 }
             }
-            out.add(new AudioStory(id, title, lang, color, cover, tracks));
+            String group = optNonEmpty(o, "group");
+            if (group == null) group = "en".equals(lang) ? "english" : "bajki";
+            out.add(new AudioStory(id, title, lang, color, cover, group,
+                optNonEmpty(o, "unlockDate"), optNonEmpty(o, "credit"), tracks));
         }
         return out;
     }
@@ -669,41 +682,77 @@ final class Library {
             p.lastPlayedGameId = optNonEmpty(root, "lastPlayedGame");
             JSONObject mastery = root.optJSONObject("masteryV2");
             if (mastery != null) p.masteryV2 = mastery;
-            JSONObject rot = root.optJSONObject("rotation");
-            if (rot != null) {
-                p.rotation.lastRotationDay = optNonEmpty(rot, "day");
-                JSONArray shelf = rot.optJSONArray("shelf");
-                if (shelf != null) {
-                    for (int i = 0; i < shelf.length(); i++) {
-                        String id = shelf.optString(i, "");
-                        if (!id.isEmpty()) p.rotation.shelfIds.add(id);
-                    }
-                }
-                JSONObject badges = rot.optJSONObject("badges");
-                if (badges != null) {
-                    for (Iterator<String> it = badges.keys(); it.hasNext(); ) {
-                        String k = it.next();
-                        String v = badges.optString(k, "");
-                        if (!v.isEmpty()) p.rotation.shelfBadges.put(k, v);
-                    }
-                }
-                JSONObject gamesObj = rot.optJSONObject("games");
-                if (gamesObj != null) {
-                    for (Iterator<String> it = gamesObj.keys(); it.hasNext(); ) {
-                        String k = it.next();
-                        JSONObject go = gamesObj.optJSONObject(k);
-                        if (go == null) continue;
-                        RotationRules.GameMeta m = p.rotation.metaOf(k);
-                        m.firstShown = optNonEmpty(go, "firstShown");
-                        m.lastPlayed = optNonEmpty(go, "lastPlayed");
-                        m.restUntil = optNonEmpty(go, "restUntil");
-                        m.sessions = Math.max(0, go.optInt("sessions", 0));
-                    }
+            JSONObject ca = root.optJSONObject("completedAudio");
+            if (ca != null) {
+                for (Iterator<String> it = ca.keys(); it.hasNext(); ) {
+                    String k = it.next();
+                    String v = ca.optString(k, "");
+                    if (!v.isEmpty()) p.completedAudio.put(k, v);
                 }
             }
+            readRotation(root.optJSONObject("rotation"), p.rotation);
+            readRotation(root.optJSONObject("audioRotation"), p.audioRotation);
         } catch (Exception ignored) {
         }
         return p;
+    }
+
+    private static void readRotation(JSONObject rot, RotationRules.State state) {
+        if (rot == null) return;
+        state.lastRotationDay = optNonEmpty(rot, "day");
+        JSONArray shelf = rot.optJSONArray("shelf");
+        if (shelf != null) {
+            for (int i = 0; i < shelf.length(); i++) {
+                String id = shelf.optString(i, "");
+                if (!id.isEmpty()) state.shelfIds.add(id);
+            }
+        }
+        JSONObject badges = rot.optJSONObject("badges");
+        if (badges != null) {
+            for (Iterator<String> it = badges.keys(); it.hasNext(); ) {
+                String k = it.next();
+                String v = badges.optString(k, "");
+                if (!v.isEmpty()) state.shelfBadges.put(k, v);
+            }
+        }
+        JSONObject gamesObj = rot.optJSONObject("games");
+        if (gamesObj != null) {
+            for (Iterator<String> it = gamesObj.keys(); it.hasNext(); ) {
+                String k = it.next();
+                JSONObject go = gamesObj.optJSONObject(k);
+                if (go == null) continue;
+                RotationRules.GameMeta m = state.metaOf(k);
+                m.firstShown = optNonEmpty(go, "firstShown");
+                m.lastPlayed = optNonEmpty(go, "lastPlayed");
+                m.restUntil = optNonEmpty(go, "restUntil");
+                m.sessions = Math.max(0, go.optInt("sessions", 0));
+            }
+        }
+    }
+
+    private static JSONObject writeRotation(RotationRules.State state) throws org.json.JSONException {
+        JSONObject rot = new JSONObject();
+        if (state.lastRotationDay != null) rot.put("day", state.lastRotationDay);
+        JSONArray shelf = new JSONArray();
+        for (String id : state.shelfIds) shelf.put(id);
+        rot.put("shelf", shelf);
+        JSONObject badges = new JSONObject();
+        for (Map.Entry<String, String> e : state.shelfBadges.entrySet()) {
+            badges.put(e.getKey(), e.getValue());
+        }
+        rot.put("badges", badges);
+        JSONObject gamesObj = new JSONObject();
+        for (Map.Entry<String, RotationRules.GameMeta> e : state.games.entrySet()) {
+            RotationRules.GameMeta m = e.getValue();
+            JSONObject go = new JSONObject();
+            if (m.firstShown != null) go.put("firstShown", m.firstShown);
+            if (m.lastPlayed != null) go.put("lastPlayed", m.lastPlayed);
+            if (m.restUntil != null) go.put("restUntil", m.restUntil);
+            if (m.sessions > 0) go.put("sessions", m.sessions);
+            gamesObj.put(e.getKey(), go);
+        }
+        rot.put("games", gamesObj);
+        return rot;
     }
 
     private static synchronized void saveProgress(Context c, String profileId, Progress p) {
@@ -717,31 +766,18 @@ final class Library {
             for (Map.Entry<String, Integer> e : p.audioPositions.entrySet()) {
                 ap.put(e.getKey(), e.getValue());
             }
-            JSONObject rot = new JSONObject();
-            if (p.rotation.lastRotationDay != null) rot.put("day", p.rotation.lastRotationDay);
-            JSONArray shelf = new JSONArray();
-            for (String id : p.rotation.shelfIds) shelf.put(id);
-            rot.put("shelf", shelf);
-            JSONObject badges = new JSONObject();
-            for (Map.Entry<String, String> e : p.rotation.shelfBadges.entrySet()) {
-                badges.put(e.getKey(), e.getValue());
+            JSONObject ca = new JSONObject();
+            for (Map.Entry<String, String> e : p.completedAudio.entrySet()) {
+                ca.put(e.getKey(), e.getValue());
             }
-            rot.put("badges", badges);
-            JSONObject gamesObj = new JSONObject();
-            for (Map.Entry<String, RotationRules.GameMeta> e : p.rotation.games.entrySet()) {
-                RotationRules.GameMeta m = e.getValue();
-                JSONObject go = new JSONObject();
-                if (m.firstShown != null) go.put("firstShown", m.firstShown);
-                if (m.lastPlayed != null) go.put("lastPlayed", m.lastPlayed);
-                if (m.restUntil != null) go.put("restUntil", m.restUntil);
-                if (m.sessions > 0) go.put("sessions", m.sessions);
-                gamesObj.put(e.getKey(), go);
-            }
-            rot.put("games", gamesObj);
             root.put("completedVideos", cv);
             root.put("audioPositions", ap);
             if (p.lastPlayedGameId != null) root.put("lastPlayedGame", p.lastPlayedGameId);
-            root.put("rotation", rot);
+            root.put("rotation", writeRotation(p.rotation));
+            if (ca.length() > 0) root.put("completedAudio", ca);
+            if (!p.audioRotation.games.isEmpty() || p.audioRotation.lastRotationDay != null) {
+                root.put("audioRotation", writeRotation(p.audioRotation));
+            }
             if (p.masteryV2.length() > 0) root.put("masteryV2", p.masteryV2);
             writeAtomic(new File(stateDir(c, profileId), "progress.json"), root.toString(2) + "\n");
         } catch (Exception ignored) {
@@ -876,6 +912,99 @@ final class Library {
         }
         GameItem nextLocked = plan.nextLockedId != null ? byId.get(plan.nextLockedId) : null;
         return new ShelfResult(visible, plan.badges, plan.restingCount, nextLocked, plan.daysUntilNextLocked, p.rotation, masteredSkills);
+    }
+
+    static final class AudioShelf {
+        final List<AudioStory> visible;
+        final Map<String, String> badges;
+        final int restingCount;
+        final AudioStory nextLocked;
+        final int daysUntilNextLocked;
+        final Progress progress;
+
+        AudioShelf(List<AudioStory> visible, Map<String, String> badges, int restingCount,
+                   AudioStory nextLocked, int daysUntilNextLocked, Progress progress) {
+            this.visible = visible;
+            this.badges = badges;
+            this.restingCount = restingCount;
+            this.nextLocked = nextLocked;
+            this.daysUntilNextLocked = daysUntilNextLocked;
+            this.progress = progress;
+        }
+    }
+
+    /** Dzienna półka słuchania: ta sama rotacja co w grach, ale z własnym stanem i rodzajami nagrań. */
+    static synchronized AudioShelf resolveAudioShelf(Context c, Catalog cat, String today) {
+        String profileId = Policy.activeProfileId(c);
+        Progress p = loadProgress(c, profileId);
+        List<RotationRules.Entry> entries = new ArrayList<>(cat.audio.size());
+        Map<String, AudioStory> byId = new HashMap<>();
+        for (AudioStory s : cat.audio) {
+            if (s.tracks.isEmpty()) continue;
+            entries.add(new RotationRules.Entry(s.id, s.group, "core", s.unlockDate));
+            byId.put(s.id, s);
+        }
+        // Do 3 historii słuchanych w ostatnich dniach zostaje na półce (najpierw niedokończone, potem
+        // najświeższe), żeby dziecko mogło dokończyć albo posłuchać ulubionej jeszcze raz.
+        List<AudioStory> recent = new ArrayList<>();
+        for (AudioStory s : byId.values()) {
+            RotationRules.GameMeta m = p.audioRotation.games.get(s.id);
+            if (m != null && m.lastPlayed != null
+                    && RotationRules.daysBetween(m.lastPlayed, today) <= RotationRules.ACTIVE_FAV_DAYS) {
+                recent.add(s);
+            }
+        }
+        recent.sort((a, b) -> {
+            boolean ua = nextAudioIndex(a, p) >= 0;
+            boolean ub = nextAudioIndex(b, p) >= 0;
+            if (ua != ub) return ua ? -1 : 1;
+            return p.audioRotation.games.get(b.id).lastPlayed.compareTo(p.audioRotation.games.get(a.id).lastPlayed);
+        });
+        Set<String> keep = new HashSet<>();
+        for (int i = 0; i < Math.min(3, recent.size()); i++) keep.add(recent.get(i).id);
+        RotationRules.Plan plan = RotationRules.resolve(entries, p.audioRotation, today,
+            RotationRules.DEFAULT_MAX_VISIBLE_AUDIO, Collections.emptySet(), RotationRules.AUDIO_GROUPS, keep);
+        if (plan.stateChanged) saveProgress(c, profileId, p);
+        List<AudioStory> visible = new ArrayList<>(plan.visibleIds.size());
+        for (String id : plan.visibleIds) {
+            AudioStory s = byId.get(id);
+            if (s != null) visible.add(s);
+        }
+        AudioStory nextLocked = plan.nextLockedId != null ? byId.get(plan.nextLockedId) : null;
+        return new AudioShelf(visible, plan.badges, plan.restingCount, nextLocked, plan.daysUntilNextLocked, p);
+    }
+
+    /** Odsłuch utrzymuje bajkę na półce i gasi odznakę NEW — zapisywany w profilu, który słucha. */
+    static synchronized void recordAudioListened(Context c, String profileId, String storyId) {
+        Progress p = loadProgress(c, profileId);
+        RotationRules.recordPlay(p.audioRotation, storyId, todayKey());
+        saveProgress(c, profileId, p);
+    }
+
+    static synchronized void markAudioCompleted(Context c, String profileId, String trackId) {
+        Progress p = loadProgress(c, profileId);
+        p.completedAudio.put(trackId, todayKey());
+        p.audioPositions.remove(trackId);
+        saveProgress(c, profileId, p);
+    }
+
+    /** Indeks nagrania, od którego warto kontynuować: przerwane, a potem pierwsze niewysłuchane. */
+    static int nextAudioIndex(AudioStory s, Progress p) {
+        for (int i = 0; i < s.tracks.size(); i++) {
+            if (p.audioPositions.containsKey(s.tracks.get(i).id)) return i;
+        }
+        for (int i = 0; i < s.tracks.size(); i++) {
+            if (!p.completedAudio.containsKey(s.tracks.get(i).id)) return i;
+        }
+        return -1;
+    }
+
+    static int completedAudioCount(AudioStory s, Progress p) {
+        int n = 0;
+        for (AudioTrack t : s.tracks) {
+            if (p.completedAudio.containsKey(t.id)) n++;
+        }
+        return n;
     }
 
     static synchronized void markVideoCompleted(Context c, String episodeId) {

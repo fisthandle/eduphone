@@ -26,7 +26,11 @@ kids/kidsctl.sh import-video numberblocks "https://..." --series-title "Numberbl
 kids/kidsctl.sh import-video numberblocks "https://..." --inbox
 
 # Dodanie nagrania audio do historii
-kids/kidsctl.sh import-audio kropla-wody plik.mp3 --story-title "Podróż kropli wody" --title "Część 1" --lang pl
+kids/kidsctl.sh import-audio kropla-wody plik.mp3 --story-title "Podróż kropli wody" --title "Część 1" --lang pl \
+  --group swiat --unlock-date 2027-01-10
+# Półka „Słuchanie” rotuje historie jak gry: 6 dziennie, po jednej z każdego rodzaju
+# (bajki/powiesci/wiersze/swiat/english) gdy któraś nie odpoczywa, premiery z unlockDate jako 🆕,
+# do 3 ostatnio słuchanych zostaje (najpierw niedokończone), nieruszane odpoczywają.
 
 # Sprawdzenie manifestu i plików bez łączenia z telefonem
 kids/kidsctl.sh validate

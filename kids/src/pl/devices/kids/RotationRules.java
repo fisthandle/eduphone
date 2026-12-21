@@ -34,6 +34,9 @@ final class RotationRules {
     static final String BADGE_BACK = "BACK";
 
     private static final String[] PILLAR_GROUPS = {"swiat", "matematyka", "logika", "jezyk", "tworczosc"};
+    /** Rodzaje nagrań na półce słuchania: każdego dnia po jednym z każdego, który nie odpoczywa. */
+    static final String[] AUDIO_GROUPS = {"bajki", "powiesci", "wiersze", "swiat", "english"};
+    static final int DEFAULT_MAX_VISIBLE_AUDIO = 6;
 
     private RotationRules() {
     }
@@ -189,6 +192,12 @@ final class RotationRules {
 
     static Plan resolve(List<Entry> catalog, State state, String today, int rawMaxVisible,
                         Set<String> masteredSkills) {
+        return resolve(catalog, state, today, rawMaxVisible, masteredSkills, PILLAR_GROUPS, Collections.emptySet());
+    }
+
+    /** keepIds: ostatnio używane pozycje (np. przerwana bajka), które zostają na półce przed premierami i rotacją. */
+    static Plan resolve(List<Entry> catalog, State state, String today, int rawMaxVisible,
+                        Set<String> masteredSkills, String[] pillarGroups, Set<String> keepIds) {
         int maxVisible = Math.max(3, rawMaxVisible <= 0 ? DEFAULT_MAX_VISIBLE : rawMaxVisible);
         Map<String, Entry> byId = new LinkedHashMap<>();
         List<Entry> unlocked = new ArrayList<>();
@@ -243,6 +252,10 @@ final class RotationRules {
         // 2. Złóż dzisiejszą półkę do cap pozycji.
         LinkedHashSet<String> selected = new LinkedHashSet<>();
         Map<String, String> badges = new LinkedHashMap<>();
+        for (Entry e : unlocked) {
+            if (selected.size() >= cap - 1) break;
+            if (keepIds.contains(e.id)) selected.add(e.id);
+        }
 
         // Krok A: Świeże premiery (maks. 2 sloty dziennie), żeby nowe gry zawsze były zauważalne.
         List<Entry> premieres = new ArrayList<>();
@@ -265,7 +278,7 @@ final class RotationRules {
         }
 
         // Krok B: Po jednym dostępnym zajęciu z każdej dziedziny, jeśli wystarcza miejsca.
-        for (String group : PILLAR_GROUPS) {
+        for (String group : pillarGroups) {
             if (selected.size() >= cap) break;
             if (hasGroup(selected, byId, group)) continue;
             Entry pick = pickBestForGroup(unlocked, selected, state, today, group, masteredSkills);

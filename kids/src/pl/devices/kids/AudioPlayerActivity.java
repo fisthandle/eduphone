@@ -133,6 +133,15 @@ public class AudioPlayerActivity extends Activity {
         titleTv.setTypeface(Typeface.DEFAULT_BOLD);
         titleTv.setTextColor(Color.WHITE);
         titleTv.setGravity(landscape ? Gravity.START : Gravity.CENTER);
+        if (story.credit != null) {
+            // Atrybucja licencji (np. CC BY-SA Wolnych Lektur) drobnym drukiem pod tytułem.
+            android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder(track.title + "\n");
+            int from = sb.length();
+            sb.append(story.credit);
+            sb.setSpan(new android.text.style.RelativeSizeSpan(0.55f), from, sb.length(), 0);
+            sb.setSpan(new android.text.style.ForegroundColorSpan(0xFFAEC2DE), from, sb.length(), 0);
+            titleTv.setText(sb);
+        }
 
         if (landscape) {
             LinearLayout hero = new LinearLayout(this);

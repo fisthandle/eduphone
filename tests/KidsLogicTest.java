@@ -177,11 +177,68 @@ public class KidsLogicTest {
         assertEq(true, "zosia".equals(ProfileRules.restoreTargetAfterGuest(secondPrev)), "second guest restores Zosia");
         assertEq(14, firstRefund + secondRefund, "two guest refunds exclude child's 7 minutes");
 
+        testAudioRotation();
         testMastery();
         testSkillUnlock();
         testPolicyTimesAndLimits();
         testPinHash();
         System.out.println("OK: KidsLogicTest");
+    }
+
+    /** Półka słuchania: 6 bajek, różne rodzaje, premiery, słuchana bajka zostaje, nieruszane rotują. */
+    private static void testAudioRotation() {
+        List<RotationRules.Entry> cat = new java.util.ArrayList<>(List.of(
+            new RotationRules.Entry("bajkowisko", "bajki", "core", null),
+            new RotationRules.Entry("swiat", "swiat", "core", null),
+            new RotationRules.Entry("english", "english", "core", null),
+            new RotationRules.Entry("tuwim", "wiersze", "core", "2026-12-21"),
+            new RotationRules.Entry("dolittle", "powiesci", "core", "2026-12-21"),
+            new RotationRules.Entry("zajac", "bajki", "core", "2026-12-21"),
+            new RotationRules.Entry("kapturek", "bajki", "core", "2026-12-22")
+        ));
+        for (int i = 0; i < 8; i++) cat.add(new RotationRules.Entry("basn" + i, "bajki", "core", "2026-12-21"));
+        String[] groups = RotationRules.AUDIO_GROUPS;
+        int cap = RotationRules.DEFAULT_MAX_VISIBLE_AUDIO;
+        RotationRules.State st = new RotationRules.State();
+
+        RotationRules.Plan d1 = RotationRules.resolve(cat, st, "2026-12-21", cap, Set.of(), groups, Set.of());
+        assertEq(6L, d1.visibleIds.size(), "audio shelf capped to 6");
+        for (String id : List.of("tuwim", "dolittle", "swiat", "english")) {
+            assertEq(true, d1.visibleIds.contains(id), "audio shelf shows every kind: " + id);
+        }
+        assertEq(true, "kapturek".equals(d1.nextLockedId), "next audio premiere is kapturek");
+
+        // Dziecko zaczyna Dolittle (przerywa w połowie) — jutro i pojutrze rozdziały mają czekać na półce.
+        RotationRules.recordPlay(st, "dolittle", "2026-12-21");
+        RotationRules.Plan d2 = RotationRules.resolve(cat, st, "2026-12-22", cap, Set.of(), groups, Set.of());
+        assertEq(true, d2.visibleIds.contains("dolittle"), "half-listened story stays next day");
+        assertEq(true, RotationRules.BADGE_NEW.equals(d2.badges.get("kapturek")), "new story premieres with NEW");
+        RotationRules.Plan d3 = RotationRules.resolve(cat, st, "2026-12-23", cap, Set.of(), groups, Set.of());
+        assertEq(true, d3.visibleIds.contains("dolittle"), "story listened 2 days ago still stays");
+
+        // Bez słuchania półka się zmienia: po kilku dniach pojawiają się bajki, których wcześniej nie było.
+        Set<String> seen = new java.util.HashSet<>(d1.visibleIds);
+        seen.addAll(d2.visibleIds);
+        seen.addAll(d3.visibleIds);
+        for (String day : List.of("2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27", "2026-12-28")) {
+            RotationRules.Plan d = RotationRules.resolve(cat, st, day, cap, Set.of(), groups, Set.of());
+            assertEq(6L, d.visibleIds.size(), "audio shelf stays full on " + day);
+            seen.addAll(d.visibleIds);
+        }
+        assertEq(true, seen.size() >= 10, "audio rotation shows many stories over a week: " + seen.size());
+        // Rozpoczęta bajka spoza pierwszych slotów zostaje mimo dwóch premier i pełnych rodzajów.
+        List<RotationRules.Entry> busy = new java.util.ArrayList<>(cat);
+        busy.add(new RotationRules.Entry("legendy", "bajki", "core", "2026-12-21"));
+        busy.add(new RotationRules.Entry("premiera1", "bajki", "core", "2026-12-29"));
+        busy.add(new RotationRules.Entry("premiera2", "bajki", "core", "2026-12-29"));
+        RotationRules.State bs = new RotationRules.State();
+        RotationRules.resolve(busy, bs, "2026-12-28", cap, Set.of(), groups, Set.of());
+        RotationRules.recordPlay(bs, "legendy", "2026-12-28");
+        RotationRules.Plan kept = RotationRules.resolve(busy, bs, "2026-12-29", cap, Set.of(), groups, Set.of("legendy"));
+        assertEq(true, kept.visibleIds.contains("legendy"), "started story kept despite premieres: " + kept.visibleIds);
+        assertEq(true, kept.visibleIds.contains("premiera1") || kept.visibleIds.contains("premiera2"), "premiere still shown");
+        RotationRules.GameMeta lm = bs.games.get("legendy");
+        assertEq(true, lm.restUntil == null, "started story is not sent to rest");
     }
 
     private static void testMastery() {

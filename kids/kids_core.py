@@ -159,6 +159,10 @@ def load_manifest(library_dir: Path) -> dict:
     return data
 
 
+# Rodzaje nagrań rotowane na półce słuchania (RotationRules.AUDIO_GROUPS).
+AUDIO_GROUPS = ("bajki", "powiesci", "wiersze", "swiat", "english")
+
+
 def validate_manifest(library_dir: Path, data: dict, *, allow_missing_media: bool = False) -> list[str]:
     errors: list[str] = []
     if data.get("version") != 1:
@@ -255,6 +259,16 @@ def validate_manifest(library_dir: Path, data: dict, *, allow_missing_media: boo
         if not story.get("title"):
             errors.append(f"{label}: brak title")
         check_file(story.get("cover"), f"{label}.cover", required=False)
+        if story.get("group", "bajki") not in AUDIO_GROUPS:
+            errors.append(f"{label}: nieznany group {story.get('group')!r} (dozwolone: {', '.join(AUDIO_GROUPS)})")
+        story_unlock = story.get("unlockDate")
+        if story_unlock is not None:
+            try:
+                if not isinstance(story_unlock, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", story_unlock):
+                    raise ValueError
+                date.fromisoformat(story_unlock)
+            except ValueError:
+                errors.append(f"{label}: unlockDate musi być prawdziwą datą RRRR-MM-DD (jest {story_unlock!r})")
         tracks = story.get("tracks", [])
         if not isinstance(tracks, list):
             errors.append(f"{label}.tracks musi być listą")
