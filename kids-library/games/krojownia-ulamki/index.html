@@ -371,7 +371,7 @@ const levels = [
   null,
   {kind:"sponge",n:2,friends:2,flex:true}, {kind:"pizza",n:2,friends:2,flex:true},
   {kind:"chocolate",n:4,friends:4}, {kind:"cake",n:4,friends:4},
-  {kind:"plank",n:3,friends:3}, {kind:"cake",n:3,friends:3,radial:true},
+  {kind:"plank",n:3,friends:3}, {kind:"cake",n:3,friends:3},
   {kind:"square",n:2,friends:2,axis:"rectangle"}, {kind:"square",n:2,friends:2,axis:"diagonal"},
   {kind:"cake",goal:1/2}, {kind:"pizza",goal:2/3}, {kind:"cake",goal:3/4},
   {kind:"cake",compare:[[2,3],[3,5]]}, {kind:"cake",compare:[[3,4],[2,3]]},
@@ -379,6 +379,10 @@ const levels = [
   {kind:"cake",n:2,friends:4,double:true,flex:true}, {kind:"cake",free:true}
 ];
 const last=levels.length-1;
+// Kolejność gry: forma 3/4 (zadanie 11) przed 2/3 (zadanie 10), bo ćwiartki dziecko zna z L4.
+// Numery zadań zostają w zapisie, telemetrii i opanowaniu; na ekranie widać krok.
+const ORDER=[1,2,3,4,5,6,7,8,9,11,10,12,13,14,15,16,17];
+const stepOf=i=>ORDER.indexOf(i)+1;
 const $ = id => document.getElementById(id);
 const canvas=$("scene"), ctx=canvas.getContext("2d");
 const saved=KB.load() || {};
@@ -401,6 +405,54 @@ const canCut = id => !mission.compare && (mission.free || mission.flex || missio
 const targetArea = () => mission.goal || 1/mission.n;
 const fraction = ([n,d]) => n/d;
 const larger = () => Math.max(...mission.compare.map(fraction));
+const sameRay=(t,u)=>Math.abs(Math.sin((t-u)/2))<.035;
+// Promień r dzieli tylko kawałek, który jeszcze leży na desce. Pierwsze cięcie jedynie otwiera tort.
+function cutAt(list,own,id,r) {
+  if (own.some(t=>sameRay(t,r))) return null;
+  const host=list.find(p=>p.id===id && p.plate<0 && (!own.length || wrap(r-p.arc.t)>.035 && wrap(r-p.arc.t)<p.arc.sweep-.035));
+  if (!host) return null;
+  const o=wrap(r-host.arc.t), parts=own.length ? [[host.arc.t,o],[r,host.arc.sweep-o]] : [[r,TAU]];
+  const made=parts.map(([t,sweep])=>arcPiece(id,t,sweep,!own.length));
+  return {list:list.flatMap(p=>p===host?made:[p]),own:[...own,r]};
+}
+// Czy z kawałków na desce da się dopełnić formę (dowolny zestaw, nie tylko jeden wzór)?
+function reachable(list) {
+  const need=targetArea()-list.filter(p=>p.plate===0).reduce((s,p)=>s+p.value,0);
+  const free=list.filter(p=>p.plate<0).map(p=>p.value);
+  if (fair(need,0)) return true;
+  for (let mask=1; mask<1<<free.length; mask++) {
+    if (fair(free.reduce((s,v,i)=>mask>>i&1?s+v:s,0),need)) return true;
+  }
+  return false;
+}
+// Podpowiedź na okrągłym zadaniu: forma, jeśli już się da; potem cięcie, po którym się da;
+// zły podział — cofnij; inaczej brakujące cięcie na równe części z zadania.
+function radialHint() {
+  if (mission.goal ? reachable(pieces) : ready()) return !mission.goal && checkCuts()?{undo:true}:{plate:true};
+  const den=denominator(), offGrid=id=>raysOf(id).some(t=>Math.abs(Math.sin((t-raysOf(id)[0])*den/2))>.01);
+  const ray=(id,t)=>({id,a:origin,b:polar(t,1.18)});
+  if (mission.goal && raysOf(0).length) {
+    const first=raysOf(0)[0];
+    for (let k=0; k<2*den; k++) {
+      const t=wrap(first+k*rayStep()), cut=cutAt(pieces,raysOf(0),0,t);
+      if (cut && reachable(cut.list)) return ray(0,t);
+    }
+  }
+  const id=stations.findIndex((_,i)=>offGrid(i) || mission.goal || count(i)<mission.n);
+  if (offGrid(id)) return {undo:true};
+  const own=raysOf(id), first=own[0]??-PI/2;
+  // Cały tort o parzystym mianowniku: średnica od razu daje dwie połowy.
+  if (!own.length && den%2===0) return {id,a:polar(first+PI,1.18),b:polar(first,1.18)};
+  for (let k=0; k<den; k++) {
+    if (cutAt(pieces,own,id,wrap(first+k*TAU/den))) return ray(id,first+k*TAU/den);
+  }
+  return mission.goal?{plate:true}:{undo:true};
+}
+function arcPiece(id,t,sweep,whole) {
+  const p=piece(id,sector(t,sweep),whole?origin:polar(t+sweep/2,.055));
+  p.arc={t,sweep};
+  return p;
+}
 function piece(id,edges,offset=origin,axis="") {
   const {center,area}=measure(edges);
   return {id,edges,path:pathOf(edges),value:area/(shape.round?PI:4*shape.h),center,offset,axis,plate:-1};
@@ -411,7 +463,7 @@ function initialPieces() {
       const start=-PI/2+i*TAU/n;
       return piece(id,sector(start,TAU/n),polar(start+PI/n,.042));
     }));
-  return Array.from({length:mission.double?2:1},(_,id)=>piece(id,shape.round?sector(-PI/2,TAU):rectangle(shape.h)));
+  return Array.from({length:mission.double?2:1},(_,id)=>shape.round?arcPiece(id,-PI/2,TAU,true):piece(id,rectangle(shape.h)));
 }
 function checkCuts() {
   if (mission.compare || mission.goal || mission.flex) return null;
@@ -486,7 +538,7 @@ function loadLevel(i,reset=false) {
     kind=mission.kind;
   }
   shape=shapes[kind];
-  rays=[];
+  rays={};
   pieces=initialPieces();
   historyStack=[];
   mode=mission.compare?"move":"cut";
@@ -495,7 +547,7 @@ function loadLevel(i,reset=false) {
   guide=picked=null;
   crumbs=[];
   startTime=performance.now();
-  log("level_start",{kind,mode:mission.free?"sandbox":"puzzle",scored:!mission.free});
+  log("level_start",{kind,step:stepOf(level),mode:mission.free?"sandbox":"puzzle",scored:!mission.free});
   say(introKey(),!reset);
   sync(false);
   resize();
@@ -513,32 +565,45 @@ function toScreen(p,id) {
   const s=stations[id];
   return add(s,mul(p,s.r));
 }
-// Six equal sectors can start at any diameter. After the first stroke,
-// rotate the two remaining magnetic directions and the guide with it.
-function sixthAngles() {
-  const diameter=pieces[0].edges.find(e=>!e.sweep && Math.abs(cross(e.a,e.b))<EPS);
-  const first=diameter?angle(sub(diameter.b,diameter.a)):PI/2;
-  return [first,first+PI/3,first+2*PI/3];
+// Okrągły tort i pizzę w zadaniach kroimy zawsze od środka, jak w prawdziwej kuchni.
+const radialCuts = () => shape.round && !mission.free && !mission.compare;
+// Mianownik zadania: 1/2 → 2, 2/3 → 3, 3/4 → 4.
+function denominator() {
+  if (mission.n) return mission.n;
+  for (let d=2; d<=12; d++) if (Math.abs(mission.goal*d-Math.round(mission.goal*d))<1e-6) return d;
+  return 2;
+}
+// Nóż zatrzaskuje się co pół części z zadania: przy trzecich co 60°, więc szóstki są
+// możliwe (błąd lub 1/2 + 1/6), ale przypadkowe ósemki już nie.
+const rayStep = () => TAU/(2*denominator());
+const raysOf = id => rays[id] || [];
+// Od środka do brzegu: jedno cięcie. Przez środek, od brzegu do brzegu: dwa naraz.
+function radialSnap(a,b,id) {
+  const near=Math.min(lengthOf(a),lengthOf(b)), far=Math.max(lengthOf(a),lengthOf(b));
+  if (far<.6) return null;
+  const v=sub(b,a), l=lengthOf(v);
+  const passes=l>EPS && Math.abs(cross(a,v))/l<.3 && dot(a,v)<0 && dot(b,v)>0;
+  let ends;
+  if (near<=.36) ends=[angle(lengthOf(a)>lengthOf(b)?a:b)];
+  else if (passes) ends=[angle(v),angle(v)+PI];
+  else return null;
+  const own=raysOf(id), first=own[0]??ends[0], step=rayStep();
+  const t=wrap(first+Math.round(wrap(ends[0]-first)/step)*step);
+  const cut=ends.length>1?[t,wrap(t+PI)]:[t];
+  const tip=t=>polar(t,1.08);
+  return {id,rays:cut,a:cut.length>1?tip(cut[1]):origin,b:tip(cut[0])};
 }
 function snap(a,b,id) {
+  if (radialCuts()) return radialSnap(a,b,id);
   const vector=sub(b,a), mid=mul(add(a,b),.5);
   const reach=assisted ? .22 : .125;
-  if (mission.radial) {
-    const end=lengthOf(a)>lengthOf(b)?a:b;
-    const first=rays[0]??angle(end), theta=wrap(angle(end)-first);
-    const step=TAU/3, ideal=Math.round(theta/step)*step;
-    const t=Math.abs(theta-ideal)<(assisted ? .5 : .29)?ideal:theta;
-    return {id,ray:wrap(first+t),a:origin,b:polar(first+t,1.08)};
-  }
   let t=angle(vector);
-  const angles=[0,30,45,60,90,120,135,150].map(v=>v*PI/180);
-  if (mission.goal && pieces.length>1) {
-    const relative=sixthAngles();
-    angles.push(...relative,relative[0]+PI/2);
-  }
+  // W zadaniach prostokąty tniemy prosto albo po przekątnej, więc linia nie przeskakuje
+  // między bliskimi kątami. Wolna pracownia zostawia pełny wybór.
+  const angles=(mission.free?[0,30,45,60,90,120,135,150]:[0,45,90,135]).map(v=>v*PI/180);
   const distance=x=>Math.abs(Math.sin(t-x));
   const best=nearest(angles,distance);
-  if (distance(best)<(assisted ? .26 : .15)) t=best;
+  if (!mission.free || distance(best)<(assisted ? .26 : .15)) t=best;
   const n=polar(t+PI/2), dir=polar(t);
   let d=dot(mid,n);
   const anchors=[origin];
@@ -560,13 +625,17 @@ function snap(a,b,id) {
 function slice(line) {
   const {id,n,d,axis}=line;
   let next=[], nextRays=rays;
-  if (mission.radial) {
-    if (rays.some(t=>Math.abs(Math.sin((t-line.ray)/2))<.035)) return miss("radial");
-    nextRays=[...rays,line.ray].sort((a,b)=>a-b);
-    next=nextRays.map((t,i)=>{
-      const sweep=(nextRays[i+1]??(nextRays[0]+TAU))-t;
-      return piece(id,sector(t,sweep),nextRays.length===1?origin:polar(t+sweep/2,.055));
-    });
+  if (radialCuts()) {
+    // Linia wpadła w istniejący szew: nic nie kroimy i nie liczymy błędu.
+    if (line.rays.every(r=>raysOf(id).some(t=>sameRay(t,r)))) { sync(); return; }
+    next=pieces;
+    let own=raysOf(id);
+    for (const r of line.rays) {
+      const cut=cutAt(next,own,id,r);
+      if (cut) ({list:next,own}=cut);
+    }
+    if (next===pieces) return remind("across");
+    nextRays={...rays,[id]:own};
   } else {
     for (const p of pieces) {
       if (p.id!==id || p.plate!==-1) { next.push(p); continue; }
@@ -583,7 +652,7 @@ function slice(line) {
       });
     }
   }
-  if (next.length===pieces.length && !mission.radial) return remind("across");
+  if (next.length===pieces.length && !radialCuts()) return remind("across");
   snapshot();
   const now=performance.now();
   for (const p of next) if (!pieces.includes(p)) p.born=now;
@@ -627,32 +696,29 @@ function hint() {
   save();
   log("hint",{hints});
   const moreCuts=mission.goal && mode==="cut" && mission.goal!==1/2;
-  if (ready() && !moreCuts) {
+  if (radialCuts()) {
+    guide=radialHint();
+    say(guide.undo?"again":guide.plate?(mission.goal?"form":"share"):"guide");
+  } else if (ready() && !moreCuts) {
     if (checkCuts()) { guide={undo:true}; say("again"); }
     else { guide={plate:true}; say(mission.compare?"compare":actionKey()); }
   } else {
     const id=stations.findIndex((_,i)=>mission.goal || count(i)<mission.n);
-    const first=rays[0]??-PI/2;
-    const [diameter]=sixthAngles();
-    const candidates=mission.radial?[first,first+TAU/3,first+2*TAU/3]:
-      mission.axis==="diagonal"?[PI/4]:mission.goal===2/3?sixthAngles():
-      mission.goal?[diameter,diameter+PI/2]:[PI/2,0];
+    const candidates=mission.axis==="diagonal"?[PI/4]:[PI/2,0];
     const distances=kind==="plank"?[-1/3,1/3]:[0];
     const options=[];
     for (const a of candidates) for (const x of distances) {
       const v=polar(a,1.18), mid=point(x,0);
-      if (mission.radial) {
-        if (!rays.some(t=>Math.abs(Math.sin((t-angle(v))/2))<.01)) options.push({id,a:origin,b:v});
-      } else {
-        const l=snap(sub(mid,v),add(mid,v),id);
-        if (pieces.some(p=>p.id===id && p.plate<0 && split(p.edges,l.n,l.d).every(h=>measure(h).area>.002))) {
-          options.push({...l,a:sub(mid,v),b:add(mid,v)});
-        }
+      const l=snap(sub(mid,v),add(mid,v),id);
+      if (pieces.some(p=>p.id===id && p.plate<0 && split(p.edges,l.n,l.d).every(h=>measure(h).area>.002))) {
+        options.push({...l,a:sub(mid,v),b:add(mid,v)});
       }
     }
-    guide=options[0] || (mission.goal?{plate:true}:{undo:true});
+    const uneven=!mission.goal && pieces.some(p=>p.id===id && Math.abs(p.value*mission.n-Math.round(p.value*mission.n))>.03);
+    guide=!uneven && options[0] || (mission.goal?{plate:true}:{undo:true});
     say(guide.undo?"again":guide.plate?"form":"guide");
   }
+  if (guide.a) mode="cut";
   sync();
 }
 function cancelDrag() {
@@ -693,25 +759,23 @@ function startDrag(ev) {
   }
   function update(e) {
     drag.pos=eventPoint(e);
-    if (!drag.p && lengthOf(sub(drag.pos,start))>12) {
-      drag.line=snap(toLocal(start,drag.id),toLocal(drag.pos,drag.id),drag.id);
-    } else drag.line=null;
+    const far=lengthOf(sub(drag.pos,start))>12;
+    drag.moved ||= far;
+    drag.line=!drag.p && far ? snap(toLocal(start,drag.id),toLocal(drag.pos,drag.id),drag.id) : null;
   }
   controller=window.KidsSafeDrag.begin(ev,{
     onMove(e) { update(e); schedulePaint(); },
     onCancel() { drag=null; paint(); },
     onEnd(e) {
       update(e);
-      const {p,id,pos,line}=drag;
+      const {p,pos,line,moved}=drag;
       drag=null;
       if (p) {
         const target=plateAt(pos);
         if (target>=0 || pos.x<board.w && pos.y<board.h) serve(p,target);
-      } else if (line) {
-        const a=toLocal(start,id),b=toLocal(pos,id);
-        if (mission.radial && (Math.min(lengthOf(a),lengthOf(b))>.36 || Math.max(lengthOf(a),lengthOf(b))<.6)) remind("radial");
-        else slice(line);
-      } else if (mission.free) {
+      } else if (line) slice(line);
+      else if (moved && radialCuts()) remind("radial");
+      else if (mission.free) {
         picked=hitPiece(start);
         if (picked) $("message").textContent=tr("Pole","Area")+" = "+label(picked.value)+"  ·  "+(100*picked.value).toFixed(2)+"%";
       } else remind(actionKey());
@@ -1078,7 +1142,7 @@ function paint(now=performance.now()) {
       }
     }
   }
-  if (mission.radial && rays.length===1) drawLine({id:0,a:origin,b:polar(rays[0])},false);
+  for (const [id,own] of Object.entries(rays)) if (own.length===1) drawLine({id:+id,a:origin,b:polar(own[0])},false);
   if (guide?.plate && mission.compare) {
     for (const [id,[take,n]] of comparisonOrder.entries()) {
       const s=stations[id];
@@ -1181,7 +1245,7 @@ function sync(redraw=true) {
   window.KIDS_STUDIO_CFG.lang=tr("pl-PL","en-US");
   $("title").textContent=tr("Krojownia ułamków","Fraction Kitchen");
   $("message").textContent=LINES[lang][message];
-  $("btnLevels").textContent=level+"/"+last;
+  $("btnLevels").textContent=stepOf(level)+"/"+last;
   $("btnLevels").classList.toggle("free",!!mission.free);
   $("btnLang").textContent=lang.toUpperCase();
   $("btnHint").hidden=mission.free || won;
@@ -1244,9 +1308,9 @@ function picker() {
   $("pickerTitle").textContent=tr("Wybierz zadanie","Choose a challenge");
   $("btnPickerClose").textContent=tr("✕ Zamknij","✕ Close");
   $("levels").replaceChildren();
-  levels.forEach((m,i)=>{
-    if (!m) return;
-    const b=button($("levels"),m.free?tr("17 · Wolna Krojownia","17 · Free Workshop"):String(i),()=>{
+  ORDER.forEach(i=>{
+    const m=levels[i];
+    const b=button($("levels"),m.free?tr("17 · Wolna Krojownia","17 · Free Workshop"):String(stepOf(i)),()=>{
       $("pickerOverlay").hidden=true;
       log("level_pick",{to:i});
       loadLevel(i,i===level);
@@ -1307,7 +1371,7 @@ $("check").onclick=()=>{
   else miss("tryCompare");
   sync();
 };
-$("btnNext").onclick=()=>{ if (won) loadLevel(level+1); };
+$("btnNext").onclick=()=>{ if (won) loadLevel(ORDER[stepOf(level)%ORDER.length]); };
 for (const name of ["move","cut"]) $(name).onclick=()=>{
   cancelDrag();
   mode=name;
@@ -1317,7 +1381,9 @@ for (const name of ["move","cut"]) $(name).onclick=()=>{
 };
 canvas.addEventListener("pointerdown",startDrag);
 window.KIDS_STUDIO_CFG.lang=tr("pl-PL","en-US");
-loadLevel(Number.isInteger(saved.level) && levels[saved.level]?saved.level:1);
+const resume=Number.isInteger(saved.level) && levels[saved.level]?saved.level:1;
+// Zapis sprzed nowej kolejności: utknięcie na pizzy 2/3 wraca do formy 3/4.
+loadLevel(resume===10 && !done.has(10) && !done.has(11)?11:resume);
 new ResizeObserver(resize).observe($("sceneWrap"));
 </script>
 </body>
