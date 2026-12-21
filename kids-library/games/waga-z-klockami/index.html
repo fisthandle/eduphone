@@ -347,7 +347,7 @@ if (!state.practiceWins && auto && skill>1 && skill<=7) {
 }
 state.practiceWins ??= {};
 let placed, extras, choices, guess, mistakes, moves, hints, checked, solved, busy;
-let drag, dragPoint, openedAt, transition;
+let drag, dragPoint, openedAt, transition, winTimer;
 let removed, taken, sharing, portions, transfer;
 const remaining = () => task.total-taken;
 const pool = () => remaining()-portions.length;
@@ -393,6 +393,7 @@ function stopSpeech() {
 
 function start(n, isReview=false) {
   clearTimeout(transition);
+  clearTimeout(winTimer);
   drag?.cancel();
   level = n;
   review = isReview;
@@ -426,6 +427,7 @@ function start(n, isReview=false) {
 }
 
 function resetBoard() {
+  clearTimeout(winTimer);
   drag?.cancel();
   placed = [];
   extras = (task.extras || []).slice();
@@ -436,7 +438,8 @@ function resetBoard() {
   portions = [];
   transfer = null;
   sharing = task.boxes > 1 && !extras.length;
-  angle = velocity = 0;
+  angle = visualGoal = (!task.boxes && needsCheck()) ? -0.78 : 0;
+  velocity = 0;
   for (const p of swing) p.a = p.v = 0;
   render();
 }
@@ -478,9 +481,19 @@ function finish() {
   beep([523,659,784],.12);
   render();
   transition = setTimeout(() => {
-    if (round === ROUNDS) $("win").showModal();
-    else advance();
-  }, task.boxes ? 2100 : 1550);
+    if (round === ROUNDS) {
+      $("win").showModal();
+      const btn = $("againBtn");
+      btn.classList.remove("kids-auto-btn");
+      void btn.offsetWidth;
+      btn.style.setProperty("--kids-auto-ms", "2300ms");
+      btn.classList.add("kids-auto-btn");
+      clearTimeout(winTimer);
+      winTimer = setTimeout(() => {
+        if ($("win").open) btn.click();
+      }, 2300);
+    } else advance();
+  }, 2050);
 }
 
 function miss() {
@@ -626,7 +639,7 @@ function render(message) {
   const held = !box && needsCheck() && !checked && !solved;
   const diff = held ? 0 : difference();
   targetAngle = Math.sign(diff);
-  if (held) angle = velocity = 0;
+  visualGoal = held ? -0.78 : targetAngle;
   hits.length=0;
   $("levelBtn").textContent = (auto ? "✦ " : "") + level + "/20 ▾";
   $("chapter").textContent = chapters[Math.floor((level-1)/5)] + "  ·  " + Math.min(round+(solved ? 0 : 1),ROUNDS) + "/6";
@@ -809,7 +822,7 @@ const tileObserver = new ResizeObserver(entries => {
 });
 
 let W, H, arm, pivotY, panY, panWidth, dropZone;
-let angle=0, velocity=0, targetAngle=0;
+let angle=0, velocity=0, targetAngle=0, visualGoal=0;
 const swing = [{a:0,v:0},{a:0,v:0}];
 let frame=0, previous=0;
 const hits=[];
@@ -857,14 +870,24 @@ function stand() {
     line(ctx,Math.sin(a)*r*k,-Math.cos(a)*r*k+pivotY,Math.sin(a)*r*.86,-Math.cos(a)*r*.86+pivotY,
       i===0 ? "#0e7753" : "#643511",i===0?4*s:i%3?s:2*s);
   }
-  if (targetAngle===0 && Math.abs(angle)<.03 && (task.boxes || checked || solved)) {
+  const held = !task.boxes && needsCheck() && !checked && !solved;
+  const leveled = targetAngle===0 && Math.abs(angle)<.035 && (task.boxes || checked || solved);
+  if (leveled) {
+    oval(ctx,0,pivotY-r*.76,8*s,8*s,"#25a86b38","#187050",1.6*s);
     label(ctx,"=",0,pivotY+r*.52,r*.48,"#187050");
   }
   ctx.save();
   ctx.translate(0,pivotY);
+  if (held) {
+    // Mosiężna zapadka przytrzymuje wagę do czasu naciśnięcia „Sprawdź”.
+    const ca=-0.78*.71;
+    const cx=Math.sin(ca)*r*.62, cy=-Math.cos(ca)*r*.62;
+    oval(ctx,cx,cy,5.5*s,5.5*s,gradient(ctx,cx-5*s,cy-5*s,10*s,10*s,gold),"#643511",1.4*s);
+    oval(ctx,cx,cy,2.1*s,2.1*s,"#5a2b0d");
+  }
   ctx.rotate(angle*.71);
-  line(ctx,0,0,0,-r*.78,"#a32e19",4*s);
-  oval(ctx,0,-r*.78,3*s,3*s,"#cc4528");
+  line(ctx,0,0,0,-r*.78,leveled ? "#187050" : "#a32e19",4*s);
+  oval(ctx,0,-r*.78,3.2*s,3.2*s,leveled ? "#249c66" : "#cc4528");
   ctx.restore();
 }
 
@@ -1032,10 +1055,14 @@ function draw(now) {
   if (!W || !H) return;
   const dt=Math.max(0,Math.min(.04,(now-previous)/1000));
   previous=now;
-  // Tłumiony obrót belki, dwa wahadła pobudzane przyspieszeniem zaczepów.
-  const acc=102*(targetAngle-angle)-11*velocity;
+  // Krytycznie tłumiony obrót belki: waga płynnie i pewnie prostuje się do poziomu 0°.
+  const acc=120*(visualGoal-angle)-22*velocity;
   velocity+=acc*dt;
   angle+=velocity*dt;
+  if (Math.abs(visualGoal-angle)<.002 && Math.abs(velocity)<.005) {
+    angle=visualGoal;
+    velocity=0;
+  }
   const maxTilt=Math.min(.205,H*.09/arm);
   const tilt=angle*maxTilt;
   const ax=-arm*maxTilt*(acc*Math.sin(tilt)+maxTilt*velocity*velocity*Math.cos(tilt));
@@ -1079,12 +1106,12 @@ function draw(now) {
     }
     invalidate();
   }
-  if (solved && task.boxes) fireworks((now-openedAt)/1000);
+  if (solved) fireworks((now-openedAt)/1000);
   ctx.restore();
   if (dragPoint) weight(ctx,dragPoint.value,dragPoint.x,dragPoint.y+12,1);
-  if (Math.abs(targetAngle-angle)+Math.abs(velocity)>.001 ||
+  if (Math.abs(visualGoal-angle)+Math.abs(velocity)>.001 ||
       swing.some(p=>Math.abs(p.a)+Math.abs(p.v)>.0005) ||
-      (solved && task.boxes && now-openedAt<1500)) invalidate();
+      (solved && now-openedAt<1600)) invalidate();
 }
 
 function boardPoint(e) {
@@ -1146,9 +1173,15 @@ $("resetBtn").onclick=()=>{
   resetBoard();
 };
 $("againBtn").onclick=()=>{
+  clearTimeout(winTimer);
+  $("againBtn").classList.remove("kids-auto-btn");
   $("win").close();
   round=0;
   advance();
+};
+$("win").onclose=()=>{
+  clearTimeout(winTimer);
+  $("againBtn").classList.remove("kids-auto-btn");
 };
 $("win").oncancel=e=>e.preventDefault();
 

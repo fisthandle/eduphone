@@ -249,7 +249,7 @@
 <div class="app">
   <div class="side">
     <div class="hud">
-      <button class="badge" id="lvlLabel">1 / 20</button>
+      <button class="badge" id="lvlLabel">1 / 36</button>
       <div class="btns">
         <button class="btn rot" id="rotBtn" aria-label="Obróć wybrany klocek">↻</button>
         <button class="btn hint" id="hintBtn">💡</button>
@@ -400,6 +400,22 @@ const LEVELS = [
   level(5, 5, ".#./.##/##.", "##/.#/##", "#../###", "###/#..", "##/##", "##/#."),
   level(5, 5, ".#./###/..#", "#./##/#.", "##/.#/.#", "##/##/#.", "###/..#", "##/#."),
   level(5, 5, "##/.#/##", ".#/.#/##/.#", ".##/##./#..", "#../###", ".#/##", "###"),
+  level(5, 5, "#./##/#.", "#./##", "##./###", "#./##/.#", "##./.##", "#../###/..#"),
+  level(5, 5, "##/#./#.", "##/.#/.#", "#./##/##", "##/##", "##./.##", ".##/##."),
+  level(5, 5, "##./###", ".#../####", "###", "##/##", "#../###", ".#/##/#."),
+  level(5, 5, "##/#./#.", "####", "##/##", "#/#/#/#", "##/#.", ".#/##", ".#/##"),
+  level(5, 5, "##/#.", "##", "#./#./##", "##/#.", "##/##", "##/##", ".##/.#./##."),
+  level(5, 5, "##/#.", "##/.#/.#", "#./##", "#/#", "###/.##", "##/##", "##/##"),
+  level(5, 6, ".#/.#/##", "#../###", "##/##/##", "##./.##", "##/.#/.#", "###/.##", "#/#/#"),
+  level(5, 6, "##/##", ".#/##/.#/.#", "##/#.", ".#/##", "##./###", "#./#./##", "#./##", "##/#."),
+  level(5, 6, "#./##/##", "##/.#", ".#/##", "##/#.", "#/#/#", "###/#../#..", "##/##", "##/##"),
+  level(5, 6, "#./##/##", "##", "#/#/#/#", "##/##", "##/.#", "##/##", "##/##", "###/#.."),
+  level(5, 6, "#./#./##/#.", "##/##", ".#/.#/##", "#./#./##", "##/##/##", "###/..#", "##/#."),
+  level(5, 6, "##/##", ".#./###", ".#/##", ".#/##", ".#/.#/##", "##/.#/.#", "###/..#", "##./.##"),
+  level(6, 6, "###/#..", ".#/##", "##./.##", "###/.##", "####/.##.", "#./##/#.", "###/###", "#../###"),
+  level(6, 6, ".#/.#/##", "##/.#", "###/..#", "###/.##", "#./#./##", "..#/###/.##", "###/###", ".#/##/#."),
+  level(6, 6, ".#./###", "#./##", ".##/##.", "###/..#/..#", "###/#.#", ".#./###", "###/###/#..", "##/##"),
+  level(6, 6, "##/.#/.#", "####/.##.", "##/#.", "###/..#", ".#./###/##.", "###/.##", "###/..#", "##/.#/.#"),
 ];
 const COLORS = ["#E52521", "#43B047", "#FBD000", "#2D88D8", "#9B59B6", "#FF7F2A", "#1ABC9C", "#EC407A"];
 const PIECE_SPRITES = [SPRITES[1], SPRITES[2], SPRITES[5], SPRITES[7], SPRITES[8], SPRITES[6], SPRITES[3], SPRITES[4]];
@@ -407,7 +423,12 @@ const PIECE_SPRITES = [SPRITES[1], SPRITES[2], SPRITES[5], SPRITES[7], SPRITES[8
 let state = KB.load();
 if (!Array.isArray(state.solved)) state.solved = [];
 state.hintsUsedByLevel ??= {};
+const highestSolved = state.solved.length ? Math.max(...state.solved) : -1;
+state.maxUnlocked = Math.min(LEVELS.length - 1, Math.max(state.maxUnlocked || 0, highestSolved + 1));
 let levelIdx = Math.min(LEVELS.length - 1, Math.max(0, state.curLevel ?? state.maxUnlocked ?? 0));
+if (state.solved.length >= 20 && levelIdx === 19 && highestSolved === 19) {
+  levelIdx = 20;
+}
 let cur = null, pieces = [], grid = [], selectedPiece = -1;
 let moves = 0, mistakes = 0, hintsUsed = 0, hintsAtStart = 0, startedAt = Date.now(), won = false, winTimer = null, audioCtx = null;
 
@@ -522,6 +543,7 @@ function handleWin() {
   KB.report(state.solved.length, state.solved.length >= LEVELS.length);
   document.getElementById("winHero").innerHTML =
     '<div style="width:84px;height:84px">' + SPRITES[3] + '</div><div style="width:84px;height:84px">' + SPRITES[5] + '</div>';
+  document.getElementById("nextBtn").textContent = levelIdx + 1 >= LEVELS.length ? "↺" : "▶";
   beep([523, 659, 784, 1046], 0.13);
   winTimer = setTimeout(() => { winTimer = null; if (won) document.getElementById("win").classList.add("show"); }, 180);
 }
@@ -839,7 +861,7 @@ requestAnimationFrame(() => render());
 
 (function() {
   const FIRST_GOAL = "Wypełnij planszę klockami bez luk.";
-  const CFG = {title: "Drewniane Klocki", demo: "🧱 ↻ ➡ ⊞", speech: "Drewniane Klocki! Ułóż wszystkie kolorowe klocki na drewnianej planszy, żeby nie zostało żadne puste pole! Przeciągnij klocek na planszę. Cień pokaże, gdzie wyląduje. Możesz też dotknąć klocka, a potem pustego pola. Fioletowa strzałka obraca wybrany klocek. Jeśli chcesz zdjąć klocek, po prostu dotknij go na planszy. Żółta żarówka podpowiada. Naciśnij zielony przycisk, żeby grać!", "legend": [{"icon": "1/20", "bg": "#FFFFFF", "fg": "#3E2A14", "label": "Poziomy", say: "Biały przycisk otwiera wybór poziomów."}, {"icon": "↻", "bg": "#7E57C2", "fg": "#FFFFFF", "label": "Obróć", say: "Fioletowy przycisk obraca wybrany klocek."}, {"icon": "💡", "bg": "#FBD000", "fg": "#3E2A14", "label": "Podpowiedź", say: "Żółta żarówka pokazuje klocek i miejsce dla niego."}, {"icon": "↺", "bg": "#EAD9B7", "fg": "#3E2A14", "label": "Od nowa", say: "Strzałka w kółku zdejmuje wszystkie klocki i zaczyna od nowa."}, {"icon": "?", "bg": "#2D88D8", "fg": "#FFFFFF", "label": "Pomoc", say: KidsStart.pl.help}, {"icon": "⬅", "bg": "#EAD9B7", "fg": "#3E2A14", "label": "Wróć", say: "Strzałka w lewym górnym rogu wraca do gier."}]};
+  const CFG = {title: "Drewniane Klocki", demo: "🧱 ↻ ➡ ⊞", speech: "Drewniane Klocki! Ułóż wszystkie kolorowe klocki na drewnianej planszy, żeby nie zostało żadne puste pole! Przeciągnij klocek na planszę. Cień pokaże, gdzie wyląduje. Możesz też dotknąć klocka, a potem pustego pola. Fioletowa strzałka obraca wybrany klocek. Jeśli chcesz zdjąć klocek, po prostu dotknij go na planszy. Żółta żarówka podpowiada. Naciśnij zielony przycisk, żeby grać!", "legend": [{"icon": "1/36", "bg": "#FFFFFF", "fg": "#3E2A14", "label": "Poziomy", say: "Biały przycisk otwiera wybór poziomów."}, {"icon": "↻", "bg": "#7E57C2", "fg": "#FFFFFF", "label": "Obróć", say: "Fioletowy przycisk obraca wybrany klocek."}, {"icon": "💡", "bg": "#FBD000", "fg": "#3E2A14", "label": "Podpowiedź", say: "Żółta żarówka pokazuje klocek i miejsce dla niego."}, {"icon": "↺", "bg": "#EAD9B7", "fg": "#3E2A14", "label": "Od nowa", say: "Strzałka w kółku zdejmuje wszystkie klocki i zaczyna od nowa."}, {"icon": "?", "bg": "#2D88D8", "fg": "#FFFFFF", "label": "Pomoc", say: KidsStart.pl.help}, {"icon": "⬅", "bg": "#EAD9B7", "fg": "#3E2A14", "label": "Wróć", say: "Strzałka w lewym górnym rogu wraca do gier."}]};
   function kbStop() {
     try {
       if (window.KidsBridge && window.KidsBridge.stopSpeak) window.KidsBridge.stopSpeak();

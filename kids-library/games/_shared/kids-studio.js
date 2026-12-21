@@ -439,17 +439,26 @@
     return arr[idx];
   }
 
+  let speechUntil = 0;
+  function noteSpeech(text, extraMs = 0) {
+    if (!text) return;
+    const est = Math.min(8200, Math.round(String(text).length * 105 + 850 + extraMs));
+    speechUntil = Math.max(speechUntil, Date.now() + est);
+  }
+
   function cheerSay(txt, lang = "pl-PL", append = false) {
     try {
       if (window.KidsBridge) {
         const echoEn = (lang === "pl-PL" && !append && !CFG.noBilingualEcho) ? pickBilingualEcho(txt) : null;
         if (echoEn && window.KidsBridge.speakSeq) {
+          noteSpeech(txt + " " + echoEn, 400);
           window.KidsBridge.speakSeq(JSON.stringify([
             { text: txt, lang: "pl-PL", cheer: true },
             { text: echoEn, lang: "en-US", cheer: true }
           ]));
           return;
         }
+        noteSpeech(txt);
         if (append && window.KidsBridge.speakAdd) { window.KidsBridge.speakAdd(txt, lang, true); return; }
         if (lang !== "pl-PL" && window.KidsBridge.speakLangCheer) { window.KidsBridge.speakLangCheer(txt, lang); return; }
         if (lang === "pl-PL" && window.KidsBridge.speakCheer) { window.KidsBridge.speakCheer(txt); return; }
@@ -460,24 +469,253 @@
   }
 
   let autoExit = false;
+  let lastLevelSuccess = null;
+
+  // Płynne, oddechowe auto-przejście po wygranej (~2.4 s, wydłużane pod czas trwania lektora),
+  // bez pustych kliknięć. Zostawia planszę widoczną (toast zamiast kurtyny) i ustępuje kliknięciu.
+  const TOAST_WIN_GAMES = new Set([
+    "lustro-kolorow", "wyjedz-autkiem", "pomoz-robotowi", "uloz-obrazek",
+    "klocki-mario", "skarb-mario", "wieza-rur", "szachy-mario",
+    "sudoku-mario", "znajdz-pary", "przelewanie-butelek", "przeprawa-rzeka",
+    "warcaby-trener"
+  ]);
+  const INLINE_NEXT_RULES = {
+    "doprowadz-wode": () => document.getElementById("nextBtn"),
+    "kolorowe-szybki": () => document.querySelector("#board.complete") ? document.getElementById("checkBtn") : null,
+    "krojownia-ulamki": () => document.getElementById("btnNext"),
+    "tangram-ksztalty": () => document.getElementById("btnNext"),
+    "labirynt-palcem": () => document.getElementById("next"),
+    "cztery-w-rzedzie": () => lastLevelSuccess === true ? document.getElementById("next") : null,
+    "czytanie-przygoda": () => document.getElementById("next"),
+    "wzory-i-rytmy": () => document.querySelector("#stage.good") ? document.getElementById("checkBtn") : null,
+    "policz-zwierzatka": () => {
+      const b = document.getElementById("check");
+      return (b && (b.textContent || "").includes("➜")) ? b : null;
+    },
+    "pociag-glosek": () => {
+      const b = document.getElementById("action");
+      return (b && (b.textContent || "").includes("▶")) ? b : null;
+    },
+    "popraw-misia": () => {
+      const b = document.querySelector("#actions button.forward");
+      return (b && (b.textContent || "").includes("▶")) ? b : null;
+    }
+  };
+  const RESTART_RE = /↺|↻|od początku|jeszcze raz|buduj dalej|puchar|mapa|map|poziomy|levels|start again|play again|rewanż|rematch|mecz|match/i;
+  const MODAL_SEL = [
+    "dialog[open]",
+    "[role='dialog']:not([hidden])",
+    "[aria-modal='true']:not([hidden])",
+    ".picker.show",
+    ".v-intro.show",
+    ".overlay.show",
+    ".overlay:not([hidden])",
+    ".modal.show",
+    ".modal:not([hidden])",
+    "#picker:not([hidden])",
+    "#pickerOverlay:not([hidden])",
+    "#helpOverlay:not([hidden])",
+    "#voiceIntro:not([hidden])",
+    "#lvlOverlay.show",
+    "#guideOverlay.show"
+  ].join(", ");
+  const AUTO_DELAY_MS = 2400;
+
+  let autoTimer = null;
+  let autoTarget = null;
+  let autoBar = null;
+  let suppressUntil = 0;
+
+  function isVisibleEl(el) {
+    if (!el || el.hidden || el.disabled) return false;
+    const cs = getComputedStyle(el);
+    if (cs.display === "none" || cs.visibility === "hidden") return false;
+    if (cs.animationName === "none" && parseFloat(cs.opacity) === 0) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  }
+
+  function hasBlockingModal(winEl) {
+    const overlays = document.querySelectorAll(MODAL_SEL);
+    for (const ov of overlays) {
+      if (ov !== winEl && isVisibleEl(ov)) return true;
+    }
+    return false;
+  }
+
+  function clearAutoAdvance() {
+    if (autoTimer !== null) {
+      clearTimeout(autoTimer);
+      autoTimer = null;
+    }
+    if (autoTarget) {
+      autoTarget.classList.remove("kids-auto-btn");
+      autoTarget = null;
+    }
+    if (autoBar) {
+      autoBar.remove();
+      autoBar = null;
+    }
+  }
+
+  function findAutoCandidate() {
+    const gid = CFG.gameId || "";
+    if (TOAST_WIN_GAMES.has(gid)) {
+      const winEl = document.getElementById("win");
+      if (!isVisibleEl(winEl) || hasBlockingModal(winEl)) return null;
+      const retBtn = winEl.querySelector("#returnBtn");
+      if (retBtn && isVisibleEl(retBtn)) return null;
+      const btn = winEl.querySelector("#nextBtn, #againBtn");
+      if (!isVisibleEl(btn) || btn.dataset.kidsNoAuto === "1") return null;
+      const txt = (btn.textContent || "").trim();
+      if (RESTART_RE.test(txt)) return null;
+      return { btn, host: winEl, toast: true };
+    }
+    const rule = INLINE_NEXT_RULES[gid];
+    if (rule) {
+      if (hasBlockingModal(null)) return null;
+      const btn = rule();
+      if (!isVisibleEl(btn) || btn.dataset.kidsNoAuto === "1") return null;
+      const txt = (btn.textContent || "").trim();
+      if (RESTART_RE.test(txt)) return null;
+      return { btn, host: null, toast: false };
+    }
+    return null;
+  }
+
+  let checkQueued = false;
+  function scheduleCheckAuto() {
+    if (checkQueued) return;
+    checkQueued = true;
+    Promise.resolve().then(() => {
+      checkQueued = false;
+      if (Date.now() < suppressUntil) return;
+      const cand = findAutoCandidate();
+      if (!cand) {
+        clearAutoAdvance();
+        return;
+      }
+      if (autoTarget === cand.btn && autoTimer !== null) return;
+      clearAutoAdvance();
+      const delayMs = Math.max(AUTO_DELAY_MS, speechUntil - Date.now());
+      autoTarget = cand.btn;
+      if (cand.toast && cand.host) {
+        const bar = document.createElement("div");
+        bar.className = "kids-auto-bar";
+        bar.style.setProperty("--kids-auto-ms", delayMs + "ms");
+        bar.appendChild(document.createElement("i"));
+        cand.host.appendChild(bar);
+        autoBar = bar;
+      } else {
+        cand.btn.style.setProperty("--kids-auto-ms", delayMs + "ms");
+        cand.btn.classList.add("kids-auto-btn");
+      }
+      const btnRef = cand.btn;
+      autoTimer = setTimeout(() => {
+        autoTimer = null;
+        const still = findAutoCandidate();
+        if (still && still.btn === btnRef) {
+          clearAutoAdvance();
+          btnRef.click();
+        } else {
+          clearAutoAdvance();
+        }
+      }, delayMs);
+    });
+  }
+
+  function isInteractiveControl(el) {
+    const btn = el && el.closest && el.closest("button, a, [role='button']");
+    if (!btn || btn.disabled) return false;
+    if (btn === autoTarget) return true;
+    if (btn.closest("header, .hud, .top, .bar, nav, .rail-head, #win, .picker, .overlay, dialog")) return true;
+    return /lvl|level|pick|help|reset|lang|easy|easier|return|next|again/i.test((btn.id || "") + " " + (btn.className || ""));
+  }
+
+  function initAutoAdvance() {
+    const gid = CFG.gameId || "";
+    if (!TOAST_WIN_GAMES.has(gid) && !INLINE_NEXT_RULES[gid]) return;
+    if (TOAST_WIN_GAMES.has(gid)) {
+      const winEl = document.getElementById("win");
+      if (winEl) winEl.classList.add("kids-toast-win");
+    }
+    const obs = new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        if (m.type === "childList") {
+          const nodes = [...m.addedNodes, ...m.removedNodes];
+          if (nodes.length && nodes.every((n) => n.nodeType === 1 && n.classList && n.classList.contains("kids-auto-bar"))) {
+            continue;
+          }
+        }
+        scheduleCheckAuto();
+        return;
+      }
+    });
+    obs.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["class", "hidden", "disabled", "open"]
+    });
+    document.addEventListener("pointerdown", (e) => {
+      if (autoTimer === null) return;
+      if (isInteractiveControl(e.target)) {
+        suppressUntil = Date.now() + 450;
+        clearAutoAdvance();
+      }
+    }, true);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) clearAutoAdvance();
+    });
+    scheduleCheckAuto();
+  }
+
+  window.KidsAutoAdvance = {
+    delayMs: AUTO_DELAY_MS,
+    cancel: clearAutoAdvance,
+    check: scheduleCheckAuto,
+    isActive: () => autoTimer !== null
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initAutoAdvance, { once: true });
+  } else {
+    initAutoAdvance();
+  }
 
   if (typeof KB !== "undefined" && KB) {
+    if (typeof KB.speak === "function") {
+      const origSpeak = KB.speak;
+      KB.speak = function(text) {
+        noteSpeech(text);
+        return origSpeak.apply(this, arguments);
+      };
+    }
+    if (typeof KB.stopSpeak === "function") {
+      const origStop = KB.stopSpeak;
+      KB.stopSpeak = function() {
+        speechUntil = 0;
+        return origStop.apply(this, arguments);
+      };
+    }
     const origLogLevel = KB.logLevel;
     KB.logLevel = function(level, success, mistakes, hints, moves, timeSec) {
+      lastLevelSuccess = !!success;
       const res = origLogLevel ? origLogLevel.apply(this, arguments) : undefined;
       if (success) {
         burstConfetti(!CFG.quickRound);
-        if (CFG.quietWinCheer || (CFG.quickRound && CFG.lang !== "en-US" && mistakes)) return res;
-        if (!KidsVoice.praise()) return res;
-        if (autoExit) {
-          cheerSay("Droga wolna! Brumm, wyjeżdżamy!");
-        } else if (CFG.lang === "en-US") {
-          cheerSay(pickFrom("en", CHEERS_EN), "en-US", true);
-        } else if (CFG.quickRound) {
-          cheerSay(pickFrom("qk", QUICK_PL));
-        } else {
-          cheerSay(pickFrom("pl", CHEERS_PL));
+        if (!CFG.quietWinCheer && !(CFG.quickRound && CFG.lang !== "en-US" && mistakes) && KidsVoice.praise()) {
+          if (autoExit) {
+            cheerSay("Droga wolna! Brumm, wyjeżdżamy!");
+          } else if (CFG.lang === "en-US") {
+            cheerSay(pickFrom("en", CHEERS_EN), "en-US", true);
+          } else if (CFG.quickRound) {
+            cheerSay(pickFrom("qk", QUICK_PL));
+          } else {
+            cheerSay(pickFrom("pl", CHEERS_PL));
+          }
         }
+        scheduleCheckAuto();
       }
       return res;
     };
@@ -487,7 +725,12 @@
       const res = origLogAction ? origLogAction.apply(this, arguments) : undefined;
       if (action === "level_start" || action === "reset") {
         autoExit = false;
+        lastLevelSuccess = null;
+        speechUntil = 0;
+        clearAutoAdvance();
         stopConfetti();
+      } else if (action === "picker_open" || action === "help_open") {
+        clearAutoAdvance();
       } else if (action === "auto_exit") {
         autoExit = true;
       } else if (action === "hint_blocked" && !CFG.ownHintLimitVoice && KidsVoice.remind("hint_blocked:" + CFG.lang)) {

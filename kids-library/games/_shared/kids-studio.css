@@ -89,3 +89,134 @@ button:is(#kidsStartHelp, #kidsStartPlay, #helpBtn, #btnHelp, #help):focus-visib
   #kidsStartCard { width: min(100%, 440px); padding: 14px 20px 18px; }
   #kidsStartPictures { font-size: 34px; }
 }
+
+/* Lekka, niezasłaniająca planszy karta sukcesu z płynnym auto-przejściem (bez zbędnych pustych kliknięć). */
+.kids-toast-win[hidden] { display: none !important; }
+.kids-toast-win {
+  position: fixed !important;
+  inset: auto 0 14px 0 !important;
+  margin-inline: auto !important;
+  width: min(calc(100vw - 24px), 420px) !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: 46vh !important;
+  padding: 12px 16px 15px !important;
+  border-radius: 22px !important;
+  border: 3px solid #E3B867 !important;
+  background: linear-gradient(180deg, rgba(255,253,245,0.97) 0%, rgba(252,240,204,0.96) 100%) !important;
+  box-shadow: 0 12px 30px rgba(24,38,52,0.34), inset 0 2px 0 rgba(255,255,255,0.88) !important;
+  backdrop-filter: blur(6px) !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px 14px !important;
+  overflow: hidden !important;
+  z-index: 46 !important;
+  animation: kidsToastPop 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+section#win.overlay.kids-toast-win:not([hidden]) {
+  display: flex !important;
+}
+.kids-toast-win .sheet {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  padding: 0 !important;
+  width: auto !important;
+  max-width: 100% !important;
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px 14px !important;
+}
+.kids-toast-win .sheet h2 { margin: 0 !important; font-size: 20px !important; }
+.kids-toast-win [style*="font-size:96px"],
+.kids-toast-win [style*="font-size:88px"],
+.kids-toast-win [style*="font-size:76px"] {
+  font-size: 40px !important;
+  line-height: 1.05 !important;
+}
+.kids-toast-win #winHero,
+.kids-toast-win #winIcon,
+.kids-toast-win .win-hero {
+  transform: scale(0.72);
+  transform-origin: center;
+  margin: -10px -4px !important;
+}
+.kids-toast-win #trophy,
+.kids-toast-win .win-flask-wrap {
+  width: 52px !important;
+  height: 52px !important;
+}
+.kids-toast-win .win-stars { font-size: 24px !important; }
+.kids-toast-win .win-title { font-size: 18px !important; }
+.kids-toast-win .win-sub { font-size: 14px !important; }
+.kids-toast-win #winInfo { font-size: 18px !important; margin: 0 !important; }
+.kids-toast-win button {
+  min-height: 46px !important;
+  min-width: 78px !important;
+  padding: 8px 20px !important;
+  font-size: 22px !important;
+  border-radius: 16px !important;
+  margin: 0 !important;
+}
+.kids-auto-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 5px;
+  width: 100%;
+  background: rgba(39, 128, 45, 0.16);
+  pointer-events: none;
+}
+.kids-auto-bar > i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #43D154, #279B37);
+  animation: kidsAutoFill var(--kids-auto-ms, 2400ms) linear forwards;
+}
+:where(.kids-auto-btn) {
+  position: relative;
+}
+.kids-auto-btn {
+  overflow: hidden !important;
+}
+.kids-auto-btn::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  width: 0;
+  background: rgba(255, 255, 255, 0.78);
+  pointer-events: none;
+  animation: kidsAutoFill var(--kids-auto-ms, 2400ms) linear forwards;
+}
+@keyframes kidsToastPop {
+  from { opacity: 0.96; transform: translateY(10px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes kidsAutoFill {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+@media (max-height: 450px) {
+  .kids-toast-win {
+    inset: auto 8px 8px auto !important;
+    margin-inline: 0 !important;
+    width: auto !important;
+    max-width: min(162px, 22vw) !important;
+    flex-direction: column !important;
+    padding: 8px 10px 10px !important;
+    gap: 6px !important;
+  }
+  .kids-toast-win .sheet { flex-direction: column !important; gap: 6px !important; }
+  .kids-toast-win [style*="font-size:96px"],
+  .kids-toast-win [style*="font-size:88px"],
+  .kids-toast-win [style*="font-size:76px"] { font-size: 28px !important; }
+  .kids-toast-win button { min-height: 44px !important; min-width: 68px !important; padding: 6px 14px !important; font-size: 19px !important; }
+}

@@ -8,68 +8,78 @@
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #FFF6E0; color: #3E2A14; font-family: system-ui, -apple-system, sans-serif; overflow: hidden; }
-  .app { display: flex; flex-direction: column; align-items: stretch; width: 100%; height: 100%; padding: 8px 6px 8px; gap: 6px; }
-  .rail { display: flex; align-items: center; justify-content: space-between; width: 100%; padding-left: 66px; min-height: 44px; gap: 6px; flex-shrink: 0; }
-  .rail-head { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
-  .badge { background: #fff; border: 2px solid #E5CFA2; border-radius: 14px; padding: 6px 12px; font-size: 18px; font-weight: 900; cursor: pointer; white-space: nowrap; }
-  .help-btn { border: none; border-radius: 14px; padding: 6px 12px; font-size: 20px; font-weight: 900; background: #EAD9B7; color: #3E2A14; }
-  .palette { display: flex; gap: 9px; align-items: center; justify-content: center; flex-wrap: wrap; }
-  .swatch { width: 46px; height: 46px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 4px 0 rgba(0,0,0,0.2); transition: transform 0.14s; }
-  .swatch.active { transform: scale(1.08); outline: 3px solid #3E2A14; }
-  .swatch.eraser { background: #F4EFE6; font-size: 20px; display: flex; align-items: center; justify-content: center; }
+  .app { display: flex; flex-direction: column; align-items: stretch; width: 100%; height: 100%; padding: 6px 8px 8px; gap: 6px; }
+  .rail { display: flex; flex-direction: column; align-items: stretch; width: 100%; gap: 6px; flex-shrink: 0; }
+  .rail-head { display: flex; gap: 6px; align-items: center; justify-content: space-between; padding-left: 62px; min-height: 44px; }
+  .rail-actions { display: flex; gap: 6px; align-items: center; }
+  .badge { background: #fff; border: 2px solid #E5CFA2; border-radius: 14px; padding: 6px 12px; min-height: 44px; font-size: 17px; font-weight: 900; color: #3E2A14; cursor: pointer; white-space: nowrap; }
+  .reset-btn, .help-btn { border: none; border-radius: 14px; min-width: 44px; min-height: 44px; padding: 6px 12px; font-size: 21px; font-weight: 900; background: #EAD9B7; color: #3E2A14; cursor: pointer; }
+  .reset-btn:active { transform: scale(0.94); }
+  .palette { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; min-height: 46px; }
+  .swatch {
+    position: relative; width: 44px; height: 44px; min-width: 44px; min-height: 44px;
+    border-radius: 50%; border: 3px solid rgba(40, 28, 16, 0.25);
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.42), 0 3px 0 rgba(0,0,0,0.2);
+    transition: transform 0.12s; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; padding: 0;
+  }
+  .swatch.active { transform: scale(1.1); border-color: #fff; outline: 4px solid #233044; box-shadow: 0 4px 8px rgba(0,0,0,0.28); }
+  .swatch.active::after { content: ""; width: 12px; height: 12px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px rgba(35,48,68,0.65); }
+  .swatch.eraser { background: #F4EFE6; font-size: 20px; }
+  .swatch.eraser.active::after { display: none; }
   .stage { flex: 1; min-height: 0; min-width: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-  .board { display: flex; align-items: stretch; gap: 8px; padding: 8px; background: #fff; border: 3px solid #EAD9B7; border-radius: 22px; }
-  .half { display: grid; gap: 5px; }
-  .mirror { width: 6px; border-radius: 4px; background: repeating-linear-gradient(to bottom, #F2B632 0 12px, transparent 12px 22px); }
-  .tile { border-radius: 11px; background: #F5EFE2; border: 2px solid #E8DEC8; transition: transform 0.08s; }
-  .tile.editable { cursor: pointer; background: #FFFBF2; border: 2px dashed #D8C49E; }
+  .board {
+    display: flex; align-items: stretch; gap: 6px; padding: 8px;
+    background: #fff; border: 3px solid #DFC496; border-radius: 22px;
+    box-shadow: 0 5px 0 #D8BE8C; touch-action: none;
+  }
+  .board.axis-h { flex-direction: column; }
+  .board.axis-q { display: grid; grid-template-columns: auto 6px auto; grid-template-rows: auto 6px auto; gap: 6px; align-items: stretch; justify-items: stretch; }
+  .half { display: grid; gap: 4px; }
+  .mirror-v { width: 6px; border-radius: 4px; background: repeating-linear-gradient(to bottom, #F2A81D 0 11px, transparent 11px 19px); }
+  .mirror-h { height: 6px; border-radius: 4px; background: repeating-linear-gradient(to right, #F2A81D 0 11px, transparent 11px 19px); }
+  .mirror-hub { width: 6px; height: 6px; border-radius: 50%; background: #E88900; box-shadow: 0 0 0 3px #FFE38A; align-self: center; justify-self: center; }
+  .tile { border-radius: 9px; background: #EDE3CE; border: 2px solid #D9C8A6; transition: transform 0.08s; }
+  .tile.editable { cursor: pointer; background: #FFFBF2; border: 2px dashed #C7AF84; }
   .tile.editable:active { transform: scale(0.92); }
-  .tile.filled { border-style: solid; border-color: rgba(0,0,0,0.12); box-shadow: inset 0 2px 0 rgba(255,255,255,0.35); }
+  .tile.filled { border-style: solid; border-color: rgba(30,20,10,0.3); box-shadow: inset 0 2px 0 rgba(255,255,255,0.38), inset 0 -2px 0 rgba(0,0,0,0.14); }
   .win { position: fixed; inset: 0; background: rgba(255,246,224,0.95); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px; z-index: 40; }
   .win.show { display: flex; }
-  .next { border: none; border-radius: 22px; padding: 18px 42px; font-size: 28px; font-weight: 900; background: #49A867; color: #fff; }
+  .next { border: none; border-radius: 22px; padding: 18px 42px; font-size: 28px; font-weight: 900; background: #49A867; color: #fff; box-shadow: 0 5px 0 #2F7B47; cursor: pointer; }
   @media (orientation: landscape) {
     .app { flex-direction: row; align-items: stretch; padding: 6px 8px; gap: 8px; }
-    .rail { flex-direction: column; justify-content: center; align-items: center; width: 112px; padding: 52px 0 4px; flex-shrink: 0; gap: 8px; }
-    .rail-head { flex-direction: column; width: 100%; gap: 6px; }
-    .rail-head .badge, .rail-head .help-btn { width: 100%; text-align: center; padding: 6px 6px; font-size: 16px; }
-    .palette { max-width: 108px; }
+    .rail { flex-direction: column; justify-content: center; align-items: center; width: 118px; padding: 52px 0 4px; flex-shrink: 0; gap: 8px; }
+    .rail-head { flex-direction: column; width: 100%; padding-left: 0; gap: 6px; }
+    .rail-head .badge { width: 100%; text-align: center; padding: 6px 4px; font-size: 16px; }
+    .rail-actions { width: 100%; justify-content: space-between; }
+    .rail-actions button { flex: 1; padding: 6px 4px; font-size: 18px; }
+    .palette { display: grid; grid-template-columns: repeat(2, 44px); gap: 7px; justify-content: center; align-content: center; }
   }
-  .intro { position: fixed; inset: 0; background: rgba(255,246,224,0.97); display: none; flex-direction: column; align-items: center; justify-content: center; padding: 54px 16px 16px; z-index: 60; }
-  .intro.show { display: flex; }
-  .intro-card { background: #fff; border: 4px solid #E5CFA2; border-radius: 28px; padding: 18px 22px; max-width: 450px; width: 92%; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; box-shadow: 0 8px 0 #D8BE8C; }
-  .intro-demo { font-size: 44px; background: #FFF8E6; border: 3px dashed #E5CFA2; border-radius: 20px; padding: 10px 18px; width: 100%; }
-  .intro-title { font-size: 24px; font-weight: 900; }
-  .intro-text { font-size: 16px; font-weight: 700; color: #6B5030; line-height: 1.35; }
-  .intro-play { border: none; border-radius: 22px; padding: 14px 40px; font-size: 24px; font-weight: 900; background: #49A867; color: #fff; box-shadow: 0 5px 0 #2F7B47; }
-  
   .picker {
     position: fixed; inset: 0; background: rgba(255,246,224,0.97);
     display: none; flex-direction: column; align-items: center; justify-content: center;
-    padding: 58px 18px 18px; gap: 14px; z-index: 60;
+    padding: 58px 14px 16px; gap: 12px; z-index: 60;
   }
   .picker.show { display: flex; }
   .picker-grid {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
-    gap: 10px; width: 100%; max-width: 560px; max-height: 75vh; overflow-y: auto;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    gap: 8px; width: 100%; max-width: 580px; max-height: 75vh; overflow-y: auto;
     padding: 4px;
   }
   .p-btn {
-    border: 3px solid #E2CCA2; border-radius: 16px; padding: 12px 4px;
-    background: #fff; font-size: 20px; font-weight: 900; color: #3E2A14;
-    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    border: 3px solid #E2CCA2; border-radius: 16px; padding: 10px 4px;
+    background: #fff; font-size: 18px; font-weight: 900; color: #3E2A14;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
   }
   .p-btn.done { background: #DDF3E4; border-color: #49A867; }
   .p-btn.cur { border-color: #E85D5D; outline: 3px solid #F2B632; }
   .p-btn.locked { opacity: 0.35; pointer-events: none; }
   .p-close {
     border: none; border-radius: 18px; padding: 12px 32px;
-    font-size: 22px; font-weight: 900; background: #EAD9B7; color: #3E2A14;
+    font-size: 22px; font-weight: 900; background: #EAD9B7; color: #3E2A14; cursor: pointer;
   }
 
-
 /* === UNIFIED_VOICE_CSS_START === */
-  /* === Spójny przycisk Pomoc ? i głosowy ekran Jak grać === */
   .btn-help, #helpBtn {
     background: #2D88D8 !important; color: #fff !important;
     box-shadow: 0 3px 0 #1B5A94 !important; border: none !important;
@@ -139,8 +149,6 @@
     .v-speak, .v-play { padding: 10px 18px; font-size: 20px; }
   }
 /* === UNIFIED_VOICE_CSS_END === */
-
-
 </style>
 <link rel="stylesheet" href="/_shared/kids-studio.css">
 <script src="/_shared/kids-start.js" data-pictures="🎨 🪞"></script>
@@ -149,17 +157,16 @@
 <div class="app">
   <div class="rail">
     <div class="rail-head">
-      <button class="badge" id="lvlLabel">1/20</button>
-      <button class="help-btn" id="helpBtn" aria-label="Jak grać?">?</button>
+      <button class="badge" id="lvlLabel">1 / 50</button>
+      <div class="rail-actions">
+        <button class="reset-btn" id="resetBtn" aria-label="Od nowa">↺</button>
+        <button class="help-btn" id="helpBtn" aria-label="Jak grać?">?</button>
+      </div>
     </div>
     <div class="palette" id="palette"></div>
   </div>
   <div class="stage" id="stage">
-    <div class="board">
-      <div class="half" id="leftHalf"></div>
-      <div class="mirror"></div>
-      <div class="half" id="rightHalf"></div>
-    </div>
+    <div class="board" id="board"></div>
   </div>
 </div>
 <div class="win" id="win">
@@ -225,23 +232,102 @@ function openLevelPicker(total, curIdx, state, onPick) {
     const b = document.createElement("button");
     const isDone = doneSet.has(i);
     const unlocked = i <= maxU;
+    const tag = LEVELS[i].axis === "q" ? "✨" : LEVELS[i].axis === "h" ? "🌊" : "";
     b.className = "p-btn" + (isDone ? " done" : "") + (i === curIdx ? " cur" : "") + (!unlocked ? " locked" : "");
-    b.innerHTML = "<span>" + (i + 1) + "</span><span style='font-size:14px'>" + (isDone ? "⭐" : unlocked ? "▶" : "🔒") + "</span>";
+    b.innerHTML = "<span>" + (i + 1) + tag + "</span><span style='font-size:14px'>" + (isDone ? "⭐" : unlocked ? "▶" : "🔒") + "</span>";
     if (unlocked) {
-      b.onclick = () => { el.classList.remove("show"); onPick(i); };
+      b.onclick = () => { el.classList.remove("show"); KB.logAction("level_pick", { level: i + 1 }); onPick(i); };
     }
     grid.appendChild(b);
   }
   el.classList.add("show");
+  const curBtn = grid.querySelector(".cur");
+  if (curBtn && curBtn.scrollIntoView) curBtn.scrollIntoView({ block: "center" });
 }
 
-const C = { R:"#E84848", B:"#4A8FE7", G:"#49A867", Y:"#F2B632", P:"#8A62D9", O:"#F28B32", T:"#34A8A4", K:"#5C4033", W:"#FFFFFF" };
-const LEVELS = [{"emoji":"\u2764\ufe0f","rows":["..R",".RR",".RR","..R"]},{"emoji":"\ud83c\udf32","rows":["..G",".GG","GGG","..K"]},{"emoji":"\ud83c\udfe0","rows":["..R",".RR",".YY",".YB"]},{"emoji":"\u2b50","rows":["..Y",".YY","YYY","..Y"]},{"emoji":"\ud83d\udc51","rows":["Y.Y","Y.Y","YYY","YRY"]},{"emoji":"\ud83d\udc31","rows":["O..","OOO","OBO",".OO"]},{"emoji":"\ud83e\udd8b","rows":["P.O","PPO",".PO","P.O"]},{"emoji":"\ud83d\ude80","rows":["..R",".BB",".BY","R.B","R.."]},{"emoji":"\ud83e\udd16","rows":["..Y",".TT","TBT",".TT",".T."]},{"emoji":"\ud83d\udc38","rows":[".GG","GWG","GGG",".G."]},{"emoji":"\ud83c\udf38","rows":[".PP","PPY",".PP","..G","..G"]},{"emoji":"\u26f5","rows":["..R",".RR","RRR","..K","KKK"]},{"emoji":"\ud83e\udd89","rows":["K.K","KKK","KWK",".KY",".KK"]},{"emoji":"\ud83c\udf44","rows":[".RR","RWR","RRR","..Y","..Y"]},{"emoji":"\ud83e\udd8a","rows":["O..","OOO","OBO",".OW","..K"]},{"emoji":"\ud83c\udff0","rows":["B.B.","BBB.","BBBB","BBKB","BBKB"]},{"emoji":"\ud83d\udc1e","rows":["..KK",".RRR","RKRK","RRRR",".RRR"]},{"emoji":"\ud83d\udc8e","rows":["..TT",".TBB","TBBB",".TBB","..TT"]},{"emoji":"\ud83e\udd96","rows":["..GG",".GWG","GGGG",".GGG","..GG",".G.."]},{"emoji":"\ud83e\udd84","rows":["...Y","..PP",".PBP","PPPO",".PPP","..P."]}];
+// Wysokokontrastowa paleta bez bieli — każda para kolorów na planszy ma ΔE >= 40.
+const C = {
+  R: "#D91E2A",
+  B: "#1870E8",
+  G: "#24A148",
+  Y: "#FFD619",
+  P: "#8E32D9",
+  O: "#FF7B00",
+  T: "#00A8B5",
+  K: "#7A441E",
+  M: "#E83B93",
+  D: "#1E293B"
+};
+
+// 50 poziomów: L1-L20 pionowe (indeksy zgodne z zapisem), L21-L30 duże pionowe,
+// L31-L40 poziome odbicie w wodzie, L41-L50 kalejdoskop 4-stronny.
+const LEVELS = [
+  { emoji: "❤️", axis: "v", rows: ["..R",".RR",".RR","..R"] },
+  { emoji: "🌲", axis: "v", rows: ["..G",".GG","GGG","..K"] },
+  { emoji: "🏠", axis: "v", rows: ["..R",".RR",".YY",".YB"] },
+  { emoji: "⭐", axis: "v", rows: ["..Y",".YY","YYY","..Y"] },
+  { emoji: "👑", axis: "v", rows: ["Y.Y","Y.Y","YYY","YRY"] },
+  { emoji: "🐱", axis: "v", rows: ["O..","OOO","OBO",".OO"] },
+  { emoji: "🦋", axis: "v", rows: ["P.O","PPO",".PO","P.O"] },
+  { emoji: "🚀", axis: "v", rows: ["..R",".BB",".BY","R.B","R.."] },
+  { emoji: "🤖", axis: "v", rows: ["..Y",".TT","TBT",".TT",".T."] },
+  { emoji: "🐸", axis: "v", rows: [".GG","GDG","GGG",".G."] },
+  { emoji: "🌸", axis: "v", rows: [".PP","PPY",".PP","..G","..G"] },
+  { emoji: "⛵", axis: "v", rows: ["..R",".RR","RRR","..K","KKK"] },
+  { emoji: "🦉", axis: "v", rows: ["K.K","KKK","KYK",".KO",".KK"] },
+  { emoji: "🍄", axis: "v", rows: [".RR","RYR","RRR","..K","..K"] },
+  { emoji: "🦊", axis: "v", rows: ["O..","OOO","OBO",".OY","..D"] },
+  { emoji: "🏰", axis: "v", rows: ["B.B.","BBB.","BBBB","BBKB","BBKB"] },
+  { emoji: "🐞", axis: "v", rows: ["..DD",".RRR","RDRD","RRRR",".RRR"] },
+  { emoji: "💎", axis: "v", rows: ["..TT",".TBB","TBBB",".TBB","..TT"] },
+  { emoji: "🦖", axis: "v", rows: ["..GG",".GDG","GGGG",".GGG","..GG",".G.."] },
+  { emoji: "🦄", axis: "v", rows: ["...Y","..PP",".PBP","PPPO",".PPP","..P."] },
+
+  { emoji: "🚂", axis: "v", rows: ["..DD",".DDD","RBBB","YRBR","RRRR",".D.D"] },
+  { emoji: "🐙", axis: "v", rows: ["..PP",".PPP","PYPP",".PPP","P.PP",".P.P"] },
+  { emoji: "🦀", axis: "v", rows: ["R..R","RR.R",".RDR",".RRR","R.R.",".R.."] },
+  { emoji: "🦁", axis: "v", rows: [".OO.","OYYO","YDYO","OYYO",".ORO","..O."] },
+  { emoji: "🦋", axis: "v", rows: ["M..D","MMMD","BYMD",".MMD","MMMD","M.YD","...D"] },
+  { emoji: "🚀", axis: "v", rows: ["...R","..RR",".BBT",".BBT","RBBB",".BBB","..OY"] },
+  { emoji: "🏰", axis: "v", rows: ["R..R","B.BB","BBBB","BYBY","BBBB","BBKK","BBKK"] },
+  { emoji: "🦚", axis: "v", rows: [".GY.","TGGT","TTBG",".BB.",".BBD","..BB",".Y.Y"] },
+  { emoji: "🤖", axis: "v", rows: ["..Y.",".DDD","DYTD",".TTT","BTRG","BTTT",".DD."] },
+  { emoji: "🐉", axis: "v", rows: [".G..","GGDG","PGGG",".GGY",".GGY","G.GY",".G.."] },
+
+  { emoji: "⛵", axis: "h", rows: ["..R.",".RR.","BBBB"] },
+  { emoji: "🌲", axis: "h", rows: ["..G..",".GGG.","GGKGG"] },
+  { emoji: "🏔️", axis: "h", rows: ["Y..B.","..BBB",".BBBB"] },
+  { emoji: "🏠", axis: "h", rows: ["..R..",".RRR.",".YBY."] },
+  { emoji: "🌉", axis: "h", rows: ["..YY..",".OOOO.","K.OO.K"] },
+  { emoji: "🌅", axis: "h", rows: ["P..Y.P",".OYYO.","OYYYYO"] },
+  { emoji: "🗼", axis: "h", rows: ["..TT..","..RR..","..YY..",".RRRR."] },
+  { emoji: "🎈", axis: "h", rows: [".MM...","MMMM.B",".MM.BB","..K..B"] },
+  { emoji: "🌈", axis: "h", rows: ["..RRR..",".RYYYR.","RYGGGYR","RYGBGYR"] },
+  { emoji: "🏰", axis: "h", rows: ["R..B..R","B.BBB.B","BBYBYBB","BBBBKBB"] },
+
+  { emoji: "💠", axis: "q", rows: ["B.","BY"] },
+  { emoji: "🌸", axis: "q", rows: [".M","GY"] },
+  { emoji: "⭐", axis: "q", rows: ["..B",".BY","BYY"] },
+  { emoji: "🍀", axis: "q", rows: [".GG","GGM","GMY"] },
+  { emoji: "🧭", axis: "q", rows: ["B.R",".BR","RBY"] },
+  { emoji: "🎨", axis: "q", rows: ["P.T",".TY","PRY"] },
+  { emoji: "❄️", axis: "q", rows: ["T.B",".TB","BTD"] },
+  { emoji: "👑", axis: "q", rows: ["P..Y",".PMY","PMTY"] },
+  { emoji: "🛡️", axis: "q", rows: ["D.BB",".BRR","BRYY"] },
+  { emoji: "✨", axis: "q", rows: ["P..T",".PMY","PMYT","TYMP"] }
+];
 
 let state = KB.load();
 if (!Array.isArray(state.solved)) state.solved = [];
+const highestSolved = state.solved.length ? Math.max(...state.solved) : -1;
+state.maxUnlocked = Math.min(LEVELS.length - 1, Math.max(state.maxUnlocked || 0, highestSolved + 1));
 let lvl = Math.min(LEVELS.length - 1, Math.max(0, state.curLevel ?? state.maxUnlocked ?? 0));
-let selectedColor = "R", rightGrid = [], won = false, winTimer = null, taps = 0, mistakes = 0, startedAt = Date.now(), audioCtx = null;
+if (state.solved.length >= 20 && lvl === 19 && highestSolved === 19) {
+  lvl = 20;
+}
+
+let selectedColor = "R", editGrids = {}, won = false, winTimer = null, drag = null;
+let taps = 0, mistakes = 0, startedAt = Date.now(), audioCtx = null;
 
 function beep(freqs, dur = 0.1) {
   try {
@@ -257,103 +343,252 @@ function beep(freqs, dur = 0.1) {
 }
 
 function levelColors(spec) {
-  const s = new Set(); spec.rows.forEach((row) => { for (const ch of row) if (ch !== ".") s.add(ch); }); return Array.from(s);
+  const s = new Set();
+  spec.rows.forEach((row) => { for (const ch of row) if (ch !== ".") s.add(ch); });
+  return Array.from(s);
+}
+
+function editableZones(spec) {
+  if (spec.axis === "h") return ["b"];
+  if (spec.axis === "q") return ["tr", "bl", "br"];
+  return ["r"];
+}
+
+function expectedCell(spec, zone, r, c) {
+  const rows = spec.rows.length, cols = spec.rows[0].length;
+  if (zone === "r" || zone === "tr") return spec.rows[r][cols - 1 - c];
+  if (zone === "b" || zone === "bl") return spec.rows[rows - 1 - r][c];
+  return spec.rows[rows - 1 - r][cols - 1 - c];
 }
 
 function checkWin() {
-  const spec = LEVELS[lvl], cols = spec.rows[0].length;
-  for (let r = 0; r < spec.rows.length; r++) for (let c = 0; c < cols; c++)
-    if (rightGrid[r][c] !== spec.rows[r][cols - 1 - c]) return false;
+  const spec = LEVELS[lvl], rows = spec.rows.length, cols = spec.rows[0].length;
+  for (const z of editableZones(spec)) {
+    const g = editGrids[z];
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (g[r][c] !== expectedCell(spec, z, r, c)) return false;
+      }
+    }
+  }
   return true;
 }
 
-function render() {
-  const spec = LEVELS[lvl], rows = spec.rows.length, cols = spec.rows[0].length;
-  document.getElementById("lvlLabel").textContent = (lvl + 1) + " / " + LEVELS.length;
-  const palette = document.getElementById("palette"); palette.innerHTML = "";
+function cloneGrids(grids) {
+  const copy = {};
+  for (const k of Object.keys(grids)) copy[k] = grids[k].map((row) => row.slice());
+  return copy;
+}
+
+function applyPaint(zone, r, c, val, tileEl, strokeState) {
+  const spec = LEVELS[lvl];
+  if (editGrids[zone][r][c] === val) return false;
+  editGrids[zone][r][c] = val;
+  taps++;
+  const expected = expectedCell(spec, zone, r, c);
+  if (val !== "." && val !== expected) {
+    if (!strokeState) mistakes++;
+    else if (!strokeState.counted) { strokeState.counted = true; mistakes++; }
+  }
+  if (tileEl) {
+    tileEl.className = "tile editable" + (val !== "." ? " filled" : "");
+    tileEl.style.background = val !== "." ? C[val] : "";
+  }
+  beep([val === "." ? 340 : 560], 0.05);
+  return true;
+}
+
+function finishIfWon() {
+  if (won || !checkWin()) return;
+  won = true;
+  const spec = LEVELS[lvl];
+  const sec = (Date.now() - startedAt) / 1000;
+  if (!state.solved.includes(lvl)) state.solved.push(lvl);
+  state.maxUnlocked = Math.min(LEVELS.length - 1, Math.max(state.maxUnlocked || 0, lvl + 1));
+  state.curLevel = Math.min(LEVELS.length - 1, lvl + 1);
+  KB.save(state);
+  KB.logLevel(lvl + 1, true, mistakes, 0, taps, sec);
+  KB.report(state.solved.length, state.solved.length >= LEVELS.length);
+  beep([523, 659, 784, 1046], 0.13);
+  document.getElementById("winEmoji").textContent = spec.emoji + " ⭐";
+  document.getElementById("nextBtn").textContent = lvl + 1 >= LEVELS.length ? "↺" : "▶";
+  winTimer = setTimeout(() => { winTimer = null; if (won) document.getElementById("win").classList.add("show"); }, 300);
+}
+
+function tileFromPoint(x, y) {
+  const el = document.elementFromPoint(x, y);
+  return el && el.classList && el.classList.contains("editable") ? el : null;
+}
+
+function startPaintStroke(ev, startEl) {
+  if (won || drag || (ev.isPrimary === false) || (ev.button !== undefined && ev.button !== 0)) return;
+  const z0 = startEl.dataset.z, r0 = Number(startEl.dataset.r), c0 = Number(startEl.dataset.c);
+  const paintVal = editGrids[z0][r0][c0] === selectedColor ? "." : selectedColor;
+  const before = cloneGrids(editGrids);
+  const beforeTaps = taps, beforeMistakes = mistakes;
+  const touched = new Set([`${z0}:${r0}:${c0}`]);
+  const strokeState = { counted: false };
+  applyPaint(z0, r0, c0, paintVal, startEl, strokeState);
+
+  let lastX = ev.clientX, lastY = ev.clientY;
+  function paintPoint(x, y) {
+    const hit = tileFromPoint(x, y);
+    if (!hit) return;
+    const key = `${hit.dataset.z}:${hit.dataset.r}:${hit.dataset.c}`;
+    if (touched.has(key)) return;
+    touched.add(key);
+    applyPaint(hit.dataset.z, Number(hit.dataset.r), Number(hit.dataset.c), paintVal, hit, strokeState);
+  }
+  function paintSegment(nx, ny) {
+    const dist = Math.hypot(nx - lastX, ny - lastY);
+    const steps = Math.max(1, Math.ceil(dist / 10));
+    for (let s = 1; s <= steps; s++) {
+      paintPoint(lastX + ((nx - lastX) * s) / steps, lastY + ((ny - lastY) * s) / steps);
+    }
+    lastX = nx; lastY = ny;
+  }
+
+  if (window.KidsSafeDrag && window.KidsSafeDrag.begin) {
+    drag = window.KidsSafeDrag.begin(ev, {
+      onMove(e) {
+        paintSegment(e.clientX, e.clientY);
+      },
+      onCancel() {
+        drag = null;
+        editGrids = before;
+        taps = beforeTaps;
+        mistakes = beforeMistakes;
+        render();
+      },
+      onEnd(e) {
+        if (e && typeof e.clientX === "number") paintSegment(e.clientX, e.clientY);
+        drag = null;
+        finishIfWon();
+      }
+    });
+  } else {
+    finishIfWon();
+  }
+}
+
+function buildHalf(spec, zone, cellPx, editable) {
+  const rows = spec.rows.length, cols = spec.rows[0].length;
+  const half = document.createElement("div");
+  half.className = "half";
+  half.dataset.zone = zone;
+  half.style.gridTemplateColumns = `repeat(${cols}, ${cellPx}px)`;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const val = editable ? editGrids[zone][r][c] : spec.rows[r][c];
+      const t = document.createElement("div");
+      t.className = "tile" + (editable ? " editable" : "") + (val !== "." ? " filled" : "");
+      t.style.width = cellPx + "px";
+      t.style.height = cellPx + "px";
+      if (val !== ".") t.style.background = C[val];
+      if (editable) {
+        t.dataset.z = zone;
+        t.dataset.r = String(r);
+        t.dataset.c = String(c);
+        t.onpointerdown = (ev) => startPaintStroke(ev, t);
+        t.onclick = (ev) => {
+          if (ev.detail !== 0 || won || drag) return;
+          const nextVal = editGrids[zone][r][c] === selectedColor ? "." : selectedColor;
+          applyPaint(zone, r, c, nextVal, t);
+          finishIfWon();
+        };
+      }
+      half.appendChild(t);
+    }
+  }
+  return half;
+}
+
+function renderPalette() {
+  const spec = LEVELS[lvl];
+  const palette = document.getElementById("palette");
+  palette.innerHTML = "";
   levelColors(spec).forEach((code) => {
     const b = document.createElement("button");
     b.className = "swatch" + (selectedColor === code ? " active" : "");
+    b.dataset.color = code;
     b.style.background = C[code];
-    b.onclick = () => { selectedColor = code; beep([520], 0.05); render(); };
+    b.setAttribute("aria-label", "Kolor " + code);
+    b.onclick = () => { selectedColor = code; beep([520], 0.05); renderPalette(); };
     palette.appendChild(b);
   });
   const er = document.createElement("button");
   er.className = "swatch eraser" + (selectedColor === "." ? " active" : "");
+  er.dataset.color = ".";
   er.textContent = "🧽";
-  er.onclick = () => { selectedColor = "."; beep([360], 0.05); render(); };
+  er.setAttribute("aria-label", "Zetrzyj");
+  er.onclick = () => { selectedColor = "."; beep([360], 0.05); renderPalette(); };
   palette.appendChild(er);
+}
+
+function render() {
+  const spec = LEVELS[lvl], rows = spec.rows.length, cols = spec.rows[0].length;
+  const axis = spec.axis || "v";
+  document.getElementById("lvlLabel").textContent = (lvl + 1) + " / " + LEVELS.length;
+  renderPalette();
 
   const stage = document.getElementById("stage");
-  const cellPx = Math.max(24, Math.floor(Math.min((stage.clientWidth - 46 - (cols * 2 - 2) * 5) / (cols * 2), (stage.clientHeight - 28 - (rows - 1) * 5) / rows, 110)));
-  const lh = document.getElementById("leftHalf"), rh = document.getElementById("rightHalf");
-  lh.style.gridTemplateColumns = `repeat(${cols}, ${cellPx}px)`;
-  rh.style.gridTemplateColumns = `repeat(${cols}, ${cellPx}px)`;
-  lh.innerHTML = ""; rh.innerHTML = "";
+  const totalCols = axis === "h" ? cols : cols * 2;
+  const totalRows = axis === "v" ? rows : rows * 2;
+  const extraW = axis === "h" ? 24 : 42;
+  const extraH = axis === "v" ? 24 : 42;
+  const cellPx = Math.max(24, Math.floor(Math.min(
+    (stage.clientWidth - extraW - (totalCols - 1) * 4) / totalCols,
+    (stage.clientHeight - extraH - (totalRows - 1) * 4) / totalRows,
+    104
+  )));
 
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-    const code = spec.rows[r][c], lt = document.createElement("div");
-    lt.className = "tile" + (code !== "." ? " filled" : "");
-    lt.style.width = cellPx + "px"; lt.style.height = cellPx + "px";
-    if (code !== ".") lt.style.background = C[code];
-    lh.appendChild(lt);
+  const board = document.getElementById("board");
+  board.className = "board axis-" + axis;
+  board.innerHTML = "";
 
-    const cur = rightGrid[r][c], rt = document.createElement("div");
-    rt.className = "tile editable" + (cur !== "." ? " filled" : "");
-    rt.style.width = cellPx + "px"; rt.style.height = cellPx + "px";
-    if (cur !== ".") rt.style.background = C[cur];
-    rt.onclick = () => {
-      if (won) return;
-      const expected = spec.rows[r][cols - 1 - c];
-      const nextVal = (rightGrid[r][c] === selectedColor) ? "." : selectedColor;
-      rightGrid[r][c] = nextVal; taps++;
-      if (nextVal !== "." && nextVal !== expected) mistakes++;
-      beep([nextVal === "." ? 340 : 560], 0.06);
-      render();
-      if (checkWin()) {
-        won = true;
-        const sec = (Date.now() - startedAt) / 1000;
-        if (!state.solved.includes(lvl)) state.solved.push(lvl);
-        state.maxUnlocked = Math.min(LEVELS.length - 1, Math.max(state.maxUnlocked || 0, lvl + 1));
-        state.curLevel = Math.min(LEVELS.length - 1, lvl + 1);
-        KB.save(state);
-        KB.logLevel(lvl + 1, true, mistakes, 0, taps, sec);
-        KB.report(state.solved.length, state.solved.length >= LEVELS.length);
-        beep([523, 659, 784, 1046], 0.13);
-        document.getElementById("winEmoji").textContent = spec.emoji + " ⭐";
-        document.getElementById("nextBtn").textContent = lvl + 1 >= LEVELS.length ? "↺" : "▶";
-        winTimer = setTimeout(() => { winTimer = null; if (won) document.getElementById("win").classList.add("show"); }, 300);
-      }
-    };
-    rh.appendChild(rt);
+  if (axis === "v") {
+    board.appendChild(buildHalf(spec, "l", cellPx, false));
+    const m = document.createElement("div"); m.className = "mirror-v"; board.appendChild(m);
+    board.appendChild(buildHalf(spec, "r", cellPx, true));
+  } else if (axis === "h") {
+    board.appendChild(buildHalf(spec, "t", cellPx, false));
+    const m = document.createElement("div"); m.className = "mirror-h"; board.appendChild(m);
+    board.appendChild(buildHalf(spec, "b", cellPx, true));
+  } else {
+    board.appendChild(buildHalf(spec, "tl", cellPx, false));
+    const mv1 = document.createElement("div"); mv1.className = "mirror-v"; board.appendChild(mv1);
+    board.appendChild(buildHalf(spec, "tr", cellPx, true));
+    const mh1 = document.createElement("div"); mh1.className = "mirror-h"; board.appendChild(mh1);
+    const hub = document.createElement("div"); hub.className = "mirror-hub"; board.appendChild(hub);
+    const mh2 = document.createElement("div"); mh2.className = "mirror-h"; board.appendChild(mh2);
+    board.appendChild(buildHalf(spec, "bl", cellPx, true));
+    const mv2 = document.createElement("div"); mv2.className = "mirror-v"; board.appendChild(mv2);
+    board.appendChild(buildHalf(spec, "br", cellPx, true));
   }
 }
 
-function loadLevel(i) {
+function loadLevel(i, isReset = false) {
+  if (drag) { drag.cancel(); drag = null; }
   if (winTimer) { clearTimeout(winTimer); winTimer = null; }
   lvl = i; won = false; taps = 0; mistakes = 0; startedAt = Date.now();
   const spec = LEVELS[lvl];
   selectedColor = levelColors(spec)[0];
-  rightGrid = spec.rows.map((row) => Array(row.length).fill("."));
+  editGrids = {};
+  for (const z of editableZones(spec)) {
+    editGrids[z] = spec.rows.map((row) => Array(row.length).fill("."));
+  }
   state.curLevel = lvl; KB.save(state);
-  KB.logAction("level_start", { level: lvl + 1 });
+  KB.logAction("level_start", { level: lvl + 1, axis: spec.axis, reset: !!isReset });
   document.getElementById("win").classList.remove("show");
   render();
 }
 
-function showIntro() {
-  let el = document.getElementById("introModal");
-  if (!el) {
-    el = document.createElement("div"); el.id = "introModal"; el.className = "intro";
-    el.innerHTML = '<div class="intro-card"><div class="intro-demo">🔴 ┊ ◌ ➡ 🔴 ┊ 🔴</div><div class="intro-title">Lustro kolorów</div><div class="intro-text">Dokończ drugą połowę obrazka jak w lustrze! Wybierz kolor i dotknij puste pola po prawej stronie.</div><button class="intro-play" id="introPlayBtn">▶ GRAJ!</button></div>';
-    document.body.appendChild(el);
-    document.getElementById("introPlayBtn").onclick = () => { el.classList.remove("show"); if (!state.seenIntro) { state.seenIntro = true; KB.save(state); } };
-  }
-  el.classList.add("show");
-}
-
 document.getElementById("lvlLabel").onclick = () => openLevelPicker(LEVELS.length, lvl, state, (i) => loadLevel(i));
-document.getElementById("helpBtn").onclick = showIntro;
+document.getElementById("resetBtn").onclick = () => {
+  KB.logAction("reset", { level: lvl + 1 });
+  beep([340], 0.06);
+  loadLevel(lvl, true);
+};
 document.getElementById("nextBtn").onclick = () => loadLevel(lvl + 1 >= LEVELS.length ? 0 : lvl + 1);
 window.addEventListener("resize", render);
 if (window.ResizeObserver) new ResizeObserver(render).observe(document.getElementById("stage"));
@@ -361,13 +596,11 @@ if (window.ResizeObserver) new ResizeObserver(render).observe(document.getElemen
 loadLevel(lvl);
 requestAnimationFrame(render);
 
-
-
 // === UNIFIED_VOICE_JS_START ===
 
 (function() {
   const FIRST_GOAL = "Dokończ obrazek jak w lustrze.";
-  const CFG = {"title": "Lustro kolorów", "demo": "🔴 ┊ ◌ ➡ 🔴 ┊ 🔴", "speech": "Wybierz kolor. Pomaluj drugą stronę, jakbyś patrzył w lustro.", "legend": [{"icon": "1/20", "bg": "#FFFFFF", "fg": "#3E2A14", "label": "Poziomy", "say": "Wybierz obrazek."}, {"icon": "🔴", "bg": "#E84848", "fg": "#FFFFFF", "label": "Kolor", "say": "Dotknij koloru, potem kratki."}, {"icon": "🧽", "bg": "#F4EFE6", "fg": "#3E2A14", "label": "Zetrzyj", "say": "Gąbką zetrzesz kolor."}, {"icon": "?", "bg": "#2D88D8", "fg": "#FFFFFF", "label": "Pomoc", "say": "Posłuchaj zasad."}, {"icon": "⬅", "bg": "#EAD9B7", "fg": "#3E2A14", "label": "Wróć", "say": "Strzałka w lewym górnym rogu wraca do listy gier."}]};
+  const CFG = {"title": "Lustro kolorów", "demo": "🔴 ┊ ◌ ➡ 🔴 ┊ 🔴", "speech": "Wybierz kolor. Pomaluj drugą stronę, jakbyś patrzył w lustro.", "legend": [{"icon": "1/50", "bg": "#FFFFFF", "fg": "#3E2A14", "label": "Poziomy", "say": "Wybierz obrazek."}, {"icon": "🔴", "bg": "#D91E2A", "fg": "#FFFFFF", "label": "Kolor", "say": "Dotknij koloru, potem kratki."}, {"icon": "🧽", "bg": "#F4EFE6", "fg": "#3E2A14", "label": "Zetrzyj", "say": "Gąbką zetrzesz kolor."}, {"icon": "↺", "bg": "#EAD9B7", "fg": "#3E2A14", "label": "Od nowa", "say": "Spróbuj od początku."}, {"icon": "?", "bg": "#2D88D8", "fg": "#FFFFFF", "label": "Pomoc", "say": "Posłuchaj zasad."}, {"icon": "⬅", "bg": "#EAD9B7", "fg": "#3E2A14", "label": "Wróć", "say": "Strzałka w lewym górnym rogu wraca do listy gier."}]};
   function kbSpeak(txt) {
     try {
       if (window.KidsBridge && window.KidsBridge.speak) {
@@ -399,10 +632,6 @@ requestAnimationFrame(render);
       }
     } catch (e) {}
   }
-
-  // Usuń stare okno intro jeśli było tworzone wcześniej
-  const old = document.getElementById("introModal");
-  if (old) old.remove();
 
   const overlay = document.createElement("div");
   overlay.id = "voiceIntro";

@@ -161,7 +161,7 @@
 </defs></svg>
 <div class="app">
   <div class="hud">
-    <button class="badge" id="lvlLabel">1/24</button>
+    <button class="badge" id="lvlLabel">1/36</button>
     <button class="btn" id="undoBtn">↩ Cofnij</button>
     <button class="btn hint" id="hintBtn">💡2</button>
     <button class="btn" id="resetBtn" aria-label="Od nowa">↺</button>
@@ -403,7 +403,22 @@ const LEVELS = [
 
   { title:"Mat w jednym", pieces:"Kf6 Qb7 kh8", mate:true, minMoves:1 },
   { title:"Mat w dwóch", pieces:"Kf6 Qa2 kh8", mate:true, minMoves:2 },
-  { title:"Finał · mat w dwóch", pieces:"Kd3 Rd7 kc1", mate:true, minMoves:2 }
+  { title:"Mat wieżą w dwóch", pieces:"Kd3 Rd7 kc1", mate:true, minMoves:2 },
+
+  { title:"Widełki hetmana", pieces:"Kg1 Qe2 kb7 rb4", target:"r", minMoves:2 },
+  { title:"Szpila gońca", pieces:"Kg1 Bc1 kf6 rh8", target:"r", minMoves:2 },
+  { title:"Skok królewski", pieces:"Kb1 Nf4 kc7 qg7", target:"q", minMoves:2 },
+  { title:"Ratunek wieży", pieces:"Kb2 Rd4 kh8 na4 rd8", save:"R", target:"n", minMoves:1 },
+
+  { title:"Mat wieżą", pieces:"Kf6 Ra1 kh6", mate:true, minMoves:1 },
+  { title:"Dwie wieże", pieces:"Ke1 Ra7 Rb1 kh8", mate:true, minMoves:1 },
+  { title:"Hetman i goniec", pieces:"Kg1 Qf6 Bb2 kg8", mate:true, minMoves:1 },
+  { title:"Mat ze skoczkiem", pieces:"Kf6 Ng5 Ra1 kh8", mate:true, minMoves:1 },
+
+  { title:"Schody wież", pieces:"Kc1 Ra5 Rb6 kh7", mate:true, minMoves:2 },
+  { title:"Klatka hetmana", pieces:"Kc6 Qe2 ka8", mate:true, minMoves:2 },
+  { title:"Królewski narożnik", pieces:"Kf6 Rh2 kg8", mate:true, minMoves:2 },
+  { title:"Wielki finał · mat", pieces:"Kf6 Qb4 kg8", mate:true, minMoves:2 }
 ];
 
 const files = "abcdefgh";
@@ -864,7 +879,7 @@ const pl = LINES.pl;
 initVoiceIntro({
   title:"Szachy Odkrywcy", demo:icon("K")+icon("n"), speech:pl.intro,
   legend:[
-    {icon:"1/24",bg:"#fff",label:"Poziomy",say:pl.levels},
+    {icon:"1/36",bg:"#fff",label:"Poziomy",say:pl.levels},
     {icon:"↩",bg:"#fff",label:"Cofnij",say:pl.undo},
     {icon:"💡",bg:"#fbd000",label:"Wskazówka",say:pl.hint},
     {icon:"↺",bg:"#ead9b7",label:"Od nowa",say:pl.reset},

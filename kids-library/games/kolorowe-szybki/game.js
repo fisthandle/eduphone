@@ -77,6 +77,8 @@ function refresh() {
   check.classList.toggle("retry",tried && !won);
   check.disabled=!won && (!filled || tried);
   check.textContent=won ? "▶ "+txt("Dalej","Next") : tried ? txt("Popraw","Try again") : "✓ "+txt("Sprawdź","Check");
+  if (won && lvl===PICTURES.length-1) check.dataset.kidsNoAuto="1";
+  else delete check.dataset.kidsNoAuto;
 }
 function labels() {
   window.KIDS_STUDIO_CFG.lang=txt("pl-PL","en-US");

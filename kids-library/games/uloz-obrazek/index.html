@@ -49,8 +49,8 @@ main > * { min-width:0; min-height:0 }
 .focus { animation:pulse .85s ease-in-out 4 }
 @keyframes compare { 50% { box-shadow:inset 0 0 0 4px #ed9430 } }
 .compare { animation:compare .8s 3 }
-.overlay { position:fixed; inset:0; background:#fffaedfa; display:grid; place-items:center; padding:60px 12px 12px }
-.cardbox { display:grid; justify-items:stretch; gap:14px; width:min(100%,440px); background:white; padding:16px;
+.overlay { position:fixed; inset:0; z-index:50; background:#fffaedfa; display:grid; place-items:center; padding:60px 12px 12px }
+.cardbox { display:grid; justify-items:stretch; gap:14px; width:min(100%,440px); max-height:100%; overflow-y:auto; background:white; padding:16px;
   border-radius:24px; text-align:center; box-shadow:0 5px #dbc494; font-size:22px }
 #legend,#levels { display:grid; grid-template-columns:repeat(3,1fr); gap:8px }
 #legend button,#levels button,#closeBtn { background:#fff1d6; padding:5px; font-size:22px }
@@ -156,9 +156,9 @@ const LINES = {
   }
 };
 
-// Litera oznacza jeden klocek. Kolory podano w kolejności A, B, C…
-const PAINT = { r:"#ed4843", b:"#287ce0", y:"#ffc529", g:"#3bb670", v:"#8856cf",
-  t:"#14b9bf", o:"#ff882d", w:"#f7faff", k:"#334366", n:"#ad5f34", p:"#eb5597" };
+// Litera oznacza jeden klocek. Kolory podano w kolejności A, B, C… (wysoki kontrast, bez bieli).
+const PAINT = { r:"#e52d27", b:"#1d72e0", y:"#ffd41d", g:"#28a745", v:"#8a42d9",
+  t:"#00aeb8", o:"#f56817", k:"#273754", n:"#8d4e24", p:"#e63e8c" };
 const LEVELS = [
   ["Wieża", [".A.","BBB","CCC"], "ryb"],
   ["Most", ["AAAA","B..C","B..C"], "ybb"],
@@ -170,12 +170,28 @@ const LEVELS = [
   ["Pies", ["...AB..","C..ADEF","CGGHHH.",".I..J..",".I..J.."], "nonkoktonn", ["y2"]],
   ["Motyl", ["AA.B.CC","ADEBFGC",".DEHFG.",".IIHJJ."], "pkpyttybvv", ["p2","y1"]],
   ["Dźwig", ["AAABBCC","D..E..F","D..E..F","G..H.II","..JHK..",".LLLKK."], "oyykykrybyby", ["y2","b1"]],
-  ["Rakieta", ["...A...","..BAC..","..DEF..","..DGF..",".HIIIJ.",".H.K.J.","..LLL.."], "rrrwbwwrtroy", ["b2","w1"]],
+  ["Rakieta", ["...A...","..BAC..","..DEF..","..DGF..",".HIIIJ.",".H.K.J.","..LLL.."], "rrrkbttrtkoy", ["b2","k1"]],
   ["Lokomotywa", ["AAA..B.","CDF..E.","CDFGGGH","IIJJJHH","KKKLLLM",".N.O.P."], "rkbtbbooyybbbkkk", ["b2","y1"]],
-  ["Żaglówka", ["...AA..","..BC...",".DBCE..","FDBCEG.","...H...","IIIJJJJ",".KKLLL."], "rybwyoybnnoo", ["y2","w1"]],
-  ["Robot", ["...A...","..BBB..","..CDE..","..FFF..","GHHHIIJ","GKKKLLJ","..M.N.."], "ybkykowttwbbkk", ["t2","y1"]],
-  ["Zamek", ["A.B.C.D","AEBFCGD","HHHIIII","J.KKK.L","JMM.NNL","JOO.PPL"], "rrrryyybbbwbyyvv", ["b2","r1"]],
-  ["Sowa", ["A.....B","ACCDDDB","EEFGHII","JEKKKIL","JMMNNNL",".MMNNN.",".OO.PP."], "nnnnwkykwntnooyy", ["n2","y1"]]
+  ["Żaglówka", ["...AA..","..BC...",".DBCE..","FDBCEG.","...H...","IIIJJJJ",".KKLLL."], "rybtyoybnnoo", ["y2","t1"]],
+  ["Robot", ["...A...","..BBB..","..CDE..","..FFF..","GHHHIIJ","GKKKLLJ","..M.N.."], "ybkykovttvbbkk", ["t2","y1"]],
+  ["Zamek", ["A.B.C.D","AEBFCGD","HHHIIII","J.KKK.L","JMM.NNL","JOO.PPL"], "rrrryyybbbtbyyvv", ["b2","r1"]],
+  ["Sowa", ["A.....B","ACCDDDB","EEFGHII","JEKKKIL","JMMNNNL",".MMNNN.",".OO.PP."], "nnnnvkyktntnooyy", ["n2","y1"]],
+  ["Helikopter", ["..AAAAA","....B..",".CCCDDE","FCCCDDG",".HHHII.","..J..K."], "vkybttrbbkk", ["y2","r1"]],
+  ["Żółw", ["..AAA..",".BBCKK.","DDEEFFG","DDHHFFG",".I...J."], "gpytgkrgkko", ["g2","y1"]],
+  ["Latarnia", ["...A...","..BBB..","..CCC..","..DDD..",".EEFFF.",".GGHHH.","IIIIJJJ"], "ryrbyrbkbb", ["r2","y2"]],
+  ["Krab", ["A.....B","AA.C.BB",".DDEFFG",".HHIIJJ","K..L..M"], "rryrkprooorrk", ["o2","k1"]],
+  ["Wiatrak", ["AA...BB",".AA.BB.","..CCC..",".DD.EE.","F..G..H","FF.G.HH"], "yyvnnrbr", ["y2","b1"]],
+  ["Ciężarówka", ["AAAA...","A..BB..","AAACCCD","EEEFGGD",".H...I."], "oottbrvyk", ["b2","o1"]],
+  ["Dinozaur", ["....AAA","....ABB","...CCDD","E.CCCDD","EEFFFGG",".H...I."], "gygggyvkk", ["g2","y1"]],
+  ["Lis", ["A.....B","AA...BB",".CCDDDE",".FFGHHH","..III..","...J..."], "ooyokovork", ["y2","o1"]],
+  ["Pociąg", ["..A...B","..AA.BB","CCDDDEE","FFGGGHH","I.J.K.L"], "kkrybtobbkkk", ["r2","t1"]],
+  ["Ośmiornica", ["..AAA..",".BBBBB.","CCDEFGG",".HHIII.","J.K.L.M","J.K.L.M"], "pppktovpyppvv", ["p2","v1"]],
+  ["Statek", ["...A...","..BBB..",".CCDEE.","FFGGGHH","IIJJJKK","..L.M.."], "rbtkbtvvooykk", ["t2","v1"]],
+  ["Smok", ["A..B..C","AA.B.CC",".DDEEFF","GGHHIII",".J.K.L."], "pgpgygyrvgkk", ["p2","r1"]],
+  ["Wieloryb", ["....A..","..BBBBB",".CCDDDE","FFFFGGG",".HHHH.."], "tbbkvbtt", ["b2","t2"]],
+  ["Żyrafa", ["....AA.","....ABB","....CC.",".DDDCE.",".FFGGE.",".H...I.",".H...I."], "kyoynynkk", ["y2","n2"]],
+  ["Pałac", ["A..B..C","AD.B.EC","FGGHIIJ","FKKLLMJ","NOOPPP."], "ryryrbtbttvvbbkp", ["r2","b1"]],
+  ["Mega Robot", ["..A.B..",".CCCDD.","E.FGH.I","EJJKKLI","MMNNNOO",".MM..OO"], "yybbktrkgttrrbk", ["t2","r2"]]
 ];
 
 function shape(cells) {
@@ -250,10 +266,20 @@ function paintMap(list) {
 }
 
 const LEVEL_KEYS = LEVELS.map(l => l[1].join("/") + ":" + l[2]);
+const LEGACY_KEY_MAP = new Map([
+  ["...A.../..BAC../..DEF../..DGF../.HIIIJ./.H.K.J./..LLL..:rrrwbwwrtroy", LEVEL_KEYS[10]],
+  ["...AA../..BC.../.DBCE../FDBCEG./...H.../IIIJJJJ/.KKLLL.:rybwyoybnnoo", LEVEL_KEYS[12]],
+  ["...A.../..BBB../..CDE../..FFF../GHHHIIJ/GKKKLLJ/..M.N..:ybkykowttwbbkk", LEVEL_KEYS[13]],
+  ["A.B.C.D/AEBFCGD/HHHIIII/J.KKK.L/JMM.NNL/JOO.PPL:rrrryyybbbwbyyvv", LEVEL_KEYS[14]],
+  ["A.....B/ACCDDDB/EEFGHII/JEKKKIL/JMMNNNL/.MMNNN./.OO.PP.:nnnnwkykwntnooyy", LEVEL_KEYS[15]]
+]);
 const LEVEL_INDICES = LEVELS.map((_, i) => i);
 const state = KB.load();
 state.solved ??= [];
 state.hintsUsedByLevel ??= {};
+if (Array.isArray(state.solvedKeys)) {
+  state.solvedKeys = state.solvedKeys.map(k => LEGACY_KEY_MAP.get(k) || k);
+}
 KidsCourse.reconcilePack(state, LEVEL_KEYS);
 const flow = KidsFlow.create({kind:"mission", max:LEVELS.length});
 const confidence = KidsAdaptive.createConfidenceGuard();
@@ -277,7 +303,8 @@ function fit() {
 }
 
 function render() {
-  $("rotateBtn").disabled = !selected || (selected.w===selected.h && selected.cells.length===selected.w*selected.h);
+  $("rotateBtn").disabled = won || !selected || (selected.w===selected.h && selected.cells.length===selected.w*selected.h);
+  $("checkBtn").disabled = won;
   $("hintBtn").textContent = "💡"+(2-hints());
   tray.classList.toggle("invite",lvl<2 && !selected && !moves);
   board.innerHTML = base;
@@ -412,7 +439,7 @@ function begin(e,p,source) {
 }
 
 $("rotateBtn").onclick = () => {
-  if (!selected || drag || lvl<4) return;
+  if (won || !selected || drag || lvl<4) return;
   const rotated = turn(selected);
   if (selected.x!=null) {
     rotated.x = Math.min(selected.x,cols-rotated.w);
@@ -465,6 +492,8 @@ $("checkBtn").onclick = () => {
     return;
   }
   won = true;
+  $("rotateBtn").disabled = true;
+  $("checkBtn").disabled = true;
   confidence.recordWin();
   if (!state.solved.includes(lvl)) state.solved.push(lvl);
   KidsCourse.markSolvedKey(state, LEVEL_KEYS, lvl);
@@ -505,7 +534,7 @@ $("lvlLabel").onclick = () => {
 $("closeBtn").onclick = () => $("picker").hidden = true;
 
 for (const [icon,label,key] of [
-  ["1 / 16","Poziomy","level"],["✋","Przeciągnij","drag"],["↻","Obróć","rotate"],
+  ["1 / 32","Poziomy","level"],["✋","Przeciągnij","drag"],["↻","Obróć","rotate"],
   ["💡","Wskazówka","hint"],["↺","Od nowa","reset"],["?","Pomoc","help"],
   ["✓","Sprawdź","check"],["▶","Dalej","next"]
 ]) {

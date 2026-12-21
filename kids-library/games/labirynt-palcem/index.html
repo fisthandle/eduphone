@@ -1041,6 +1041,8 @@ function ui() {
   }
   $("next").hidden=!won;
   $("next").textContent=(nextLevel<m.level ? tr("Powtórka ","Replay ") : tr("Dalej ","Next "))+nextLevel+" ▶";
+  if (won && m.level===24 && done.size>=24) $("next").dataset.kidsNoAuto="1";
+  else delete $("next").dataset.kidsNoAuto;
   const badge=$("badge").getContext("2d");badge.clearRect(0,0,144,144);
   hero(badge,72,76,62,m.world,.2,900);
   canvas.setAttribute("aria-label",LINES[lang][intro()]);

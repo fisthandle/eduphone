@@ -929,6 +929,7 @@ function finishAnim() {
     document.getElementById("winStars").textContent = starCount >= 3 ? "⭐⭐⭐" : "⭐⭐";
     document.getElementById("winTitle").textContent = spec.goals.filter(Boolean).join(" L  ·  ") + " L ✓";
     document.getElementById("winInfo").textContent = label(plRuchy(moves) + "  •  Najkrócej ", moves + " moves  •  Best ") + optimalMoves;
+    document.getElementById("nextBtn").textContent = levelIdx + 1 >= LEVELS.length ? "↺" : "▶";
     sfxWin();
     winTimer = setTimeout(() => {
       winTimer = null;

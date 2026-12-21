@@ -74,7 +74,7 @@
 <body>
 <main class="app">
   <header class="hud">
-    <button id="lvlLabel" aria-label="Wybierz poziom">1/24</button>
+    <button id="lvlLabel" aria-label="Wybierz poziom">1/36</button>
     <button id="hintBtn" data-tool="hint" aria-label="Podpowiedź">💡2</button>
     <button id="resetBtn" data-tool="reset" aria-label="Od nowa">↺</button>
     <button id="helpBtn" data-tool="help" aria-label="Jak grać?">?</button>
@@ -143,7 +143,21 @@ const DESIGNS = [
   ["Słoneczny sad",  6,6,10,"05 01 51,21 24", "30 35 55,33 53", "10 14 42"],
   ["Splot",          6,6,12,"00 40 44 04,14 11", "50 52 02 03,32 35", "21 53 25"],
   ["Złote mosty",    6,6,14,"01 51 54 04,21 23", "30 35 15,33 43 40", "00 13 55"],
-  ["Rajski ogród",   6,6,16,"00 02 52 55 15,12 10 30", "40 44 04 05,34 31 21 23", "50 13"]
+  ["Rajski ogród",   6,6,16,"00 02 52 55 15,12 10 30", "40 44 04 05,34 31 21 23", "50 13"],
+
+  ["Błękitny łuk",    6,6,11,"00 04 54 50 30,24 21", "10 15 45,12 42 41", "33 55"],
+  ["Złota brama",     6,6,12,"01 51 55,21 24 04", "30 35 15,33 43 40", "00 50 13"],
+  ["Cztery kwiaty",   6,6,13,"05 00 40 42,20 23 13", "50 55 15,54 34 31", "11 14"],
+  ["Trzy mostki",     6,6,14,"01 51,11 14 54,41 40", "20 25 55,23 53,22 02 05", "00 50"],
+  ["Królewski sad",   6,6,14,"00 03 53 55,13 10,43 40 30", "20 25 05,22 52 50", "35 45"],
+  ["Wodospad",        6,6,15,"51 54 04 01 11,34 31 41", "00 50,20 25 55,23 13 15", "05 42"],
+
+  ["Wielki ogród",    6,6,14,"00 02 52 55 25,22 20 40", "10 15 05,14 44 41", "50 33"],
+  ["Podwójny splot",  6,6,15,"05 01 51 54,21 25 35", "30 34 44 45,33 13 15", "00 50"],
+  ["Słoneczna rzeka", 6,6,16,"50 52 02 05 25,32 30 10", "40 45 55,43 13 14", "00 54"],
+  ["Skalny kanion",   6,6,16,"01 51 55 35,21 24 04", "30 33 43 40,32 12 15", "00 50 44"],
+  ["Tęczowe tarasy",  6,6,17,"00 03 53 50 40,23 25 05,43 45", "10 14 54,11 31 30", "20 55"],
+  ["Ogród Mistrza",   6,6,18,"02 52 55 35,12 10 00,42 40 50", "20 25 05,24 44,23 03", "30 51"]
 ];
 
 function makeLevel([title,w,h,wrong,blue,gold,rocks], index) {
@@ -813,7 +827,7 @@ function frame(now) {
 const FIRST_GOAL = "Połącz rury i podlej ogród.";
 const HELP_SPEECH = "Dotykaj rur, żeby je obracać. Podlej wszystkie kwiatki i zatrzymaj wycieki.";
 const HELP_LEGEND = [
-  {icon:"1/24",label:"Poziomy",say:"Wybierz ogródek. Gwiazdka oznacza, że już zakwitł."},
+  {icon:"1/36",label:"Poziomy",say:"Wybierz ogródek. Gwiazdka oznacza, że już zakwitł."},
   {icon:"💡",label:"Podpowiedź",say:"Masz dwie podpowiedzi na poziom."},
   {icon:"↺",label:"Od nowa",say:"Spróbuj od początku."},
   {icon:"?",label:"Pomoc",say:"Posłuchaj zasad."},

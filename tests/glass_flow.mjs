@@ -61,6 +61,7 @@ export async function glassFlow(browser,{attachKidsEnv,startGame,assert}) {
     },selector);
     if (!xy) throw Error("Niedostępny przycisk "+selector+" na obrazku "+await p.textContent("#lvlLabel"));
     await p.touchscreen.tap(...xy);
+    await p.evaluate(() => {});
   }
   const tile=i=>".tile:nth-child("+(i+1)+")";
   async function play(p,answer) {

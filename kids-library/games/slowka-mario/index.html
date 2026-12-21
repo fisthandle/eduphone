@@ -698,6 +698,9 @@ const DRAWINGS = {
   table: '<path d="M16 43H24V86H16ZM76 43H84V86H76Z" fill="#96613a"/><rect x="6" y="32" width="88" height="15" rx="4" fill="#e69f58"/>'
 };
 function picture(name) {
+  if (name === "white") {
+    return '<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="10" y="10" width="80" height="80" rx="22" fill="#4B6984" stroke="#283f54" stroke-width="3"/><circle cx="50" cy="50" r="29" fill="#FFFFFF" stroke="#283f54" stroke-width="5"/></svg>';
+  }
   const [color,kind] = name.includes(" ") ? name.split(" ") : [name === "ball" ? "blue" : "red",name];
   if (!DRAWINGS[kind]) return '<span>' + ICONS[name] + '</span>';
   const paint = COLORS[color];

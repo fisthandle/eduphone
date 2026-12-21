@@ -498,6 +498,20 @@ function measure() {
   gap = 5; cellSize = Math.max(28, Math.floor((side - gap * (n + 1)) / n));
 }
 
+const VEH_THEMES = [
+  { body: "#2F7DE1", light: "#6BB0FF", dark: "#1B4E99", roof: "#4B95F2" },
+  { body: "#35A85C", light: "#6CE08F", dark: "#1E6B38", roof: "#4EC674" },
+  { body: "#F09424", light: "#FFCA6B", dark: "#A95B09", roof: "#FAAE48" },
+  { body: "#7D52D1", light: "#B392F5", dark: "#4C2994", roof: "#946CE3" },
+  { body: "#239EA8", light: "#5ED7E0", dark: "#12646B", roof: "#3BB8C2" },
+  { body: "#DF5C84", light: "#FF9AB8", dark: "#962B4E", roof: "#EE789B" },
+  { body: "#4A66D6", light: "#879EF5", dark: "#283D94", roof: "#6780E6" },
+  { body: "#5E9C32", light: "#95D665", dark: "#376318", roof: "#78B84A" },
+  { body: "#C97F24", light: "#F5B864", dark: "#824D0D", roof: "#DC963E" },
+  { body: "#5A6E82", light: "#8EA4BA", dark: "#344454", roof: "#72879C" },
+  { body: "#3E8782", light: "#77C4BE", dark: "#1F5450", roof: "#57A39E" }
+];
+
 function render() {
   measure();
   document.getElementById("lvlLabel").textContent = "🅿 " + stepOf(levelIdx);
@@ -521,20 +535,6 @@ function render() {
   gate.style.left = (boardPx + 1) + "px"; gate.style.top = (posPx(2) - 2) + "px";
   gate.style.width = "24px"; gate.style.height = (cellSize + 4) + "px";
   grid.appendChild(gate);
-
-const VEH_THEMES = [
-  { body: "#2F7DE1", light: "#6BB0FF", dark: "#1B4E99", roof: "#4B95F2" },
-  { body: "#35A85C", light: "#6CE08F", dark: "#1E6B38", roof: "#4EC674" },
-  { body: "#F09424", light: "#FFCA6B", dark: "#A95B09", roof: "#FAAE48" },
-  { body: "#7D52D1", light: "#B392F5", dark: "#4C2994", roof: "#946CE3" },
-  { body: "#239EA8", light: "#5ED7E0", dark: "#12646B", roof: "#3BB8C2" },
-  { body: "#DF5C84", light: "#FF9AB8", dark: "#962B4E", roof: "#EE789B" },
-  { body: "#4A66D6", light: "#879EF5", dark: "#283D94", roof: "#6780E6" },
-  { body: "#5E9C32", light: "#95D665", dark: "#376318", roof: "#78B84A" },
-  { body: "#C97F24", light: "#F5B864", dark: "#824D0D", roof: "#DC963E" },
-  { body: "#B84A4A", light: "#E88282", dark: "#782424", roof: "#CF6363" },
-  { body: "#3E8782", light: "#77C4BE", dark: "#1F5450", roof: "#57A39E" }
-];
 
 function vehicleSvg(b, i) {
   const isHero = i === 0;
