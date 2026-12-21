@@ -39,6 +39,7 @@ import { countingFlow } from "./counting_flow.mjs";
 import { syllablesFlow } from "./syllables_flow.mjs";
 import { balanceProgression } from "./balance_progression.mjs";
 import { mirrorAndPacksFlow } from "./mirror_and_packs_flow.mjs";
+import { fractionsVoiceFlow } from "./fractions_voice_flow.mjs";
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -1642,6 +1643,7 @@ async function main() {
     await runCheck("Flow 26: Pociąg, ciągłość sylab i osobny wybór głosek", () => syllablesFlow(browser, helpers));
     await runCheck("Flow 27: Małe ciężary i spokojny start na wadze", () => balanceProgression(browser, helpers));
     await runCheck("Flow 28: Lustro 50 poz., kontrast kolorów i pakiety 32–36 poz.", () => mirrorAndPacksFlow(browser, helpers));
+    await runCheck("Flow 29: Krojownia bez komentarza do każdego cięcia", () => fractionsVoiceFlow(browser, helpers));
   } finally {
     await browser.close();
   }

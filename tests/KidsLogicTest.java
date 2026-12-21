@@ -307,6 +307,32 @@ public class KidsLogicTest {
             "cached shelf cannot bypass skill requirement");
         assertEq(true, RotationRules.resolve(games, shelf, "2026-12-23", 3).visibleIds.contains("next"),
             "date alone still unlocks");
+
+        // Dawniej premiera za umiejętność w trakcie zabawy tasowała całą półkę.
+        // Teraz dochodzi do półki, a miejsce oddaje gra nieruszana dziś.
+        RotationRules.State day = new RotationRules.State();
+        List<String> morning = RotationRules.resolve(games, day, today, 3).visibleIds;
+        for (String id : List.of("a", "c")) RotationRules.recordPlay(day, id, today);
+        List<String> noon = RotationRules.resolve(games, day, today, 3, Set.of("b")).visibleIds;
+        assertEq(true, noon.containsAll(List.of("next", "a", "c")) && !noon.contains("b"),
+            "same-day premiere keeps games played today: " + morning + " -> " + noon);
+
+        // Dawna, niegrana premiera nie zajmuje miejsca gry, w którą dziecko dziś grało.
+        List<RotationRules.Entry> wide = List.of(
+            new RotationRules.Entry("a", "logika", "core", null),
+            new RotationRules.Entry("b", "swiat", "core", null),
+            new RotationRules.Entry("c", "matematyka", "core", null),
+            new RotationRules.Entry("d", "jezyk", "core", null),
+            new RotationRules.Entry("e", "tworczosc", "core", null),
+            new RotationRules.Entry("p", "logika", "core", today),
+            new RotationRules.Entry("next", "logika", "core", "2026-12-23", Set.of("a"))
+        );
+        RotationRules.State busy = new RotationRules.State();
+        List<String> before = RotationRules.resolve(wide, busy, today, 6).visibleIds;
+        for (String id : List.of("a", "b", "c", "d", "e")) RotationRules.recordPlay(busy, id, today);
+        List<String> after = RotationRules.resolve(wide, busy, today, 6, Set.of("a")).visibleIds;
+        assertEq(true, after.containsAll(List.of("next", "a", "b", "c", "d", "e")) && !after.contains("p"),
+            "unplayed earlier premiere yields to games played today: " + before + " -> " + after);
     }
 
     private static void assertRejected(Runnable action, String msg) {

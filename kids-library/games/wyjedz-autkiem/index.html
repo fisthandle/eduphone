@@ -702,10 +702,15 @@ function onWin(delayMs = 300) {
   won = true;
   const sec = (Date.now() - startedAt) / 1000;
   const attemptHints = KidsHints.finish(state, levelIdx, hintsUsed, true);
-  if (!state.solved.includes(levelIdx)) state.solved.push(levelIdx);
+  // Gdy żarówka pokazała co najmniej połowę najkrótszej drogi, wyjazd nie zalicza
+  // parkingu: dziecko dostaje świeży parking tej samej trudności zamiast awansu.
+  const lot = LEVELS[levelIdx];
+  const guided = attemptHints * 2 >= lot.minMoves;
+  if (!guided && !state.solved.includes(levelIdx)) state.solved.push(levelIdx);
   const pos = stepOf(levelIdx) - 1;
   const allDone = PATH.every(id => state.solved.includes(id));
-  const nextId = KidsCourse.nextUnsolved(PATH, pos, state.solved);
+  const nextId = guided ? (freshPeer(lot, lot.n, lot.minMoves) ?? lot).id
+    : KidsCourse.nextUnsolved(PATH, pos, state.solved);
   state.curLevel = nextId;
   state.maxUnlocked = Math.max(state.maxUnlocked || 0, stepOf(nextId) - 1);
   KB.save(state);
@@ -752,6 +757,15 @@ function loadLevel(idx, isReset = false) {
   render();
 }
 
+// Inny parking o tej samej siatce i liczbie ruchów, najlepiej jeszcze nierozwiązany i bez żarówki.
+function freshPeer(lot, size, count) {
+  const peers = PARKINGS.filter(p => p.n === size && p.minMoves === count);
+  const start = peers.indexOf(lot) + 1;
+  const options = peers.slice(start).concat(peers.slice(0, start)).filter(p => p !== lot);
+  // Rozpoczęty parking czeka pod „Wróć”; jako świeży dałby gotową połowę drogi.
+  return options.find(p => !state.solved.includes(p.id) && !levelHintCounts[p.id] && p.id !== state.returnLot) || options[0];
+}
+
 // Żółw schodzi o jeden ruch. Po utknięciu na dawnym dużym parkingu
 // wracamy do pierwszych ćwiczeń na tej samej siatce.
 function alternative(easier, automatic = false) {
@@ -759,10 +773,7 @@ function alternative(easier, automatic = false) {
   const size = easier && lot.minMoves === 4 ? 5 : lot.n;
   const count = automatic && size === 6
     ? PARKINGS.find(p => p.n === size).minMoves : lot.minMoves - Number(easier);
-  const peers = PARKINGS.filter(p => p.n === size && p.minMoves === count);
-  const start = peers.indexOf(lot) + 1;
-  const options = peers.slice(start).concat(peers.slice(0, start)).filter(p => p !== lot);
-  const target = options.find(p => !state.solved.includes(p.id) && !levelHintCounts[p.id]) || options[0];
+  const target = freshPeer(lot, size, count);
   if (!target) return;
   if (state.returnLot == null) {
     state.returnLot = levelIdx;

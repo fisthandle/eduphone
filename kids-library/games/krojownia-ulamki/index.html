@@ -595,7 +595,8 @@ function slice(line) {
   if (ready()) {
     if (!mission.goal && (!mission.flex || pieces.length===mission.friends)) mode="move";
     const error=checkCuts();
-    if (error) miss(error); else say(actionKey());
+    // Przejście do rozdawania to stała zasada: lektor mówi ją tylko na dwóch pierwszych planszach.
+    if (error) miss(error); else { const key=actionKey(); say(key,KidsVoice.introduce(key,level)); }
   } else say(introKey(),false);
   sync();
 }
@@ -713,7 +714,7 @@ function startDrag(ev) {
       } else if (mission.free) {
         picked=hitPiece(start);
         if (picked) $("message").textContent=tr("Pole","Area")+" = "+label(picked.value)+"  ·  "+(100*picked.value).toFixed(2)+"%";
-      } else say(actionKey());
+      } else remind(actionKey());
       schedulePaint();
     }
   });

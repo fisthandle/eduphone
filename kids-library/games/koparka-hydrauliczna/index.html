@@ -647,6 +647,10 @@ function rack() {
     const size=Math.min(step-5,rise-5,65);
     rect(u-size/2,v-size/2+3,size,size,12,"#112f37");
     rect(u-size/2,v-size/2,size,size,12,active?"#ffdb75":"#fff7dd",active?"#ffb325":"#b9ccbf",2);
+    // L1–L2: olejarka zaprasza, dopóki dziecko jej nie weźmie. Stuknięcie w puste gniazdo
+    // pokazuje na chwilę, skąd wziąć część, zamiast milczeć.
+    const first=s.n<=2 && id==="oil" && !s.oil && !s.bubble && !s.selected && !ghost;
+    if(first || (now<s.cue && fits(id,s.cueSlot) && !s.selected && !ghost)) invite(u,v,size/2);
     part(id,u,v); target(id,u,v,true);
   });
 }
@@ -684,7 +688,7 @@ function ventX() { return s.arm?126:147; }
 function ventY() { return s.arm?height-53:base+20; }
 function inlet(x,y) {
   target("inlet",x,y);
-  if(s.n<=2 && !s.oil && !s.bubble) invite(x,y,31);
+  if(s.n<=2 && !s.oil && !s.bubble && (s.selected==="oil" || ghost?.id==="oil")) invite(x,y,31);
   dot(x,y,25,"#fff2c5",ink,3);
   c.save(); c.translate(x,y); path("M0 -17 Q-23 13 0 15 Q23 13 0 -17",gold,"#9a570c",2);
   line(-5,3,-3,-2,white,3); c.restore();
@@ -1039,6 +1043,7 @@ function fits(id,slot) {
   return {oil:"inlet",air:"inlet",check:"valve",hose:"coupler"}[id]===slot;
 }
 function fit(id) {
+  s.cue=0;
   if(id==="oil") {
     if((!s.hose && !s.free) || s.bubble) { sound("blub"); return false; }
     s.oil=true; s.stroke=0; s.resist=0; s.pressure=0;
@@ -1125,6 +1130,10 @@ canvas.addEventListener("pointerdown",e=>{
       } else if(!g.moved) {
         if(s.selected && fits(s.selected,id)) { fit(s.selected); s.selected=""; }
         else if(id==="bucket") bucket(s.curl>.5?0:1);
+        else if(id==="inlet" && !s.oil && !s.bubble) {
+          // Bez węża olej nie wejdzie (fit), więc wtedy półka wskazuje najpierw wąż.
+          s.cue=now+1.6; s.cueSlot=s.hose || s.free ? "inlet" : "coupler"; sound("blub");
+        }
         else control(id);
       }
       if(s.hit || (s.broken && !start.broken) || (moving && (s.resist || s.relief))) miss(s.hit?"water":id);

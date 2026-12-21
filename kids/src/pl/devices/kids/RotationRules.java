@@ -195,7 +195,7 @@ final class RotationRules {
         return resolve(catalog, state, today, rawMaxVisible, masteredSkills, PILLAR_GROUPS, Collections.emptySet());
     }
 
-    /** keepIds: ostatnio używane pozycje (np. przerwana bajka), które zostają na półce przed premierami i rotacją. */
+    /** keepIds: rozpoczęte pozycje (np. przerwana bajka), które zostają na półce przed premierami i rotacją. */
     static Plan resolve(List<Entry> catalog, State state, String today, int rawMaxVisible,
                         Set<String> masteredSkills, String[] pillarGroups, Set<String> keepIds) {
         int maxVisible = Math.max(3, rawMaxVisible <= 0 ? DEFAULT_MAX_VISIBLE : rawMaxVisible);
@@ -270,11 +270,35 @@ final class RotationRules {
         });
         int maxNew = cap <= 5 ? 1 : 2;
         int addedNew = 0;
+        boolean sameDay = today.equals(state.lastRotationDay);
         for (Entry e : premieres) {
             if (selected.size() >= cap || addedNew >= maxNew) break;
+            // Tego samego dnia dawna premiera konkuruje w kroku A2 z innymi niegranymi grami.
+            if (sameDay && state.shelfIds.contains(e.id)) continue;
             selected.add(e.id);
             badges.put(e.id, BADGE_NEW);
             addedNew++;
+        }
+
+        // Krok A2: Premiera w ciągu dnia (np. odblokowana za umiejętność) dochodzi do obecnej półki
+        // zamiast ją przetasować. Miejsce zwalniają najpierw gry, w które dziecko dziś nie grało.
+        if (sameDay) {
+            List<String> keep = new ArrayList<>();
+            for (String id : prevShelf) {
+                if (!selected.contains(id) && unlocked.contains(byId.get(id))) keep.add(id);
+            }
+            keep.sort(Comparator.comparing((String id) -> {
+                GameMeta m = state.games.get(id);
+                return m == null || !today.equals(m.lastPlayed);
+            }));
+            for (String id : keep) {
+                if (selected.size() >= cap) break;
+                String badge = state.shelfBadges.get(id);
+                if (BADGE_NEW.equals(badge) && addedNew >= maxNew) continue;
+                if (BADGE_NEW.equals(badge)) addedNew++;
+                selected.add(id);
+                if (badge != null) badges.put(id, badge);
+            }
         }
 
         // Krok B: Po jednym dostępnym zajęciu z każdej dziedziny, jeśli wystarcza miejsca.

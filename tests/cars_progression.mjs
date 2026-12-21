@@ -158,6 +158,29 @@ export async function carsProgression(browser, {attachKidsEnv, startGame, assert
     assert(!events.levels.length, "Reset po cofnięciu wszystkich ruchów dopisał porażkę");
     await solve(page, events, drag, false);
     assert(events.levels.at(-1).hints===2, "Powrót zgubił poprzednią pomoc");
+
+    // Dwie żarówki na parkingu za 3 ruchy pokazują większość drogi: wyjazd bez awansu,
+    // dalej świeży parking tej samej trudności zamiast awansu na samych 💡.
+    // Ostatni parking pasma: zwykły awans prowadziłby już do 4 ruchów.
+    const guidedStep = await page.evaluate(() => PARKINGS.findLastIndex(p => p.n===5 && p.minMoves===3 && !p.practice) + 1);
+    await page.tap("#lvlLabel");
+    await page.locator("#lvlPickerGrid button").nth(guidedStep-1).tap();
+    const guided = await info(page);
+    assert(guided.min === 3 && guided.hints === 0, "Zły parking do próby z żarówką: "+JSON.stringify(guided));
+    for (let k=0; k<2; k++) {
+      await page.tap("#hintBtn");
+      await drag(await page.evaluate(() => hintMove));
+    }
+    for (const move of await page.evaluate(() => solveParking(n,blocks).path)) await drag(move);
+    await page.clock.fastForward(1100);
+    const helped = events.levels.at(-1);
+    assert(await page.isVisible("#win.show") && helped.success && helped.level === guided.id && helped.hints === 2,
+      "Wyjazd z żarówkami nie dał zwycięstwa z pomocą: "+JSON.stringify(helped));
+    assert(!JSON.parse(stateBox.raw).solved.includes(guided.id-1), "Parking rozwiązany żarówkami zaliczony jak samodzielny");
+    await page.tap("#nextBtn");
+    const peer = await info(page);
+    assert(peer.id !== guided.id && peer.n === guided.n && peer.min === guided.min && peer.hints === 0,
+      "Po wyjeździe z żarówkami gra awansowała zamiast dać świeży parking tej samej trudności: "+JSON.stringify(peer));
     await page.close();
 
     // Czysty przebieg wszystkich 240 parkingów w kolejności ścieżki.

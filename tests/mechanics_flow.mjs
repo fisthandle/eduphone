@@ -58,6 +58,13 @@ export async function mechanicsFlow(browser, {attachKidsEnv, startGame, assert})
     await page.click("#btnHint");
     await pick(2); await pick(1);
     await page.click("#btnHint"); await page.click("#btnReset");
+    // Stuknięcie w pusty wlew wskazuje olejarkę na półce, zamiast zostać bez reakcji.
+    await tap("inlet");
+    assert(await page.evaluate(()=>now<s.cue && s.cueSlot==="inlet" && !s.oil && !s.selected),
+      "Pusty wlew nie wskazał olejarki po stuknięciu");
+    await pick(3); await tap("inlet");
+    assert(await page.evaluate(()=>s.cueSlot==="coupler" && !s.hose),"Bez węża półka powinna wskazać wąż, nie olejarkę");
+    await pick(1);
     const liftStone = async () => {
       assert(await page.textContent("#btnHint")==="💡0","Limit podpowiedzi odnowił się na S1");
       await tap("oil"); await tap("inlet"); await pump(1);
