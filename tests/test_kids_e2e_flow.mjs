@@ -225,6 +225,19 @@ async function startGame(page) {
   await page.locator("#kidsStart[open] #kidsStartPlay").click({ timeout: 5000 });
 }
 
+// Po wygranej gra odpoczywa: strzałka jest zablokowana do końca paska. Długie kursy nie czekają
+// na zegar, tylko robią to co on po odliczeniu. Prawdziwe odliczanie sprawdza Flow 28.
+async function goNext(page, selector) {
+  await page.waitForSelector(selector, { timeout: 4000 });
+  const resting = await page.evaluate((sel) => {
+    if (!window.KidsAutoAdvance.isActive()) return false;
+    window.KidsAutoAdvance.cancel();
+    document.querySelector(sel).click();
+    return true;
+  }, selector);
+  if (!resting) await page.tap(selector, { timeout: 4000 });
+}
+
 const helpButton = "button:is(#helpBtn, #btnHelp, #help)";
 const guide = ":is(#helpOverlay, #voiceIntro, .v-intro, dialog[open], #veil, #overlay)";
 const closeGuide = guide + " button:is(#vPlayBtn, #btnHelpPlay, #play, #playBtn, #btnPlay, #closeBtn, .play, .go):visible";
@@ -1624,7 +1637,7 @@ async function main() {
       return "5/5 bramek anty-banału PASS";
     });
 
-    const helpers = { attachKidsEnv, startGame, assert };
+    const helpers = { attachKidsEnv, startGame, goNext, assert };
     await runCheck("Flow 10: Czytanie i słuchanie głosek", () => readingFlow(browser, helpers));
     await runCheck("Flow 11: Równowaga i równe grupy", () => mathFlow(browser, helpers));
     await runCheck("Flow 12: Ciężar, moment i ciśnienie", () => mechanicsFlow(browser, helpers));

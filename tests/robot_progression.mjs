@@ -60,7 +60,7 @@ function solve(L) {
   return best;
 }
 
-export async function robotProgression(browser, {attachKidsEnv, startGame, assert}) {
+export async function robotProgression(browser, {attachKidsEnv, startGame, goNext, assert}) {
   const ctx = await browser.newContext({viewport:{width:360,height:740}, hasTouch:true});
   const url = "https://kids.local/pomoz-robotowi/index.html";
   const open = async stateBox => {
@@ -125,7 +125,7 @@ export async function robotProgression(browser, {attachKidsEnv, startGame, asser
       if (b.fixed?.length || (!b.fnSize && b.limit===1)) assert(!start.scored,"Samouczek został oceniony");
       await play(page,b,solutions[i]);
       assert(events.levels.at(-1)?.level === b.id+1 && events.levels.at(-1).success,"Brak przejścia kroku "+b.step);
-      await tap(page,"#nextBtn");
+      await goNext(page,"#nextBtn");
     }
     assert(events.progress.at(-1).done && events.levels.length===course.length && !events.pageErrors.length,
       "Niespójny koniec kursu " + events.pageErrors);
@@ -141,7 +141,7 @@ export async function robotProgression(browser, {attachKidsEnv, startGame, asser
       const b = await old.evaluate(() => ({...L, id:lvl}));
       assert(b.step === s, "Nieoczekiwany krok " + b.step + " zamiast " + s);
       await play(old, b, solve(b));
-      await tap(old, "#nextBtn");
+      await goNext(old, "#nextBtn");
     }
     assert(await old.evaluate(() => L.step===8 && lvl===path[7]),
       "Gra nie połknęła wcześniej zaliczonego kroku 7 (id 2)");
@@ -154,7 +154,7 @@ export async function robotProgression(browser, {attachKidsEnv, startGame, asser
     await tap(old,"#clearBtn");
     assert(await old.locator("#fn button.fixed:disabled").count()===2,"Reset usunął gotowy wzór");
     await play(old,warmup,solve(warmup));
-    await tap(old,"#nextBtn");
+    await goNext(old,"#nextBtn");
     await tap(old,"#lvlBadge");
     const oldStepIdx = await old.evaluate(() => path.indexOf(19));
     await old.locator("#pickerGrid button").nth(oldStepIdx).tap();

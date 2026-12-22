@@ -1,5 +1,5 @@
 // Jedna suma może powstać na różne sposoby. Sam podział to jeszcze nie liczebność porcji.
-export async function mathFlow(browser, {attachKidsEnv, startGame, assert}) {
+export async function mathFlow(browser, {attachKidsEnv, startGame, goNext, assert}) {
   const ctx = await browser.newContext({viewport:{width:360,height:740}, hasTouch:true});
   try {
     async function open(id, state) {
@@ -36,6 +36,7 @@ export async function mathFlow(browser, {attachKidsEnv, startGame, assert}) {
 
     // Po poprawieniu błędu na L8 kolejna bezbłędna próba nadal zasługuje na pochwałę.
     const cheers = () => scale.events.speaks.concat(scale.events.speakSeqs.flat()).filter(s=>s.cheer);
+    await scale.page.bringToFront(); // Chromium potrafi zawiesić dotyk w karcie w tle
     await scale.page.waitForFunction(()=>level===9);
     assert(!cheers().length, "Przedwczesna pochwała po błędnej próbie");
     for (const n of [2,4,5]) await scale.page.getByLabel("Dołóż "+n,{exact:true}).first().tap();
@@ -55,7 +56,7 @@ export async function mathFlow(browser, {attachKidsEnv, startGame, assert}) {
     await page.tap("#check");
     assert((await page.textContent("#equation")).includes("3 × 4 = 12") && !farm.events.levels.length,
       "Po dodawaniu grup potrzeba jeszcze przykładu z mnożeniem");
-    await page.tap("#check");
+    await goNext(page,"#check");
     assert((await page.textContent("#equation")).includes("×"), "Brak przejścia od grup do mnożenia");
 
     const count = await page.locator(".barns .animal").count();
@@ -95,7 +96,7 @@ export async function mathFlow(browser, {attachKidsEnv, startGame, assert}) {
     await pattern.page.tap("#hintBtn");
     const resume = await open("wzory-i-rytmy", JSON.parse(pattern.stateBox.raw));
     for (let part=0;part<2;part++) {
-      if (part) await resume.page.tap("#checkBtn");
+      if (part) await goNext(resume.page,"#checkBtn");
       for (let i=0;i<2;i++) {
         const name = await resume.page.locator(".target svg").nth(i).getAttribute("aria-label");
         await resume.page.locator("#choices").getByRole("button",{name,exact:true}).tap();
@@ -144,7 +145,7 @@ export async function mathFlow(browser, {attachKidsEnv, startGame, assert}) {
       "2 + 8 mieści się dokładnie w limicie łodzi");
     await cross(0);
     await cross(0,1);
-    await boat.tap("#nextBtn");
+    await goNext(boat,"#nextBtn");
     await boat.tap("#lvlLabel");
     await boat.locator("#lvlPickerGrid button").nth(5).tap();
     assert(await boat.textContent("#hintBtn")==="💡0", "Wygrana odnowiła limit podpowiedzi");
@@ -152,7 +153,7 @@ export async function mathFlow(browser, {attachKidsEnv, startGame, assert}) {
     await cross(0,2);
     await cross(0);
     await cross(0,1);
-    await boat.tap("#nextBtn");
+    await goNext(boat,"#nextBtn");
     const wins = river.events.levels.filter(e=>e.level===6 && e.success);
     assert(wins.length===2 && wins[0].hints===2 && wins[1].hints===0,
       "Podpowiedzi sprzed resetu należą do pierwszej próby, a nie do samodzielnej powtórki");

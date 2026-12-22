@@ -48,7 +48,7 @@ function playPath() {
   return starts;
 }
 
-export async function sudokuProgression(browser, {attachKidsEnv, startGame, assert}) {
+export async function sudokuProgression(browser, {attachKidsEnv, startGame, goNext, assert}) {
   const ctx=await browser.newContext({viewport:{width:360,height:740},hasTouch:true});
   const url="https://kids.local/sudoku-mario/index.html";
   try {
@@ -118,7 +118,7 @@ export async function sudokuProgression(browser, {attachKidsEnv, startGame, asse
       assert(await page.evaluate(()=>!won && mistakes===1), "Wygrana jednym znaczkiem");
       await tap(".duplicate:not(.fixed)");
       await tap('[data-value="2"]');
-      await tap("#nextBtn");
+      await goNext(page,"#nextBtn");
       await tap("#lvlLabel");
       await page.locator(".p-btn").first().tap();
     }

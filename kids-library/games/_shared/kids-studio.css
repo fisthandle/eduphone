@@ -177,24 +177,38 @@ section#win.overlay.kids-toast-win:not([hidden]) {
   height: 100%;
   width: 0;
   background: linear-gradient(90deg, #43D154, #279B37);
-  animation: kidsAutoFill var(--kids-auto-ms, 2400ms) linear forwards;
+  animation: kidsAutoFill var(--kids-auto-ms, 1800ms) linear forwards;
 }
 :where(.kids-auto-btn) {
   position: relative;
 }
+/* Podczas odliczania przycisk nie działa, więc wygląda jak sam pasek postępu, bez napisu i strzałki. */
 .kids-auto-btn {
   overflow: hidden !important;
+  color: transparent !important;
+  text-shadow: none !important;
+  background: rgba(39, 128, 45, 0.16) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  animation: none !important;
+  transition: none !important;
+  cursor: default !important;
+}
+.kids-auto-btn > * { visibility: hidden; }
+.kids-toast-win .kids-auto-hidden {
+  position: absolute !important;
+  clip-path: inset(100%) !important;
 }
 .kids-auto-btn::after {
   content: "";
   position: absolute;
   left: 0;
   bottom: 0;
-  height: 4px;
+  height: 100%;
   width: 0;
-  background: rgba(255, 255, 255, 0.78);
+  background: linear-gradient(90deg, #43D154, #279B37);
   pointer-events: none;
-  animation: kidsAutoFill var(--kids-auto-ms, 2400ms) linear forwards;
+  animation: kidsAutoFill var(--kids-auto-ms, 1800ms) linear forwards;
 }
 @keyframes kidsToastPop {
   from { opacity: 0.96; transform: translateY(10px) scale(0.97); }

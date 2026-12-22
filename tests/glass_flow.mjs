@@ -41,7 +41,7 @@ function findLayers() {
   return search([],[]);
 }
 
-export async function glassFlow(browser,{attachKidsEnv,startGame,assert}) {
+export async function glassFlow(browser,{attachKidsEnv,startGame,goNext,assert}) {
   const ctx=await browser.newContext({hasTouch:true,viewport:{width:360,height:740}});
   const url="https://kids.local/kolorowe-szybki/index.html";
   const stateBox={raw:""};
@@ -153,7 +153,7 @@ export async function glassFlow(browser,{attachKidsEnv,startGame,assert}) {
       if (!await b.isVisible("#board.complete")) break;
       const current=blind.events.actions.findLast(e=>e.action==="level_start");
       assert(JSON.parse(current.detail).scored===false,"Stała para szybek daje ocenę na L"+n);
-      await tap(b,"#checkBtn");
+      await goNext(b,"#checkBtn");
     }
     await blind.page.close();
 
@@ -207,7 +207,7 @@ export async function glassFlow(browser,{attachKidsEnv,startGame,assert}) {
       moves+=answer.length+turns;
       assert(await q.isVisible("#board.complete") && run.events.levels.at(-1)?.level===n && run.events.levels.at(-1)?.success,
         "Niedostępny lub odrzucony obrazek L"+n);
-      await tap(q,"#checkBtn");
+      await goNext(q,"#checkBtn");
     }
     assert(run.events.speaks.length===4 && run.events.levels.filter(l=>l.success).length===96 && run.events.progress.at(-1)?.done &&
       run.events.progress.at(-1).score===96 && await q.textContent("#lvlLabel")==="1","Niepełny album lub nie działa powtórka");

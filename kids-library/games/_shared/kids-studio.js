@@ -471,8 +471,9 @@
   let autoExit = false;
   let lastLevelSuccess = null;
 
-  // Płynne, oddechowe auto-przejście po wygranej (~2.4 s, wydłużane pod czas trwania lektora),
-  // bez pustych kliknięć. Zostawia planszę widoczną (toast zamiast kurtyny) i ustępuje kliknięciu.
+  // Płynne, oddechowe auto-przejście po wygranej (~1.8 s, wydłużane pod czas trwania lektora).
+  // Zostawia planszę widoczną (toast zamiast kurtyny). To chwila oddechu: dopóki pasek się wypełnia,
+  // strzałka „dalej” jest ukryta i dotknięcia jej nie przyspieszają.
   const TOAST_WIN_GAMES = new Set([
     "lustro-kolorow", "wyjedz-autkiem", "pomoz-robotowi", "uloz-obrazek",
     "klocki-mario", "skarb-mario", "wieza-rur", "szachy-mario",
@@ -519,12 +520,11 @@
     "#lvlOverlay.show",
     "#guideOverlay.show"
   ].join(", ");
-  const AUTO_DELAY_MS = 2400;
+  const AUTO_DELAY_MS = 1800;
 
   let autoTimer = null;
   let autoTarget = null;
   let autoBar = null;
-  let suppressUntil = 0;
 
   function isVisibleEl(el) {
     if (!el || el.hidden || el.disabled) return false;
@@ -549,7 +549,7 @@
       autoTimer = null;
     }
     if (autoTarget) {
-      autoTarget.classList.remove("kids-auto-btn");
+      autoTarget.classList.remove("kids-auto-btn", "kids-auto-hidden");
       autoTarget = null;
     }
     if (autoBar) {
@@ -589,7 +589,6 @@
     checkQueued = true;
     Promise.resolve().then(() => {
       checkQueued = false;
-      if (Date.now() < suppressUntil) return;
       const cand = findAutoCandidate();
       if (!cand) {
         clearAutoAdvance();
@@ -606,6 +605,7 @@
         bar.appendChild(document.createElement("i"));
         cand.host.appendChild(bar);
         autoBar = bar;
+        cand.btn.classList.add("kids-auto-hidden");
       } else {
         cand.btn.style.setProperty("--kids-auto-ms", delayMs + "ms");
         cand.btn.classList.add("kids-auto-btn");
@@ -627,7 +627,6 @@
   function isInteractiveControl(el) {
     const btn = el && el.closest && el.closest("button, a, [role='button']");
     if (!btn || btn.disabled) return false;
-    if (btn === autoTarget) return true;
     if (btn.closest("header, .hud, .top, .bar, nav, .rail-head, #win, .picker, .overlay, dialog")) return true;
     return /lvl|level|pick|help|reset|lang|easy|easier|return|next|again/i.test((btn.id || "") + " " + (btn.className || ""));
   }
@@ -659,9 +658,16 @@
     });
     document.addEventListener("pointerdown", (e) => {
       if (autoTimer === null) return;
-      if (isInteractiveControl(e.target)) {
-        suppressUntil = Date.now() + 450;
+      // Inny przycisk (poziomy, pomoc…) odlicza od nowa; otwarte okno samo anuluje przejście.
+      if (!autoTarget.contains(e.target) && isInteractiveControl(e.target)) {
         clearAutoAdvance();
+        scheduleCheckAuto();
+      }
+    }, true);
+    document.addEventListener("click", (e) => {
+      if (autoTarget && autoTarget.contains(e.target)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
       }
     }, true);
     document.addEventListener("visibilitychange", () => {

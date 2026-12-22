@@ -136,6 +136,18 @@ export async function mirrorAndPacksFlow(browser, { attachKidsEnv, startGame, as
       });
       assert(toastLayout.hasToast && toastLayout.hasBar && toastLayout.boardVisibleAbove && toastLayout.active,
         "Toast sukcesu (reduced-motion) powinien odsłaniać całą planszę i uzbroić auto-przejście: " + JSON.stringify(toastLayout));
+      // Chwila oddechu: strzałki nie widać, a stukanie w nią i w kartę nie skraca odliczania 1,8 s
+      const rest = await page.evaluate(() => {
+        const b = document.getElementById("nextBtn");
+        const r = document.getElementById("win").getBoundingClientRect();
+        return { ms: window.KidsAutoAdvance.delayMs, clip: getComputedStyle(b).clipPath, x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      });
+      assert(rest.ms === 1800 && rest.clip.startsWith("inset(100%"), "W odliczaniu widać strzałkę lub zły czas: " + JSON.stringify(rest));
+      for (let i = 0; i < 4; i++) await page.mouse.click(rest.x, rest.y);
+      assert(await page.evaluate(() => {
+        document.getElementById("nextBtn").click();
+        return lvl === 0 && window.KidsAutoAdvance.isActive();
+      }), "Stukanie w kartę wygranej przyspieszyło przejście");
       await page.waitForFunction(() => lvl === 1 && !document.getElementById("win").classList.contains("show"), null, { timeout: 6500 });
 
       // L31 (oś pozioma) — otwarcie wyboru poziomów anuluje auto-przejście
@@ -447,6 +459,11 @@ export async function mirrorAndPacksFlow(browser, { attachKidsEnv, startGame, as
       await page.waitForSelector("#nextBtn:not([hidden])", { timeout: 3000 });
       assert(await page.evaluate(() => window.KidsAutoAdvance?.isActive?.() === true),
         "Woda do kwiatka powinna uruchomić płynne auto-przejście");
+      const nextBox = await page.locator("#nextBtn").boundingBox();
+      for (let i = 0; i < 4; i++) await page.mouse.click(nextBox.x + nextBox.width / 2, nextBox.y + nextBox.height / 2);
+      assert(await page.evaluate(() => lvl === 0 && window.KidsAutoAdvance.isActive() &&
+        getComputedStyle(document.getElementById("nextBtn")).color === "rgba(0, 0, 0, 0)"),
+        "Stukanie w Dalej w Wodzie do kwiatka przyspieszyło przejście lub widać napis");
       await page.waitForFunction(() => lvl === 1, null, { timeout: 6500 });
       assert(events.pageErrors.length === 0, "Błędy JS w Wodzie do kwiatka: " + events.pageErrors.join("; "));
       await page.close();

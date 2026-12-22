@@ -1,5 +1,5 @@
 // Znaczek pomaga nie policzyć tej samej kaczki drugi raz. Wynik wpisuje dziecko.
-export async function countingFlow(browser, {attachKidsEnv, startGame, assert}) {
+export async function countingFlow(browser, {attachKidsEnv, startGame, goNext, assert}) {
   const ctx=await browser.newContext({hasTouch:true,viewport:{width:360,height:740}});
   const page=await ctx.newPage();
   page.setDefaultTimeout(4500);
@@ -68,7 +68,7 @@ export async function countingFlow(browser, {attachKidsEnv, startGame, assert}) 
         await check.tap();
         assert((await page.textContent("#result")).includes("✓"),"Odrzucono poprawne działanie na etapie "+l);
         if (l===2) assert(await equation()==="5 + "+(x-5)+" = "+x,"Brak rozkładu po sprawdzeniu");
-        await check.tap();
+        await goNext(page,"#check");
         if (events.levels.some(e=>e.success && e.level===i)) break;
       }
     }

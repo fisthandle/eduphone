@@ -1,5 +1,5 @@
 // Jedna podróż od MA-MA do WA-LI-ZECZ-KA. Przyspieszamy tylko zegar przejazdu.
-export async function syllablesFlow(browser,{attachKidsEnv,startGame,assert}) {
+export async function syllablesFlow(browser,{attachKidsEnv,startGame,goNext,assert}) {
   const ctx=await browser.newContext({viewport:{width:360,height:740},hasTouch:true});
   try {
     const url="https://kids.local/pociag-glosek/index.html";
@@ -43,7 +43,7 @@ export async function syllablesFlow(browser,{attachKidsEnv,startGame,assert}) {
         return phase==="done" && showWord===task.word;
       });
       assert(solved,"Nie da się ułożyć słowa "+word);
-      await p.tap("#action");
+      await goNext(p,"#action");
       return {word,parts};
     };
     const problems=await page.evaluate(()=>{

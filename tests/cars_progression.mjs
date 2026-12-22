@@ -24,7 +24,7 @@ function sweepWins({blocks,n}, direction, turn) {
 
 // BFS mierzy przesunięcia palcem, bez ostatniego, automatycznego wyjazdu.
 // Sterowanie i reguły kolizji na żywej planszy są niezależne od BFS.
-export async function carsProgression(browser, {attachKidsEnv, startGame, assert}) {
+export async function carsProgression(browser, {attachKidsEnv, startGame, goNext, assert}) {
   const ctx = await browser.newContext({viewport:{width:360,height:740}, hasTouch:true});
   try {
     const stateBox = {raw:JSON.stringify({curLevel:21,maxUnlocked:21,solved:[0,1,20],levelHintCounts:{21:2}})};
@@ -75,7 +75,7 @@ export async function carsProgression(browser, {attachKidsEnv, startGame, assert
     const firstDrag = await makeDragger(first.page);
     await firstDrag(await first.page.evaluate(() => solveParking(n,blocks).path[0]));
     await first.page.clock.fastForward(1100);
-    await first.page.tap("#nextBtn");
+    await goNext(first.page,"#nextBtn");
     const afterSkip = await info(first.page);
     assert(afterSkip.step === 4 && afterSkip.id === 26,
       "Gra nie połknęła wcześniej zaliczonego parkingu 3 (id 1): " + JSON.stringify(afterSkip));
@@ -138,7 +138,7 @@ export async function carsProgression(browser, {attachKidsEnv, startGame, assert
       const result = targetEvents.levels.at(-1);
       assert(await target.isVisible("#win.show") && result?.success && result.level === p.id && result.moves === p.min,
         "Wyjazd lub telemetria niezgodne z trasą, krok "+p.step);
-      await target.tap("#nextBtn");
+      await goNext(target,"#nextBtn");
       if (expectStep) assert((await info(target)).step === p.step%route.length+1, "Pominięta plansza po zwycięstwie "+p.step+" → "+(await info(target)).step);
     };
     const before = await page.evaluate(() => JSON.stringify(blocks));
@@ -177,7 +177,7 @@ export async function carsProgression(browser, {attachKidsEnv, startGame, assert
     assert(await page.isVisible("#win.show") && helped.success && helped.level === guided.id && helped.hints === 2,
       "Wyjazd z żarówkami nie dał zwycięstwa z pomocą: "+JSON.stringify(helped));
     assert(!JSON.parse(stateBox.raw).solved.includes(guided.id-1), "Parking rozwiązany żarówkami zaliczony jak samodzielny");
-    await page.tap("#nextBtn");
+    await goNext(page,"#nextBtn");
     const peer = await info(page);
     assert(peer.id !== guided.id && peer.n === guided.n && peer.min === guided.min && peer.hints === 0,
       "Po wyjeździe z żarówkami gra awansowała zamiast dać świeży parking tej samej trudności: "+JSON.stringify(peer));
