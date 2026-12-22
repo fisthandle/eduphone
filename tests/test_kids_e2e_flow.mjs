@@ -666,7 +666,8 @@ async function main() {
           "cialo-i-roslina"].map(id => ({ id, hint: "#btnHint", reset: "#btnReset" })),
         ...["wahadlo-przesylka", "piaskownica-materialow", "elektromagnes-zlomowisko", "kosmodrom-orbity",
           "wynalazki-misia"].map(id => ({ id, hint: "#hint", reset: "#reset" })),
-        ...["wyjedz-autkiem", "klocki-mario", "sudoku-mario"].map(id => ({ id, hint: "#hintBtn", reset: "#resetBtn" })),
+        { id: "wyjedz-autkiem", hint: "#hintBtn", reset: "#resetBtn", wakeMs: 20_000 },
+        ...["klocki-mario", "sudoku-mario"].map(id => ({ id, hint: "#hintBtn", reset: "#resetBtn" })),
         { id: "doprowadz-wode", hint: "#hintBtn", reset: "#resetBtn", singleTileL1: true },
       ];
       for (const t of targets) {
@@ -674,8 +675,10 @@ async function main() {
         const stateBox = { raw: "" };
         const page = await ctx.newPage();
         const { events } = await attachKidsEnv(page, { stateBox });
+        if (t.wakeMs) await page.clock.install();
         await page.goto(`https://kids.local/${t.id}/index.html`, { waitUntil: "load" });
         await startGame(page);
+        if (t.wakeMs) await page.clock.fastForward(t.wakeMs); // Żarówka w autkach czeka na własną próbę.
 
         // Zużyj dostępne podpowiedzi (maks. 2; w L1 z jednym obróconym kafelkiem 1 podpowiedź blokuje powtórkę)
         await page.click(t.hint, { timeout: 4000 });

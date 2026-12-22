@@ -49,6 +49,9 @@
   .btn.hint { background: #F2B632; color: #3E2A14; display: inline-flex; align-items: center; justify-content: center; gap: 3px; }
   .btn.hint .hcnt { font-size: 14px; font-weight: 900; background: rgba(255,255,255,0.55); border-radius: 8px; padding: 1px 5px; }
   .btn.hint.exhausted { background: #D7CEBE; color: #8A7F6E; opacity: 0.65; }
+  .btn.hint.waiting { background: #E6DCC6; color: #8A7F6E; }
+  .btn.hint.ready { animation: hready 0.45s; }
+  @keyframes hready { 50% { transform: scale(1.16); } }
   .btn.hint.shake { animation: hshake 0.25s; }
   @keyframes hshake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
   .block.auto-exit { transition: left 0.88s cubic-bezier(0.25, 0.45, 0.35, 1) !important; z-index: 25; }
@@ -362,6 +365,8 @@ const stepOf = id => PARKINGS.indexOf(LEVELS[id]) + 1;
 const lesson = lot => lot.n + "x" + lot.n + "-" + lot.minMoves;
 
 const MAX_HINTS = 2;
+// Żarówka budzi się po własnej próbie: dwóch ruchach albo 20 s patrzenia na parking.
+const HINT_AFTER_MOVES = 2, HINT_AFTER_MS = 20000;
 let state = KB.load();
 if (!Array.isArray(state.solved)) state.solved = [];
 let levelIdx = Math.min(LEVELS.length - 1, Math.max(0, state.curLevel ?? state.maxUnlocked ?? 0));
@@ -373,6 +378,7 @@ if (state.courseSig !== COURSE_SIG) {
 }
 let n = 5, blocks = [], cellSize = 56, gap = 5, hintMove = null, won = false, winTimer = null;
 let historyMoves = [], parkedRun = null;
+let hintReady = false, hintTimer = null;
 let moves = 0, hintsUsed = 0, startedAt = Date.now(), audioCtx = null;
 const levelHintCounts = (state.levelHintCounts && typeof state.levelHintCounts === "object") ? { ...state.levelHintCounts } : {};
 
@@ -382,6 +388,17 @@ function updateHintButton() {
   const rem = Math.max(0, MAX_HINTS - hintsUsed);
   btn.innerHTML = '💡<span class="hcnt">' + rem + '</span>';
   btn.classList.toggle("exhausted", rem <= 0);
+  if (!hintReady && (moves >= HINT_AFTER_MOVES || Date.now() - startedAt >= HINT_AFTER_MS)) hintReady = true;
+  const waiting = !hintReady && rem > 0;
+  if (!waiting && btn.classList.contains("waiting")) btn.classList.add("ready");
+  btn.classList.toggle("waiting", waiting);
+  if (waiting) btn.classList.remove("ready");
+}
+
+function shakeHintButton() {
+  beep([220, 180], 0.08);
+  const btn = document.getElementById("hintBtn");
+  btn.classList.remove("shake", "ready"); void btn.offsetWidth; btn.classList.add("shake");
 }
 
 function canHeroEscape() {
@@ -752,6 +769,10 @@ function loadLevel(idx, isReset = false) {
   historyMoves = resume?.historyMoves ?? [];
   moves = resume?.moves ?? 0;
   startedAt = Date.now() - (resume?.elapsed ?? 0);
+  // Reset tego samego parkingu nie usypia żarówki, na którą dziecko już zapracowało.
+  if (!isReset) hintReady = false;
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(updateHintButton, Math.max(0, startedAt + HINT_AFTER_MS - Date.now()));
   state.curLevel = levelIdx; KB.save(state);
   document.getElementById("win").classList.remove("show");
   render();
@@ -803,9 +824,12 @@ document.getElementById("hintBtn").onclick = () => {
   if (won || activeDrag) return;
   if (hintsUsed >= MAX_HINTS) {
     KB.logAction("hint_blocked", { level: levelIdx + 1, hintsUsed, max: MAX_HINTS });
-    beep([220, 180], 0.08);
-    const hb = document.getElementById("hintBtn");
-    hb.classList.remove("shake"); void hb.offsetWidth; hb.classList.add("shake");
+    shakeHintButton();
+    return;
+  }
+  if (!hintReady) {
+    KB.logAction("hint_early", { level: levelIdx + 1, moves });
+    shakeHintButton();
     return;
   }
   hintMove = solveParking(n, blocks)?.path[0];

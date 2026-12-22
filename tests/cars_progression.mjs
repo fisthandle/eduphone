@@ -167,6 +167,20 @@ export async function carsProgression(browser, {attachKidsEnv, startGame, goNext
     await page.locator("#lvlPickerGrid button").nth(guidedStep-1).tap();
     const guided = await info(page);
     assert(guided.min === 3 && guided.hints === 0, "Zły parking do próby z żarówką: "+JSON.stringify(guided));
+    // Żarówka śpi do dwóch własnych ruchów albo 20 s; za wczesne dotknięcie nic nie zużywa.
+    const asleep = () => page.locator("#hintBtn").evaluate(b => b.classList.contains("waiting"));
+    const tapEarly = async label => {
+      await page.tap("#hintBtn");
+      assert(await asleep() && (await info(page)).hints === 0 && await page.evaluate(() => hintMove) === null
+        && events.actions.at(-1).action === "hint_early", label);
+    };
+    await tapEarly("Żarówka zadziałała przed własną próbą");
+    await page.clock.fastForward(15000);
+    await tapEarly("Żarówka obudziła się przed upływem 20 s");
+    await page.clock.fastForward(5000);
+    assert(!await asleep(), "Żarówka nie obudziła się po 20 s");
+    await page.tap("#resetBtn");
+    assert(!await asleep(), "Reset uśpił żarówkę, na którą dziecko już zaczekało");
     for (let k=0; k<2; k++) {
       await page.tap("#hintBtn");
       await drag(await page.evaluate(() => hintMove));
@@ -181,6 +195,14 @@ export async function carsProgression(browser, {attachKidsEnv, startGame, goNext
     const peer = await info(page);
     assert(peer.id !== guided.id && peer.n === guided.n && peer.min === guided.min && peer.hints === 0,
       "Po wyjeździe z żarówkami gra awansowała zamiast dać świeży parking tej samej trudności: "+JSON.stringify(peer));
+    await tapEarly("Nowy parking odziedziczył obudzoną żarówkę");
+    const [step] = await page.evaluate(() => solveParking(n,blocks).path);
+    await drag(step);
+    await tapEarly("Żarówka obudziła się po jednym ruchu");
+    await drag({idx:step.idx, delta:-step.delta});
+    assert(!await asleep(), "Żarówka nie obudziła się po dwóch ruchach");
+    await page.tap("#hintBtn");
+    assert((await info(page)).hints === 1 && await page.evaluate(() => !!hintMove), "Obudzona żarówka nie pokazała ruchu");
     await page.close();
 
     // Czysty przebieg wszystkich 240 parkingów w kolejności ścieżki.
