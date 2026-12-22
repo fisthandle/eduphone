@@ -34,6 +34,8 @@ public class AudioPlayerActivity extends Activity {
     private SeekBar seekBar;
     private View darkCurtain;
     private TextView nextBtn;
+    private ScrollView scroll;
+    private LinearLayout suggestions;
     private boolean dimMode = false;
     private boolean userSeeking = false;
     private boolean handledError = false;
@@ -96,7 +98,7 @@ public class AudioPlayerActivity extends Activity {
 
     private View buildMainUi() {
         boolean landscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
-        ScrollView scroll = new ScrollView(this);
+        scroll = new ScrollView(this);
         scroll.setFillViewport(true);
 
         LinearLayout col = new LinearLayout(this);
@@ -227,18 +229,19 @@ public class AudioPlayerActivity extends Activity {
                 finish();
                 return;
             }
-            switchingTrack = true;
-            Intent i = new Intent(this, AudioPlayerActivity.class);
-            i.putExtra("storyId", fresh.id);
-            i.putExtra("trackId", fresh.tracks.get(cur + 1).id);
-            startActivity(i);
-            finish();
+            openTrack(fresh.id, fresh.tracks.get(cur + 1).id);
         });
         nextBtn.setVisibility(View.GONE);
         LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         nlp.topMargin = Ui.dp(this, 14);
         col.addView(nextBtn, nlp);
+
+        suggestions = new LinearLayout(this);
+        suggestions.setGravity(Gravity.CENTER);
+        suggestions.setVisibility(View.GONE);
+        col.addView(suggestions, new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         if (!landscape) {
             TextView dimBtn = Ui.pillButton(this, "Przyciemnij ekran 🌙", Ui.DARK_CARD, 0xFFC7D7EE, v -> setDimMode(true));
@@ -250,6 +253,59 @@ public class AudioPlayerActivity extends Activity {
 
         scroll.addView(col);
         return scroll;
+    }
+
+    private void openTrack(String storyId, String trackId) {
+        switchingTrack = true;
+        Intent i = new Intent(this, AudioPlayerActivity.class);
+        i.putExtra("storyId", storyId);
+        i.putExtra("trackId", trackId);
+        startActivity(i);
+        finish();
+    }
+
+    /** Po końcu bajki okładki dwóch innych; ulubioną nadal można włączyć od nowa przyciskiem ▶. */
+    private void showSuggestions(Library.Catalog cat) {
+        suggestions.removeAllViews();
+        for (Library.AudioTrack tr : Library.suggestAudio(this, cat, story)) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                Ui.dp(this, 150), LinearLayout.LayoutParams.MATCH_PARENT);
+            lp.setMargins(Ui.dp(this, 6), Ui.dp(this, 16), Ui.dp(this, 6), 0);
+            suggestions.addView(suggestionCard(cat.findStory(tr.storyId), tr), lp);
+        }
+        suggestions.setVisibility(View.VISIBLE);
+        if (suggestions.getChildCount() > 0) scroll.post(() -> scroll.smoothScrollTo(0, suggestions.getBottom()));
+    }
+
+    private View suggestionCard(Library.AudioStory s, Library.AudioTrack tr) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.CENTER_HORIZONTAL);
+        card.setPadding(Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10));
+        card.setBackground(Ui.rounded(this, Ui.DARK_CARD, 20));
+
+        ImageView cover = new ImageView(this);
+        cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        cover.setBackgroundColor(s.color);
+        File file = s.cover != null ? Library.safeFile(this, s.cover) : null;
+        if (file != null) cover.setImageBitmap(Library.loadBitmap(file, 256));
+        Ui.clipRounded(cover, 14);
+        card.addView(cover, new LinearLayout.LayoutParams(Ui.dp(this, 88), Ui.dp(this, 88)));
+
+        TextView title = new TextView(this);
+        title.setText(s.title);
+        title.setTextSize(15);
+        title.setMaxLines(2);
+        title.setTextColor(Color.WHITE);
+        title.setGravity(Gravity.CENTER);
+        title.setPadding(0, Ui.dp(this, 6), 0, 0);
+        card.addView(title);
+
+        card.setOnClickListener(v -> {
+            Library.logUiTap(this, "audio_player", "suggest:" + tr.id, tr.title, false);
+            openTrack(s.id, tr.id);
+        });
+        return card;
     }
 
     private View buildDarkCurtain() {
@@ -302,18 +358,25 @@ public class AudioPlayerActivity extends Activity {
             finish();
             return;
         }
+        // Usługa może jeszcze pokazywać poprzednie nagranie, zanim odbierze nowe PLAY.
+        if (!track.id.equals(snap.trackId)) return;
         playPauseBtn.setText(snap.playing ? "⏸" : "▶");
         if (snap.durMs > 0 && !userSeeking) {
             seekBar.setMax(snap.durMs);
             seekBar.setProgress(snap.posMs);
             timeLabel.setText(Ui.formatDuration(snap.posMs / 1000) + " / " + Ui.formatDuration(snap.durMs / 1000));
         }
-        if (snap.completed) {
+        if (!snap.completed) {
+            nextBtn.setVisibility(View.GONE);
+            suggestions.setVisibility(View.GONE);
+        } else {
             if (dimMode) setDimMode(false);
-            Library.AudioStory fresh = Library.load(this).findStory(story.id);
+            Library.Catalog cat = Library.load(this);
+            Library.AudioStory fresh = cat.findStory(story.id);
             int cur = fresh != null ? fresh.indexOfTrack(track.id) : -1;
             nextBtn.setVisibility(fresh != null && cur >= 0 && cur + 1 < fresh.tracks.size()
                 ? View.VISIBLE : View.GONE);
+            if (suggestions.getVisibility() != View.VISIBLE) showSuggestions(cat);
         }
     }
 

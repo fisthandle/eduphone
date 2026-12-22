@@ -14,6 +14,8 @@ import javax.crypto.spec.PBEKeySpec;
 /** Czysta logika ustawień rodzica: limity, godziny i hash PIN-u (bez zależności od Androida). */
 final class PolicyRules {
     private static final int DAY_MIN = 24 * 60;
+    /** Najpóźniejszy koniec dnia, gdy rodzic przedłuży czas. */
+    static final int EXTENDED_CLOSE_MIN = 20 * 60;
     private static final int PIN_ITERATIONS = 120_000;
     private static final int SALT_BYTES = 16;
     private static final int HASH_BITS = 256;
@@ -33,6 +35,15 @@ final class PolicyRules {
             throw new IllegalArgumentException("time must use HH:MM (00:00–23:59)");
         }
         return Integer.parseInt(hhmm.substring(0, 2)) * 60 + Integer.parseInt(hhmm.substring(3));
+    }
+
+    static String formatMinutes(int m) {
+        return String.format("%02d:%02d", m / 60, m % 60);
+    }
+
+    /** Koniec okna godzin; przedłużenie nigdy nie skraca późniejszej godziny ustawionej przez rodzica. */
+    static int closeMinutes(int toMin, boolean extended) {
+        return extended ? Math.max(toMin, EXTENDED_CLOSE_MIN) : toMin;
     }
 
     /** Odrzuca limit spoza doby oraz puste lub odwrócone okno, które na stałe zablokowałoby ekran. */

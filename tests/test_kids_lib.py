@@ -172,6 +172,7 @@ class KidsLibTest(unittest.TestCase):
             "type": "audio",
             "title": "Kropla",
             "listenedSec": 300,
+            "durationSec": 150,
         })
         merged = kids_lib.merge_jsonl_lines(old_line + "\n" + v_line + "\n", v_line + "\n" + g_line + "\n" + a_line)
         self.assertEqual(len(merged.splitlines()), 4)
@@ -180,6 +181,7 @@ class KidsLibTest(unittest.TestCase):
         self.assertIn("Filmy: 3.0 min (1 sesja)", summary)
         self.assertIn("Gry: 4.0 min (1 sesja)", summary)
         self.assertIn("Słuchanie: 5.0 min (1 sesja)", summary)
+        self.assertIn("• Kropla: 5.0 min przy długości 2.5 min (×2.0)", summary)
         self.assertIn("wynik: ostatni=8, maks=8", summary)
         self.assertIn("Łącznie ukończonych odcinków wideo: 1", summary)
 
@@ -296,7 +298,8 @@ class KidsLibTest(unittest.TestCase):
         self.assertIn("Filmy: 1.0 min (1 sesja)", summary)
         self.assertIn("Słuchanie: 2.0 min (1 sesja)", summary)
         self.assertNotIn("20.0 min", summary)
-        self.assertNotIn("30.0 min", summary)
+        self.assertNotIn("Słuchanie: 30.0 min", summary)
+        self.assertNotIn("Filmy: 30.0 min", summary)
 
     def test_validate_rejects_invalid_game_id_characters(self) -> None:
         with tempfile.TemporaryDirectory() as td:

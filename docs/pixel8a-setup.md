@@ -44,6 +44,9 @@ tylko Wi‑Fi (ADB USB / mDNS). Plan początkowy: `docs/plans/2026-10-28-pixel8-
   - **Słuchanie** jest **poza limitem ekranowym** — działa przez całe okno godzin
     (np. `07:00–19:30`), nawet gdy skończyły się minuty ekranowe; blokuje się dopiero
     poza oknem godzin (np. na noc).
+  - Gdy rodzic przedłuży czas (`+15`/`+30` lub `kidsctl.sh bonus`), okno godzin trwa tego dnia
+    do `20:00`. Później działa tylko tryb rodzica.
+  - Po końcu nagrania odtwarzacz pokazuje okładki najwyżej dwóch niewysłuchanych bajek z półki.
 - **Rodzic** — przytrzymaj powitanie i podaj PIN. Wybierz „Zabawa poza ekranem”, aby
   przeczytać kartę ostatniej gry lub wybrać inną. Karta pokazuje wyniki maksymalnie
   sześciu ostatnich ocenionych prób, jeśli są dostępne. Nie zmienia minut ani blokady.
@@ -105,7 +108,7 @@ kids/kidsctl.sh status
 kids/kidsctl.sh reload             # przeładowanie library.json i listy Lock Task
 kids/kidsctl.sh pin                # ustawia PIN rodzica (pyta w terminalu)
 kids/kidsctl.sh limits 45 07:00 19:30
-kids/kidsctl.sh bonus 15           # dodatkowe minuty ekranu tylko na dziś
+kids/kidsctl.sh bonus 15           # dodatkowe minuty tylko na dziś, najpóźniej do 20:00
 kids/kidsctl.sh brightness auto|42 # jasność ekranu (auto albo 0..100%)
 kids/kidsctl.sh harden | soften    # restrykcje użytkownika
 kids/kidsctl.sh debloat | restore  # ukrycie aplikacji z kids/debloat.txt

@@ -353,6 +353,11 @@ public class KidsLogicTest {
             assertRejected(() -> PolicyRules.parseMinutes(bad), "time " + bad);
         }
 
+        assertEq(true, "19:30".equals(PolicyRules.formatMinutes(1170)), "format 19:30");
+        assertEq(1170, PolicyRules.closeMinutes(1170, false), "bez przedłużenia koniec o 19:30");
+        assertEq(1200, PolicyRules.closeMinutes(1170, true), "po przedłużeniu koniec o 20:00");
+        assertEq(1260, PolicyRules.closeMinutes(1260, true), "przedłużenie nie skraca późniejszego końca");
+
         PolicyRules.validateLimits(45, 420, 1170);
         PolicyRules.validateLimits(0, 0, 1439);
         PolicyRules.validateLimits(1440, 60, 120);

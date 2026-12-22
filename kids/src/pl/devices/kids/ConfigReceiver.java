@@ -41,7 +41,7 @@ public class ConfigReceiver extends BroadcastReceiver {
                 checkActiveBlock = true;
                 break;
             case "bonus":
-                Policy.addBonus(c, i.getIntExtra("min", 0));
+                Policy.extendToday(c, i.getIntExtra("min", 0));
                 break;
             case "brightness": {
                 String val = i.getStringExtra("val");

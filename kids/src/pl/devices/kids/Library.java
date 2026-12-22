@@ -999,6 +999,30 @@ final class Library {
         return -1;
     }
 
+    /**
+     * Propozycje po wysłuchanej bajce: najwyżej dwa niewysłuchane nagrania z innych pozycji dzisiejszej półki,
+     * najpierw nietknięte, a wśród nich z tej samej grupy.
+     */
+    static List<AudioTrack> suggestAudio(Context c, Catalog cat, AudioStory current) {
+        AudioShelf shelf = resolveAudioShelf(c, cat, todayKey());
+        Progress p = shelf.progress;
+        List<AudioStory> stories = new ArrayList<>(shelf.visible);
+        stories.sort(java.util.Comparator.comparing((AudioStory s) -> !s.group.equals(current.group)));
+        List<AudioTrack> untouched = new ArrayList<>();
+        List<AudioTrack> started = new ArrayList<>();
+        for (AudioStory s : stories) {
+            if (s.id.equals(current.id)) continue;
+            for (AudioTrack t : s.tracks) {
+                // Powtarzana bajka ma zapisaną pozycję, ale nadal jest wysłuchana.
+                if (p.completedAudio.containsKey(t.id)) continue;
+                (p.audioPositions.containsKey(t.id) ? started : untouched).add(t);
+                break;
+            }
+        }
+        untouched.addAll(started);
+        return untouched.subList(0, Math.min(2, untouched.size()));
+    }
+
     static int completedAudioCount(AudioStory s, Progress p) {
         int n = 0;
         for (AudioTrack t : s.tracks) {

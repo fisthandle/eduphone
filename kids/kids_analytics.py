@@ -132,6 +132,7 @@ def summarize_events(
     game_sessions: dict[str, dict] = defaultdict(
         lambda: {"sec": 0, "sessions": 0, "bounces": 0, "taps": 0, "hint_uses": 0, "scores": [], "title": ""}
     )
+    stories: dict[str, dict] = defaultdict(lambda: {"title": "", "sec": 0, "len": 0})
     game_levels: dict[str, list[dict]] = defaultdict(list)
     telemetry_counts: dict[str, int] = defaultdict(int)
     blocked_taps: list[str] = []
@@ -160,6 +161,10 @@ def summarize_events(
             sec = int(ev.get("watchedSec") or 0)
         elif kind == "audio":
             sec = int(ev.get("listenedSec") or 0)
+            story = stories[str(ev.get("id") or ev.get("title") or "?")]
+            story["title"] = str(ev.get("title") or ev.get("id") or "?")
+            story["sec"] += max(0, sec)
+            story["len"] = int(ev.get("durationSec") or 0) or story["len"]
         elif kind == "game":
             sec = int(ev.get("durationSec") or 0)
         else:
@@ -188,6 +193,10 @@ def summarize_events(
             if counts[kind]:
                 mins = round(totals[kind] / 60, 1)
                 lines.append(f"  - {label}: {mins} min ({_sessions(counts[kind])})")
+        for st in sorted(stories.values(), key=lambda st: -st["sec"]):
+            if st["sec"] >= 10 and st["len"]:
+                lines.append(f"    • {st['title']}: {round(st['sec'] / 60, 1)} min przy długości "
+                             f"{round(st['len'] / 60, 1)} min (×{round(st['sec'] / st['len'], 1)})")
 
         catalog_titles = {str(g.get("id")): str(g.get("title") or g.get("id")) for g in (catalog_games or []) if g.get("id")}
         all_gids = sorted(set(game_sessions) | set(game_levels))

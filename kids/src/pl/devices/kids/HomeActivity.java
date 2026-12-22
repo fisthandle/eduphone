@@ -557,7 +557,6 @@ public class HomeActivity extends Activity {
                 if (blocked) handleBlockedScreenTap();
                 else refresh();
             });
-        sleep.setElevation(0f);
         addSleepCard(row, sleep, landscape);
         if (audioAllowed) {
             addSleepCard(row, audioTile(cat), landscape);
@@ -575,6 +574,7 @@ public class HomeActivity extends Activity {
     }
 
     private void addSleepCard(LinearLayout row, View card, boolean landscape) {
+        card.setElevation(0f);
         int height = Ui.dp(this, landscape ? 190 : 200);
         LinearLayout.LayoutParams lp = landscape
             ? new LinearLayout.LayoutParams(0, height, 1f)
@@ -833,6 +833,8 @@ public class HomeActivity extends Activity {
         TextView iconTv = new TextView(this);
         iconTv.setText(emoji);
         iconTv.setTextSize(54);
+        // Domyślny kolor tekstu jest półprzezroczysty i przygaszałby emoji.
+        iconTv.setTextColor(Color.WHITE);
         iconTv.setGravity(Gravity.CENTER);
         card.addView(iconTv);
 
@@ -941,11 +943,9 @@ public class HomeActivity extends Activity {
             .setTitle("Rodzic (" + Policy.activeProfileName(this) + ")")
             .setItems(items, (d, which) -> {
                 if (which == 0) {
-                    Policy.addBonus(this, 15);
-                    logParentAction("bonus_15");
+                    extendToday(15);
                 } else if (which == 1) {
-                    Policy.addBonus(this, 30);
-                    logParentAction("bonus_30");
+                    extendToday(30);
                 } else if (which == 2) {
                     if (isDefault) {
                         Policy.startGuestMode(this, 45, true);
@@ -970,6 +970,16 @@ public class HomeActivity extends Activity {
                 refresh();
             })
             .show();
+    }
+
+    private void extendToday(int min) {
+        Policy.extendToday(this, min);
+        logParentAction("bonus_" + min);
+        long now = System.currentTimeMillis();
+        String close = PolicyRules.formatMinutes(Policy.closeMin(this, now));
+        Toast.makeText(this, now < Policy.at(now, 0, Policy.closeMin(this, now))
+            ? "Dziś można grać najpóźniej do " + close
+            : "Po " + close + " działa tylko tryb rodzica", Toast.LENGTH_LONG).show();
     }
 
     private void showLesson(String gameId) {

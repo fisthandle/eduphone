@@ -182,8 +182,14 @@ final class Policy {
         return prefs(c).getInt("to", 19 * 60 + 30);
     }
 
+    /** Dzisiejszy koniec okna: przedłużenie przez rodzica przesuwa go do 20:00, zwrot minut po gościu nie. */
+    static int closeMin(Context c, long now) {
+        boolean extended = prefs(c).getLong("extendedDay", 0) == at(now, 0, 0);
+        return PolicyRules.closeMinutes(toMin(c), extended);
+    }
+
     static boolean isWithinHours(Context c, long now) {
-        return now >= at(now, 0, fromMin(c)) && now < at(now, 0, toMin(c));
+        return now >= at(now, 0, fromMin(c)) && now < at(now, 0, closeMin(c, now));
     }
 
     static int bonusToday(Context c, long now) {
@@ -197,6 +203,14 @@ final class Policy {
             .putLong("bonusDay", at(now, 0, 0))
             .putInt("bonusMin", bonusToday(c, now) + min)
             .apply();
+    }
+
+    /** Przedłużenie przez rodzica: dodatkowe minuty i późniejszy koniec okna, tylko na dziś. */
+    static void extendToday(Context c, int min) {
+        addBonus(c, min);
+        if (min > 0) {
+            prefs(c).edit().putLong("extendedDay", at(System.currentTimeMillis(), 0, 0)).apply();
+        }
     }
 
     static boolean hasUsageAccess(Context c) {
@@ -251,7 +265,7 @@ final class Policy {
     static long remainingMs(Context c, long now, Library.Catalog cat) {
         if (!hasUsageAccess(c)) return 0;
         long open = at(now, 0, fromMin(c));
-        long close = at(now, 0, toMin(c));
+        long close = at(now, 0, closeMin(c, now));
         if (now < open || now >= close) return 0;
         long budget = (limitMin(c) + bonusToday(c, now)) * MIN - usedMs(c, now, cat);
         return Math.max(0, Math.min(budget, close - now));
@@ -526,7 +540,7 @@ final class Policy {
         boolean parent = parentMode(c);
         boolean guest = isGuestMode(c);
         long open = at(now, 0, fromMin(c));
-        long close = at(now, 0, toMin(c));
+        long close = at(now, 0, closeMin(c, now));
         long remaining = remainingMs(c, now, cat);
         boolean screenBlocked = !parent && !guest && remaining <= 0;
 
@@ -659,16 +673,12 @@ final class Policy {
             + (cat.loadError != null ? " loadError=" + cat.loadError : "")
             + " pin=" + hasPin(c)
             + " limit=" + limitMin(c) + "+" + bonusToday(c, now)
-            + " hours=" + hhmm(fromMin(c)) + "-" + hhmm(toMin(c))
+            + " hours=" + PolicyRules.formatMinutes(fromMin(c)) + "-" + PolicyRules.formatMinutes(closeMin(c, now))
             + " usedMin=" + usedMs(c, now, cat) / MIN
             + " remainingMin=" + remainingMs(c, now, cat) / MIN
             + " audioAllowed=" + canPlayAudio(c, now)
             + " parentMode=" + parentMode(c)
             + " profile=" + activeProfileId(c)
             + (isGuestMode(c) ? " guestMin=" + Math.max(1, guestRemainingMs(c) / MIN) : "");
-    }
-
-    private static String hhmm(int m) {
-        return String.format("%02d:%02d", m / 60, m % 60);
     }
 }
