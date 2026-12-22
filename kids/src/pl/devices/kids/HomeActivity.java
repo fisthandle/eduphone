@@ -384,7 +384,7 @@ public class HomeActivity extends Activity {
         boolean audioOk = Policy.canPlayAudio(this, System.currentTimeMillis());
         LauncherVoice.speakThrottled(this,
             audioOk ? LauncherVoice.LINE_SLEEP_AUDIO : LauncherVoice.LINE_SLEEP_NIGHT,
-            4500L);
+            15_000L);
         refresh();
         if (audioOk && audioTileRef != null) {
             View target = audioTileRef;
@@ -452,6 +452,10 @@ public class HomeActivity extends Activity {
 
         tilesContainer.removeAllViews();
         audioTileRef = null;
+        if (screenBlocked) {
+            renderSleep(cat, now, audioAllowed, landscape);
+            return;
+        }
 
         // Przygoda wybrana w katalogu, niezależna od dziennej rotacji gier.
         Library.Progress progress = Library.loadProgress(this);
@@ -460,7 +464,7 @@ public class HomeActivity extends Activity {
         Library.GameItem advGame = cat.adventure != null ? cat.findGame(cat.adventure.gameId) : null;
         if (advGame != null && (parent || Library.isGameUnlocked(advGame, todayKey, masteredSkills))) {
             advGameId = cat.adventure.gameId;
-            View hero = adventureHeroCard(cat.adventure, !screenBlocked, landscape);
+            View hero = adventureHeroCard(cat.adventure, landscape);
             LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             hlp.bottomMargin = Ui.dp(this, landscape ? 10 : 14);
@@ -472,7 +476,7 @@ public class HomeActivity extends Activity {
         // Stały 1-dotykowy skrót do ostatniej / ulubionej gry (pełna autonomia wyboru, obok Przygody).
         Library.GameItem quickFav = Library.getQuickFavoriteGame(progress, cat, advGameId, todayKey, masteredSkills);
         if (quickFav != null) {
-            cards.add(quickGameCard(quickFav, !screenBlocked));
+            cards.add(quickGameCard(quickFav));
         }
 
         int gameCount;
@@ -486,9 +490,8 @@ public class HomeActivity extends Activity {
                 gameCount++;
             }
         }
-        String gameSub = screenBlocked ? "🌙 Na dziś koniec"
-            : (gameCount > 0 ? gameCount + " na dziś" : "Łamigłówki i liczby");
-        cards.add(tileCard("🎮", "Gry", gameSub, Ui.ACCENT_GAME, !screenBlocked, v -> {
+        String gameSub = gameCount > 0 ? gameCount + " na dziś" : "Łamigłówki i liczby";
+        cards.add(tileCard("🎮", "Gry", gameSub, Ui.ACCENT_GAME, v -> {
             boolean blocked = Policy.enforce(this);
             Library.logUiTap(this, "home", "category:game", "Gry", blocked);
             if (blocked) {
@@ -498,9 +501,8 @@ public class HomeActivity extends Activity {
             openLibrary("game");
         }));
 
-        String videoSub = screenBlocked ? "🌙 Na dziś koniec"
-            : (cat.totalEpisodes() > 0 ? cat.totalEpisodes() + " odc." : "Brak filmów");
-        cards.add(tileCard("🎬", "Filmy", videoSub, Ui.ACCENT_VIDEO, !screenBlocked, v -> {
+        String videoSub = cat.totalEpisodes() > 0 ? cat.totalEpisodes() + " odc." : "Brak filmów";
+        cards.add(tileCard("🎬", "Filmy", videoSub, Ui.ACCENT_VIDEO, v -> {
             boolean blocked = Policy.enforce(this);
             Library.logUiTap(this, "home", "category:video", "Filmy", blocked);
             if (blocked) {
@@ -510,25 +512,11 @@ public class HomeActivity extends Activity {
             openLibrary("video");
         }));
 
-        int audioCount = cat.totalAudioTracks();
-        String audioSub = !audioAllowed ? "🌙 Dobranoc"
-            : (audioCount > 0 ? pluralRecordings(audioCount) + " · bez limitu" : "Bajki i historie");
-        View audioTile = tileCard("🎧", "Słuchanie", audioSub, Ui.ACCENT_AUDIO, audioAllowed, v -> {
-            boolean ok = Policy.canPlayAudio(this, System.currentTimeMillis());
-            Library.logUiTap(this, "home", "category:audio", "Słuchanie", !ok);
-            if (!ok) {
-                LauncherVoice.speakThrottled(this, LauncherVoice.LINE_SLEEP_NIGHT, 4500L);
-                refresh();
-                return;
-            }
-            openLibrary("audio");
-        });
-        audioTileRef = audioTile;
-        cards.add(audioTile);
+        cards.add(audioTile(cat));
 
         for (Library.ExternalApp app : cat.externalApps) {
             if (!app.enabled || !app.home || !Policy.isInstalled(this, app.pkg)) continue;
-            cards.add(externalAppCard(app, !screenBlocked));
+            cards.add(externalAppCard(app));
         }
 
         int cols = landscape ? Math.min(4, Math.max(2, cards.size())) : 2;
@@ -553,14 +541,74 @@ public class HomeActivity extends Activity {
         }
     }
 
-    private View adventureHeroCard(Library.Adventure adv, boolean active, boolean landscape) {
+    /** Koniec czasu: zamiast wyszarzonych gier, w które dziecko stuka, jedna spokojna karta i Słuchanie. */
+    private void renderSleep(Library.Catalog cat, long now, boolean audioAllowed, boolean landscape) {
+        boolean noAccess = !Policy.hasUsageAccess(this);
+        boolean morning = now < Policy.at(now, 0, Policy.fromMin(this));
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(landscape ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+
+        View sleep = tileCard(noAccess ? "🔧" : "🌙",
+            noAccess ? "Poproś tatę o naprawę" : morning ? "Jeszcze śpimy" : "Na dziś koniec grania",
+            noAccess ? "Gry na chwilę odpoczywają" : morning ? "Do zobaczenia rano" : "Wrócimy jutro",
+            0xFF5B62A6, v -> {
+                boolean blocked = Policy.enforce(this);
+                Library.logUiTap(this, "home", "sleep_card", "Koniec czasu", blocked);
+                if (blocked) handleBlockedScreenTap();
+                else refresh();
+            });
+        sleep.setElevation(0f);
+        addSleepCard(row, sleep, landscape);
+        if (audioAllowed) {
+            addSleepCard(row, audioTile(cat), landscape);
+        }
+        tilesContainer.addView(row, new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        // Raz na każdą wyczerpaną pulę lektor sam mówi, co jest teraz możliwe.
+        String quotaTag = Library.todayKey() + ":" + (Policy.limitMin(this) + Policy.bonusToday(this, now));
+        String prefKey = "sleepTag_" + Policy.activeProfileId(this);
+        if (audioAllowed && !noAccess && !quotaTag.equals(Policy.prefs(this).getString(prefKey, ""))) {
+            Policy.prefs(this).edit().putString(prefKey, quotaTag).apply();
+            LauncherVoice.speakThrottled(this, LauncherVoice.LINE_SLEEP_AUDIO, 15_000L);
+        }
+    }
+
+    private void addSleepCard(LinearLayout row, View card, boolean landscape) {
+        int height = Ui.dp(this, landscape ? 190 : 200);
+        LinearLayout.LayoutParams lp = landscape
+            ? new LinearLayout.LayoutParams(0, height, 1f)
+            : new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, height);
+        if (row.getChildCount() > 0) {
+            if (landscape) lp.leftMargin = Ui.dp(this, 12);
+            else lp.topMargin = Ui.dp(this, 16);
+        }
+        row.addView(card, lp);
+    }
+
+    private View audioTile(Library.Catalog cat) {
+        int count = cat.totalAudioTracks();
+        audioTileRef = tileCard("🎧", "Słuchanie",
+            count > 0 ? pluralRecordings(count) + " · bez limitu" : "Bajki i historie", Ui.ACCENT_AUDIO, v -> {
+                boolean ok = Policy.canPlayAudio(this, System.currentTimeMillis());
+                Library.logUiTap(this, "home", "category:audio", "Słuchanie", !ok);
+                if (!ok) {
+                    LauncherVoice.speakThrottled(this, LauncherVoice.LINE_SLEEP_NIGHT, 4500L);
+                    refresh();
+                    return;
+                }
+                openLibrary("audio");
+            });
+        return audioTileRef;
+    }
+
+    private View adventureHeroCard(Library.Adventure adv, boolean landscape) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setBackground(Ui.glossyCard(this, adv.color, 28));
         card.setPadding(Ui.dp(this, 14), Ui.dp(this, landscape ? 10 : 14), Ui.dp(this, 14), Ui.dp(this, landscape ? 10 : 14));
         card.setElevation(Ui.dp(this, 7));
-        card.setAlpha(active ? 1f : 0.38f);
         card.setOnClickListener(v -> {
             boolean blocked = Policy.enforce(this);
             Library.logUiTap(this, "home", "adventure:" + adv.gameId, adv.title, blocked);
@@ -610,7 +658,7 @@ public class HomeActivity extends Activity {
 
         if (adv.subtitle != null && !adv.subtitle.isEmpty()) {
             TextView subTv = new TextView(this);
-            subTv.setText(active ? adv.subtitle : "🌙 Wrócimy jutro");
+            subTv.setText(adv.subtitle);
             subTv.setTextSize(14);
             subTv.setTextColor(0xF0FFFFFF);
             subTv.setPadding(0, Ui.dp(this, 2), 0, 0);
@@ -629,14 +677,13 @@ public class HomeActivity extends Activity {
         return card;
     }
 
-    private View quickGameCard(Library.GameItem g, boolean active) {
+    private View quickGameCard(Library.GameItem g) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER);
         card.setBackground(Ui.glossyCard(this, g.color, 28));
         card.setPadding(Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10));
         card.setElevation(Ui.dp(this, 6));
-        card.setAlpha(active ? 1f : 0.35f);
         card.setOnClickListener(v -> {
             boolean blocked = Policy.enforce(this);
             Library.logUiTap(this, "home", "quick_game:" + g.id, g.title, blocked);
@@ -676,7 +723,7 @@ public class HomeActivity extends Activity {
         card.addView(titleTv);
 
         TextView subTv = new TextView(this);
-        subTv.setText(active ? "⚡ Ulubiona" : "🌙 Na dziś koniec");
+        subTv.setText("⚡ Ulubiona");
         subTv.setTextSize(13);
         subTv.setTextColor(0xEEFFFFFF);
         subTv.setGravity(Gravity.CENTER);
@@ -773,7 +820,7 @@ public class HomeActivity extends Activity {
         }
     }
 
-    private View tileCard(String emoji, String title, String subtitle, int color, boolean active,
+    private View tileCard(String emoji, String title, String subtitle, int color,
                           View.OnClickListener onClick) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -781,7 +828,6 @@ public class HomeActivity extends Activity {
         card.setBackground(Ui.glossyCard(this, color, 28));
         card.setPadding(Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14));
         card.setElevation(Ui.dp(this, 6));
-        card.setAlpha(active ? 1f : 0.35f);
         card.setOnClickListener(onClick);
 
         TextView iconTv = new TextView(this);
@@ -808,14 +854,13 @@ public class HomeActivity extends Activity {
         return card;
     }
 
-    private View externalAppCard(Library.ExternalApp app, boolean active) {
+    private View externalAppCard(Library.ExternalApp app) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER);
         card.setBackground(Ui.roundedBorder(this, Ui.CARD_LIGHT, 0xFFE5D4B3, 2, 26));
         card.setPadding(Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14));
         card.setElevation(Ui.dp(this, 3));
-        card.setAlpha(active ? 1f : 0.35f);
         card.setOnClickListener(v -> {
             boolean blocked = Policy.enforce(this);
             Library.logUiTap(this, "home", "ext:" + app.pkg, app.title, blocked);
