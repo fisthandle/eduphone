@@ -105,6 +105,8 @@ export async function robotProgression(browser, {attachKidsEnv, startGame, goNex
     const solutions = course.map(solve);
     assert(course.length >= 24 && new Set(course.map(b => b.id)).size === course.length,"Powtarzające się identyfikatory");
     assert(new Set(course.map(b => b.rows.join("/"))).size === course.length,"Powtarzająca się plansza");
+    // Dołożone trasy mają numery od 198. Starsze numery są w zapisach dzieci i nie mogą zmienić planszy.
+    assert(await page.evaluate(() => LEVELS.length===210 && LEVELS[74].rows.join("/")==="S*../~##./.G.." && LEVELS[74].step===67 && path.indexOf(198)===60),"Nowe trasy przesunęły dawne numery");
     let largest = 0;
     for (const [i,b] of course.entries()) {
       const s = solutions[i];

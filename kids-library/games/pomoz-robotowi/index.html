@@ -369,6 +369,15 @@ const LEVELS = [
 // pierwotne identyfikatory, łącznie z wykorzystanymi na danej trasie żarówkami.
 const path = [], lessons = [];
 const GROUP = 6;
+// Tematy dołożone po wydaniu dostają numery za pierwotnymi 198, żeby zapisane zaliczenia nie zmieniły tras.
+let nextId = LEVELS.length, addedId = 198;
+function addedLesson(...args) {
+  const resume = nextId;
+  nextId = addedId;
+  lesson(...args);
+  addedId = nextId;
+  nextId = resume;
+}
 function route(rows, title, limit, fixed) {
   return {...board(rows.split("/"), title, limit, fixed ? 2 : 0), fixed};
 }
@@ -387,7 +396,7 @@ function lesson(label, repeat, ...cards) {
       rows = Array.from({length:rows[0].length}, (_,i) => rows.map(row => row[i]).reverse().join(""));
       fixed = fixed?.map(block => "RDLU"["URDL".indexOf(block[0])] + block.slice(1));
     }
-    const id = typeof card === "number" && !turn ? card-1 : LEVELS.length;
+    const id = typeof card === "number" && !turn ? card-1 : nextId++;
     LEVELS[id] = {...board(rows,base.title,base.limit,base.fnSize), fixed, lesson:index, step:path.length+1,
       repeat, fnRepeat:base.fnRepeat || (typeof card === "number" && card >= 21 ? 4 : 1)};
     path.push(id);
@@ -405,7 +414,9 @@ lesson("🔁 Czwórka", 4, 9, route("#S./~../.*./..#/.G.",T.four,1));
 const turnLesson = lesson("↱ Pierwszy zakręt", 2, route("S*./##G/...",T.level10,2), route("S##/*../.G.",T.level10,2));
 const segmentsLesson = lesson("↱ Dwa odcinki", 3, route("S*./.#./~.G",T.level10,2), 10);
 lesson("↔ Trzy odcinki", 3, route("S*#/..G/..~",T.level11,3), route("S*#/#../~.G",T.level11,3));
+addedLesson("↔ Trzy odcinki, nowe trasy", 3, route("S.*#/~#.#/~..G",T.level11,3), route("#..G/~*##/S.~#",T.level11,3), route("S~../.#G#/..*~",T.level11,3));
 lesson("↔ Dłuższy objazd", 4, route("S*../~##./.G..",T.level11,3), 11);
+addedLesson("↔ Objazd, nowe trasy", 4, route("#..G/#.~#/~*##/~.#~/S.~#",T.level11,3), route("S...*/~#~#./.G...",T.level11,3), route("S~#./.##G/.~#./...*",T.level11,3));
 lesson("🪷 Wokół stawu", 4, route("S../##./.*./G##",T.level12,4), route("S../##./.*./.~~/G..",T.level12,4));
 lesson("🪷 Długi zygzak", 4, route("S../##./.*./.##/..G",T.level12,5), 12);
 const keyLesson = lesson("🔑 Najpierw klucz", 2, route("Sk./~g#/.*G",T.level13,3), route("S.k/#~g/G*.",T.level14,3));
