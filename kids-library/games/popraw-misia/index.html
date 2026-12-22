@@ -448,6 +448,7 @@ state.lang=state.lang==="en"?"en":"pl";
 state.used=state.used||{};
 state.done=Array.isArray(state.done)?state.done:[];
 const flow=KidsFlow.create({max:18,kind:"mission"});
+const course=KidsCourse.track(state,18,state.done);
 const guard=KidsAdaptive.createConfidenceGuard();
 let sceneDirty=true;
 let level,p,values,choices,selected,paint,won,running,trial,started,moves,mistakes;
@@ -491,7 +492,7 @@ function sync() {
   $("actions").replaceChildren();
   if(won) {
     $("tray").textContent="★  ★  ★";
-    button("actions",level===18?"▦ "+tr("levels"):tr("next")+"  ▶",advance,"forward");
+    button("actions",level===18&&!course.next(level)?"▦ "+tr("levels"):tr("next")+"  ▶",advance,"forward");
   } else if(running) {
     $("tray").textContent="●   ●   ●";
   } else if(why) {
@@ -541,8 +542,9 @@ function begin(n,repeat=false) {
 }
 function advance() {
   if(!won)return;
-  if(level===18)return pickLevel();
-  begin(flow.getState().level);
+  const next=course.next(level) ?? (level<18 ? flow.getState().level : 0);
+  if(!next)return pickLevel();
+  begin(next);
 }
 function finish() {
   won=true; why=null; changed=performance.now(); guard.recordWin();
@@ -1125,7 +1127,7 @@ function draw(now) {
   }
   requestAnimationFrame(draw);
 }
-begin(Number.isInteger(state.level)&&state.level>=1&&state.level<=18?state.level:1);
+begin(course.gap ?? (Number.isInteger(state.level)&&state.level>=1&&state.level<=18?state.level:1));
 const observer=new ResizeObserver(resize);
 observer.observe($("stage"));observer.observe($("room"));
 resize();requestAnimationFrame(draw);

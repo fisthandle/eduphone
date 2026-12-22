@@ -822,11 +822,12 @@ const guides=[
 const state=KB.load();
 let lang=state.lang==="en"?"en":"pl";
 const done=new Set((Array.isArray(state.done)?state.done:[]).filter(n=>Number.isInteger(n) && n>0 && n<15));
+const course=KidsCourse.track(state,14,done);
 const used=Array.from({length:16},(_,n)=>Math.min(MAX_HINTS,Math.max(0,(state.hints ?? state.used)?.[n]|0)));
 const guard=window.KidsAdaptive.createConfidenceGuard({threshold:3});
 let tool, hints, moves, mistakes, started, speech, won, hintUntil, assisted, stable, size=1;
 let pen=null, drag=null, audio, lastSound=0;
-function save() { KB.save({lang,level,done:[...done],hints:used,hintsAtWin:state.hintsAtWin}); }
+function save() { KB.save({lang,level,courseSig:state.courseSig,done:[...done],hints:used,hintsAtWin:state.hintsAtWin}); }
 function log(action,data={}) { KB.logAction(action,{level,...data}); }
 function say(key) { KB.speak(LINES[lang][key]); }
 function sound(kind) {
@@ -1000,7 +1001,7 @@ $("language").onclick=()=>{
   lang=lang==="pl"?"en":"pl";
   updateUI(); save(); log("lang_toggle",{lang}); say(speech);
 };
-$("next").onclick=()=>{ if(won) start(level+1); };
+$("next").onclick=()=>{ if(won) start(course.next(level) ?? level+1); };
 $("reset").onclick=()=>{
   if(level!==15 && !won && (moves || failure)) record(false);
   const easier=level!==15 && !won && moves>0 && guard.recordMiss().bounceBack;
@@ -1088,7 +1089,7 @@ window.addEventListener("pagehide",()=>{
   log("exit",{moves,won});
 });
 new ResizeObserver(()=>{ drag?.cancel(); resize(); }).observe(scene);
-start(Number.isInteger(state.level) && state.level>=1 && state.level<=15?state.level:1);
+start(course.gap ?? (Number.isInteger(state.level) && state.level>=1 && state.level<=15?state.level:1));
 resize();
 requestAnimationFrame(loop);
 </script>

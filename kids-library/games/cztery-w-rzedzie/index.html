@@ -711,7 +711,8 @@ state.solved ||= [];
 state.hints ||= {};
 state.matches ||= {};
 let b, rule, mode, idx, puzzle, record, retry, historyStack, hints, hintsAtStart, mistakes, started, busy, ended;
-let message, replyTimer, result, cue, reviewReturn;
+const course = KidsCourse.track(state,LEVELS.map((_,i) => i),state.solved);
+let message, replyTimer, result, cue, reviewReturn, reviewBack;
 const tr = (pl,en) => state.lang === "pl" ? pl : en;
 const levelNumber = () => puzzle ? idx+1 : mode === "small" ? 17 : 18;
 const goal = () => historyStack.length ? "win" : puzzle?.goal;
@@ -770,10 +771,11 @@ function render() {
   $("them").classList.toggle("active",ended ? result===-1 : message==="thinking");
   $("score").textContent = puzzle ? "⭐ "+state.solved.length+" / 16" : record.wins+" : "+record.losses;
   $("next").hidden = !ended;
-  $("next").textContent = "▶ "+(!puzzle ? tr("Rewanż","Rematch") : idx===15 ? tr("Mecz 6×7","Play 6×7") :
-    cue < idx ? tr("Powtórka","Practice") : tr("Dalej","Next"));
+  $("next").textContent = "▶ "+(!puzzle ? tr("Rewanż","Rematch") : toMatch() ? tr("Mecz 6×7","Play 6×7") :
+    reviewBack ? tr("Powtórka","Practice") : tr("Dalej","Next"));
   draw();
 }
+const toMatch = () => idx===15 && state.solved.length===16;
 function start(newMode,index,review) {
   clearTimeout(replyTimer);
   cancelAnimationFrame(frame);
@@ -805,8 +807,9 @@ function finish(outcome) {
   let key;
   if (puzzle) {
     if (!state.solved.includes(idx)) state.solved.push(idx);
-    cue = reviewReturn ?? (idx+1)%16;
-    if (reviewReturn == null && idx>=4 && idx<15 && mistakes && state.solved.includes(idx-2) && Math.random()<.2) cue = idx-2;
+    cue = reviewReturn ?? course.next(idx) ?? (idx+1)%16;
+    reviewBack = undefined;
+    if (reviewReturn == null && idx>=4 && idx<15 && mistakes && state.solved.includes(idx-2) && Math.random()<.2) { reviewBack = cue; cue = idx-2; }
     state.index = cue;
     KB.report(state.solved.length,state.solved.length===16);
     key = {block:"blocked",win:"wellDone",fork:"forkWin",stack:"stackWin"}[puzzle.goal];
@@ -996,14 +999,15 @@ $("hint").onclick = giveHint;
 $("next").onclick = () => {
   if (!ended) return;
   if (!puzzle) start(mode,idx);
-  else if (idx===15) start("large",0);
-  else start("puzzles",cue,cue<idx ? idx+1 : undefined);
+  else if (toMatch()) start("large",0);
+  else start("puzzles",cue,reviewBack);
 };
 document.addEventListener("pointerdown",unlockAudio,{capture:true});
 </script>
 <script src="/_shared/kids-studio.js"></script>
 <script>
-start(["small","large"].includes(state.mode) ? state.mode : "puzzles",LEVELS[state.index] ? state.index : 0);
+if (course.gap !== undefined) start("puzzles",course.gap);
+else start(["small","large"].includes(state.mode) ? state.mode : "puzzles",LEVELS[state.index] ? state.index : 0);
 window.addEventListener("resize",resize);
 new ResizeObserver(resize).observe($("wrap"));
 </script>

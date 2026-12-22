@@ -278,12 +278,14 @@ const state = {
   lang: raw.lang === "en" ? "en" : "pl",
   done: [...new Set((Array.isArray(raw.done) ? raw.done : []).filter(n => Number.isInteger(n) && n >= 1 && n <= 15))],
   hintsAtWin: raw.hintsAtWin,
+  courseSig: raw.courseSig,
   hints: Object.fromEntries(Array.from({length:15}, (_,i) => [i+1, Math.max(0,Math.min(MAX_HINTS,raw.hints?.[i+1] | 0))]))
 };
 const t = key => LINES[state.lang][key];
 const say = key => KB.speak(t(key),KIDS_STUDIO_CFG.lang);
 const guard = KidsAdaptive.createConfidenceGuard();
 const flow = KidsFlow.create({min:1,max:15,kind:"mission"});
+const course = KidsCourse.track(state,15,state.done);
 let round, phase, phrase, index, moves, mistakes, started, dialog, nextLevel;
 let delivery, drag, held, hintUntil, changeUntil, missUntil, arrived, playing, playbackTimer, played;
 let W,H,wide,rects,origin,board,clock;
@@ -541,7 +543,7 @@ function win() {
   if (!state.done.includes(level)) state.done.push(level);
   KB.save(state);
   const result = flow.record({level,success:true,mistakes,hints,timeSec});
-  nextLevel = level === 15 ? 16 : result.level;
+  nextLevel = course.next(level) ?? (level === 15 ? 16 : result.level);
   show("win");
   KB.logLevel(level,true,mistakes,hints,moves,timeSec);
   KB.report(state.done.length,state.done.length === 15);
@@ -1141,7 +1143,7 @@ function animate() {
     if (!dialog && (sorting() || playing && clock-beatAt<340 || clock<hintUntil+60 || clock<missUntil+60 || played.some(at=>clock-at<620))) animate();
   });
 }
-start(state.level);
+start(course.gap ?? state.level);
 new ResizeObserver(layout).observe(stage);
 </script>
 </body>

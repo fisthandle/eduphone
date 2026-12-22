@@ -190,7 +190,7 @@ export async function fractionsCutFlow(browser, {attachKidsEnv, startGame, asser
     assert(!events.pageErrors.length, events.pageErrors.join(" "));
     // Wolna Krojownia wybrana świadomie wraca po ponownym uruchomieniu.
     const free = await ctx.newPage();
-    await attachKidsEnv(free, {stateBox: {raw: JSON.stringify({done: [1, 2, 3], level: 17})}});
+    await attachKidsEnv(free, {stateBox: {raw: JSON.stringify({done: Array.from({length: 16}, (_, i) => i + 1), level: 17})}});
     await free.goto("https://kids.local/krojownia-ulamki/index.html");
     await startGame(free);
     assert(await free.evaluate(() => level === 17), "Wznowienie zgubiło Wolną Krojownię");

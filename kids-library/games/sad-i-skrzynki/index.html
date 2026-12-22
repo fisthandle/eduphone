@@ -278,6 +278,7 @@ function exchange(a, from, to) {
 const last = missions.length - 1;
 const saved = KB.load();
 const done = new Set((Array.isArray(saved.done) ? saved.done : []).filter(v => Number.isInteger(v) && v>0 && v<last));
+const course = KidsCourse.track(saved,last-1,done);
 let lang = saved.lang === "en" ? "en" : "pl";
 let level, mission, stock, baskets, shipped, activeTruck, selected, won, hints, mistakes, moves, started;
 let anim, drag, held, message, warning, guard, helpKey, answer, predictionLocked;
@@ -298,7 +299,7 @@ function ready() {
 const columns = () => level < 3 ? 1 : level < 14 ? 2 : 3;
 const canPick = () => !mission.add && !mission.take;
 const intro = () => "m" + level + "_intro";
-function save() { KB.save({lang, level, done:[...done], usedHints, hintsAtWin:saved.hintsAtWin}); }
+function save() { KB.save({lang, level, courseSig:saved.courseSig, done:[...done], usedHints, hintsAtWin:saved.hintsAtWin}); }
 function log(action, data = {}) { KB.logAction(action, {level, ...data}); }
 function speak(key) { KB.speak(LINES[lang][key]); }
 function say(key, voice = true, warn = false) {
@@ -484,7 +485,7 @@ function undo() {
 }
 function send() {
   if (anim || drag) return;
-  if (won) { start(level+1); return; }
+  if (won) { start(course.next(level) ?? level+1); return; }
   if (arithmetic() && answer===null) return;
   const packed = ready();
   if (!packed || (arithmetic() && answer!==result())) {
@@ -1180,7 +1181,7 @@ guard = window.KidsAdaptive.createConfidenceGuard({
 });
 resize();
 new ResizeObserver(resize).observe(canvas);
-start(missions[saved.level] && Number.isInteger(saved.level) ? saved.level : 1);
+start(course.gap ?? (missions[saved.level] && Number.isInteger(saved.level) ? saved.level : 1));
 requestAnimationFrame(frame);
 </script>
 </body>

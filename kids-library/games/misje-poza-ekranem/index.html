@@ -637,10 +637,12 @@ const missions=Array.from({length:24},(_,i)=>i+1);
 const saved=KB.load();
 const state={
  lang:saved.lang==="en"?"en":"pl",
- missionId:missions.includes(saved.missionId)?saved.missionId:1,
+ missionId:missions.includes(saved.missionId)?saved.missionId:1, courseSig:saved.courseSig,
  done:saved.done||{}, hints:saved.hints||{},
  started:saved.started||Date.now(), timerStart:saved.timerStart||0, elapsed:saved.elapsed||0
 };
+const course=KidsCourse.track(state,missions,()=>missions.filter(id=>state.done[id]));
+if(course.gap&&course.gap!==state.missionId)Object.assign(state,{missionId:course.gap,started:Date.now(),timerStart:0,elapsed:0});
 const t=k=>LINES[state.lang][k];
 const used=()=>state.hints[state.missionId]||0;
 const score=()=>missions.filter(id=>state.done[id]).length;

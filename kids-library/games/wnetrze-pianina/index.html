@@ -527,12 +527,14 @@ const state = {
   last: clamp(Math.trunc(Number(raw.last)) || 1, 1, 16),
   done: [...new Set((Array.isArray(raw.done) ? raw.done : []).filter(n => Number.isInteger(n) && n >= 1 && n <= 16))],
   hintsAtWin: {...raw.hintsAtWin},
+  courseSig: raw.courseSig,
   hints: Object.fromEntries(Array.from({length: 16}, (_, i) => {
     const used = raw.hints?.[Array.isArray(raw.hints) ? i : i + 1];
     return [i + 1, clamp(used | 0, 0, MAX_HINTS)];
   }))
 };
 const tr = (pl, en) => state.lang === "pl" ? pl : en;
+const course = KidsCourse.track(state,16,state.done);
 const line = key => LINES[state.lang][key];
 const save = () => KB.save(state);
 const free = () => state.level === 17;
@@ -1324,7 +1326,7 @@ function sync() {
   $("btnSandbox").classList.toggle("active",free());
   tell(message);
   $("btnNext").hidden=!won;
-  $("btnNext").textContent=n === 16 ? tr("Warsztat 🛠️","Workshop 🛠️") : tr("Dalej ▶","Next ▶");
+  $("btnNext").textContent=n === 16 && !course.next(n) ? tr("Warsztat 🛠️","Workshop 🛠️") : tr("Dalej ▶","Next ▶");
   for (const [id,key] of Object.entries({Levels:"levels",Lang:"lang",Hint:"hint",Reset:"reset",Help:"help",ReplaySay:"say",Sandbox:"sandbox"}))
     $("btn"+id).setAttribute("aria-label",line(key));
   const tabs=$("tabs"), tools=$("tools");
@@ -1441,8 +1443,8 @@ $("btnReplaySay").onclick=()=>speak(message);
 $("btnHint").onclick=hint;
 $("btnSandbox").onclick=()=>load(free() ? state.last : 17);
 $("btnReset").onclick=()=>{ log("reset"); load(state.level,free() ? mode : undefined); };
-$("btnNext").onclick=()=>{ if (won) load(state.level+1); };
-load(state.level);
+$("btnNext").onclick=()=>{ if (won) load(course.next(state.level) ?? state.level+1); };
+load(course.gap ?? state.level);
 new ResizeObserver(resize).observe($("sceneWrap"));
 resize();
 requestAnimationFrame(frame);

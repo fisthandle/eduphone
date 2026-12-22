@@ -131,8 +131,10 @@ const saved = KB.load() || {};
 const store = {
   lang:saved.lang==="en"?"en":"pl", hints:{...saved.hints}, hintsAtWin:{...saved.hintsAtWin},
   level:clamp(saved.level|0,1,13), last:clamp(saved.last|0,1,12),
+  courseSig:saved.courseSig,
   done:Array.isArray(saved.done)?saved.done.filter(n=>n>=1 && n<=12):[]
 };
+const course = KidsCourse.track(store,12,store.done);
 const phrase = key => LINES[store.lang][key];
 const speak = key => KB.speak(phrase(key),window.KIDS_STUDIO_CFG.lang);
 const icons = ["🪨","📦","🌉","🪨","🚩","🚗","🚙","🔒","🚛","🚜","💦","🏗️","🛠️"];
@@ -218,7 +220,7 @@ $("btnLevels").onclick=()=>{
 $("btnPickerClose").onclick=()=>$("pickerOverlay").close();
 $("btnSandbox").onclick=()=>load(s.free?store.last:13);
 $("btnReset").onclick=()=>{ KB.logAction("reset",{level:s.n}); load(s.n,false,s.arm); };
-$("btnNext").onclick=()=>load(s.n+1);
+$("btnNext").onclick=()=>load(course.next(s.n) ?? s.n+1);
 $("btnLang").onclick=()=>{
   cancel(); KB.stopSpeak(); store.lang=store.lang==="pl"?"en":"pl";
   KB.save(store); KB.logAction("lang_toggle",{lang:store.lang}); sync();
@@ -1150,7 +1152,7 @@ function frame(ts) {
   tick(clamp(now-last,0,.05)); last=now; draw(); requestAnimationFrame(frame);
 }
 new ResizeObserver(resize).observe(canvas);
-load(store.level);
+load(course.gap ?? store.level);
 requestAnimationFrame(frame);
 </script>
 </body>

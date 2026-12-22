@@ -282,6 +282,7 @@ const saved=KB.load() || {};
 const done=new Set((Array.isArray(saved.done)?saved.done:[]).filter(n=>Number.isInteger(n)&&n>=1&&n<=16));
 const hints=saved.hints || {};
 const flow=KidsFlow.create({max:17,kind:'mission'});
+const course=KidsCourse.track(saved,16,done);
 const guard=KidsAdaptive.createConfidenceGuard();
 const MAX_HINTS=2;
 let lang=saved.lang==='en'?'en':'pl', level, s, drag, ghost, W, H, clock=0;
@@ -309,7 +310,7 @@ const obstacle=()=>level===13?.54:.49;
 const clearance=()=>level===13?.86:.52;
 const circuit=()=>s.on && (level!==14 || (s.closed && s.parts.every(Boolean)));
 function save(){
-  KB.save({lang,level,hints,hintsAtWin:saved.hintsAtWin,done:[...done]});
+  KB.save({lang,level,courseSig:saved.courseSig,hints,hintsAtWin:saved.hintsAtWin,done:[...done]});
 }
 function speak(key){
   const text=LINES[lang][key];
@@ -354,7 +355,8 @@ function win(){
   const helpUsed=report(true);
   save();
   KB.report(done.size,done.size===16);
-  s.next=flow.record({level,success:true,mistakes:s.misses,hints:helpUsed,timeSec:s.elapsed}).level;
+  const flowLevel=flow.record({level,success:true,mistakes:s.misses,hints:helpUsed,timeSec:s.elapsed}).level;
+  s.next=course.next(level) ?? flowLevel;
   say(level===14?'bell':'win',level===14 || KidsVoice.praise());
   sync();
 }
@@ -616,7 +618,7 @@ function sync(){
   for(const id of ['levels','lang','hint','reset','help']) $(id).ariaLabel=nameOf(legend[id].slice(1));
   $('say').textContent=LINES[lang][s.message||intro()];
   $('next').hidden=!s.won;
-  $('next').textContent=level===16?nameOf(names[16]):choose('Dalej ▶','Next ▶');
+  $('next').textContent=level===16&&!course.next(level)?nameOf(names[16]):choose('Dalej ▶','Next ▶');
 }
 function openHelp(){
   drag?.cancel();
@@ -1245,7 +1247,7 @@ function frame(ts){
   requestAnimationFrame(frame);
 }
 resize();
-start(Number.isInteger(saved.level)&&saved.level>=1&&saved.level<=17?saved.level:1);
+start(course.gap ?? (Number.isInteger(saved.level)&&saved.level>=1&&saved.level<=17?saved.level:1));
 new ResizeObserver(resize).observe($('stage'));
 requestAnimationFrame(frame);
 </script>

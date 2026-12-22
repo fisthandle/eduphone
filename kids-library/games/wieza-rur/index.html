@@ -360,10 +360,8 @@ state.hintsUsedByLevel ??= {};
 const highestSolved = state.solved.length ? Math.max(...state.solved) : -1;
 state.maxUnlocked = Math.min(LEVELS.length - 1, Math.max(state.maxUnlocked || 0, highestSolved + 1, 1));
 
-let levelIdx = Math.min(LEVELS.length - 1, Math.max(0, state.curLevel ?? 0));
-if (state.solved.length >= 20 && levelIdx === 19 && highestSolved === 19) {
-  levelIdx = 20;
-}
+const course = KidsCourse.track(state, LEVELS.map((_, i) => i), state.solved);
+let levelIdx = course.gap ?? Math.min(LEVELS.length - 1, Math.max(0, state.curLevel ?? 0));
 let cap = 3, tubes = [], history = [], heldFrom = -1, hintPair = null;
 let moves = 0, mistakes = 0, hintsUsed = 0, hintsAtStart = 0, startedAt = Date.now(), won = false, deadlocked = false;
 let winTimer = null, audioCtx = null, lastRuleVoiceAt = 0;
@@ -544,7 +542,7 @@ function tapTube(idx) {
     const opt = LEVELS[levelIdx].opt || 5;
     if (!state.solved.includes(levelIdx)) state.solved.push(levelIdx);
     state.maxUnlocked = Math.min(LEVELS.length - 1, Math.max(state.maxUnlocked || 0, levelIdx + 1));
-    state.curLevel = Math.min(LEVELS.length - 1, levelIdx + 1);
+    state.curLevel = course.next(levelIdx) ?? (levelIdx + 1) % LEVELS.length;
     const attemptHints = KidsHints.finish(state, levelIdx, hintsUsed, true);
     KB.save(state);
     KB.logLevel(levelIdx + 1, true, mistakes, attemptHints, moves, sec);
@@ -552,7 +550,7 @@ function tapTube(idx) {
     document.getElementById("winHero").innerHTML =
       '<div style="width:82px;height:82px">' + tokenImg(1) + '</div><div style="width:82px;height:82px">' + tokenImg(3) + '</div>';
     document.getElementById("winInfo").textContent = (!attemptHints && moves <= opt + 3 ? "⭐⭐⭐ " : "⭐⭐ ") + plRuchy(moves);
-    document.getElementById("nextBtn").textContent = levelIdx + 1 >= LEVELS.length ? "↺" : "▶";
+    document.getElementById("nextBtn").textContent = state.curLevel || !state.solved.includes(0) ? "▶" : "↺";
     beep([523, 659, 784, 1046], 0.13);
     winTimer = setTimeout(() => { winTimer = null; if (won) document.getElementById("win").classList.add("show"); }, 260);
     return;
@@ -722,7 +720,7 @@ document.getElementById("hintBtn").onclick = () => {
 };
 
 document.getElementById("lvlLabel").onclick = () => openLevelPicker(LEVELS.length, levelIdx, state, (i) => loadLevel(i));
-document.getElementById("nextBtn").onclick = () => loadLevel((levelIdx + 1) % LEVELS.length);
+document.getElementById("nextBtn").onclick = () => loadLevel(state.curLevel);
 window.addEventListener("resize", () => render());
 
 loadLevel(levelIdx);

@@ -395,10 +395,11 @@ const hintsByLevel = {...saved.hints};
 let lang = saved.lang==="en" ? "en" : "pl", n, m, c, sim, key, moves, mistakes, hints, started;
 let ghost=[], trace=[], aiming=false, target=null, slow=false, drag=null, flash=null, swipe=null, paused=false;
 const done = new Set((Array.isArray(saved.done) ? saved.done : []).filter(i=>Number.isInteger(i)&&i>=1&&i<=16));
+const course = KidsCourse.track(saved,16,done);
 const guard = KidsAdaptive.createConfidenceGuard();
 const tr = (pl,en) => lang==="pl" ? pl : en;
 const title = mission => mission.name[lang==="pl" ? 0 : 1];
-function persist() { KB.save({hints:hintsByLevel,hintsAtWin:saved.hintsAtWin,lang,done:[...done],level:n}); }
+function persist() { KB.save({courseSig:saved.courseSig,hints:hintsByLevel,hintsAtWin:saved.hintsAtWin,lang,done:[...done],level:n}); }
 function log(action,data={}) { KB.logAction(action,{level:n,...data}); }
 function say(k,voice=true) {
   key=k;
@@ -519,7 +520,7 @@ function tick() {
   if (sim.phase!=="moving") finish();
 }
 $("run").onclick=()=>{
-  if (sim.phase==="win" && n!==17) loadLevel(n+1);
+  if (sim.phase==="win" && n!==17) loadLevel(course.next(n) ?? n+1);
   else { resetTrial(); announceGoal(); }
 };
 $("reset").onclick=()=>{
@@ -1152,7 +1153,7 @@ function frame(now) {
   if (!paused && w && h) scene(now);
   requestAnimationFrame(frame);
 }
-loadLevel(Number.isInteger(saved.level) && missions[saved.level-1] ? saved.level : 1);
+loadLevel(course.gap ?? (Number.isInteger(saved.level) && missions[saved.level-1] ? saved.level : 1));
 new ResizeObserver(()=>{
   if (w!==canvas.clientWidth || h!==canvas.clientHeight) resize();
 }).observe(canvas);

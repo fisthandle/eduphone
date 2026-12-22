@@ -247,6 +247,7 @@ const money = n => state.lang==="pl" ? n+" zł" : "€"+n;
 const free = () => state.level===17;
 const used = () => state.hints[state.level] || 0;
 const flow = KidsFlow.create({min:1,max:8,kind:"practice",state:state.flow});
+const course = KidsCourse.track(state,16,state.done);
 const guard = KidsAdaptive.createConfidenceGuard({onBounceBack() {
   assist=true;
   log("adapt",{reason:"three_misses",from:state.level});
@@ -501,7 +502,7 @@ function confirmOrder() {
   drag?.cancel();
   if (phase==="done" || phase==="retry") {
     if (performance.now()-changedAt<400) return;
-    if (phase==="done") return begin(Math.min(17,state.level+1));
+    if (phase==="done") return begin((free() ? undefined : course.next(state.level)) ?? Math.min(17,state.level+1));
     cargo=[];
     basket=[];
     phase="market";
@@ -1104,7 +1105,7 @@ slots.forEach((button,i)=>{
 });
 resize();
 new ResizeObserver(resize).observe(canvas);
-begin(Number.isInteger(state.level) && state.level>=1 && state.level<=17?state.level:1);
+begin(course.gap ?? (Number.isInteger(state.level) && state.level>=1 && state.level<=17?state.level:1));
 requestAnimationFrame(frame);
 </script>
 </body>

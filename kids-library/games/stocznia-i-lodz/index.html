@@ -360,6 +360,7 @@ const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 const saved = KB.load() || {};
 const store = {
   lang: saved.lang === "en" ? "en" : "pl", hints: {...saved.hints}, hintsAtWin: {...saved.hintsAtWin},
+  courseSig: saved.courseSig,
   missionIdx: clamp(saved.missionIdx | 0, 0, 16),
   done: Array.isArray(saved.done) ? saved.done.filter(n => n >= 1 && n <= 16) : []
 };
@@ -372,6 +373,8 @@ const fish = Array.from({length:7}, (_, i) => ({
 }));
 const sandbox = () => level === 17;
 const flow = KidsFlow.create({kind:"mission", max:17});
+const course = KidsCourse.track(store,16,store.done);
+const nextLevel = () => course.next(level) ?? flow.next().level;
 const guard = KidsAdaptive.createConfidenceGuard({onBounceBack() {
   if (!sandbox() && !done) showHint(true);
 }});
@@ -437,7 +440,7 @@ function updateHud() {
   $("hintBtn").hidden = sandbox() || done;
   $("hintBtn").firstElementChild.textContent = 2-hints();
   $("next").hidden = !done;
-  $("next").textContent = level === 16 ? "🛠 ➜" : "★  "+(level+1)+" ➜";
+  $("next").textContent = done && nextLevel() === 17 ? "🛠 ➜" : "★  "+(done ? nextLevel() : level+1)+" ➜";
   $("tabs").hidden = !sandbox();
   [...$("tabs").children].forEach((el,i) => el.classList.toggle("selected", tab === i));
   if (!messageUntil) $("say").textContent = tr(done ? "win" : "m"+level);
@@ -512,7 +515,7 @@ $("btnLang").onclick = () => {
   action("lang_toggle",{lang});
   speak(done ? "win" : "m"+level);
 };
-$("next").onclick = () => load(flow.next().level);
+$("next").onclick = () => load(nextLevel());
 $("resetBtn").onclick = () => { action("reset"); load(level); };
 $("hintBtn").onclick = () => showHint();
 [...$("tabs").children].forEach((b,i) => b.onclick = () => { tab = i; load(17); });
@@ -1511,7 +1514,7 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
-load(store.missionIdx+1);
+load(course.gap ?? store.missionIdx+1);
 new ResizeObserver(()=>{ resize(); draw(); }).observe(canvas);
 requestAnimationFrame(frame);
 </script>

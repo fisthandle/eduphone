@@ -425,6 +425,7 @@ state.done=[...new Set((state.done||[]).filter(n=>Number.isInteger(n)&&n>=1&&n<=
 const tr=key=>LINES[state.lang][key];
 const speak=key=>KB.speak(tr(key));
 const flow=KidsFlow.create({kind:"mission",max:16});
+const course=KidsCourse.track(state,16,state.done);
 const guard=KidsAdaptive.createConfidenceGuard({onBounceBack(){
   if(used()<MAX_HINTS)hint(true);
 }});
@@ -484,10 +485,11 @@ function report(success){
   const mistakes=success?0:1;
   const hints=KidsHints.finish(state,s.level,used(),success);
   KB.logLevel(s.level,success,mistakes,hints,s.moves,s.time);
-  s.next=flow.record({level:s.level,success,mistakes,hints,timeSec:s.time}).level;
+  flow.record({level:s.level,success,mistakes,hints,timeSec:s.time});
   if(!success)return;
   guard.recordWin();
   if(!state.done.includes(s.level))state.done.push(s.level);
+  s.next=course.next(s.level) ?? s.level+1;
   KB.report(state.done.length,state.done.length===16);KB.save(state);
 }
 function finish(problem){
@@ -782,7 +784,7 @@ for(const name of ["body","plant"])$(name).onclick=()=>{
   log("view",{name});build();
 };
 $("nextBtn").onclick=()=>{
-  if(s.phase==="won")start(s.level===16?17:s.next);
+  if(s.phase==="won")start(s.next);
   else if(s.phase==="lost")$("btnReset").onclick();
   else if(s.phase==="edit"&&(s.plan||s.live))beginTest();
 };
@@ -1436,7 +1438,7 @@ document.addEventListener("visibilitychange",()=>{
   if(document.hidden){drag?.cancel();KB.stopSpeak();audioCtx?.suspend()}
   else audioCtx?.resume();
 });
-const initial=Number.isInteger(state.level)?clamp(state.level,1,17):1;
+const initial=course.gap ?? (Number.isInteger(state.level)?clamp(state.level,1,17):1);
 start(initial,initial===17?!!state.plant:undefined);
 requestAnimationFrame(frame);
 </script>

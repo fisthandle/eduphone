@@ -3,7 +3,7 @@ export async function pianoFlow(browser, {attachKidsEnv, startGame, assert}) {
   const ctx = await browser.newContext({viewport:{width:411,height:840}});
   try {
     const page = await ctx.newPage();
-    const stateBox = {raw:JSON.stringify({level:10})};
+    const stateBox = {raw:JSON.stringify({level:10,done:[1,2,3,4,5,6,7,8,9]})};
     const {events} = await attachKidsEnv(page, {stateBox});
     await page.goto("https://kids.local/wnetrze-pianina/index.html");
     await startGame(page);

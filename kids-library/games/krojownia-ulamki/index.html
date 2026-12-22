@@ -388,6 +388,7 @@ const canvas=$("scene"), ctx=canvas.getContext("2d");
 const saved=KB.load() || {};
 const hintsByLevel = {...saved.hints};
 const done=new Set((Array.isArray(saved.done)?saved.done:[]).filter(i=>Number.isInteger(i)&&i>=1&&i<last));
+const course=KidsCourse.track(saved,ORDER.slice(0,-1),done);
 let lang=saved.lang==="en"?"en":"pl";
 const tr=(pl,en)=>lang==="pl"?pl:en;
 const tools=["cake","pizza","chocolate","plank"];
@@ -395,7 +396,7 @@ let level, mission, kind, shape, pieces, rays, historyStack, mode, won, hints, m
 let message, guide, drag, controller, assisted, picked, comparisonOrder;
 let width,height,board,plates,stations,texture,background,crumbs=[],frame,ac;
 const log = (action,detail={}) => KB.logAction(action,{level,...detail});
-const save = () => KB.save({hints:hintsByLevel,hintsAtWin:saved.hintsAtWin,lang,done:[...done],level});
+const save = () => KB.save({courseSig:saved.courseSig,hints:hintsByLevel,hintsAtWin:saved.hintsAtWin,lang,done:[...done],level});
 const introKey = () => "m"+level+"_intro";
 const portion = i => pieces.filter(p=>p.plate===i);
 const sum = list => list.reduce((s,p)=>s+p.value,0);
@@ -1371,7 +1372,7 @@ $("check").onclick=()=>{
   else miss("tryCompare");
   sync();
 };
-$("btnNext").onclick=()=>{ if (won) loadLevel(ORDER[stepOf(level)%ORDER.length]); };
+$("btnNext").onclick=()=>{ if (won) loadLevel(course.next(level) ?? ORDER[stepOf(level)%ORDER.length]); };
 for (const name of ["move","cut"]) $(name).onclick=()=>{
   cancelDrag();
   mode=name;
@@ -1381,9 +1382,7 @@ for (const name of ["move","cut"]) $(name).onclick=()=>{
 };
 canvas.addEventListener("pointerdown",startDrag);
 window.KIDS_STUDIO_CFG.lang=tr("pl-PL","en-US");
-const resume=Number.isInteger(saved.level) && levels[saved.level]?saved.level:1;
-// Zapis sprzed nowej kolejności: utknięcie na pizzy 2/3 wraca do formy 3/4.
-loadLevel(resume===10 && !done.has(10) && !done.has(11)?11:resume);
+loadLevel(course.gap ?? (Number.isInteger(saved.level) && levels[saved.level]?saved.level:1));
 new ResizeObserver(resize).observe($("sceneWrap"));
 </script>
 </body>

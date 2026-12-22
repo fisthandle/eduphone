@@ -777,14 +777,21 @@ const store = {
   hints: { ...rawState.hints },
   hintsAtWin: rawState.hintsAtWin,
   lang: rawState.lang === "en" ? "en" : "pl",
+  courseSig: rawState.courseSig,
   levelIdx: Math.max(0, Math.min(LEVELS.length - 1, Number(rawState.levelIdx) || 0)),
   done: Array.isArray(rawState.done) ? rawState.done : [],
 };
 function persist() { KB.save(store); }
+const course = KidsCourse.track(store, LEVELS.filter(m => m.goal !== "sandbox").map(m => m.id), store.done);
+const idxOf = id => LEVELS.findIndex(m => m.id === id);
+const nextIdx = () => {
+  const id = course.next(LEVELS[levelIdx].id);
+  return id ? idxOf(id) : levelIdx + 1;
+};
 
 let lang = store.lang;
 window.KIDS_STUDIO_CFG.lang = lang === "en" ? "en-US" : "pl-PL";
-let levelIdx = store.levelIdx;
+let levelIdx = course.gap ? idxOf(course.gap) : store.levelIdx;
 let board, level, selectedTool, rotation, stock, sim, edges, fanAngles;
 let moves, mistakes, hintsUsed, missionDone, missionStartMs, seen, tested, lastSayText;
 let overheatActive, hotSince, hintUntil, drag, readySince, flowPhase = 0;
@@ -2006,7 +2013,7 @@ document.getElementById("btnReset").onclick = () => {
   KB.logAction("reset", { level: LEVELS[levelIdx].id });
   loadLevel(levelIdx);
 };
-document.getElementById("btnNext").onclick = () => loadLevel(levelIdx + 1);
+document.getElementById("btnNext").onclick = () => loadLevel(nextIdx());
 document.getElementById("btnHelp").onclick = () => openHelp();
 document.getElementById("btnHelpListen").onclick = () => sayKey("intro");
 document.getElementById("btnHelpPlay").onclick = () => closeHelp();

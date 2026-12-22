@@ -464,7 +464,9 @@ if (!Array.isArray(state.solved)) state.solved = [];
 if (!state.stars || typeof state.stars !== "object") state.stars = {};
 if ((state.maxUnlocked || 0) < 1) state.maxUnlocked = 1;
 
-let levelIdx = Math.min(LEVELS.length - 1, Math.max(0, state.curLevel ?? 0));
+const course = KidsCourse.track(state, LEVELS.map((_, i) => i), state.solved);
+state.maxUnlocked = Math.min(LEVELS.length - 1, Math.max(state.maxUnlocked, ...state.solved.map(i => i + 1)));
+let levelIdx = course.gap ?? Math.min(LEVELS.length - 1, Math.max(0, state.curLevel ?? 0));
 let vols = [];
 let dispVols = [];
 let history = [];
@@ -920,7 +922,7 @@ function finishAnim() {
     if (!state.solved.includes(levelIdx)) state.solved.push(levelIdx);
     state.stars[levelIdx] = Math.max(state.stars[levelIdx] || 0, starCount);
     state.maxUnlocked = Math.min(LEVELS.length - 1, Math.max(state.maxUnlocked || 1, levelIdx + 1));
-    state.curLevel = Math.min(LEVELS.length - 1, levelIdx + 1);
+    state.curLevel = course.next(levelIdx) ?? (levelIdx + 1) % LEVELS.length;
     KB.save(state);
     KB.logLevel(levelIdx + 1, true, mistakes, attemptHints, moves, sec);
     KB.report(state.solved.length, state.solved.length >= LEVELS.length);
@@ -929,7 +931,7 @@ function finishAnim() {
     document.getElementById("winStars").textContent = starCount >= 3 ? "⭐⭐⭐" : "⭐⭐";
     document.getElementById("winTitle").textContent = spec.goals.filter(Boolean).join(" L  ·  ") + " L ✓";
     document.getElementById("winInfo").textContent = label(plRuchy(moves) + "  •  Najkrócej ", moves + " moves  •  Best ") + optimalMoves;
-    document.getElementById("nextBtn").textContent = levelIdx + 1 >= LEVELS.length ? "↺" : "▶";
+    document.getElementById("nextBtn").textContent = state.curLevel || !state.solved.includes(0) ? "▶" : "↺";
     sfxWin();
     winTimer = setTimeout(() => {
       winTimer = null;
@@ -1142,7 +1144,7 @@ document.getElementById("undoBtn").onclick = () => { ensureAudio(); doUndo(); };
 document.getElementById("hintBtn").onclick = () => { ensureAudio(); doHint(); };
 document.getElementById("resetBtn").onclick = () => { ensureAudio(); doReset(); };
 document.getElementById("lvlLabel").onclick = () => openLevelPicker(LEVELS.length, levelIdx, state, (i) => loadLevel(i));
-document.getElementById("nextBtn").onclick = () => { ensureAudio(); loadLevel((levelIdx + 1) % LEVELS.length); };
+document.getElementById("nextBtn").onclick = () => { ensureAudio(); loadLevel(state.curLevel); };
 
 // =====================================================================
 // SILNIK RENDEROWANIA 60 FPS — SZKLANE KOLBY, FALE, STRUMIEŃ I BĄBELKI

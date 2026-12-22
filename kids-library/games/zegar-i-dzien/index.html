@@ -624,6 +624,7 @@ const state = {
   lang:saved.lang === "en" ? "en" : "pl",
   level:Number.isInteger(saved.level) && MISSIONS[saved.level-1] ? saved.level : 1,
   done:Array.isArray(saved.done) ? saved.done : [],
+  courseSig:saved.courseSig,
   hints:{...saved.hints}, hintsAtWin:saved.hintsAtWin
 };
 const tr = key => LINES[state.lang][key];
@@ -632,6 +633,7 @@ const fullDay = () => state.level >= 15;
 const used = () => state.hints[state.level] || 0;
 const locale = () => state.lang === "en" ? "en-US" : "pl-PL";
 const flow = KidsFlow.create({max:16,kind:"mission",allowSkip:state.done.length===16});
+const course = KidsCourse.track(state,16,state.done);
 const guard = KidsAdaptive.createConfidenceGuard();
 let mission, minutes, wear, started, mistakes, moves, won, drag, dressing, previousAttempt;
 let feedback = false, message = "", nextLevel, returnTo, showDigits = false, feedbackTimer;
@@ -780,15 +782,16 @@ function check() {
   const level = state.level, hints = KidsHints.finish(state,level,used(),true);
   const timeSec = Math.max(1,Math.round((performance.now()-started)/1000));
   const result = flow.record({level,success:true,mistakes,hints,timeSec});
-  if (returnTo || level===16) {
-    nextLevel = returnTo || 17;
+  if (!state.done.includes(level)) state.done.push(level);
+  const ahead = course.next(level);
+  if (returnTo || ahead || level===16) {
+    nextLevel = returnTo || ahead || 17;
     returnTo = null;
   } else {
     const next = flow.next();
     nextLevel = next.level;
     if (next.review) returnTo = result.level;
   }
-  if (!state.done.includes(level)) state.done.push(level);
   KB.save(state);
   KB.logLevel(level,true,mistakes,hints,moves,timeSec);
   KB.report(state.done.length,state.done.length===16);
@@ -1237,7 +1240,7 @@ clock.onkeydown = e => {
   e.preventDefault();
   finishMove(minutes+sign*(e.shiftKey || state.level<=2 ? 60 : sandbox() ? 1 : 5),"key");
 };
-start(state.level);
+start(course.gap ?? state.level);
 const observer = new ResizeObserver(resize);
 observer.observe(clock);
 observer.observe(sky);

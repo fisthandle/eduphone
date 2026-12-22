@@ -321,10 +321,8 @@ let state = KB.load();
 if (!Array.isArray(state.solved)) state.solved = [];
 const highestSolved = state.solved.length ? Math.max(...state.solved) : -1;
 state.maxUnlocked = Math.min(LEVELS.length - 1, Math.max(state.maxUnlocked || 0, highestSolved + 1));
-let lvl = Math.min(LEVELS.length - 1, Math.max(0, state.curLevel ?? state.maxUnlocked ?? 0));
-if (state.solved.length >= 20 && lvl === 19 && highestSolved === 19) {
-  lvl = 20;
-}
+const course = KidsCourse.track(state, LEVELS.map((_, i) => i), state.solved);
+let lvl = course.gap ?? Math.min(LEVELS.length - 1, Math.max(0, state.curLevel ?? state.maxUnlocked ?? 0));
 
 let selectedColor = "R", editGrids = {}, won = false, winTimer = null, drag = null;
 let taps = 0, mistakes = 0, startedAt = Date.now(), audioCtx = null;
@@ -405,13 +403,13 @@ function finishIfWon() {
   const sec = (Date.now() - startedAt) / 1000;
   if (!state.solved.includes(lvl)) state.solved.push(lvl);
   state.maxUnlocked = Math.min(LEVELS.length - 1, Math.max(state.maxUnlocked || 0, lvl + 1));
-  state.curLevel = Math.min(LEVELS.length - 1, lvl + 1);
+  state.curLevel = course.next(lvl) ?? (lvl + 1) % LEVELS.length;
   KB.save(state);
   KB.logLevel(lvl + 1, true, mistakes, 0, taps, sec);
   KB.report(state.solved.length, state.solved.length >= LEVELS.length);
   beep([523, 659, 784, 1046], 0.13);
   document.getElementById("winEmoji").textContent = spec.emoji + " ⭐";
-  document.getElementById("nextBtn").textContent = lvl + 1 >= LEVELS.length ? "↺" : "▶";
+  document.getElementById("nextBtn").textContent = state.curLevel || !state.solved.includes(0) ? "▶" : "↺";
   winTimer = setTimeout(() => { winTimer = null; if (won) document.getElementById("win").classList.add("show"); }, 300);
 }
 
@@ -589,7 +587,7 @@ document.getElementById("resetBtn").onclick = () => {
   beep([340], 0.06);
   loadLevel(lvl, true);
 };
-document.getElementById("nextBtn").onclick = () => loadLevel(lvl + 1 >= LEVELS.length ? 0 : lvl + 1);
+document.getElementById("nextBtn").onclick = () => loadLevel(state.curLevel);
 window.addEventListener("resize", render);
 if (window.ResizeObserver) new ResizeObserver(render).observe(document.getElementById("stage"));
 

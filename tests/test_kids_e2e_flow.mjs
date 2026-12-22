@@ -40,6 +40,7 @@ import { syllablesFlow } from "./syllables_flow.mjs";
 import { balanceProgression } from "./balance_progression.mjs";
 import { mirrorAndPacksFlow } from "./mirror_and_packs_flow.mjs";
 import { fractionsVoiceFlow } from "./fractions_voice_flow.mjs";
+import { gapsFlow } from "./gaps_flow.mjs";
 import { fractionsCutFlow } from "./fractions_cut_flow.mjs";
 
 const require = createRequire(import.meta.url);
@@ -1659,6 +1660,7 @@ async function main() {
     await runCheck("Flow 28: Lustro 50 poz., kontrast kolorów i pakiety 32–36 poz.", () => mirrorAndPacksFlow(browser, helpers));
     await runCheck("Flow 29: Krojownia bez komentarza do każdego cięcia", () => fractionsVoiceFlow(browser, helpers));
     await runCheck("Flow 30: Krojownia — cięcie od środka i drabinka ułamków", () => fractionsCutFlow(browser, helpers));
+    await runCheck("Flow 31: Nowe poziomy — najpierw braki, potem dalej", () => gapsFlow(browser, helpers));
   } finally {
     await browser.close();
   }

@@ -422,8 +422,9 @@ const store={
   lang:saved.lang==="en"?"en":"pl",
   level:Number.isInteger(saved.level)?clamp(saved.level,1,17):1,
   done:[...new Set(Array.isArray(saved.done)?saved.done.filter(n=>Number.isInteger(n)&&n>=1&&n<=16):[])],
-  hints:{...saved.hints},hintsAtWin:saved.hintsAtWin
+  hints:{...saved.hints},hintsAtWin:saved.hintsAtWin,courseSig:saved.courseSig
 };
+const course=KidsCourse.track(store,16,store.done);
 const tr=(pl,en)=>store.lang==="pl"?pl:en;
 const phrase=key=>LINES[store.lang][key];
 function speak(key) { KB.speak(phrase(key),window.KIDS_STUDIO_CFG.lang); }
@@ -581,7 +582,7 @@ $("levels").onclick=()=>{
   $("picker").showModal();
 };
 $("close").onclick=()=>$("picker").close();
-$("next").onclick=()=>{ if(s.won) load(s.level+1); };
+$("next").onclick=()=>{ if(s.won) load(course.next(s.level) ?? s.level+1); };
 $("help").onclick=openHelp;
 $("lang").onclick=()=>{
   drag?.cancel(); store.lang=tr("en","pl"); save(); buildUI(); speak(message); action("lang_toggle",{lang:store.lang});
@@ -1193,7 +1194,7 @@ guard=window.KidsAdaptive.createConfidenceGuard({
     if(hints<MAX_HINTS) $("hint").classList.add("guide");
   }
 });
-load(store.level);
+load(course.gap ?? store.level);
 const observer=new ResizeObserver(resize);
 observer.observe(scene);observer.observe($("chart"));
 resize();

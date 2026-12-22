@@ -385,6 +385,7 @@ const trackColors = ["#ff8065","#ffc641","#73e4d7","#bfabff"];
 const $ = id => document.getElementById(id);
 const MAX_HINTS = 2;
 const state = Object.assign({level:1,lang:"pl",done:[],hints:{},gallery:[],studio:"pixels"},KB.load());
+const course = KidsCourse.track(state,16,state.done);
 const t = key => LINES[state.lang][key];
 const free = () => state.level===17;
 const lessons = [null,"paintIntro","paintIntro","shadeIntro","ratioIntro","ratioIntro","trioIntro",
@@ -495,7 +496,7 @@ function actions() {
     return b;
   };
   if (won) {
-    add("nextBtn","next","➜",()=>start(state.level+1),"go");
+    add("nextBtn","next","➜",()=>start(course.next(state.level) ?? state.level+1),"go");
   } else if (mode==="paint") {
     add("washBtn","clear","💧",wash);
     add("mixBtn","mix","⟳",stir,"aqua");
@@ -1327,7 +1328,7 @@ new ResizeObserver(()=>{
   draw();
   if (mode==="pixels"&&free()) renderGallery();
 }).observe($("app"));
-start(state.level);
+start(course.gap ?? state.level);
 </script>
 </body>
 </html>

@@ -106,7 +106,7 @@ export async function mathFlow(browser, {attachKidsEnv, startGame, goNext, asser
     assert(resume.events.levels.some(e=>e.level===1 && e.success && e.hints===1),
       "Po wznowieniu wzoru zniknęła użyta podpowiedź");
 
-    const first = await open("przeprawa-rzeka", {curLevel:5, maxUnlocked:13});
+    const first = await open("przeprawa-rzeka", {curLevel:5, maxUnlocked:13, solved:[0,1,2,3,4]});
     await first.page.tap("#hintBtn");
     await first.page.tap("#resetBtn");
     assert(await first.page.textContent("#hintBtn")==="💡1", "Reset odnowił podpowiedź");

@@ -441,6 +441,8 @@ const stored=KB.load() || {};
 const validLevel=i=>Number.isInteger(i) && i>=1 && i<=24;
 const done=new Set(Array.isArray(stored.done) ? stored.done.filter(validLevel) : []);
 let lang=stored.lang==="en" ? "en" : "pl", review=validLevel(stored.review) ? stored.review : 0;
+const course=KidsCourse.track(stored,24,done);
+if (course.gap) review=0;
 let fastStreak=0;
 const hintCounts=Array.from({length:25},(_,i)=>[1,2].includes(stored.hintCounts?.[i]) ? stored.hintCounts[i] : 0);
 let m,p,mask,cell,axis,walls,trail,moves,bumps,backs,hints,started,won,assist,opened;
@@ -453,7 +455,7 @@ const guard=window.KidsAdaptive.createConfidenceGuard({threshold:3,onBounceBack(
   assist=true; say("assist");log("adapt",{reason:"corner_help"});
 }});
 function save() {
-  KB.save({lang,done:[...done],level:won ? nextLevel : m.level,review,hintCounts,hintsAtWin:stored.hintsAtWin});
+  KB.save({lang,courseSig:stored.courseSig,done:[...done],level:won ? nextLevel : m.level,review,hintCounts,hintsAtWin:stored.hintsAtWin});
 }
 function log(action,extra={}) {
   KB.logAction(action,{level:m.level,wall_bumps:bumps,backtracks:backs,hints_used:hints,
@@ -513,12 +515,13 @@ function finish() {
   const attemptHints=KidsHints.finish(stored,m.level,hints,true);
   const fast=bumps<=1 && !attemptHints && elapsed<m.optimal*1450 && moves<=m.optimal*1.25;
   fastStreak=fast && first ? fastStreak+1 : 0;
-  nextLevel=m.level%24+1;
-  if (review) {nextLevel=review;review=0}
-  else if (first && m.level>1 && m.level<24 && (assist || (m.level%5===0 && fastStreak<2))) {
-    review=nextLevel;nextLevel=Math.max(1,m.level-(assist?2:1));
+  nextLevel=course.next(m.level) ?? m.level%24+1;
+  const back=Math.max(1,m.level-(assist?2:1));
+  if (review) {if (!done.has(review)) nextLevel=review;review=0}
+  else if (first && done.has(back) && m.level>1 && m.level<24 && (assist || (m.level%5===0 && fastStreak<2))) {
+    review=nextLevel;nextLevel=back;
     log("adapt",{reason:assist?"confidence":"review",to:nextLevel});
-  } else if (m.level===24 && done.size<24) nextLevel=SIZES.findIndex((_,i)=>!done.has(i+1))+1;
+  }
   if (fastStreak>=2) log("adapt",{reason:"quick_step",to:nextLevel});
   log("level_complete",{hints_used:attemptHints,optimal:m.optimal,next:nextLevel});
   KB.logLevel(m.level,true,bumps,attemptHints,moves,elapsed/1000);
@@ -1040,7 +1043,7 @@ function ui() {
     $("dots").append(dot);
   }
   $("next").hidden=!won;
-  $("next").textContent=(nextLevel<m.level ? tr("Powtórka ","Replay ") : tr("Dalej ","Next "))+nextLevel+" ▶";
+  $("next").textContent=(done.has(nextLevel) && nextLevel<m.level ? tr("Powtórka ","Replay ") : tr("Dalej ","Next "))+nextLevel+" ▶";
   if (won && m.level===24 && done.size>=24) $("next").dataset.kidsNoAuto="1";
   else delete $("next").dataset.kidsNoAuto;
   const badge=$("badge").getContext("2d");badge.clearRect(0,0,144,144);
@@ -1101,7 +1104,7 @@ $("reset").onclick=()=>{log("reset");if(won) review=0;loadLevel(m.level,false)};
 $("next").onclick=()=>{if(won) loadLevel(nextLevel)};
 document.addEventListener("pointerdown",unlockSound,{once:true});
 document.addEventListener("visibilitychange",()=>{if(document.hidden) drag?.cancel()});
-loadLevel(validLevel(stored.level)?stored.level:1);
+loadLevel(course.gap ?? (validLevel(stored.level)?stored.level:1));
 new ResizeObserver(resize).observe(canvas);
 window.addEventListener("resize",resize);
 requestAnimationFrame(render);

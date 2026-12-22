@@ -302,6 +302,7 @@ const help = $("helpOverlay"), picker = $("pickerOverlay");
 const saved = KB.load() || {};
 const store = {
   lang: saved.lang === "en" ? "en" : "pl", hints: {...saved.hints}, hintsAtWin: {...saved.hintsAtWin},
+  courseSig: saved.courseSig,
   missionIdx: Math.min(15, Math.max(0, saved.missionIdx | 0)),
   done: Array.isArray(saved.done) ? saved.done.filter(n => n >= 1 && n <= 15) : []
 };
@@ -309,6 +310,7 @@ let W, H, level, phase, lock, river, drag, gesture, won, startTime, moves, mista
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const words = key => LINES[store.lang][key];
 const save = () => KB.save(store);
+const course = KidsCourse.track(store,15,store.done);
 const paused = () => help.open || picker.open || document.hidden;
 const hints = () => clamp(store.hints[level] | 0, 0, 2);
 function speak(key, cheer = false) {
@@ -1372,7 +1374,7 @@ $("btnLang").onclick=()=>{
   speak("m"+level);
 };
 $("btnReset").onclick=()=>{KB.logAction("reset",{level});load(level,level===16 ? phase : undefined);};
-$("btnNext").onclick=()=>load(level+1);
+$("btnNext").onclick=()=>load(course.next(level) ?? level+1);
 $("btnReplaySay").onclick=()=>speak("m"+level);
 $("btnHint").onclick=hint;
 $("btnMode").onclick=()=>load(16,phase==="river" ? "lock" : "river");
@@ -1404,7 +1406,7 @@ function frame(now) {
 }
 new ResizeObserver(resize).observe(canvas);
 resize();
-load(store.missionIdx+1);
+load(course.gap ?? store.missionIdx+1);
 requestAnimationFrame(frame);
 </script>
 </body>

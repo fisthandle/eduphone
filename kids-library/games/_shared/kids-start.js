@@ -140,6 +140,27 @@
     if (earlier !== undefined) return earlier;
     return orderedIds[(pos + 1) % orderedIds.length];
   }
+  // Wspólna trasa gry: `gap` to najniższy brak do nadrobienia przy tym uruchomieniu (tylko gdy zestaw
+  // poziomów się zmienił albo zapis powstał przed tą zasadą), a `next` przeskakuje zaliczone poziomy.
+  // Bez braków oba zwracają undefined i gra idzie swoją zwykłą drogą (warsztat, mecz, powtórka).
+  // `course` to lista id albo liczba poziomów 1..N, bez trybów swobodnych; `solved` to żywa kolekcja.
+  function track(state, course, solved) {
+    const ids = typeof course === "number" ? Array.from({ length: course }, (_, i) => i + 1) : course;
+    const missing = () => {
+      const done = new Set(typeof solved === "function" ? solved() : solved);
+      return ids.filter(id => !done.has(id));
+    };
+    const sig = hashList(ids);
+    const changed = state.courseSig !== sig;
+    state.courseSig = sig;
+    return {
+      gap: changed ? missing()[0] : undefined,
+      next(id) {
+        const left = missing();
+        return left.find(other => ids.indexOf(other) > ids.indexOf(id)) ?? left[0];
+      }
+    };
+  }
   function reconcilePack(state, levelKeys) {
     const sig = hashList(levelKeys);
     const indices = levelKeys.map((_, i) => i);
@@ -175,5 +196,5 @@
     const key = levelKeys[idx];
     if (key && !state.solvedKeys.includes(key)) state.solvedKeys.push(key);
   }
-  window.KidsCourse = { signature: hashList, firstUnsolved, nextUnsolved, reconcilePack, markSolvedKey };
+  window.KidsCourse = { signature: hashList, firstUnsolved, nextUnsolved, track, reconcilePack, markSolvedKey };
 })();

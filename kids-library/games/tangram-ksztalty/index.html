@@ -307,10 +307,12 @@ const saved=KB.load() || {};
 const state={
   lang:saved.lang==="en" ? "en" : "pl",
   hintsAtWin:{...saved.hintsAtWin},
+  courseSig:saved.courseSig,
   hints:saved.hints && typeof saved.hints==="object" ? {...saved.hints} : {},
   done:Array.isArray(saved.done) ? [...new Set(saved.done.filter(n=>Number.isInteger(n)&&n>=1&&n<=19))] : [],
   level:Number.isInteger(saved.level)&&saved.level>=1&&saved.level<=20 ? saved.level : 1
 };
+const course=KidsCourse.track(state,19,state.done);
 let pieces=[], targets=[], outlines=[], selected, drag, hint, won, startTime, moves, mistakes, hintsUsed;
 let view, frame, flash, animation, background;
 const free=()=>state.level===20;
@@ -918,8 +920,8 @@ $("btnReset").onclick=()=>{ action("reset"); loadLevel(state.level,false); };
 $("btnTurn").onclick=()=>transformPiece(false);
 $("btnFlip").onclick=()=>transformPiece(true);
 $("btnHint").onclick=giveHint;
-$("btnNext").onclick=()=>{ if (won) loadLevel(state.level+1); };
-loadLevel(state.level);
+$("btnNext").onclick=()=>{ if (won) loadLevel(course.next(state.level) ?? state.level+1); };
+loadLevel(course.gap ?? state.level);
 new ResizeObserver(resize).observe(scene);
 </script>
 </body>

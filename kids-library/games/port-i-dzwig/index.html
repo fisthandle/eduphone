@@ -297,6 +297,7 @@ const ctx = canvas.getContext("2d");
 const store = KB.load() || {};
 store.hints ||= {};
 if (!Array.isArray(store.done)) store.done = [];
+const course = KidsCourse.track(store,16,store.done);
 let lang = store.lang === "en" ? "en" : "pl";
 let level, mission, dir, mass, wind, time, leg, ballast, x, placed, visited;
 let phase, elapsed, angle, omega, swing, swingV, lastX, danger, unstableFor;
@@ -1146,7 +1147,7 @@ $("btnRight").onclick=()=>step(1);
 $("btnLegs").onclick=()=>{ if(!drag) cycleLegs(); };
 $("btnCw").onclick=()=>{ if(!drag) weight((ballast+2)%10); };
 $("btnLift").onclick=attempt;
-$("btnNext").onclick=()=>start(level+1);
+$("btnNext").onclick=()=>start(course.next(level) ?? level+1);
 $("btnWind").onclick=()=>{ wind=wind===0 ? 3 : wind===3 ? -3 : 0; sync(); };
 $("btnMass").onclick=()=>{ mass=mass%6+1; sync(); };
 $("btnSide").onclick=()=>{ drag?.cancel(); dir=-dir; sync(); };
@@ -1166,7 +1167,7 @@ function frame(ts) {
   }
   requestAnimationFrame(frame);
 }
-start(clamp(Math.trunc(Number(store.missionIdx)||0)+1,1,17));
+start(course.gap ?? clamp(Math.trunc(Number(store.missionIdx)||0)+1,1,17));
 resize();
 new ResizeObserver(resize).observe(canvas);
 requestAnimationFrame(frame);

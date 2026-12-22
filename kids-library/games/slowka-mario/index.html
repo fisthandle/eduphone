@@ -818,9 +818,11 @@ state.missions ||= {};
 state.completed ||= [];
 state.hintsByLevel ||= {};
 const flow = KidsFlow.create({kind:"mission", max:12, state:state.flow});
+const course = KidsCourse.track(state,12,state.completed);
 const confidence = KidsAdaptive.createConfidenceGuard({threshold:3});
-let mode = state.mode === "quiz" ? "quiz" : "learn";
-let level = state.mission || 1;
+// Brakująca misja otwiera się od razu jako zadanie, nie jako fiszki.
+let mode = state.mode === "quiz" || (course.gap && state.completed.length) ? "quiz" : "learn";
+let level = course.gap ?? (state.mission || 1);
 let deck = topics.includes(state.deck) ? state.deck : "machines";
 let page = 0, flash = null, task, run, practice = false;
 let locked = false, timer, started;
@@ -983,16 +985,16 @@ function markForReview() {
 
 function finish() {
   const seconds = (Date.now()-started)/1000;
-  const next = flow.record({level,success:true,mistakes:run.mistakes,hints:run.hints,timeSec:seconds});
-  state.flow = next.state;
+  const flowed = flow.record({level,success:true,mistakes:run.mistakes,hints:run.hints,timeSec:seconds});
+  state.flow = flowed.state;
   if (!state.completed.includes(level)) state.completed.push(level);
   delete state.missions[level];
-  state.mission = next.level;
+  state.mission = course.next(level) ?? (level===12 ? 1 : flowed.level);
   KB.save(state);
   KB.logLevel(level,true,run.mistakes,run.hints,run.attempts,seconds);
   KB.report(state.completed.length,state.completed.length===12);
   $("result").textContent = "Misja "+level+" · 4/4";
-  $("againBtn").textContent = level===12 ? "↺ 1" : "▶ "+next.level;
+  $("againBtn").textContent = (state.mission===1 && state.completed.includes(1) ? "↺ " : "▶ ")+state.mission;
   $("win").classList.add("show");
 }
 
@@ -1082,7 +1084,7 @@ $("resetBtn").onclick = () => {
   start();
 };
 $("againBtn").onclick = () => {
-  level = level===12 ? 1 : state.mission;
+  level = state.mission;
   start();
 };
 $("lvlLabel").onclick = () => {

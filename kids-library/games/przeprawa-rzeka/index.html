@@ -369,6 +369,8 @@ const state = KB.load() || {};
 if (!Array.isArray(state.solved)) state.solved = [];
 state.maxUnlocked = Math.min(LEVELS.length-1, Math.max(state.maxUnlocked|0, 1));
 state.hints = state.hints || {};
+const course = KidsCourse.track(state, LEVELS.map((_, i) => i), state.solved);
+state.maxUnlocked = Math.min(LEVELS.length - 1, Math.max(state.maxUnlocked, ...state.solved.map(i => i + 1)));
 let levelIdx, level, pos, selected, moves, mistakes, hintsUsed, hintsAtStart, startedAt, won;
 let hint, trip, jump, bubbleUntil, guard, sound;
 const past = [];
@@ -441,14 +443,14 @@ function finish() {
   won=true;
   if (!state.solved.includes(levelIdx)) state.solved.push(levelIdx);
   state.maxUnlocked=Math.max(state.maxUnlocked, Math.min(LEVELS.length-1,levelIdx+1));
-  state.curLevel=(levelIdx+1)%LEVELS.length;
+  state.curLevel=course.next(levelIdx) ?? (levelIdx+1)%LEVELS.length;
   const used=KidsHints.finish(state,levelIdx,hintsUsed,true);
   KB.save(state);
   KB.logLevel(levelIdx+1,true,mistakes,used,moves,elapsed());
   KB.report(state.solved.length,state.solved.length===LEVELS.length);
   $("winHero").textContent="Wszyscy na miejscu!";
   $("winInfo").textContent=(past.length===level.opt ? "⭐⭐⭐" : "⭐⭐")+"　"+past.length+" / "+level.opt;
-  $("nextBtn").textContent=levelIdx===LEVELS.length-1 ? "↺ Jeszcze raz" : "Dalej ▶";
+  $("nextBtn").textContent=state.curLevel || !state.solved.includes(0) ? "Dalej ▶" : "↺ Jeszcze raz";
   $("win").classList.add("show");
   beep(523,659,784,1046);
 }
@@ -991,7 +993,7 @@ function frame(t) {
   }
   requestAnimationFrame(frame);
 }
-loadLevel(Math.max(0,Math.min(state.curLevel|0,state.maxUnlocked)));
+loadLevel(course.gap ?? Math.max(0,Math.min(state.curLevel|0,state.maxUnlocked)));
 new ResizeObserver(resize).observe(scene);
 requestAnimationFrame(frame);
 // === UNIFIED_VOICE_JS_START ===

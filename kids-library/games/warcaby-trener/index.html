@@ -633,6 +633,7 @@ function playerTurn() {
   render();
 }
 
+const toMatch = () => levelIdx === 19 && state.solved.length === LEVELS.length;
 function start(idx, size = 0) {
   session++;
   KB.stopSpeak();
@@ -676,7 +677,7 @@ function finish(result, crowned = false) {
   const success = result === 1;
   if (level) {
     if (!state.solved.includes(levelIdx)) state.solved.push(levelIdx);
-    nextLevel = (levelIdx+1)%LEVELS.length;
+    nextLevel = course.next(levelIdx) ?? (levelIdx+1)%LEVELS.length;
     if (state.reviewReturn !== undefined && state.reviewLevel === levelIdx) {
       nextLevel = state.reviewReturn;
       delete state.reviewReturn; delete state.reviewLevel;
@@ -699,8 +700,8 @@ function finish(result, crowned = false) {
     level.safe ? "Bezpieczne bicie!" : level.blue ? "Wszystkie zebrane!" : "Brawo!";
   $("winIcon").textContent = crowned ? "👑" : success ? "🏆" : "🤝";
   $("result").textContent = title;
-  $("nextBtn").textContent = !level ? "▶ Rewanż" : levelIdx === 19 ? "🎮 Mecz 6×6" :
-    nextLevel < levelIdx ? "▶ Powtórka" : "▶ Dalej";
+  $("nextBtn").textContent = !level ? "▶ Rewanż" : toMatch() ? "🎮 Mecz 6×6" :
+    state.reviewLevel === nextLevel ? "▶ Powtórka" : "▶ Dalej";
   if (success) beep([523,659,784,1046],.14);
   if (!success || ownResult) KB.speak(title);
   const token = session;
@@ -881,13 +882,15 @@ $("small").onclick = () => { if (level || n !== 6) start(levelIdx,6); };
 $("large").onclick = () => { if (level || n !== 8) start(levelIdx,8); };
 $("nextBtn").onclick = () => {
   if (!level) start(levelIdx,n);
-  else if (levelIdx === 19) start(0,6);
+  else if (toMatch()) start(0,6);
   else start(nextLevel);
 };
 window.addEventListener("resize",resizeBoard);
 if (window.ResizeObserver) new ResizeObserver(resizeBoard).observe($("boardWrap"));
 state.hints ||= {};
-start(LEVELS[state.curLevel] ? state.curLevel : 0,[6,8].includes(state.match) ? state.match : 0);
+const course = KidsCourse.track(state,LEVELS.map((_,i) => i),state.solved);
+if (course.gap !== undefined) { delete state.reviewReturn; delete state.reviewLevel; state.match = 0; }
+start(course.gap ?? (LEVELS[state.curLevel] ? state.curLevel : 0),[6,8].includes(state.match) ? state.match : 0);
 if (!level) KB.speak(instruction()[1]);
 initVoiceIntro({
   title:"Warcaby Trener", demo:"🔴 👑 🔵",

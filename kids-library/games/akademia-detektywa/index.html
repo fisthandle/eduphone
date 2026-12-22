@@ -545,6 +545,7 @@ const $ = selector => document.querySelector(selector);
 const MAX_HINTS = 2;
 const state = {level:1,lang:"pl",solved:[],hints:{},...KB.load()};
 const flow = KidsFlow.create({kind:"mission",max:LEVELS.length,state:state.flow});
+const course = KidsCourse.track(state,LEVELS.length,state.solved);
 const t = key => LINES[state.lang][key];
 let level, current, mode, mistakes, moves, started, used, nextLevel;
 const crossed = new Set();
@@ -813,8 +814,8 @@ function fanfare() {
 function win(solution,index) {
   KB.logAction("solve",{level,candidate:index,moves});
   if (!state.solved.includes(level)) state.solved.push(level);
-  nextLevel = report(true);
-  if (level === LEVELS.length) nextLevel = LEVELS.findIndex((_,i) => !state.solved.includes(i+1))+1;
+  const flowLevel = report(true);
+  nextLevel = course.next(level) ?? (level === LEVELS.length ? 0 : flowLevel);
   state.level = nextLevel || 1;
   KB.save(state);
   KB.report(state.solved.length,state.solved.length === LEVELS.length);
@@ -913,7 +914,7 @@ $("#check").onclick = () => {
 };
 $("#folder").oncancel = event => event.preventDefault();
 $("#folder .play").onclick = () => nextLevel ? start(nextLevel) : levels();
-start(state.level);
+start(course.gap ?? state.level);
 </script>
 </body>
 </html>

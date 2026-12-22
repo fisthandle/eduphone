@@ -23,14 +23,14 @@ export async function openingFlow(browser, {attachKidsEnv, startGame, closeGuide
     return {page, goal, lines};
   };
   try {
-    const reading = await open("czytanie-przygoda", {level:4}, true);
+    const reading = await open("czytanie-przygoda", {level:4, done:0b111}, true);
     assert(reading.goal.toUpperCase() !== await reading.page.textContent("#words"),
       "Karta zdradziła polecenie do samodzielnego przeczytania");
     await reading.page.tap("#btnHint");
     assert(!await reading.page.locator("#kidsStart").count(), "Wskazówka otworzyła kartę");
     await reading.page.close();
 
-    const last = await open("czytanie-przygoda", {level:16});
+    const last = await open("czytanie-przygoda", {level:16, done:(1<<15)-1});
     assert(last.goal.includes("dotknij"), "Na początku L16 wybiera się przedmiot dotykiem");
     const [x,y] = await last.page.evaluate(() => {
       const key = props.find(p => p.type === "key" && p.color === "blue" && p.row === mission().table);
@@ -54,7 +54,7 @@ export async function openingFlow(browser, {attachKidsEnv, startGame, closeGuide
     await quiz.page.close();
 
     for (const level of [1,3]) {
-      const bear = await open("popraw-misia", {level});
+      const bear = await open("popraw-misia", {level, done:[1,2].slice(0,level-1)});
       await bear.page.tap("#lang");
       await bear.page.tap("#resetBtn");
       assert(bear.lines().length === 2 && bear.lines()[1].lang === "en-US",
@@ -62,14 +62,14 @@ export async function openingFlow(browser, {attachKidsEnv, startGame, closeGuide
       await bear.page.close();
     }
 
-    const crown = await open("warcaby-trener", {curLevel:2});
+    const crown = await open("warcaby-trener", {curLevel:2, solved:[0,1]});
     await crown.page.tap('.cell[aria-label^="Gwiazda"]');
     await crown.page.waitForSelector("#win.show");
     assert(crown.lines().length === 2 && crown.lines()[1].text === "Damka!",
       "Przy awansie pionka ma być tylko jedna pochwała");
     await crown.page.close();
 
-    const retry = await open("zmien-regule", {level:2});
+    const retry = await open("zmien-regule", {level:2, done:[1]});
     for (let i=0; i<3; i++) {
       await retry.page.clock.fastForward(1100);
       const wrong = await retry.page.evaluate(() => 1-step().card.shape);
@@ -86,7 +86,7 @@ export async function openingFlow(browser, {attachKidsEnv, startGame, closeGuide
       await farm.page.clock.fastForward(1700);
       assert(await farm.page.isVisible(".house.closed"), "Po pokazie stodoła powinna się zamknąć");
       await farm.page.close();
-      const rules = await open("zmien-regule", {level:6}, help);
+      const rules = await open("zmien-regule", {level:6, done:[1,2,3,4,5]}, help);
       assert(await rules.page.evaluate(() => changeUntil > performance.now()), "Ukryto regułę przed Graj");
       await rules.page.clock.fastForward(2700);
       assert(await rules.page.evaluate(() => changeUntil < performance.now()), "Reguła pozostała na ekranie");

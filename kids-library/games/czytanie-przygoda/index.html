@@ -292,6 +292,9 @@ let now=0,W,H,size,wide,ground;
 const mission=()=>levels[level-1];
 const guard=KidsAdaptive.createConfidenceGuard({threshold:3});
 const flow=KidsFlow.create({kind:"mission",max:levels.length,state:state.flow,allowSkip:state.done===(1<<levels.length)-1});
+const doneLevels=()=>levels.map((_,i)=>i+1).filter(n=>state.done & 1<<(n-1));
+const course=KidsCourse.track(state,levels.length,doneLevels);
+if(course.gap) delete state.detour;
 // Najpierw rozpoznaj znane słowo z Pociągu, potem połącz nazwę i cechę.
 const warmup=()=>level<=3 && step===0;
 const needsDrag=()=>mission().steps[step].length===2;
@@ -387,7 +390,7 @@ function sync() {
   const action=mission().steps[step];
   $("cue").textContent=action?.length===1?tr("Dotknij","Tap"):tr("Przeciągnij","Drag");
   $("cue").hidden=won||!$("message").hidden;
-  $("next").textContent=level===16?tr("★ Mapa","★ Map"):tr("Dalej ➜","Next ➜");
+  $("next").textContent=level===16 && !course.next(level)?tr("★ Mapa","★ Map"):tr("Dalej ➜","Next ➜");
   resize();
 }
 function message(text) {
@@ -486,10 +489,10 @@ function attempt(from,to) {
   else state.flow=flow.record({level,success:true,mistakes,hints,timeSec}).state;
   KB.save(state);
   KB.logLevel(level,true,mistakes,hints,moves,timeSec);
-  const score=levels.filter((_,i)=>state.done & 1<<i).length;
+  const score=doneLevels().length;
   KB.report(score,score===levels.length);
   sound(dest.type);
-  if(level===16) say("end");
+  if(level===16 && !course.next(level)) say("end");
   sync();
 }
 function shorten() {
@@ -569,6 +572,7 @@ $("listen").onclick=()=>say("intro");
 $("close").onclick=()=>$("pickerOverlay").close();
 $("next").onclick=()=>{
   if(state.detour) start(state.detour.back);
+  else if(course.next(level)) start(course.next(level));
   else if(level===16) picker();
   else start(flow.next().level);
 };
@@ -1190,7 +1194,7 @@ document.addEventListener("visibilitychange",()=>{
   previous=undefined;
   if(document.hidden) { gesture?.cancel(); KB.stopSpeak(); }
 });
-start(Number.isInteger(state.level)&&state.level>=1&&state.level<=16?state.level:1);
+start(course.gap ?? (Number.isInteger(state.level)&&state.level>=1&&state.level<=16?state.level:1));
 new ResizeObserver(resize).observe(canvas);
 requestAnimationFrame(frame);
 </script>

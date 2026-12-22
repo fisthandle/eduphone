@@ -425,10 +425,8 @@ if (!Array.isArray(state.solved)) state.solved = [];
 state.hintsUsedByLevel ??= {};
 const highestSolved = state.solved.length ? Math.max(...state.solved) : -1;
 state.maxUnlocked = Math.min(LEVELS.length - 1, Math.max(state.maxUnlocked || 0, highestSolved + 1));
-let levelIdx = Math.min(LEVELS.length - 1, Math.max(0, state.curLevel ?? state.maxUnlocked ?? 0));
-if (state.solved.length >= 20 && levelIdx === 19 && highestSolved === 19) {
-  levelIdx = 20;
-}
+const course = KidsCourse.track(state, LEVELS.map((_, i) => i), state.solved);
+let levelIdx = course.gap ?? Math.min(LEVELS.length - 1, Math.max(0, state.curLevel ?? state.maxUnlocked ?? 0));
 let cur = null, pieces = [], grid = [], selectedPiece = -1;
 let moves = 0, mistakes = 0, hintsUsed = 0, hintsAtStart = 0, startedAt = Date.now(), won = false, winTimer = null, audioCtx = null;
 
@@ -536,14 +534,14 @@ function handleWin() {
   const sec = (Date.now() - startedAt) / 1000;
   if (!state.solved.includes(levelIdx)) state.solved.push(levelIdx);
   state.maxUnlocked = Math.min(LEVELS.length - 1, Math.max(state.maxUnlocked || 0, levelIdx + 1));
-  state.curLevel = Math.min(LEVELS.length - 1, levelIdx + 1);
+  state.curLevel = course.next(levelIdx) ?? (levelIdx + 1) % LEVELS.length;
   const attemptHints = KidsHints.finish(state, levelIdx, hintsUsed, true);
   KB.save(state);
   KB.logLevel(levelIdx + 1, true, mistakes, attemptHints, moves, sec);
   KB.report(state.solved.length, state.solved.length >= LEVELS.length);
   document.getElementById("winHero").innerHTML =
     '<div style="width:84px;height:84px">' + SPRITES[3] + '</div><div style="width:84px;height:84px">' + SPRITES[5] + '</div>';
-  document.getElementById("nextBtn").textContent = levelIdx + 1 >= LEVELS.length ? "↺" : "▶";
+  document.getElementById("nextBtn").textContent = state.curLevel || !state.solved.includes(0) ? "▶" : "↺";
   beep([523, 659, 784, 1046], 0.13);
   winTimer = setTimeout(() => { winTimer = null; if (won) document.getElementById("win").classList.add("show"); }, 180);
 }
@@ -848,7 +846,7 @@ document.getElementById("lvlLabel").onclick = () => {
   drag?.cancel();
   openLevelPicker(LEVELS.length, levelIdx, state, loadLevel);
 };
-document.getElementById("nextBtn").onclick = () => loadLevel((levelIdx + 1) % LEVELS.length);
+document.getElementById("nextBtn").onclick = () => loadLevel(state.curLevel);
 window.addEventListener("resize", () => render());
 if (window.ResizeObserver) new ResizeObserver(() => render()).observe(document.getElementById("boardWrap"));
 

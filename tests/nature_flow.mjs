@@ -11,7 +11,7 @@ export async function natureFlow(browser, {attachKidsEnv, startGame, assert}) {
     const advance=async (frames)=>{
       for(let i=0;i<frames;i++)await page.clock.fastForward(80);
     };
-    const {events,persistedState}=await attachKidsEnv(page,{stateBox:{raw:JSON.stringify({level:8,seenHelp:true})}});
+    const {events,persistedState}=await attachKidsEnv(page,{stateBox:{raw:JSON.stringify({level:8,done:[1,2,3,4,5,6,7],seenHelp:true})}});
     await page.goto("https://kids.local/fabryka-pogody/index.html");
     await startGame(page);
     const weather=async (control,value)=>{

@@ -419,6 +419,7 @@ const MAX_HINTS = 2;
 const saved=KB.load() || {};
 const hintsByLevel = {...saved.hints};
 const done=new Set((Array.isArray(saved.done)?saved.done:[]).filter(n=>Number.isInteger(n)&&n>=1&&n<=15));
+const course=KidsCourse.track(saved,15,done);
 let lang=saved.lang==="en"?"en":"pl";
 let world,won,moves,hints,mistakes,drag,spoken,guideUntil=0,notice;
 const icons=["","☁️","🌧️","🌻","🌷","⛺","⛷️","🌨️","🌱","🎪","🏞️","🔥","🌿","🍎","🔄","🏆","🛠️"];
@@ -435,7 +436,7 @@ const guard=KidsAdaptive.createConfidenceGuard({threshold:3,onBounceBack(){
   action("guide_focus");
 }});
 function action(key,data={}){KB.logAction(key,{level:world.level,...data})}
-function save(){KB.save({hints:hintsByLevel,hintsAtWin:saved.hintsAtWin,level:world.level,lang,done:[...done]})}
+function save(){KB.save({courseSig:saved.courseSig,hints:hintsByLevel,hintsAtWin:saved.hintsAtWin,level:world.level,lang,done:[...done]})}
 function paused(){return document.hidden||!$("helpOverlay").hidden||!$("pickerOverlay").hidden}
 function say(key,voice=true){
   spoken=key;
@@ -591,7 +592,7 @@ $("btnReset").onclick=()=>{
   }
   start(world.level,!won);
 };
-$("btnNext").onclick=()=>{if(won){action("next");start(world.level+1)}};
+$("btnNext").onclick=()=>{if(won){action("next");start(course.next(world.level) ?? world.level+1)}};
 $("btnLang").onclick=()=>{
   lang=lang==="pl"?"en":"pl";
   ui();save();action("lang_toggle",{lang});say(spoken);
@@ -1062,7 +1063,7 @@ function frame(now){
   if(now-lastUi>95){ambiences();lastUi=now}
   last=now;requestAnimationFrame(frame);
 }
-start(Number.isInteger(saved.level)?clamp(saved.level,1,16):1);
+start(course.gap ?? (Number.isInteger(saved.level)?clamp(saved.level,1,16):1));
 requestAnimationFrame(frame);
 </script>
 </body>

@@ -732,13 +732,14 @@ const lengths={ramp:208,lever:210,spring:125,wall:160,gate:96,pit:56};
 const items=Object.keys(labels).filter(k=>!labels[k][0]);
 const saved=KB.load()||{};
 const done=new Set(saved.done||[]),stars=new Set(saved.stars||[]);
+const course=KidsCourse.track(saved,WORKSHOP-1,done);
 let lang=saved.lang==="en"?"en":"pl",level=1,design=[],machine,selected,drag,hint,ghost=[];
 let state="build",moves=0,mistakes=0,started=0,helped=false,message="",carry=0,age=0;
 const used=saved.used||{},guard=KidsAdaptive.createConfidenceGuard({onBounceBack(){helped=true;}});
 const text=(pl,en)=>lang==="pl"?pl:en;
 const label=k=>text(labels[k][1],labels[k][2]);
 const intro=()=>"m"+level+"_intro";
-function persist() { KB.save({lang,done:[...done],stars:[...stars],used,hintsAtWin:saved.hintsAtWin,level}); }
+function persist() { KB.save({lang,courseSig:saved.courseSig,done:[...done],stars:[...stars],used,hintsAtWin:saved.hintsAtWin,level}); }
 function talk(key) {KB.speak(LINES[lang][key],window.KIDS_STUDIO_CFG.lang);}
 function say(key,read=true) {
   message=key;$("say").textContent=LINES[lang][key];
@@ -878,7 +879,7 @@ $("play").onclick=()=>{
   closePanels();log("help_close");
 };
 $("replay").onclick=()=>talk(intro());
-$("next").onclick=()=>openLevel(Math.min(level+1,WORKSHOP));
+$("next").onclick=()=>openLevel(course.next(level) ?? Math.min(level+1,WORKSHOP));
 $("lang").onclick=()=>{
   lang=text("en","pl");sync();persist();talk(message);log("lang_toggle",{lang});
 };
@@ -1126,7 +1127,7 @@ document.addEventListener("visibilitychange",()=>{
   else if(state==="run")startAudio();
 });
 mascot();resize();new ResizeObserver(resize).observe(canvas);
-openLevel(Number.isInteger(saved.level)&&saved.level>=1&&saved.level<=WORKSHOP?saved.level:1);
+openLevel(course.gap ?? (Number.isInteger(saved.level)&&saved.level>=1&&saved.level<=WORKSHOP?saved.level:1));
 requestAnimationFrame(frame);
 </script>
 </body>

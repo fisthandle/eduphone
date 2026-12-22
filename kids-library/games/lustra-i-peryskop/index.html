@@ -781,6 +781,8 @@ const saved = KB.load() || {};
 const store = {
   lang: saved.lang === "en" ? "en" : "pl",
   route: [1,2].includes(saved.route)?saved.route:0,
+  courseSig: saved.courseSig,
+  level: Number.isInteger(saved.level)?clamp(saved.level,1,LAB):1,
   done: Array.from({length:LAB-1},(_,i)=>i+1).filter(id => Array.isArray(saved.done) && saved.done.includes(id)),
   hintsAtWin: {...saved.hintsAtWin},
   hints: Object.fromEntries(Array.from({length: LAB-1}, (_, i) => {
@@ -788,6 +790,7 @@ const store = {
     return [i + 1, clamp(used | 0, 0, MAX_HINTS)];
   }))
 };
+const course = KidsCourse.track(store,LAB-1,store.done);
 const tr = (pl, en) => store.lang === "pl" ? pl : en;
 const names = {
   mirror:["Lustro","Mirror"], prism:["Pryzmat","Prism"], lens:["Lupa","Lens"],
@@ -1150,6 +1153,8 @@ function sync() {
 function loadMission(id) {
   drag?.cancel();
   if(id!==LAB) lastStory=id;
+  store.level=id;
+  KB.save(store);
   m=mission(id);chosen=m.parts[0];won=false;flight=null;
   result=m.live?solve(m):null;
   start=performance.now();moves=misses=0;
@@ -1301,7 +1306,7 @@ $("plus").onclick=()=>adjust(15);
 $("btnHint").onclick=hint;
 $("btnReset").onclick=()=>{KB.logAction("reset",{level:m.id});loadMission(m.id);};
 $("btnSandbox").onclick=()=>loadMission(m.id===LAB?lastStory:LAB);
-$("btnNext").onclick=()=>{if(won || m.id===LAB) loadMission(m.id===LAB?lastStory:m.id+1);};
+$("btnNext").onclick=()=>{if(won || m.id===LAB) loadMission(m.id===LAB?lastStory:course.next(m.id) ?? m.id+1);};
 $("btnReplaySay").onclick=()=>speak(spoken);
 $("btnLang").onclick=()=>{
   store.lang=tr("en","pl");
@@ -1359,7 +1364,7 @@ $("btnHelpPlay").onclick=()=>{
 };
 
 window.addEventListener("DOMContentLoaded",()=>{
-  loadMission(1);
+  loadMission(course.gap ?? store.level);
   new ResizeObserver(resize).observe(canvas);
 });
 </script>

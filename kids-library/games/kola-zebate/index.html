@@ -612,14 +612,21 @@ const store = {
   hints: { ...rawState.hints },
   hintsAtWin: { ...rawState.hintsAtWin },
   lang: rawState.lang === "en" ? "en" : "pl",
+  courseSig: rawState.courseSig,
   missionIdx: Math.max(0, Math.min(MISSIONS.length - 1, Number(rawState.missionIdx) || 0)),
   done: Array.isArray(rawState.done) ? rawState.done : []
 };
 function persist() { KB.save(store); }
+const course = KidsCourse.track(store, MISSIONS.filter(m => m.goal !== "sandbox").map(m => m.id), store.done);
+const idxOf = id => MISSIONS.findIndex(m => m.id === id);
+const nextIdx = () => {
+  const id = course.next(MISSIONS[missionIdx].id);
+  return id ? idxOf(id) : missionIdx + 1;
+};
 
 let lang = store.lang;
 window.KIDS_STUDIO_CFG.lang = lang === "en" ? "en-US" : "pl-PL";
-let missionIdx = store.missionIdx;
+let missionIdx = course.gap ? idxOf(course.gap) : store.missionIdx;
 let lastStoryIdx = missionIdx < STORY_COUNT ? missionIdx : 0;
 let selectedTool = "M";
 let pegGears = [];
@@ -2039,7 +2046,7 @@ document.getElementById("btnReset").onclick = () => {
 };
 document.getElementById("btnNext").onclick = () => {
   if (missionIdx === SANDBOX_IDX) loadMission(lastStoryIdx);
-  else loadMission(missionIdx + 1);
+  else loadMission(nextIdx());
 };
 document.getElementById("btnHelp").onclick = () => openHelp();
 document.getElementById("btnHelpListen").onclick = () => sayKey("intro");

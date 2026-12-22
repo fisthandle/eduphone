@@ -47,7 +47,7 @@ export async function readingFlow(browser, {attachKidsEnv, startGame, goNext, as
 
     // Zgadywanie to przeciąganie rzeczy co 1–3 s, aż coś zaskoczy, bez czytania polecenia.
     // Zgadywanie prowadzi do krótszego zwoju, a po jego odczytaniu z powrotem do tej samej zagadki.
-    const guessBox={raw:JSON.stringify({level:12})};
+    const guessBox={raw:JSON.stringify({level:12,done:(1<<11)-1})};
     let guess, tries;
     const openGuess=async ()=>{
       guess=await ctx.newPage();
@@ -119,7 +119,7 @@ export async function readingFlow(browser, {attachKidsEnv, startGame, goNext, as
     for(const [mission,task,other,count] of [[2,"planet","Earth",6],[3,"car","police_car",8],[7,"m7a"]]) {
       const quiz=await ctx.newPage();
       const run={task,due:{},recent:[],streak:0,mistakes:0,hints:0,attempts:0};
-      const stateBox={raw:JSON.stringify({mode:"quiz",mission,missions:{[mission]:run},seenVoiceIntro:true})};
+      const stateBox={raw:JSON.stringify({mode:"quiz",mission,completed:Array.from({length:mission-1},(_,i)=>i+1),missions:{[mission]:run},seenVoiceIntro:true})};
       const {events:answers}=await attachKidsEnv(quiz,{stateBox});
       await quiz.addInitScript(()=>{ Math.random=()=>.58; });
       await quiz.goto("https://kids.local/slowka-mario/index.html");

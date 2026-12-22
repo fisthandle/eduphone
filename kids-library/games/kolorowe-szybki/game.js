@@ -5,6 +5,8 @@ const state = KB.load();
 state.boards ??= {};
 state.solved ??= [];
 state.hintsUsedByLevel ??= {};
+const course = KidsCourse.track(state,PICTURES.map((_,i)=>i),state.solved);
+if (course.gap!==undefined) delete state.returnLevel;
 const flow = KidsFlow.create({kind:"mission",max:PICTURES.length});
 const confidence = KidsAdaptive.createConfidenceGuard();
 const tray = $("tray"), board = $("board"), picture = $("picture");
@@ -77,7 +79,7 @@ function refresh() {
   check.classList.toggle("retry",tried && !won);
   check.disabled=!won && (!filled || tried);
   check.textContent=won ? "▶ "+txt("Dalej","Next") : tried ? txt("Popraw","Try again") : "✓ "+txt("Sprawdź","Check");
-  if (won && lvl===PICTURES.length-1) check.dataset.kidsNoAuto="1";
+  if (won && !state.curLevel && state.solved.includes(0)) check.dataset.kidsNoAuto="1";
   else delete check.dataset.kidsNoAuto;
 }
 function labels() {
@@ -229,7 +231,7 @@ $("checkBtn").onclick=()=>{
     confidence.recordWin();
     $("pair").classList.remove("focus");
     if (!state.solved.includes(lvl)) state.solved.push(lvl);
-    state.curLevel=lvl===PICTURES.length-1 ? 0 : result.level-1;
+    state.curLevel=course.next(lvl) ?? (lvl===PICTURES.length-1 ? 0 : result.level-1);
     delete state.boards[lvl];
     KB.report(state.solved.length,state.solved.length===PICTURES.length);
     KidsLab.sfx("win");
@@ -324,4 +326,4 @@ $("vPlayBtn").onclick=()=>{
   $("helpOverlay").hidden=true;
   log("intro_close");
 };
-start(state.curLevel || 0);
+start(course.gap ?? state.curLevel ?? 0);

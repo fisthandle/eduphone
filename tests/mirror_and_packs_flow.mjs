@@ -7,9 +7,21 @@ export async function mirrorAndPacksFlow(browser, { attachKidsEnv, startGame, as
     // 1. Lustro kolorów: ciągłość 20/20 -> 21/50, zachowanie świadomej powtórki L1, paleta ΔE>=40,
     //    szybkie przeciąganie (interpolacja), reduced-motion auto-advance, brak auto-restartu na L50 i układ 840x385.
     {
-      // Świadoma powtórka L1 nie może przeskakiwać na L2
+      // Świadoma powtórka L1 nie może przeskakiwać na L2. Stary zapis najpierw prowadzi do braku (L2),
+      // a wybór L1 przetrwa ponowne uruchomienie.
+      const replayBox = { raw: JSON.stringify({ solved: [0], curLevel: 0, maxUnlocked: 1 }) };
+      const oldPage = await ctx.newPage();
+      await attachKidsEnv(oldPage, { stateBox: replayBox });
+      await oldPage.goto("https://kids.local/lustro-kolorow/index.html", { waitUntil: "load" });
+      await startGame(oldPage);
+      assert((await oldPage.textContent("#lvlLabel")).replace(/\s+/g, "") === "2/50",
+        "Stary zapis z zaliczonym L1 powinien otworzyć 2/50");
+      await oldPage.click("#lvlLabel");
+      await oldPage.click("#lvlPicker .p-btn");
+      await oldPage.waitForFunction(() => lvl === 0);
+      await oldPage.close();
       const replayPage = await ctx.newPage();
-      await attachKidsEnv(replayPage, { stateBox: { raw: JSON.stringify({ solved: [0], curLevel: 0, maxUnlocked: 1 }) } });
+      await attachKidsEnv(replayPage, { stateBox: replayBox });
       await replayPage.goto("https://kids.local/lustro-kolorow/index.html", { waitUntil: "load" });
       await startGame(replayPage);
       assert((await replayPage.textContent("#lvlLabel")).replace(/\s+/g, "") === "1/50",
@@ -148,7 +160,8 @@ export async function mirrorAndPacksFlow(browser, { attachKidsEnv, startGame, as
         document.getElementById("nextBtn").click();
         return lvl === 0 && window.KidsAutoAdvance.isActive();
       }), "Stukanie w kartę wygranej przyspieszyło przejście");
-      await page.waitForFunction(() => lvl === 1 && !document.getElementById("win").classList.contains("show"), null, { timeout: 6500 });
+      // L1–20 są zaliczone, więc po powtórce L1 gra omija je i otwiera 21.
+      await page.waitForFunction(() => lvl === 20 && !document.getElementById("win").classList.contains("show"), null, { timeout: 6500 });
 
       // L31 (oś pozioma) — otwarcie wyboru poziomów anuluje auto-przejście
       await page.evaluate(() => loadLevel(30));
@@ -164,7 +177,8 @@ export async function mirrorAndPacksFlow(browser, { attachKidsEnv, startGame, as
       await solveCurrentMirrorLevel(41);
 
       // L50: 3 rozdzielczości + po wygranej na 840x385 toast NIE zasłania planszy i NIE auto-restartuje finału (↺)
-      await page.evaluate(() => loadLevel(49));
+      // Finał kończy pakiet dopiero po uzupełnieniu wszystkich wcześniejszych plansz.
+      await page.evaluate(() => { for (let i = 0; i < 49; i++) if (!state.solved.includes(i)) state.solved.push(i); loadLevel(49); });
       for (const vp of [{ width: 360, height: 740 }, { width: 411, height: 840 }, { width: 840, height: 385 }]) {
         await page.setViewportSize(vp);
         await page.waitForTimeout(100);

@@ -725,13 +725,14 @@ const tools = {
 const done = new Set(Array.isArray(saved.done) ? saved.done : []);
 const stars = new Set(Array.isArray(saved.stars) ? saved.stars : []);
 const drafts = {};
-let story = Number.isInteger(saved.story) && saved.story>=1 && saved.story<=16 ? saved.story : 1;
+const course = KidsCourse.track(saved,16,done);
+let story = course.gap ?? (Number.isInteger(saved.story) && saved.story>=1 && saved.story<=16 ? saved.story : 1);
 let mission, joints, edges, vehicle, tool, phase, message, hints, moves, mistakes, started, solvedBuild;
 let selected = null, drag = null, preview = null, hint = null, modal = null;
 let model, cars, result, failed, progress, peak, fall, easy = false, returnTo = 0;
 const canvas = $("scene"), ctx = canvas.getContext("2d");
 const language = () => tr("pl-PL","en-US");
-function persist() { KB.save({hints:hintsByLevel,hintsAtWin:saved.hintsAtWin,lang,story,done:[...done],stars:[...stars]}); }
+function persist() { KB.save({courseSig:saved.courseSig,hints:hintsByLevel,hintsAtWin:saved.hintsAtWin,lang,story,done:[...done],stars:[...stars]}); }
 function log(action,detail={}) { KB.logAction(action,{level:mission.id,...detail}); }
 function voice(key) { KB.speak(LINES[lang][key],language()); }
 function tell(key,speak=true) {
@@ -1131,7 +1132,7 @@ $("drive").onclick = () => {
 $("btnNext").onclick = () => {
   if (easy) { returnTo=mission.id; enter(mission.id-1); }
   else if (returnTo) { const next=returnTo; returnTo=0; enter(next); }
-  else if (phase==="won" && mission.id<17) enter(mission.id+1);
+  else if (phase==="won" && mission.id<17) enter(course.next(mission.id) ?? mission.id+1);
 };
 
 // The static valley is painted once at display density. Only the water,

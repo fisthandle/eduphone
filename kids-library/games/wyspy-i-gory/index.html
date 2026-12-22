@@ -847,6 +847,7 @@ const state=KB.load() || {};
 let lang=state.lang==='en'?'en':'pl', tool, done, moves, mistakes, started, spoken;
 let active=null, hints=0;
 const completed=new Set((Array.isArray(state.done)?state.done:[]).filter(n=>Number.isInteger(n) && n>=1 && n<=15));
+const course=KidsCourse.track(state,15,completed);
 const tr=(pl,en)=>lang==='en'?en:pl;
 const names=[
   ['Wyspa latarni','Lighthouse island'],['Suchy przesmyk','Land bridge'],
@@ -867,7 +868,7 @@ const legend=[
   ['play','▶','Graj','Play'],['closePicker','✕','Wróć','Back']
 ];
 function save() {
-  KB.save({lang,level,done:[...completed],hints:state.hints,hintsAtWin:state.hintsAtWin});
+  KB.save({lang,level,courseSig:state.courseSig,done:[...completed],hints:state.hints,hintsAtWin:state.hintsAtWin});
 }
 function say(key,voice=true) {
   spoken=key;
@@ -1075,7 +1076,7 @@ $('btnHint').onclick=hint;
 $('btnReset').onclick=()=>{ KB.logAction('reset',{level}); loadMission(level); };
 $('btnLevels').onclick=picker;
 $('closePicker').onclick=()=>$('pickerOverlay').close();
-$('next').onclick=()=>loadMission(level+1);
+$('next').onclick=()=>loadMission(course.next(level) ?? level+1);
 $('btnHelp').onclick=help;
 $('listen').onclick=()=>KB.speak(LINES[lang].intro,window.KIDS_STUDIO_CFG.lang);
 $('play').onclick=()=>$('helpOverlay').close();
@@ -1088,7 +1089,7 @@ $('btnLang').onclick=()=>{
 };
 if (!state.hints || typeof state.hints!=='object') state.hints={};
 resize(); new ResizeObserver(resize).observe(canvas);
-loadMission(Number.isInteger(state.level)?clamp(state.level,1,16):1);
+loadMission(course.gap ?? (Number.isInteger(state.level)?clamp(state.level,1,16):1));
 requestAnimationFrame(frame);
 </script>
 </body>
