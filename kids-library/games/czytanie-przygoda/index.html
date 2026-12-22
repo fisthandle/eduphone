@@ -284,6 +284,10 @@ const levels=[
           [p=>p===held,p=>p.type==="chest" && p.small && beside(p,"owl")]]}
 ];
 let level,realm,props,won,mistakes,moves,elapsed,wonAt,noticeUntil,step,held,drag,gesture,miss;
+// Zgadywanie: kolejne pudła szybciej, niż da się przeczytać polecenie. Wtedy gra na chwilę
+// przechodzi do krótszego zwoju i po jego odczytaniu wraca do odłożonej zagadki.
+const RUSH_MS=5000, RUSH_LIMIT=4;
+let rush,triedAt,leaveAt;
 let now=0,W,H,size,wide,ground;
 const mission=()=>levels[level-1];
 const guard=KidsAdaptive.createConfidenceGuard({threshold:3});
@@ -317,6 +321,10 @@ function prop(id,row,col) {
   const color=tint && tint!=="small"?tint:type==="apple"?"red":"gold";
   return {id,type,color,small:tint==="small",row,col};
 }
+function shorterLevel() {
+  const base=level>=8?4:1, count=level>=8?4:3;
+  return base+(level+(state.detours??0))%count;
+}
 function start(n) {
   gesture?.cancel();
   KB.stopSpeak();
@@ -325,8 +333,11 @@ function start(n) {
   props=makeScene();
   guard.reset();
   won=false;
-  step=0;
+  step=rush=0;
+  leaveAt=null;
+  if(state.detour?.at!==n) delete state.detour;
   ({mistakes=0,moves=0,elapsed=0}=state.attempts[level]||{});
+  triedAt=elapsed; // czas samej zabawy, bez karty startowej i pomocy
   held=miss=null;
   $("message").hidden=$("next").hidden=true;
   sync();
@@ -386,7 +397,7 @@ function message(text) {
   noticeUntil=now+2100;
 }
 function hint() {
-  if(won) return;
+  if(won||leaveAt) return;
   if(used()>=MAX_HINTS) {
     KB.logAction("hint_blocked",{level,hintsUsed:used()});
     message(tr("Teraz Twoja kolej!","Your turn now!"));
@@ -414,6 +425,16 @@ function attempt(from,to) {
     miss={from,to,at:now};
     sound("try");
     const bounce=guard.recordMiss().bounceBack;
+    if(to) {
+      rush=elapsed-triedAt<RUSH_MS?rush+1:0;
+      triedAt=elapsed;
+    }
+    if(rush>=RUSH_LIMIT && level>3) {
+      shorten();
+      message(line("easier"));
+      if(KidsVoice.remind("easier")) say("easier");
+      return;
+    }
     if(!aided() && mistakes===3) {
       KB.logAction("adapt",{level,reason:"syllables"});
       sync();
@@ -423,10 +444,12 @@ function attempt(from,to) {
     if(to) key=to.type==="chest"?"locked":"rebound";
     if(bounce) key="easier";
     message(line(key));
-    if(bounce) say(key);
+    if(bounce && KidsVoice.remind(key)) say(key);
     return;
   }
   guard.recordWin();
+  rush=0;
+  triedAt=elapsed;
   miss=null;
   $("message").hidden=true;
   const dest=to||from;
@@ -459,7 +482,8 @@ function attempt(from,to) {
   state.done |= 1<<(level-1);
   const timeSec=elapsed/1000;
   const hints=KidsHints.finish(state,level,used(),true);
-  state.flow=flow.record({level,success:true,mistakes,hints,timeSec}).state;
+  if(state.detour) state.level=state.detour.back;
+  else state.flow=flow.record({level,success:true,mistakes,hints,timeSec}).state;
   KB.save(state);
   KB.logLevel(level,true,mistakes,hints,moves,timeSec);
   const score=levels.filter((_,i)=>state.done & 1<<i).length;
@@ -467,6 +491,18 @@ function attempt(from,to) {
   sound(dest.type);
   if(level===16) say("end");
   sync();
+}
+function shorten() {
+  const back=state.detour?.back??level, at=shorterLevel();
+  KB.logLevel(level,false,mistakes,KidsHints.finish(state,level,used(),false),moves,elapsed/1000);
+  KB.logAction("adapt",{level,to:at,reason:"guessing"});
+  // Próba jest już oceniona. Zapis od razu wskazuje krótszy zwój, także gdy dziecko teraz wyjdzie.
+  delete state.attempts[level];
+  state.detours=(state.detours??0)+1;
+  state.detour={at,back};
+  state.level=at;
+  leaveAt=now+2400;
+  KB.save(state);
 }
 function labels() {
   return {
@@ -531,7 +567,11 @@ $("play").onclick=()=>$("helpOverlay").close();
 $("helpOverlay").onclose=()=>KB.stopSpeak();
 $("listen").onclick=()=>say("intro");
 $("close").onclick=()=>$("pickerOverlay").close();
-$("next").onclick=()=>level===16?picker():start(flow.next().level);
+$("next").onclick=()=>{
+  if(state.detour) start(state.detour.back);
+  else if(level===16) picker();
+  else start(flow.next().level);
+};
 
 // Scene coordinates are CSS pixels. Props use a shared 160-unit drawing space.
 const background=document.createElement("canvas");
@@ -1077,6 +1117,7 @@ function frame(stamp) {
     now+=dt;
     if(!won&&!document.getElementById("kidsStart")) elapsed+=dt;
     if(won&&now-wonAt>=950) $("next").hidden=false;
+    if(leaveAt && now>=leaveAt) start(state.detour.at);
     if(!$("message").hidden && now>noticeUntil) {
       $("message").hidden=true;
       $("cue").hidden=won;
@@ -1118,7 +1159,7 @@ function hit(e) {
   return props.find(p=>!p.delivered && Math.abs(p.x-x)<=size*.54 && Math.abs(p.y-y)<=size*.54);
 }
 canvas.addEventListener("pointerdown",e=>{
-  if(!e.isPrimary || e.button!==0 || won || drag) return;
+  if(!e.isPrimary || e.button!==0 || won || leaveAt || drag) return;
   const p=hit(e);
   if(!p) return;
   unlock();

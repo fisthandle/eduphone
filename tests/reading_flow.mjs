@@ -1,5 +1,5 @@
 // Dziecko wybiera obrazek po przeczytaniu słowa, a potem łączy cechę z nazwą.
-export async function readingFlow(browser, {attachKidsEnv, startGame, assert}) {
+export async function readingFlow(browser, {attachKidsEnv, startGame, goNext, assert}) {
   const ctx=await browser.newContext({viewport:{width:360,height:740},hasTouch:true});
   try {
     const page=await ctx.newPage();
@@ -44,6 +44,55 @@ export async function readingFlow(browser, {attachKidsEnv, startGame, assert}) {
     assert(!events.pageErrors.length,events.pageErrors.join(" "));
 
     await page.close();
+
+    // Zgadywanie to przeciąganie rzeczy co 1–3 s, aż coś zaskoczy, bez czytania polecenia.
+    // Zgadywanie prowadzi do krótszego zwoju, a po jego odczytaniu z powrotem do tej samej zagadki.
+    const guessBox={raw:JSON.stringify({level:12})};
+    let guess, tries;
+    const openGuess=async ()=>{
+      guess=await ctx.newPage();
+      ({events:tries}=await attachKidsEnv(guess,{stateBox:guessBox}));
+      await guess.goto("https://kids.local/czytanie-przygoda/index.html");
+      await startGame(guess);
+    };
+    await openGuess();
+    const dragProp=async (from,to)=>{
+      const [x,y,X,Y]=await guess.evaluate(([from,to])=>{
+        const box=canvas.getBoundingClientRect(), p=props[from], q=props[to];
+        return [box.x+p.x,box.y+p.y,box.x+q.x,box.y+q.y];
+      },[from,to]);
+      await guess.mouse.move(x,y);
+      await guess.mouse.down();
+      await guess.mouse.move(X,Y,{steps:4});
+      await guess.mouse.up();
+    };
+    const wrong=async ()=>dragProp(...await guess.evaluate(()=>["owl","mug"].map(id=>props.findIndex(p=>p.id===id))));
+    for(let i=0;i<5;i++) {
+      await guess.evaluate(()=>{ triedAt=elapsed-6000; });
+      await wrong();
+    }
+    assert(await guess.evaluate(()=>level===12 && mistakes===5 && !leaveAt),"Powolne pomyłki nie są zgadywaniem");
+    for(let i=0;i<4;i++) await wrong();
+    await wrong(); // w trakcie przejścia plansza już nie przyjmuje ruchów
+    const saved=JSON.parse(guessBox.raw);
+    assert(saved.detour.back===12 && saved.level===saved.detour.at,"Wyjście w trakcie przejścia zgubiłoby krótszy zwój");
+    await guess.waitForFunction(()=>level>=4 && level<=7,null,{timeout:5000});
+    assert(tries.levels.length===1 && tries.levels[0].level===12 && !tries.levels[0].success && tries.levels[0].mistakes===9
+      && tries.actions.some(a=>a.action==="adapt" && a.detail.includes("guessing")),
+      "Zgadywanie nie zeszło do krótszego zwoju: "+JSON.stringify(tries.levels));
+    assert(tries.speaks.filter(s=>s.text==="Czytaj powoli, po kawałku.").length<=2,"Lektor powtarza tę samą radę przy każdym pudle");
+    // Odłożona zagadka przetrwa także wyjście z gry.
+    await guess.close();
+    await openGuess();
+    const solution=await guess.evaluate(()=>mission().steps[0].map(rule=>props.findIndex(p=>matches(p,rule))));
+    await dragProp(...solution);
+    await guess.waitForFunction(()=>won && !document.getElementById("next").hidden,null,{timeout:5000});
+    assert(JSON.parse(guessBox.raw).level===12,"Wyjście przed przejściem każe powtarzać krótszy zwój");
+    await goNext(guess,"#next");
+    assert(await guess.evaluate(()=>level===12 && !state.detour && !won && mistakes===0),"Po krótszym zwoju brak powrotu do odłożonej zagadki");
+    assert(!tries.pageErrors.length,tries.pageErrors.join(" "));
+    await guess.close();
+
     const train=await ctx.newPage();
     const {events:logs}=await attachKidsEnv(train);
     await train.goto("https://kids.local/pociag-glosek/index.html");
