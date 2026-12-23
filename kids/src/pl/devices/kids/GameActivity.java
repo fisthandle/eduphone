@@ -1021,12 +1021,12 @@ public class GameActivity extends Activity {
             remMs = Policy.guestRemainingMs(this);
             quotaTag = "guest:" + Policy.prefs(this).getLong("guestUntil", 0L);
         } else {
-            Library.Catalog cat = Library.load(this);
-            remMs = Policy.remainingMs(this, now, cat);
-            quotaTag = Library.todayKey() + ":" + (Policy.limitMin(this) + Policy.bonusToday(this, now));
+            ScreenBlocks blocks = Policy.screenBlocks(this, now, Library.load(this));
+            remMs = Policy.remainingMs(this, now, blocks);
+            quotaTag = Library.todayKey() + ":" + blocks.tag();
         }
         if (remMs <= 30_000L) return;
-        long warnThresholdMs = 5L * Policy.MIN;
+        long warnThresholdMs = ScreenBlocks.WARNING_MS;
         if (remMs <= warnThresholdMs) {
             String prefKey = "warn5mTag_" + sessionProfileId;
             if (!quotaTag.equals(Policy.prefs(this).getString(prefKey, ""))) {

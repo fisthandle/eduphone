@@ -29,7 +29,7 @@ Wersja WWW pokazuje pytania i otwiera gry. Prywatne filmy i słuchowiska zostaj�
 
 ## Ustawienia i dobór kolejnych materiałów
 
-Domyślne ustawienia telefonu dają filmom, grom i zewnętrznym aplikacjom jedną pulę 45 minut dziennie w godzinach 07:00–19:30. To górna granica w aplikacji. Można zakończyć wcześniej. Słuchowiska działają w tym samym oknie poza pulą ekranu. W czterech seriach filmowych kolejne odcinki odblokowują się po kolei, do dwóch nowych dziennie na serię.
+Domyślne ustawienia telefonu dają filmom, grom i zewnętrznym aplikacjom razem dwa bloki po 40 minut dziennie w godzinach 07:00–19:30, z przerwą co najmniej 2,5 godziny. To górna granica w aplikacji. Można zakończyć wcześniej. Słuchowiska działają w tym samym oknie, także w przerwie. W czterech seriach filmowych kolejne odcinki odblokowują się po kolei, do dwóch nowych dziennie na serię.
 
 Przed importem obejrzyj konkretny odcinek lub odsłuchaj nagranie. Czy jest w nim jedna rzecz do samodzielnego sprawdzenia? Czy można spokojnie przyjrzeć się zmianie i zrozumieć głos? Przy historiach zapytaj, co może zrobić bohater i jak inaczej mogłaby się skończyć opowieść. Przy tekście z AI osobno sprawdź fakty i wymowę.
 

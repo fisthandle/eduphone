@@ -14,7 +14,7 @@ OUT=build
 
 rm -rf "$OUT"
 mkdir -p "$OUT"/classes "$OUT"/dex "$OUT"/gen "$OUT"/test-classes
-# Najpierw testy czystej logiki (SessionMeter, UnlockRules, RotationRules, MasteryRules, SpeechText, ProfileRules, PolicyRules) bez zależności od Androida.
+# Najpierw testy czystej logiki (SessionMeter, UnlockRules, RotationRules, MasteryRules, SpeechText, ProfileRules, PolicyRules, ScreenBlocks) bez zależności od Androida.
 javac --release 17 -d "$OUT"/test-classes \
     src/pl/devices/kids/SessionMeter.java \
     src/pl/devices/kids/UnlockRules.java \
@@ -23,6 +23,7 @@ javac --release 17 -d "$OUT"/test-classes \
     src/pl/devices/kids/SpeechText.java \
     src/pl/devices/kids/ProfileRules.java \
     src/pl/devices/kids/PolicyRules.java \
+    src/pl/devices/kids/ScreenBlocks.java \
     ../tests/KidsLogicTest.java
 java -cp "$OUT"/test-classes pl.devices.kids.KidsLogicTest
 

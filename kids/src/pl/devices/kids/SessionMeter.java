@@ -1,6 +1,8 @@
 package pl.devices.kids;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -10,8 +12,8 @@ import java.util.Map;
 final class SessionMeter {
     private final Map<String, Integer> active = new HashMap<>();
     private final Map<String, Integer> pendingStop = new HashMap<>();
+    private final List<long[]> sessions = new ArrayList<>();
     private int totalActive = 0;
-    private long total = 0;
     private long start = -1;
 
     void onResumed(String key, long ts) {
@@ -27,10 +29,7 @@ final class SessionMeter {
         else active.put(key, cur - 1);
         pendingStop.put(key, pendingStop.getOrDefault(key, 0) + 1);
         totalActive--;
-        if (totalActive == 0 && start >= 0) {
-            total += Math.max(0, ts - start);
-            start = -1;
-        }
+        if (totalActive == 0) close(ts);
     }
 
     void onStopped(String key, long ts) {
@@ -46,23 +45,24 @@ final class SessionMeter {
         if (cur == 1) active.remove(key);
         else active.put(key, cur - 1);
         totalActive--;
-        if (totalActive == 0 && start >= 0) {
-            total += Math.max(0, ts - start);
-            start = -1;
-        }
+        if (totalActive == 0) close(ts);
     }
 
     void onShutdown(long ts) {
-        if (start >= 0) total += Math.max(0, ts - start);
-        start = -1;
+        close(ts);
         totalActive = 0;
         active.clear();
         pendingStop.clear();
     }
 
-    long finish(long now) {
-        long res = total;
-        if (start >= 0) res += Math.max(0, now - start);
-        return res;
+    private void close(long ts) {
+        if (start >= 0 && ts > start) sessions.add(new long[] {start, ts});
+        start = -1;
+    }
+
+    /** Odcinki [od, do] po kolei; trwający kończy się w chwili `now`. */
+    List<long[]> finish(long now) {
+        close(now);
+        return sessions;
     }
 }

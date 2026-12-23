@@ -58,6 +58,8 @@ public class HomeActivity extends Activity {
             refresh();
         }
     };
+    /** Gdy przerwa mija przy włączonym ekranie, gry wracają bez dotykania. */
+    private final Runnable wakeAfterBreak = this::refresh;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -248,6 +250,7 @@ public class HomeActivity extends Activity {
     protected void onPause() {
         AmbientMusic.setTrackListener(null);
         LauncherVoice.stop();
+        tilesContainer.removeCallbacks(wakeAfterBreak);
         try {
             unregisterReceiver(reloadReceiver);
         } catch (IllegalArgumentException ignored) {
@@ -444,16 +447,18 @@ public class HomeActivity extends Activity {
         boolean parent = Policy.parentMode(this);
         boolean guest = Policy.isGuestMode(this);
         boolean audioAllowed = Policy.canPlayAudio(this, now);
+        ScreenBlocks blocks = Policy.screenBlocks(this, now, cat);
 
-        renderStatus(cat, now, parent, guest, screenBlocked, audioAllowed);
+        renderStatus(cat, now, parent, guest, screenBlocked, audioAllowed, blocks);
 
         String todayKey = Library.todayKey();
         boolean landscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
 
         tilesContainer.removeAllViews();
+        tilesContainer.removeCallbacks(wakeAfterBreak);
         audioTileRef = null;
         if (screenBlocked) {
-            renderSleep(cat, now, audioAllowed, landscape);
+            renderSleep(cat, now, audioAllowed, landscape, blocks);
             return;
         }
 
@@ -541,22 +546,35 @@ public class HomeActivity extends Activity {
         }
     }
 
-    /** Koniec czasu: zamiast wyszarzonych gier, w które dziecko stuka, jedna spokojna karta i Słuchanie. */
-    private void renderSleep(Library.Catalog cat, long now, boolean audioAllowed, boolean landscape) {
+    /** Przerwa albo koniec czasu: zamiast wyszarzonych gier, w które dziecko stuka, jedna spokojna karta i Słuchanie. */
+    private void renderSleep(Library.Catalog cat, long now, boolean audioAllowed, boolean landscape, ScreenBlocks blocks) {
         boolean noAccess = !Policy.hasUsageAccess(this);
-        boolean morning = now < Policy.at(now, 0, Policy.fromMin(this));
+        long breakEnd = Policy.breakEndMs(this, now, blocks);
+        String emoji = "🌙";
+        String title = "Na dziś koniec grania";
+        String subtitle = "Wrócimy jutro";
+        if (noAccess) {
+            emoji = "🔧";
+            title = "Poproś tatę o naprawę";
+            subtitle = "Gry na chwilę odpoczywają";
+        } else if (now < Policy.at(now, 0, Policy.fromMin(this))) {
+            title = "Jeszcze śpimy";
+            subtitle = "Do zobaczenia rano";
+        } else if (breakEnd > 0) {
+            emoji = "⏰";
+            title = "Przerwa od ekranu";
+            subtitle = "Gry wrócą o " + Policy.clock(breakEnd);
+            tilesContainer.postDelayed(wakeAfterBreak, breakEnd - now + 1000);
+        }
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(landscape ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
 
-        View sleep = tileCard(noAccess ? "🔧" : "🌙",
-            noAccess ? "Poproś tatę o naprawę" : morning ? "Jeszcze śpimy" : "Na dziś koniec grania",
-            noAccess ? "Gry na chwilę odpoczywają" : morning ? "Do zobaczenia rano" : "Wrócimy jutro",
-            0xFF5B62A6, v -> {
-                boolean blocked = Policy.enforce(this);
-                Library.logUiTap(this, "home", "sleep_card", "Koniec czasu", blocked);
-                if (blocked) handleBlockedScreenTap();
-                else refresh();
-            });
+        View sleep = tileCard(emoji, title, subtitle, 0xFF5B62A6, v -> {
+            boolean blocked = Policy.enforce(this);
+            Library.logUiTap(this, "home", "sleep_card", "Koniec czasu", blocked);
+            if (blocked) handleBlockedScreenTap();
+            else refresh();
+        });
         addSleepCard(row, sleep, landscape);
         if (audioAllowed) {
             addSleepCard(row, audioTile(cat), landscape);
@@ -564,8 +582,8 @@ public class HomeActivity extends Activity {
         tilesContainer.addView(row, new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        // Raz na każdą wyczerpaną pulę lektor sam mówi, co jest teraz możliwe.
-        String quotaTag = Library.todayKey() + ":" + (Policy.limitMin(this) + Policy.bonusToday(this, now));
+        // Raz na każdy wyczerpany blok lektor sam mówi, co jest teraz możliwe.
+        String quotaTag = Library.todayKey() + ":" + blocks.tag();
         String prefKey = "sleepTag_" + Policy.activeProfileId(this);
         if (audioAllowed && !noAccess && !quotaTag.equals(Policy.prefs(this).getString(prefKey, ""))) {
             Policy.prefs(this).edit().putString(prefKey, quotaTag).apply();
@@ -747,7 +765,9 @@ public class HomeActivity extends Activity {
         return n + " nagrań";
     }
 
-    private void renderStatus(Library.Catalog cat, long now, boolean parent, boolean guest, boolean screenBlocked, boolean audioAllowed) {
+    private void renderStatus(Library.Catalog cat, long now, boolean parent, boolean guest, boolean screenBlocked,
+                              boolean audioAllowed, ScreenBlocks blocks) {
+        long breakEnd = Policy.breakEndMs(this, now, blocks);
         String text;
         int bg;
         int fg;
@@ -777,10 +797,9 @@ public class HomeActivity extends Activity {
             ratio = Math.max(0.05f, Math.min(1f, (float) gRem / (float) (45L * Policy.MIN)));
             showBar = true;
         } else if (!screenBlocked) {
-            long remMs = Policy.remainingMs(this, now, cat);
-            long totalMs = Math.max(1L, (Policy.limitMin(this) + Policy.bonusToday(this, now)) * Policy.MIN);
+            long remMs = Policy.remainingMs(this, now, blocks);
             long mins = Math.max(1, remMs / Policy.MIN);
-            ratio = Math.max(0.04f, Math.min(1f, (float) remMs / (float) totalMs));
+            ratio = Math.max(0.04f, Math.min(1f, (float) remMs / (float) Math.max(1L, blocks.lengthMs())));
             showBar = true;
             if (mins <= 10) {
                 text = "⏳ " + mins + " min";
@@ -794,7 +813,7 @@ public class HomeActivity extends Activity {
                 barColor = Ui.ACCENT_GAME;
             }
         } else if (audioAllowed) {
-            text = "Ekran śpi 🌙 · możesz słuchać 🎧";
+            text = (breakEnd > 0 ? "Przerwa do " + Policy.clock(breakEnd) : "Ekran śpi 🌙") + " · możesz słuchać 🎧";
             bg = 0xFFDCEBFF;
             fg = 0xFF1D497A;
         } else if (now < Policy.at(now, 0, Policy.fromMin(this))) {

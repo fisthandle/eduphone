@@ -22,6 +22,7 @@ test-java:
 		kids/src/pl/devices/kids/SpeechText.java \
 		kids/src/pl/devices/kids/ProfileRules.java \
 		kids/src/pl/devices/kids/PolicyRules.java \
+		kids/src/pl/devices/kids/ScreenBlocks.java \
 		tests/KidsLogicTest.java
 	java -cp kids/build/test-classes pl.devices.kids.KidsLogicTest
 

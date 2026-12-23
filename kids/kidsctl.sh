@@ -30,7 +30,7 @@ cfg() {
 usage() {
     cat >&2 <<EOF
 użycie: $0 <komenda>
-  install|owner|remove-owner|pin|limits MIN OD DO|bonus MIN|brightness auto|0..100
+  install|owner|remove-owner|pin|limits MIN_BLOKU OD DO|bonus MIN|brightness auto|0..100
   status|setup|reload|harden|soften|debloat|restore
   sync|validate|voice-build|voice-verify|report [--days N]|coach [--days N]|insights [--days N]|anomalies [--days N]|timeline [--days N] [--game ID] [--detail] [--limit N]
   profile [main|gosc|NAZWA]|guest-reset
@@ -62,7 +62,7 @@ case "${1:-}" in
         cfg pin --es pin "$pin"
         ;;
     limits)
-        # kidsctl.sh limits 45 07:00 19:30
+        # kidsctl.sh limits 40 07:00 19:30 (minuty jednego z dwóch bloków ekranu)
         [[ $# == 4 ]] || usage
         cfg limits --ei limit "$2" --es from "$3" --es to "$4"
         ;;

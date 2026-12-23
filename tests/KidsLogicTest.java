@@ -15,6 +15,10 @@ public class KidsLogicTest {
         if (exp != got) throw new AssertionError(msg + ": expected=" + exp + " got=" + got);
     }
 
+    private static long total(List<long[]> sessions) {
+        return sessions.stream().mapToLong(s -> s[1] - s[0]).sum();
+    }
+
     public static void main(String[] args) {
         // 1. Przejście A->B tej samej klasy („Następny odcinek”: PAUSED A -> RESUMED B -> STOPPED A)
         SessionMeter m1 = new SessionMeter();
@@ -24,7 +28,7 @@ public class KidsLogicTest {
         m1.onStopped("pkg/Video", 11_500);
         m1.onPaused("pkg/Video", 41_200);
         m1.onStopped("pkg/Video", 41_500);
-        assertEq(40_000L, m1.finish(50_000), "same-class A->B");
+        assertEq(40_000L, total(m1.finish(50_000)), "same-class A->B");
 
         // 2. Trwająca sesja B po spóźnionym STOPPED A
         SessionMeter m2 = new SessionMeter();
@@ -32,7 +36,7 @@ public class KidsLogicTest {
         m2.onPaused("pkg/Video", 6000);
         m2.onResumed("pkg/Video", 6100);
         m2.onStopped("pkg/Video", 6400);
-        assertEq(25_000L, m2.finish(26_100), "ongoing B after delayed stop A");
+        assertEq(25_000L, total(m2.finish(26_100)), "ongoing B after delayed stop A");
 
         // 3. Nakładanie się dwóch różnych aktywności
         SessionMeter m3 = new SessionMeter();
@@ -41,18 +45,18 @@ public class KidsLogicTest {
         m3.onPaused("pkg/A", 2500);
         m3.onStopped("pkg/A", 2800);
         m3.onPaused("pkg/B", 11_000);
-        assertEq(10_000L, m3.finish(20_000), "overlap");
+        assertEq(10_000L, total(m3.finish(20_000)), "overlap");
 
         // 4. Zamknięcie bez PAUSED + shutdown
         SessionMeter m4 = new SessionMeter();
         m4.onResumed("pkg/Game", 1000);
         m4.onStopped("pkg/Game", 9000);
-        assertEq(8000L, m4.finish(20_000), "stop without pause");
+        assertEq(8000L, total(m4.finish(20_000)), "stop without pause");
 
         SessionMeter m5 = new SessionMeter();
         m5.onResumed("pkg/Game", 1000);
         m5.onShutdown(7000);
-        assertEq(6000L, m5.finish(99_000), "shutdown");
+        assertEq(6000L, total(m5.finish(99_000)), "shutdown");
 
         // 5. Kolejkowanie odcinków (sequential, unlockPerDay=2)
         List<String> eps = List.of("e1", "e2", "e3");
@@ -149,7 +153,7 @@ public class KidsLogicTest {
         assertEq(false, SpeechText.isSafeClipFilename("sub/clip.m4a"), "reject slash");
         assertEq(false, SpeechText.isSafeClipFilename("clip.html"), "reject non-audio ext");
 
-        // 8. ProfileRules: izolacja Gościa, zaokrąglanie zwrotu minut w górę, ochrona głównego profilu
+        // 8. ProfileRules: izolacja Gościa i ochrona głównego profilu
         assertEq(true, "main".equals(ProfileRules.normalizeSlug("Główny")), "normalize main");
         assertEq(true, "main".equals(ProfileRules.normalizeSlug("default")), "normalize default");
         assertEq(true, "gosc".equals(ProfileRules.normalizeSlug("Gość")), "normalize gosc");
@@ -158,29 +162,14 @@ public class KidsLogicTest {
         assertEq(false, ProfileRules.canResetProfile("main"), "never reset main");
         assertEq(true, ProfileRules.canResetProfile("gosc"), "can reset gosc");
         assertEq(false, ProfileRules.canResetProfile("../etc"), "reject unsafe profile id");
-        // 10m 59s -> zwrot 11 min (nie kradnie dziecku 59 sekund!)
-        long gDay1 = 1_700_000_000_000L;
-        long gDay2 = gDay1 + 86_400_000L;
-        assertEq(11L, ProfileRules.computeGuestRefundMin(gDay1, gDay1, 5 * 60_000L, 15 * 60_000L + 59_000L), "ceil refund 10m59s -> 11m");
-        assertEq(0L, ProfileRules.computeGuestRefundMin(gDay1, gDay1, 5 * 60_000L, 5 * 60_000L), "zero delta -> 0");
-        assertEq(4L, ProfileRules.computeGuestRefundMin(gDay1, gDay2, 20 * 60_000L, 3 * 60_000L + 10_000L), "cross-midnight refund");
-        assertEq(60L, ProfileRules.computeGuestRefundMin(gDay1, gDay1, 0L, 120 * 60_000L), "refund capped at 60m");
         assertEq(true, "zosia".equals(ProfileRules.restoreTargetAfterGuest("zosia")), "restore prev custom profile");
         assertEq(true, "main".equals(ProfileRules.restoreTargetAfterGuest("gosc")), "never restore guest itself");
-
-        // Ponowny Gość: najpierw zwrot i powrót do Zosi, potem nowa baza licznika.
-        long minute = ProfileRules.MIN_MS;
-        String restored = ProfileRules.restoreTargetAfterGuest("zosia");
-        int firstRefund = ProfileRules.computeGuestRefundMin(gDay1, gDay1, 7 * minute, 18 * minute);
-        String secondPrev = ProfileRules.restoreTargetAfterGuest(restored);
-        int secondRefund = ProfileRules.computeGuestRefundMin(gDay1, gDay1, 18 * minute, 21 * minute);
-        assertEq(true, "zosia".equals(ProfileRules.restoreTargetAfterGuest(secondPrev)), "second guest restores Zosia");
-        assertEq(14, firstRefund + secondRefund, "two guest refunds exclude child's 7 minutes");
 
         testAudioRotation();
         testMastery();
         testSkillUnlock();
         testPolicyTimesAndLimits();
+        testScreenBlocks();
         testPinHash();
         System.out.println("OK: KidsLogicTest");
     }
@@ -370,6 +359,91 @@ public class KidsLogicTest {
         for (int[] r : rejected) {
             assertRejected(() -> PolicyRules.validateLimits(r[0], r[1], r[2]), "limits " + List.of(r[0], r[1], r[2]));
         }
+    }
+
+    private static long clock(String hhmm) {
+        return PolicyRules.parseMinutes(hhmm) * 60_000L;
+    }
+
+    /** Odcinek od podanej godziny przez tyle minut i sekund. */
+    private static long[] use(String from, int minutes, int seconds) {
+        return new long[] {clock(from), clock(from) + (minutes * 60L + seconds) * 1000};
+    }
+
+    /** Bloki po 40 min: ile sekund zostało i o której kończy się przerwa („-” = przerwa nie trwa). */
+    private static void assertScreen(String now, int bonusMin, List<long[]> sessions, List<long[]> visits,
+                                     long leftSec, String breakEnd, String msg) {
+        ScreenBlocks b = new ScreenBlocks(sessions, visits, clock(now), 40 * 60_000L, bonusMin * 60_000L);
+        assertEq(leftSec, b.leftMs() / 1000, msg + " (zostało)");
+        assertEq("-".equals(breakEnd) ? 0 : clock(breakEnd), b.breakEndMs(), msg + " (koniec przerwy)");
+    }
+
+    private static void assertScreen(String now, int bonusMin, List<long[]> sessions,
+                                     long leftMin, String breakEnd, String msg) {
+        assertScreen(now, bonusMin, sessions, List.of(), leftMin * 60, breakEnd, msg);
+    }
+
+    private static void testScreenBlocks() {
+        // 40 min → przerwa 2,5 h → pełne 40 min → koniec dnia. Gra zamyka się 2 s po limicie.
+        long[] first = use("08:00", 40, 2);
+        long[] second = use("12:00", 40, 2);
+        assertScreen("07:00", 0, List.of(), 40, "-", "rano czeka cały blok");
+        assertScreen("08:25", 0, List.of(use("08:00", 25, 0)), 15, "-", "w trakcie pierwszego bloku");
+        assertScreen("08:41", 0, List.of(first), 0, "11:11", "po 40 min zaczyna się przerwa");
+        assertScreen("11:10", 0, List.of(first), 0, "11:11", "przerwa trwa co najmniej 2,5 h");
+        assertScreen("11:11", 0, List.of(first), 40, "-", "po przerwie jest pełny drugi blok");
+        assertScreen("18:00", 0, List.of(first), 40, "-", "drugi blok czeka do końca dnia");
+        assertScreen("12:41", 0, List.of(first, second), 0, "-", "po drugim bloku koniec na dziś");
+        assertScreen("19:00", 0, List.of(first, second), 0, "-", "kolejna przerwa nie otwiera trzeciego bloku");
+
+        // Blok na raty: krótka przerwa niczego nie odnawia.
+        List<long[]> parts = List.of(use("08:00", 20, 0), use("10:00", 20, 0));
+        assertScreen("09:30", 0, parts.subList(0, 1), 20, "-", "krótka przerwa zostawia resztę bloku");
+        assertScreen("10:30", 0, parts, 0, "12:50", "przerwa liczy się od końca drugiej raty");
+
+        // Dziecko samo kończy wcześniej: jego przerwa też się liczy, a minuty nie przepadają.
+        List<long[]> early = List.of(use("07:30", 15, 0), use("16:30", 40, 0));
+        assertScreen("16:30", 0, early.subList(0, 1), 40, "-", "po długiej przerwie pełny blok, nie reszta 25 min");
+        assertScreen("17:15", 0, early, 0, "19:40", "zostało 25 min, więc trwa przerwa");
+        assertScreen("19:40", 0, early, 25, "-", "niewykorzystane minuty zostają w puli dnia");
+        List<long[]> warned = List.of(use("08:00", 37, 0), second);
+        assertScreen("09:00", 0, warned.subList(0, 1), 3, "-", "reszta bloku po ostrzeżeniu lektora");
+        assertScreen("12:41", 0, warned, 0, "-", "3 min reszty nie otwierają kolejnego bloku");
+
+        // +15 od rodzica: w bloku, w przerwie, w drugim bloku i po wszystkim.
+        assertScreen("08:25", 15, List.of(use("08:00", 25, 0)), 30, "-", "bonus wydłuża trwający blok");
+        long[] morning = use("08:00", 40, 0);
+        assertScreen("10:00", 15, List.of(morning), 15, "-", "bonus otwiera ekran w przerwie");
+        List<long[]> extended = List.of(morning, use("10:00", 15, 0));
+        assertScreen("10:16", 15, extended, 0, "12:45", "po bonusie przerwa liczy się od nowa");
+        assertScreen("12:45", 15, extended, 40, "-", "bonus z przerwy nie skraca drugiego bloku");
+        assertScreen("12:20", 15, List.of(morning, use("12:00", 20, 0)), 35, "-", "bonus w drugim bloku go nie zamyka");
+        List<long[]> both = List.of(morning, use("12:00", 40, 0));
+        assertScreen("12:41", 15, both, 15, "-", "bonus po drugim bloku");
+        assertScreen("18:00", 15, both, 15, "-", "bonus wieczorem");
+        assertScreen("08:25", -10, List.of(use("08:00", 25, 0)), 5, "-", "odjęte minuty");
+
+        // Gość w przerwie: jego gra kończy się sekundę po jego czasie i nie rusza bloków dziecka.
+        List<long[]> visit = List.of(new long[] {clock("10:20"), clock("11:05")});
+        List<long[]> withGuest = List.of(first, use("10:21", 10, 0), use("10:40", 25, 1));
+        assertScreen("11:06", 0, withGuest, visit, 0, "11:11", "pokaz gościa nie otwiera ekranu ani nie wydłuża przerwy");
+        assertScreen("11:11", 0, withGuest, visit, 40 * 60, "-", "drugi blok po pokazie jest pełny");
+        List<long[]> guestInside = List.of(use("10:00", 15, 0), use("10:21", 44, 0));
+        assertScreen("11:06", 0, guestInside, visit, 25 * 60, "-", "pokaz w środku bloku");
+
+        // Limit 0 wyłącza ekran bez obietnicy powrotu; krótkie limity dalej dają dwa bloki.
+        ScreenBlocks off = new ScreenBlocks(List.of(), List.of(), clock("10:00"), 0, 0);
+        assertEq(0, off.leftMs() + off.breakEndMs(), "limit 0");
+        ScreenBlocks tiny = new ScreenBlocks(List.of(use("08:00", 1, 2)), List.of(), clock("10:32"), 60_000L, 0);
+        assertEq(60_000L, tiny.leftMs(), "drugi blok przy limicie 1 min");
+
+        // Lektor ostrzega osobno w każdym bloku i po bonusie, a pasek czasu zna długość bloku.
+        ScreenBlocks before = new ScreenBlocks(List.of(first), List.of(), clock("08:41"), 40 * 60_000L, 0);
+        ScreenBlocks after = new ScreenBlocks(List.of(first), List.of(), clock("11:11"), 40 * 60_000L, 0);
+        ScreenBlocks bonus = new ScreenBlocks(List.of(first), List.of(), clock("08:41"), 40 * 60_000L, 15 * 60_000L);
+        assertEq(3, Set.of(before.tag(), after.tag(), bonus.tag()).size(), "znacznik ostrzeżenia");
+        assertEq(40 * 60_000L, after.lengthMs(), "długość nowego bloku");
+        assertEq(55 * 60_000L, bonus.lengthMs(), "długość bloku z bonusem");
     }
 
     private static void testPinHash() {

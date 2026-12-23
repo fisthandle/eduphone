@@ -134,22 +134,32 @@ public class KidsE2eFlow {
             fail("mastering " + prereqId + " should unlock " + gatedGame.id + " early before " + gatedGame.unlockDate);
         }
 
-        // 5. Tryb Gościa: izolacja profilu i pełny zwrot czasu (również przez północ).
+        // 5. Tryb Gościa: izolacja profilu, a pokaz w przerwie nie otwiera ekranu i nie opóźnia bloku dziecka.
         if (!"gosc".equals(ProfileRules.normalizeSlug("Gość"))) {
             fail("Gość slug normalization failed");
         }
         if (ProfileRules.canResetProfile("main") || !ProfileRules.canResetProfile("gosc")) {
             fail("profile reset guard failed");
         }
-        long day1Ms = 1_766_102_400_000L;
-        long day2Ms = day1Ms + 86_400_000L;
-        int refund = ProfileRules.computeGuestRefundMin(day1Ms, day1Ms, 10 * 60_000L, 20 * 60_000L + 59_000L);
-        if (refund != 11) {
-            fail("expected 11 min guest refund (rounded up), got " + refund);
+        long minute = 60_000L;
+        SessionMeter meter = new SessionMeter();
+        meter.onPaused("kids/Game", 3 * minute); // gra gościa zaczęta przed północą
+        meter.onResumed("kids/Game", 480 * minute); // 08:00: gra, potem film do końca 40 minut
+        meter.onPaused("kids/Game", 505 * minute);
+        meter.onResumed("kids/Video", 505 * minute);
+        meter.onStopped("kids/Game", 505 * minute + 400);
+        meter.onPaused("kids/Video", 520 * minute + 2000);
+        meter.onResumed("kids/Game", 621 * minute); // 10:21–11:05: pokaz, zamknięty sekundę po czasie gościa
+        meter.onPaused("kids/Game", 665 * minute + 1000);
+        List<long[]> sessions = meter.finish(666 * minute);
+        List<long[]> guest = List.of(new long[] {620 * minute, 665 * minute});
+        ScreenBlocks pause = new ScreenBlocks(sessions, guest, 666 * minute, 40 * minute, 0);
+        if (pause.leftMs() != 0 || pause.breakEndMs() != 671 * minute) {
+            fail("guest demo changed the child's break: left=" + pause.leftMs() + " end=" + pause.breakEndMs());
         }
-        int midnightRefund = ProfileRules.computeGuestRefundMin(day1Ms, day2Ms, 30 * 60_000L, 5 * 60_000L + 1_000L);
-        if (midnightRefund != 6) {
-            fail("expected 6 min cross-midnight guest refund, got " + midnightRefund);
+        ScreenBlocks second = new ScreenBlocks(sessions, guest, 671 * minute, 40 * minute, 0);
+        if (second.leftMs() != 40 * minute) {
+            fail("expected a full second block after the break, got " + second.leftMs());
         }
 
         System.out.println("OK: KidsE2eFlow catalog=" + catalog.size()

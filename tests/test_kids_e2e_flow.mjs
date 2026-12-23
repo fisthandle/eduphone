@@ -877,6 +877,7 @@ async function main() {
         path.join(ROOT, "kids/src/pl/devices/kids/MasteryRules.java"),
         path.join(ROOT, "kids/src/pl/devices/kids/RotationRules.java"),
         path.join(ROOT, "kids/src/pl/devices/kids/ProfileRules.java"),
+        path.join(ROOT, "kids/src/pl/devices/kids/ScreenBlocks.java"),
         path.join(ROOT, "tests/KidsE2eFlow.java"),
       ], { stdio: "pipe" });
 

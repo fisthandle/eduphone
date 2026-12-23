@@ -26,7 +26,7 @@ public class ConfigReceiver extends BroadcastReceiver {
                 break;
             case "limits":
                 try {
-                    int limit = i.hasExtra("limit") ? i.getIntExtra("limit", 45) : Policy.limitMin(c);
+                    int limit = i.getIntExtra("limit", Policy.limitMin(c));
                     int from = i.hasExtra("from")
                         ? PolicyRules.parseMinutes(i.getStringExtra("from")) : Policy.fromMin(c);
                     int to = i.hasExtra("to")

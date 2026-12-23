@@ -23,9 +23,10 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
-/** Wspólna pula czasu ekranowego, słuchanie w oknie godzin, tryb rodzica i polityki Device Ownera. */
+/** Czas ekranowy w blokach, słuchanie w oknie godzin, tryb rodzica i polityki Device Ownera. */
 final class Policy {
     static final String YT = "com.google.android.apps.youtube.kids";
     static final String DEFAULT_PROFILE = ProfileRules.DEFAULT_PROFILE;
@@ -170,8 +171,13 @@ final class Policy {
         return cal.getTimeInMillis();
     }
 
+    static String clock(long ts) {
+        return String.format(Locale.ROOT, "%tR", ts);
+    }
+
+    /** Minuty jednego bloku ekranu; ile jest bloków i jak długa jest przerwa, mówi ScreenBlocks. */
     static int limitMin(Context c) {
-        return prefs(c).getInt("limit", 45);
+        return prefs(c).getInt("limit", 40);
     }
 
     static int fromMin(Context c) {
@@ -182,10 +188,9 @@ final class Policy {
         return prefs(c).getInt("to", 19 * 60 + 30);
     }
 
-    /** Dzisiejszy koniec okna: przedłużenie przez rodzica przesuwa go do 20:00, zwrot minut po gościu nie. */
+    /** Dzisiejszy koniec okna: przedłużenie przez rodzica przesuwa go do 20:00. */
     static int closeMin(Context c, long now) {
-        boolean extended = prefs(c).getLong("extendedDay", 0) == at(now, 0, 0);
-        return PolicyRules.closeMinutes(toMin(c), extended);
+        return PolicyRules.closeMinutes(toMin(c), bonusToday(c, now) > 0);
     }
 
     static boolean isWithinHours(Context c, long now) {
@@ -197,20 +202,13 @@ final class Policy {
         return p.getLong("bonusDay", 0) == at(now, 0, 0) ? p.getInt("bonusMin", 0) : 0;
     }
 
-    static void addBonus(Context c, int min) {
+    /** Przedłużenie przez rodzica: dodatkowe minuty i późniejszy koniec okna, tylko na dziś. */
+    static void extendToday(Context c, int min) {
         long now = System.currentTimeMillis();
         prefs(c).edit()
             .putLong("bonusDay", at(now, 0, 0))
             .putInt("bonusMin", bonusToday(c, now) + min)
             .apply();
-    }
-
-    /** Przedłużenie przez rodzica: dodatkowe minuty i późniejszy koniec okna, tylko na dziś. */
-    static void extendToday(Context c, int min) {
-        addBonus(c, min);
-        if (min > 0) {
-            prefs(c).edit().putLong("extendedDay", at(System.currentTimeMillis(), 0, 0)).apply();
-        }
     }
 
     static boolean hasUsageAccess(Context c) {
@@ -230,10 +228,10 @@ final class Policy {
     }
 
     /**
-     * Dzisiejszy czas ekranowy (zewnętrzne apki + nasze odtwarzanie wideo + gry HTML5).
+     * Dzisiejsze sesje ekranowe (zewnętrzne apki + nasze odtwarzanie wideo + gry HTML5).
      * Ekran główny i słuchanie audio nie wchodzą do limitu ekranowego.
      */
-    static long usedMs(Context c, long now, Library.Catalog cat) {
+    private static List<long[]> screenSessions(Context c, long now, Library.Catalog cat) {
         Set<String> externalPkgs = trackedExternalPackages(c, cat, now);
         UsageEvents events = c.getSystemService(UsageStatsManager.class).queryEvents(at(now, 0, 0), now);
         UsageEvents.Event e = new UsageEvents.Event();
@@ -257,18 +255,44 @@ final class Policy {
         return meter.finish(now);
     }
 
-    /** Pozostały czas ekranowy; 0 poza oknem godzin albo bez dostępu do statystyk (blokada domyślna). */
-    static long remainingMs(Context c, long now) {
-        return remainingMs(c, now, Library.load(c));
+    /** Dzisiejsze bloki ekranu; bez dostępu do statystyk nie ma żadnego (blokada domyślna). */
+    static ScreenBlocks screenBlocks(Context c, long now, Library.Catalog cat) {
+        if (!hasUsageAccess(c)) return new ScreenBlocks(List.of(), List.of(), now, 0, 0);
+        return new ScreenBlocks(screenSessions(c, now, cat), visits(c, now), now,
+            limitMin(c) * MIN, bonusToday(c, now) * MIN);
     }
 
-    static long remainingMs(Context c, long now, Library.Catalog cat) {
-        if (!hasUsageAccess(c)) return 0;
-        long open = at(now, 0, fromMin(c));
-        long close = at(now, 0, closeMin(c, now));
-        if (now < open || now >= close) return 0;
-        long budget = (limitMin(c) + bonusToday(c, now)) * MIN - usedMs(c, now, cat);
-        return Math.max(0, Math.min(budget, close - now));
+    /** Pozostały czas ekranowy; 0 w przerwie, po wykorzystaniu puli dnia i poza oknem godzin. */
+    static long remainingMs(Context c, long now, ScreenBlocks blocks) {
+        return isWithinHours(c, now) ? Math.min(blocks.leftMs(), at(now, 0, closeMin(c, now)) - now) : 0;
+    }
+
+    /** Kiedy po trwającej przerwie wróci ekran; 0, gdy działa albo dziś już nie wróci. */
+    static long breakEndMs(Context c, long now, ScreenBlocks blocks) {
+        long end = blocks.breakEndMs();
+        return end < at(now, 0, closeMin(c, now)) ? end : 0;
+    }
+
+    /** Odcinki [od, do], w których telefon miał gość albo rodzic: zakończone i trwające. */
+    private static List<long[]> visits(Context c, long now) {
+        SharedPreferences p = prefs(c);
+        List<long[]> out = new ArrayList<>();
+        for (String v : p.getStringSet("visits", Collections.emptySet())) {
+            String[] ends = v.split("-");
+            out.add(new long[] {Long.parseLong(ends[0]), Long.parseLong(ends[1])});
+        }
+        if (p.getLong("guestUntil", 0) != 0) out.add(new long[] {p.getLong("guestStartWall", now), now});
+        if (p.getLong("parentUntil", 0) != 0) out.add(new long[] {p.getLong("parentStartWall", now), now});
+        return out;
+    }
+
+    /** Zapisuje koniec wizyty, żeby jej czas nie obciążył dziecka ani nie przedłużył mu przerwy. */
+    private static SharedPreferences.Editor endVisit(SharedPreferences p, String startKey) {
+        long now = System.currentTimeMillis();
+        Set<String> visits = new HashSet<>(p.getStringSet("visits", Collections.emptySet()));
+        visits.removeIf(v -> Long.parseLong(v.split("-")[1]) < at(now, 0, 0));
+        visits.add(p.getLong(startKey, now) + "-" + now);
+        return p.edit().putStringSet("visits", visits);
     }
 
     /** Słuchanie audiobooków jest poza limitem ekranu — działa w całym oknie godzin. */
@@ -333,16 +357,12 @@ final class Policy {
             }
             String cur = p.getString("activeProfile", DEFAULT_PROFILE);
             String prev = ProfileRules.restoreTargetAfterGuest(cur);
-            long now = System.currentTimeMillis();
-            long elapsed = SystemClock.elapsedRealtime();
             p.edit()
                 .putString("activeProfile", GUEST_PROFILE)
                 .putString("guestPrevProfile", prev)
-                .putLong("guestUntil", elapsed + Math.max(5, minutes) * MIN)
+                .putLong("guestUntil", SystemClock.elapsedRealtime() + Math.max(5, minutes) * MIN)
                 .putInt("guestBoot", bootCount(c))
-                .putLong("guestStartWall", now)
-                .putLong("guestStartDay", at(now, 0, 0))
-                .putLong("guestStartUsedMs", usedMs(c, now, Library.load(c)))
+                .putLong("guestStartWall", System.currentTimeMillis())
                 .commit();
         }
     }
@@ -351,32 +371,19 @@ final class Policy {
         synchronized (PROFILE_LOCK) {
             SharedPreferences p = prefs(c);
             if (!GUEST_PROFILE.equals(p.getString("activeProfile", DEFAULT_PROFILE))
-                && p.getLong("guestUntil", 0) == 0
-                && !p.contains("guestStartUsedMs")) {
+                && p.getLong("guestUntil", 0) == 0) {
                 return;
             }
-            long startDay = p.getLong("guestStartDay", 0);
-            long startUsed = p.getLong("guestStartUsedMs", -1);
             String restoreTo = ProfileRules.restoreTargetAfterGuest(p.getString("guestPrevProfile", DEFAULT_PROFILE));
             if (!DEFAULT_PROFILE.equals(restoreTo)
                 && !p.getStringSet("savedProfiles", Collections.emptySet()).contains(restoreTo)) {
                 restoreTo = DEFAULT_PROFILE;
             }
-            long now = System.currentTimeMillis();
-            long curDay = at(now, 0, 0);
-            // Atomowe wyzerowanie przed ewentualnym zwrotem — wyklucza podwójny zwrot z dwóch wątków.
-            p.edit()
+            endVisit(p, "guestStartWall")
                 .putString("activeProfile", restoreTo)
                 .putLong("guestUntil", 0)
-                .remove("guestStartUsedMs")
-                .remove("guestStartDay")
                 .remove("guestPrevProfile")
                 .commit();
-            int refundMin = ProfileRules.computeGuestRefundMin(
-                startDay, curDay, startUsed, usedMs(c, now, Library.load(c)));
-            if (refundMin > 0) {
-                addBonus(c, refundMin);
-            }
         }
     }
 
@@ -452,14 +459,20 @@ final class Policy {
     }
 
     static void startParentMode(Context c, int minutes) {
-        prefs(c).edit()
+        SharedPreferences p = prefs(c);
+        SharedPreferences.Editor e = p.edit()
             .putLong("parentUntil", SystemClock.elapsedRealtime() + minutes * MIN)
-            .putInt("parentBoot", bootCount(c))
-            .apply();
+            .putInt("parentBoot", bootCount(c));
+        if (p.getLong("parentUntil", 0) == 0) e.putLong("parentStartWall", System.currentTimeMillis());
+        e.apply();
     }
 
     static void endParentMode(Context c) {
-        prefs(c).edit().putLong("parentUntil", 0).apply();
+        synchronized (PROFILE_LOCK) {
+            SharedPreferences p = prefs(c);
+            if (p.getLong("parentUntil", 0) == 0) return;
+            endVisit(p, "parentStartWall").putLong("parentUntil", 0).apply();
+        }
     }
 
     /** Czy tryb rodzica właśnie wygasł (wtedy trzeba wrócić do blokady). */
@@ -541,7 +554,8 @@ final class Policy {
         boolean guest = isGuestMode(c);
         long open = at(now, 0, fromMin(c));
         long close = at(now, 0, closeMin(c, now));
-        long remaining = remainingMs(c, now, cat);
+        ScreenBlocks blocks = screenBlocks(c, now, cat);
+        long remaining = remainingMs(c, now, blocks);
         boolean screenBlocked = !parent && !guest && remaining <= 0;
 
         if (isOwner(c)) {
@@ -573,8 +587,9 @@ final class Policy {
         } else if (!screenBlocked) {
             schedule(c, AlarmManager.RTC_WAKEUP, Math.min(now + remaining + 1000, close + 1000));
         } else {
-            // Ekran zablokowany, ale słuchanie trwa do końca okna godzin.
-            schedule(c, AlarmManager.RTC_WAKEUP, close + 1000);
+            // Ekran zablokowany: wróci po przerwie, a gdy dziś już nie, słuchanie trwa do końca okna godzin.
+            long breakEnd = breakEndMs(c, now, blocks);
+            schedule(c, AlarmManager.RTC_WAKEUP, (breakEnd > 0 ? breakEnd : close) + 1000);
         }
         return screenBlocked;
     }
@@ -664,6 +679,8 @@ final class Policy {
     static String status(Context c) {
         long now = System.currentTimeMillis();
         Library.Catalog cat = Library.load(c);
+        ScreenBlocks blocks = screenBlocks(c, now, cat);
+        long breakEnd = breakEndMs(c, now, blocks);
         List<String> allowed = allowedExternalPackages(c, cat);
         return "owner=" + isOwner(c)
             + " usageAccess=" + hasUsageAccess(c)
@@ -672,10 +689,11 @@ final class Policy {
             + cat.audio.size() + "a/" + cat.games.size() + "g"
             + (cat.loadError != null ? " loadError=" + cat.loadError : "")
             + " pin=" + hasPin(c)
-            + " limit=" + limitMin(c) + "+" + bonusToday(c, now)
+            + " limit=" + ScreenBlocks.PER_DAY + "x" + limitMin(c) + "+" + bonusToday(c, now)
             + " hours=" + PolicyRules.formatMinutes(fromMin(c)) + "-" + PolicyRules.formatMinutes(closeMin(c, now))
-            + " usedMin=" + usedMs(c, now, cat) / MIN
-            + " remainingMin=" + remainingMs(c, now, cat) / MIN
+            + " usedMin=" + blocks.usedMs() / MIN
+            + " remainingMin=" + remainingMs(c, now, blocks) / MIN
+            + (breakEnd > 0 ? " breakUntil=" + clock(breakEnd) : "")
             + " audioAllowed=" + canPlayAudio(c, now)
             + " parentMode=" + parentMode(c)
             + " profile=" + activeProfileId(c)

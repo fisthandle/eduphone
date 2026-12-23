@@ -37,15 +37,22 @@ tylko Wi‑Fi (ADB USB / mDNS). Plan początkowy: `docs/plans/2026-10-28-pixel8-
     Lektor korzysta z lokalnej paczki PL/EN oraz z systemowej syntezy mowy.
   - **Zewnętrzne aplikacje** pojawiają się po włączeniu w katalogu i instalacji.
     Ustawienie `home: true` umieszcza skrót na ekranie głównym. YouTube Kids pozostaje wyłączony.
-- **Wspólna pula czasu i słuchanie poza limitem:**
-  - Czas ekranowy (`VideoPlayerActivity`, `GameActivity` oraz wszystkie zewnętrzne
-    aplikacje z `library.json`) zlicza się do **jednej dziennej puli** w oknie godzin.
-    Po wyczerpaniu zewnętrzne apki są zawieszane, a wideo i gry zablokowane.
+- **Dwa bloki ekranu i słuchanie poza limitem:**
+  - Do czasu ekranowego liczą się razem `VideoPlayerActivity`, `GameActivity` i wszystkie
+    zewnętrzne aplikacje z `library.json`. Po **40 minutach** ekran blokuje się na co najmniej
+    **2,5 godziny**, a potem wraca na drugie 40 minut (`ScreenBlocks`). W przerwie zewnętrzne
+    apki są zawieszone, wideo i gry zablokowane, a ekran główny pokazuje godzinę powrotu.
+  - Każde 2,5 godziny bez ekranu otwiera nowy blok, także gdy dziecko samo skończy wcześniej.
+    Niewykorzystane minuty zostają w puli dnia (2 × 40).
+  - W oknie do `19:30` drugi blok jest pełny, gdy pierwszy skończy się najpóźniej o 16:20.
+    Gdy skończy się o 17:00 lub później, drugiego tego dnia nie będzie.
   - **Słuchanie** jest **poza limitem ekranowym** — działa przez całe okno godzin
     (np. `07:00–19:30`), nawet gdy skończyły się minuty ekranowe; blokuje się dopiero
     poza oknem godzin (np. na noc).
-  - Gdy rodzic przedłuży czas (`+15`/`+30` lub `kidsctl.sh bonus`), okno godzin trwa tego dnia
-    do `20:00`. Później działa tylko tryb rodzica.
+  - Gdy rodzic przedłuży czas (`+15`/`+30` lub `kidsctl.sh bonus`), minuty dochodzą do bieżącego
+    bloku, także w środku przerwy. Po ich wykorzystaniu 2,5 godziny liczy się od nowa.
+    Okno godzin trwa tego dnia do `20:00`. Później działa tylko tryb rodzica.
+  - Pokaz gościa i tryb rodzica nie zabierają dziecku minut i nie wydłużają przerwy.
   - Po końcu nagrania odtwarzacz pokazuje okładki najwyżej dwóch niewysłuchanych bajek z półki.
 - **Rodzic** — przytrzymaj powitanie i podaj PIN. Wybierz „Zabawa poza ekranem”, aby
   przeczytać kartę ostatniej gry lub wybrać inną. Karta pokazuje wyniki maksymalnie
@@ -107,7 +114,7 @@ kids/kids_lib.py import-audio <historia> <plik> --story-title "..." --title "...
 kids/kidsctl.sh status
 kids/kidsctl.sh reload             # przeładowanie library.json i listy Lock Task
 kids/kidsctl.sh pin                # ustawia PIN rodzica (pyta w terminalu)
-kids/kidsctl.sh limits 45 07:00 19:30
+kids/kidsctl.sh limits 40 07:00 19:30   # minuty jednego bloku (dziennie są dwa) i okno godzin
 kids/kidsctl.sh bonus 15           # dodatkowe minuty tylko na dziś, najpóźniej do 20:00
 kids/kidsctl.sh brightness auto|42 # jasność ekranu (auto albo 0..100%)
 kids/kidsctl.sh harden | soften    # restrykcje użytkownika
@@ -136,7 +143,7 @@ Instalacja ze Sklepu Play (np. Khan Academy Kids) oraz ADB przez Wi‑Fi nadal d
   z impulsem kafelka `Słuchanie` oraz delikatne 5-minutowe ostrzeżenie pod koniec czasu
   w `GameActivity`), profilami dzieci i trybem **👤 Gość (pokaz od zera 45 min)**
   z pełną twardą izolacją sesji/zapisu/telemetrii (`ProfileRules`, przypięty `sessionProfileId`,
-  atomowe zakończenie i zwrot minut zaokrąglany w górę), ekranem głównym
+  atomowe zakończenie, czas pokazu poza limitem dziecka), ekranem głównym
   z „Dzisiejszą Przygodą” (*Rzeka i Śluza*) i skrótem ulubionej gry, rotacją półki gier
   Montessori (`RotationRules`, 7 gier naraz), ochroną przed przypadkowym gestem `Back` w grach
   (`OnBackInvokedCallback`), hybrydowym lektorem offline (`SpeechText` + nagrania neuralne PL/EN
@@ -156,12 +163,13 @@ Instalacja ze Sklepu Play (np. Khan Academy Kids) oraz ADB przez Wi‑Fi nadal d
   - `PolicyRules`: `limits` odrzuca błędne godziny, limit spoza doby i odwrócone okno, a PIN jest
     przechowywany jako solony PBKDF2 (stary zapis zmienia się po pierwszym poprawnym wpisaniu PIN-u);
   - `compile-android` w `make check` kompiluje wszystkie klasy launchera, jeśli jest Android SDK.
+- Od 2026-12-22 telefon ma wersję z dwoma blokami ekranu (`ScreenBlocks`) i `limits 40 07:00 19:30`.
 - Opcjonalnie w trybie rodzica: zainstalować ze Sklepu Play **Khan Academy Kids**
   (`org.khankids.android`), **GCompris** (`net.gcompris.full`) lub **ScratchJr**
   (`org.scratchjr.android`) — są już wpisane w `library.json`, więc po instalacji
-  automatycznie pojawią się w kafelku `Gry` i wejdą do wspólnej puli czasu.
+  automatycznie pojawią się w kafelku `Gry` i wejdą do wspólnego czasu ekranowego.
 - Testy logiki Java (`SessionMeter`, `UnlockRules`, `RotationRules`, `SpeechText`, `ProfileRules`,
-  `PolicyRules`) uruchamia
+  `PolicyRules`, `ScreenBlocks`) uruchamia
   automatycznie `kids/build.sh` (`tests/KidsLogicTest.java`), a testy warstwy HTML5/JS
   sprawdza `node tests/test_kids_games_soak.mjs`.
 
