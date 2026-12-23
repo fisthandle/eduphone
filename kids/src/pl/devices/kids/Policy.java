@@ -246,7 +246,10 @@ final class Policy {
             }
             String pkg = e.getPackageName();
             String cls = e.getClassName();
-            if (!isTimedScreenEvent(c, externalPkgs, pkg, cls)) continue;
+            if (!isTimedScreenEvent(c, externalPkgs, pkg, cls)) {
+                if (type == UsageEvents.Event.ACTIVITY_RESUMED) meter.onOtherScreen(ts);
+                continue;
+            }
             String key = pkg + "/" + (cls != null ? cls : "");
             if (type == UsageEvents.Event.ACTIVITY_RESUMED) meter.onResumed(key, ts);
             else if (type == UsageEvents.Event.ACTIVITY_PAUSED) meter.onPaused(key, ts);

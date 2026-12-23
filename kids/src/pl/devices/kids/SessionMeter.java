@@ -48,10 +48,18 @@ final class SessionMeter {
         if (totalActive == 0) close(ts);
     }
 
-    void onShutdown(long ts) {
+    /**
+     * Na wierzchu stanął ekran spoza limitu, a naraz działa tylko jeden. Gra lub film, które „nadal trwają”,
+     * zgubiły więc swój koniec i liczyłyby się do północy.
+     */
+    void onOtherScreen(long ts) {
         close(ts);
         totalActive = 0;
         active.clear();
+    }
+
+    void onShutdown(long ts) {
+        onOtherScreen(ts);
         pendingStop.clear();
     }
 

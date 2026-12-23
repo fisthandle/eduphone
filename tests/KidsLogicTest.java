@@ -58,6 +58,25 @@ public class KidsLogicTest {
         m5.onShutdown(7000);
         assertEq(6000L, total(m5.finish(99_000)), "shutdown");
 
+        // Zgubiony koniec gry: po szybkim zgaszeniu i zapaleniu ekranu nie przychodzi STOPPED, więc licznik czeka
+        // na nie i połyka zamknięcie po awarii. Półka na wierzchu kończy taką sesję, inaczej trwałaby do północy.
+        SessionMeter m6 = new SessionMeter();
+        m6.onResumed("pkg/Game", 1000);
+        m6.onPaused("pkg/Game", 2000);
+        m6.onResumed("pkg/Game", 3000);
+        m6.onStopped("pkg/Game", 7000);
+        m6.onOtherScreen(7500);
+        assertEq(5500L, total(m6.finish(99_000)), "lost stop is closed by the shelf");
+
+        // Szybkie stuknięcie na półce: spóźnione STOPPED poprzedniej gry nie przerywa liczenia następnej
+        SessionMeter m7 = new SessionMeter();
+        m7.onResumed("pkg/Game", 1000);
+        m7.onPaused("pkg/Game", 5000);
+        m7.onOtherScreen(5100);
+        m7.onResumed("pkg/Game", 5300);
+        m7.onStopped("pkg/Game", 5500);
+        assertEq(14_000L, total(m7.finish(15_300)), "late stop of the previous game");
+
         // 5. Kolejkowanie odcinków (sequential, unlockPerDay=2)
         List<String> eps = List.of("e1", "e2", "e3");
         Map<String, String> done = new HashMap<>();
