@@ -12,7 +12,7 @@
   let voiceManifestReady = false;
   let voiceManifestPromise = Promise.resolve();
   let activeGame = null;
-  let viewMode = "all"; // "all" (wszystkie gry jak Gość) | "shelf" (7 gier jak półka Montessori)
+  let viewMode = "all"; // "all" (wszystkie gry jak Gość) | "shelf" (trzy gry jak półka Montessori)
   let activeCat = "all";
   let activeStage = 0;
   let searchQuery = "";
@@ -77,37 +77,29 @@
     return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, "0")).join("-");
   }
 
-  // Identyczne progi jak w MasteryRules. Kompletny wpis bez pola days pochodzi ze starszej wersji:
-  // jego opanowanie liczymy od nowa z prób. W uszkodzonym wpisie nie ma z czego liczyć, więc zostaje.
+  // Jak w MasteryRules: okno sześciu ostatnich prób i zaliczone plansze z całej trasy. Połowa trasy to opanowana gra.
   function updateSkill(sk) {
-    const oldFormat = !("days" in sk) && Array.isArray(sk.recent) && Array.isArray(sk.levels);
     sk.recent = asList(sk.recent).slice(-6).map(count);
-    sk.levels = [...new Set(asList(sk.levels).map(count).filter(n => n > 0))];
-    sk.days = [...new Set(asList(sk.days).filter(d => typeof d === "string" && d))];
-    const independent = sk.recent.filter(n => n > 0);
-    const lastFive = sk.recent.slice(-5).filter(n => n > 0);
-    sk.ready = lastFive.length >= 3 && new Set(lastFive).size >= 2;
-    sk.mastered = (!oldFormat && sk.mastered === true)
-      || (sk.levels.length >= 3 && sk.days.length >= 2)
-      || (independent.length >= 4 && new Set(independent).size >= 2);
+    sk.course = asList(sk.course).slice(0, 2).map(count);
+    const [done, total] = sk.course;
+    sk.mastered = total > 0 && done * 2 >= total;
   }
 
-  function recordMastery(gameId, info) {
-    const sk = progress.skills[gameId] ??= { recent: [], levels: [], days: [] };
-    const wasMastered = sk.mastered;
+  function skillOf(gameId) {
+    return progress.skills[gameId] ??= { recent: [], course: [] };
+  }
+
+  function recordAttempt(gameId, info) {
+    const sk = skillOf(gameId);
     const independent = info.success && info.hints === 0 && info.mistakes <= 1;
     sk.recent.push(independent ? info.level : 0);
     if (info.success) progress.wins++;
-    if (independent) {
-      progress.cleanWins++;
-      if (!sk.levels.includes(info.level)) sk.levels.push(info.level);
-      const today = dayKey();
-      if (sk.days.length < 2 && !sk.days.includes(today)) sk.days.push(today);
-    }
+    if (independent) progress.cleanWins++;
     updateSkill(sk);
     saveProgress();
-    return !wasMastered && sk.mastered;
   }
+
+  const placeOf = sk => sk?.course?.[1] ? sk.course[0] + " z " + sk.course[1] : "";
 
   // -------------------------------------------------------------------------
   // Silnik muzyki klasycznej z płynnym duckingiem (1:1 z AmbientMusic.java)
@@ -401,12 +393,21 @@
     },
     onStateSaved() {},
     onProgress() {},
+    onCourse(gameId, done, total) {
+      const sk = skillOf(gameId), before = sk.mastered;
+      sk.course = [done, total];
+      updateSkill(sk);
+      saveProgress();
+      if (!before && sk.mastered) pushEvent("mastery", gameId, `🏆 Półmetek: ${done} z ${total} plansz.`, "win");
+      renderStats();
+      renderGames();
+    },
     onLevel(gameId, info) {
       if (!info.scored || info.level <= 0) {
         pushEvent("game_level", gameId, "Aktywność bez oceny", "info");
         return;
       }
-      const newlyMastered = recordMastery(gameId, info);
+      recordAttempt(gameId, info);
       const visible = info.visibleLevel ?? info.level;
       if (info.success) {
         pushEvent(
@@ -415,9 +416,6 @@
           `Poziom ${visible} zaliczony (${info.timeSec}s, błędów: ${info.mistakes}, 💡: ${info.hints})`,
           "win"
         );
-        if (newlyMastered) {
-          pushEvent("mastery", gameId, "🏆 Podstawy w tej grze zaliczone.", "win");
-        }
       } else {
         pushEvent("game_level", gameId, `Próba poziomu ${visible} (błędów: ${info.mistakes}, 💡: ${info.hints})`, "info");
       }
@@ -496,7 +494,10 @@
     // Propozycja powiązana z poprzednimi wygranymi, potem po jednym zajęciu z każdej dziedziny.
     pick(ready.find(g => hasFoundation(g) && !progress.skills[g.id]));
     const group = g => ["jezyk", "tworczosc"].includes(g.category) ? g.category : g.group;
-    for (const key of ["swiat", "matematyka", "logika", "jezyk", "tworczosc"]) {
+    const kinds = ["swiat", "matematyka", "logika", "jezyk", "tworczosc"];
+    // Trzy kafle nie zmieszczą wszystkich dziedzin, więc co dzień zaczyna inna.
+    const first = Math.floor(Date.parse(day) / 864e5) % kinds.length;
+    for (const key of [...kinds.slice(first), ...kinds.slice(0, first)]) {
       if (![...picked].some(g => group(g) === key)) {
         pick(ready.find(g => group(g) === key) || games.find(g => group(g) === key));
       }
@@ -514,6 +515,8 @@
     document.getElementById("statPlayed").textContent = String(progress.wins);
     const masteredCount = Object.values(progress.skills).filter((s) => s && s.mastered).length;
     document.getElementById("statMastered").textContent = String(masteredCount);
+    // Nowy gość nie ma jeszcze wyników, więc nie ogląda dwóch zer.
+    for (const id of ["statPlayed", "statMastered"]) document.getElementById(id).parentElement.hidden = !progress.wins;
   }
 
   function renderExpeditions() {
@@ -579,8 +582,7 @@
 
     for (const g of list) {
       const sk = progress.skills[g.id];
-      const levelsDone = sk && sk.levels ? sk.levels.length : 0;
-      const isMastered = Boolean(sk && sk.mastered);
+      const place = sk?.course?.[0] ? placeOf(sk) : "";
 
       const card = document.createElement("button");
       card.className = "game-card";
@@ -592,8 +594,7 @@
             <span class="tag stage">${escapeHtml(g.stageLabel)}</span>
             ${g.bilingual ? '<span class="tag lang">PL/EN</span>' : ""}
           </div>
-          ${levelsDone > 0 && !isMastered ? `<span class="tag progress">★ ${levelsDone} poz.</span>` : ""}
-          ${isMastered ? '<span class="tag mastered">🏆 Podstawy</span>' : ""}
+          ${place ? `<span class="tag ${sk.mastered ? "mastered" : "progress"}">${sk.mastered ? "🏆" : "★"} ${place}</span>` : ""}
         </div>
         <h3 class="game-card-title">${escapeHtml(g.title)}</h3>
         <div class="game-card-meta">
@@ -664,12 +665,12 @@
     frame.src = g.entry;
     pushEvent("game_start", g.id, `Uruchomiono grę (${stageView === "desktop" ? "pełny ekran" : "ramka telefonu"})`, "info");
 
-    // Zapamiętaj w hashu URL, żeby można było udostępnić link wprost do wybranej gry!
-    try {
-      if (window.location.hash !== "#game=" + g.id) {
-        history.replaceState(null, "", "#game=" + g.id);
-      }
-    } catch (_) {}
+    // Adres prowadzi wprost do gry (link do udostępnienia). Gra ma jeden własny wpis w historii,
+    // żeby „Wstecz” wracał do listy, a nie opuszczał stronę.
+    const address = "#game=" + g.id;
+    if (window.location.hash !== address) {
+      history[history.state?.game ? "replaceState" : "pushState"]({ game: true }, "", address);
+    }
   }
 
   function closePlayer() {
@@ -685,11 +686,15 @@
     overlay.hidden = true;
     document.body.style.overflow = "";
     activeGame = null;
-    try {
-      if (window.location.hash.startsWith("#game=")) {
-        history.replaceState(null, "", window.location.pathname + window.location.search);
-      }
-    } catch (_) {}
+    if (window.location.hash.startsWith("#game=")) {
+      history.replaceState(history.state, "", window.location.pathname + window.location.search);
+    }
+  }
+
+  function followAddress() {
+    const id = window.location.hash.match(/^#game=([a-z0-9_-]+)$/i)?.[1];
+    if (gamesById.has(id)) openGame(id);
+    else closePlayer();
   }
 
   // -------------------------------------------------------------------------
@@ -756,10 +761,8 @@
     const ordered = catalog.games.slice().sort((a, b) => a.stage - b.stage || a.title.localeCompare(b.title, "pl"));
     mList.innerHTML = ordered.map((g) => {
       const sk = progress.skills[g.id];
-      const lvls = sk && sk.levels ? sk.levels.length : 0;
       const isM = Boolean(sk?.mastered);
-      const statusText = isM ? "🏆 Podstawy w grze" : sk?.ready ? "Do utrwalenia"
-        : lvls ? `Bez 💡 · ${lvls} poz.` : available(g, today) ? "Dostępna" : `Od ${g.unlockDate}`;
+      const statusText = (isM ? "🏆 " : "") + placeOf(sk) || (available(g, today) ? "Dostępna" : `Od ${g.unlockDate}`);
       const links = g.requiresAny.map(id => gamesById.get(id)?.title).filter(Boolean);
       return `
         <div class="m-row ${isM ? "mastered" : ""}">
@@ -871,6 +874,7 @@
     }
 
     document.getElementById("resetDemoBtn").onclick = () => {
+      if (!confirm("Skasować wyniki i zapisane plansze w tej przeglądarce?")) return;
       closePlayer();
       try {
         const toDel = [];
@@ -926,11 +930,8 @@
     renderExpeditions();
     renderGames();
 
-    // Obsługa bezpośredniego linku #game=<id>
-    const m = (window.location.hash || "").match(/^#game=([a-z0-9_-]+)$/i);
-    if (m && gamesById.has(m[1])) {
-      openGame(m[1]);
-    }
+    window.addEventListener("popstate", followAddress);
+    followAddress();
   }
 
   init().catch((err) => {

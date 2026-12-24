@@ -68,4 +68,8 @@ for cmd in pin limits bonus; do
   fi
 done
 
+# Dziennik zapisuje tę samą wersję, którą ma APK.
+version="$(sed -n 's/.*versionName="\([^"]*\)".*/\1/p' "$ROOT/kids/AndroidManifest.xml")"
+grep -Fq "APP_VERSION = \"$version\"" "$ROOT/kids/src/pl/devices/kids/Library.java"
+
 printf 'OK: kidsctl\n'

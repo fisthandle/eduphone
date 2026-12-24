@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "maxVisibleGames": 7,
+  "maxVisibleGames": 3,
   "adventure": {
     "id": "kolorowe-szybki",
     "title": "Kolorowe szybki",
@@ -1351,7 +1351,7 @@
         "stage": 1,
         "requiresAny": [],
         "goal": "Sprawiedliwy podział wymaga sprawdzenia, ile dostał każdy.",
-        "home": "Posadź dwa pluszaki. Mają sześć klocków na wspólną budowlę. Ile dostanie każdy, jeśli ma być po równo? Rozdajcie i sprawdźcie.",
+        "home": "Posadź dwa pluszaki. Mają sześć klocków na wspólną budowlę. Ile dostanie każdy, jeśli ma być po równo? Rozdajcie i sprawdźcie. Liczenie krok po kroku ćwiczy też gra „Kto pierwszy w domu” z Zeszytu przy stole (do druku, na stronie WWW), strona 6.",
         "challenge": "Zaproście trzeciego pluszaka. Podzielcie te same sześć klocków po równo między całą trójkę. Czy każdy dostanie tyle samo co wcześniej?",
         "observe": "Dziecko podaje wielkość jednej porcji i potrafi porównać porcje wszystkich gości."
       }
@@ -1370,10 +1370,10 @@
         "domain": "ziemia",
         "stage": 2,
         "requiresAny": [],
-        "goal": "Mapa pokazuje położenie lądu i wody oraz drogę między miejscami.",
-        "home": "Rozłóżcie mapę lub atlas. Znajdźcie Polskę i morze przy jej brzegu. W którą stronę pojedziecie z domu nad morze? Przesuńcie palec po trasie.",
-        "challenge": "Znajdźcie tę samą trasę na mapie w innej skali. Co pomoże rozpoznać miejsca, gdy wyglądają na mniejsze?",
-        "observe": "Dziecko korzysta z brzegu morza, sąsiedztwa lub innego punktu odniesienia, nie tylko z koloru."
+        "goal": "Na mapie widać, które krainy ze sobą graniczą. Sąsiadki mają różne kolory, więc o farbie trzeba pomyśleć, zanim się pomaluje.",
+        "home": "Narysujcie na kartce mapę z pięciu stykających się krain. Pomalujcie ją jak najmniejszą liczbą kredek, ale tak, żeby sąsiadki miały różne kolory. Ile kredek wystarczy?",
+        "challenge": "Dorysujcie jedną krainę tak, żeby trzy kredki już nie wystarczyły. Z którymi krainami musi się stykać?",
+        "observe": "Zanim pomaluje krainę, dziecko pokazuje palcem jej sąsiadki. Gdy zabraknie farby, zmienia wcześniejszy kolor."
       }
     },
     {
@@ -1393,7 +1393,7 @@
         "requiresAny": [],
         "goal": "Angielskie słowo „ball” pasuje do małej piłki na obrazku i do dużej na dywanie.",
         "home": "Połóż piłkę i książkę. Powiedz „Show me the ball”. Poczekaj na gest. Zamień przedmioty miejscami i poproś znowu o piłkę. Potem powiedz „Show me the book”.",
-        "challenge": "Przynieś inną piłkę lub książkę. Niech dziecko wydaje polecenia, a ty raz celowo wskaż złą rzecz.",
+        "challenge": "Przynieś inną piłkę lub książkę. Niech dziecko wydaje polecenia, a ty raz celowo wskaż złą rzecz. Potem powiedz „Go to sleep!” albo „Wash your face!”. Dziecko to odgrywa.",
         "observe": "Dziecko reaguje na to samo słowo po zamianie miejsc lub przedmiotów. Odpowiedź gestem wystarczy."
       }
     },
@@ -1516,7 +1516,7 @@
         "stage": 1,
         "requiresAny": [],
         "goal": "W odbiciu obie części leżą tak samo daleko od linii lustra.",
-        "home": "Złóż kartkę na pół i rozłóż. Po jednej stronie połóż dwa klocki w różnych odległościach od zgięcia. Gdzie powinny leżeć ich odbicia?",
+        "home": "Złóż kartkę na pół i rozłóż. Po jednej stronie połóż dwa klocki w różnych odległościach od zgięcia. Gdzie powinny leżeć ich odbicia? Drugą połowę zamku można dorysować w Zeszycie przy stole (do druku, na stronie WWW), strona 9.",
         "challenge": "Przesuń jeden klocek bliżej zgięcia. Dziecko zmienia tylko jego odbicie. Sprawdźcie odległość paskiem papieru.",
         "observe": "Dziecko dobiera odległość od osi i zachowuje wysokość elementu."
       }
@@ -1564,7 +1564,7 @@
     {
       "id": "znajdz-pary",
       "title": "Znajdź pary",
-      "group": "matematyka",
+      "group": "swiat",
       "tier": "starter",
       "unlockDate": "2026-12-22",
       "lang": "pl",
@@ -1572,13 +1572,14 @@
       "icon": "games/znajdz-pary/icon.png",
       "entry": "games/znajdz-pary/index.html",
       "learning": {
-        "domain": "matematyka",
-        "stage": 1,
+        "domain": "czytanie",
+        "stage": 2,
         "requiresAny": [],
-        "goal": "Liczba i różne układy kropek mogą oznaczać tę samą ilość.",
-        "home": "Przygotuj po dwie karty z jedną, dwiema i trzema kropkami w różnych układach. Które mają tyle samo? Potem zakryjcie karty i szukajcie par na zmianę.",
-        "challenge": "W każdej parze zamień jedną kartę na cyfrę. Jak sprawdzicie niepewną parę za pomocą klocków?",
-        "observe": "Dziecko łączy równe liczebności mimo różnych układów i pamięta położenie odkrytej karty."
+        "listening": true,
+        "goal": "Liczba i różne układy kropek mogą oznaczać tę samą ilość. Słowa mogą się rymować albo zaczynać czy kończyć tą samą głoską, nawet gdy litery są inne: rzeka i żaba.",
+        "home": "Przygotuj po dwie karty z jedną, dwiema i trzema kropkami w różnych układach. Które mają tyle samo? Potem zakryjcie karty i szukajcie par na zmianę. W drodze pobawcie się w rymy: Ty mówisz „kot”, a dziecko „płot”. Albo w głoski: Ty mówisz „mmm”, a nie „em”, i razem szukacie wokół czegoś, co tak się zaczyna.",
+        "challenge": "W każdej parze zamień jedną kartę na cyfrę. Jak sprawdzicie niepewną parę za pomocą klocków? A kto dołoży trzecie słowo do rymu „kura, chmura”? Które słowo nie pasuje: mama, sowa, motyl?",
+        "observe": "Dziecko łączy równe liczebności mimo różnych układów i pamięta położenie odkrytej karty. W rymach słucha końcówki słowa, a nie początku ani znaczenia. Przy głoskach samo podaje nowe słowo na „m”, choć nie widzi napisu."
       }
     },
     {
@@ -1635,14 +1636,38 @@
       "entry": "games/pociag-glosek/index.html",
       "unlockDate": "2026-12-20",
       "learning": {
-        "domain": "jezyk",
+        "domain": "czytanie",
         "listening": true,
         "stage": 1,
         "requiresAny": [],
         "goal": "Z sylab w odpowiedniej kolejności można złożyć słowo.",
-        "home": "Powiedz powoli „so-wa” i klaśnij przy każdej sylabie. Dziecko mówi całe słowo. Zamieńcie się rolami przy „ry-ba” i „ma-pa”.",
+        "home": "Powiedz powoli „so-wa” i klaśnij przy każdej sylabie. Dziecko mówi całe słowo. Zamieńcie się rolami przy „ry-ba” i „ma-pa”. Karty do wycięcia są w Zeszycie przy stole (do druku, na stronie WWW): pierwsze słowa na stronach 2 i 3, a wszystkie słowa z Pociągu na stronach 12–15.",
         "challenge": "Ułóżcie po jednym klocku na każdą sylabę w „ma-li-na”, potem w „ba-le-ri-na”. Przesuwajcie palec po klockach, wypowiadając kolejne sylaby.",
         "observe": "Dziecko łączy usłyszane sylaby w słowo i potrafi je ponownie podzielić, zachowując kolejność."
+      }
+    },
+    {
+      "id": "film-misia",
+      "title": "Film Misia",
+      "group": "swiat",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#B8452F",
+      "icon": "games/film-misia/icon.png",
+      "entry": "games/film-misia/index.html",
+      "unlockDate": "2027-01-06",
+      "learning": {
+        "domain": "jezyk",
+        "stage": 1,
+        "requiresAny": [
+          "uloz-obrazek",
+          "wzory-i-rytmy"
+        ],
+        "listening": true,
+        "goal": "W opowieści jedno wynika z drugiego. Żeby coś się udało, coś innego musiało stać się wcześniej.",
+        "home": "Narysujcie na czterech karteczkach, jak powstaje kanapka: chleb, masło, ser, pierwszy kęs. Potasujcie je. Niech dziecko ułoży karteczki po kolei i opowie, co się działo.",
+        "challenge": "Schowaj jedną karteczkę ze środka. Po czym poznać, czego brakuje? Potem zamieńcie dwie miejscami i opowiedzcie, co by wtedy wyszło.",
+        "observe": "Dziecko mówi, dlaczego coś musiało być wcześniej („najpierw…, bo…”), a nie tylko wymienia obrazki."
       }
     },
     {
@@ -1754,7 +1779,7 @@
           "waga-z-klockami"
         ],
         "goal": "Pełna skrzynka to dziesięć sztuk. Można liczyć całe grupy i resztę osobno.",
-        "home": "Ułóżcie na kartce dwa rzędy po pięć pól. Zapełnijcie klockami najpierw osiem. Ile jeszcze potrzeba do pełnej skrzynki? Sprawdźcie, dokładając klocki.",
+        "home": "Ułóżcie na kartce dwa rzędy po pięć pól. Zapełnijcie klockami najpierw osiem. Ile jeszcze potrzeba do pełnej skrzynki? Sprawdźcie, dokładając klocki. Dziesiątki do stu ćwiczy gra „Setka” z Zeszytu przy stole (do druku, na stronie WWW), strona 7.",
         "challenge": "Do pełnej skrzynki dołóż trzy klocki obok. Ile jest razem? Zamień skrzynkę na dziesięć luźnych klocków i sprawdźcie.",
         "observe": "Dziecko korzysta z pełnego rzędu lub całej dziesiątki, a po rozsypaniu grupy zachowuje tę samą liczbę."
       }
@@ -1958,9 +1983,9 @@
           "rzeka-i-sluza",
           "kola-zebate"
         ],
-        "goal": "Nacisk w jednym miejscu zamkniętego układu z cieczą może poruszyć inną część.",
+        "goal": "Suchy piasek osypuje się do dołu, a glina stoi. Ramię koparki rusza się, bo nacisk w zamkniętym układzie z cieczą przenosi się na inną część.",
         "home": "Dorosły napełnia woreczek strunowy do połowy wodą, wypuszcza powietrze i szczelnie go zamyka. Połóżcie woreczek na tacy, a na jednym końcu lekki klocek. Co zrobi klocek, gdy delikatnie naciśniecie dłonią drugi koniec?",
-        "challenge": "Zamieńcie strony. Pokażcie palcem, gdzie naciskałby tłok pompy, a gdzie unosiłoby się ramię. W woreczku nie ma zaworu. Co dzieje się po puszczeniu?",
+        "challenge": "Zróbcie łyżką dołek w misce suchej kaszy, a potem w kawałku plasteliny. W którym brzegi same się osypują? Który zachowuje się jak piasek, a który jak glina?",
         "observe": "Dziecko porusza klockiem bez dotykania go i wskazuje, co w modelu przenosi nacisk."
       }
     },
@@ -1985,6 +2010,122 @@
         "home": "Do przezroczystego plastikowego kubka z wodą dorosły dodaje łyżeczkę oleju spożywczego. Gdzie zbierze się olej? Obejrzyjcie kubek z boku.",
         "challenge": "Wymieszajcie łyżeczką i odstawcie. Co widać od razu, a co po chwili? Narysujcie oba widoki.",
         "observe": "Dziecko rozróżnia kropelki po mieszaniu i warstwy po odczekaniu."
+      }
+    },
+    {
+      "id": "atomy-na-lodzie",
+      "title": "Atomy na lodzie",
+      "group": "swiat",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#2E86B8",
+      "icon": "games/atomy-na-lodzie/icon.png",
+      "entry": "games/atomy-na-lodzie/index.html",
+      "unlockDate": "2026-12-28",
+      "learning": {
+        "domain": "materia",
+        "stage": 2,
+        "requiresAny": [
+          "wyjedz-autkiem",
+          "pomoz-robotowi"
+        ],
+        "goal": "Każdy atom ma określoną liczbę wiązań. Cząsteczka jest gotowa, gdy żadne nie zostaje wolne.",
+        "home": "Ulepcie z plasteliny dwie białe kulki i jedną czerwoną. Połączcie je krótkimi patyczkami. Biała trzyma jeden patyczek, czerwona dwa. To model wody.",
+        "challenge": "Dołóżcie drugą czerwoną kulkę. Jak połączyć wszystkie cztery, żeby każda trzymała tyle samo patyczków co wcześniej?",
+        "observe": "Dziecko mówi, przy czym zatrzyma się atom, i pokazuje rączki, które są jeszcze wolne."
+      }
+    },
+    {
+      "id": "winda-i-pietra",
+      "title": "Winda",
+      "group": "matematyka",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#CC644E",
+      "icon": "games/winda-i-pietra/icon.png",
+      "entry": "games/winda-i-pietra/index.html",
+      "unlockDate": "2027-01-02",
+      "learning": {
+        "domain": "matematyka",
+        "stage": 1,
+        "requiresAny": [
+          "policz-zwierzatka",
+          "waga-z-klockami"
+        ],
+        "goal": "Każda liczba ma swoje miejsce w rzędzie, a różnica między liczbami to droga z jednej do drugiej.",
+        "home": "Ułóżcie na podłodze jedenaście kartek w rzędzie. Podpiszcie tylko pierwszą 0, środkową 5 i ostatnią 10. Poproś: „Stań na siódemce”. Potem policzcie kroki od piątki i sprawdźcie.",
+        "challenge": "Stań na piątce. Masz odwiedzić 3 i 9. Dokąd pójść najpierw, żeby zrobić jak najmniej kroków?",
+        "observe": "Dziecko rusza od najbliższej podpisanej liczby zamiast od zera i po pomyłce mówi, o ile kroków chybiło."
+      }
+    },
+    {
+      "id": "kto-kogo-karmi",
+      "title": "Kto kogo karmi",
+      "group": "swiat",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#6A7F1E",
+      "icon": "games/kto-kogo-karmi/icon.png",
+      "entry": "games/kto-kogo-karmi/index.html",
+      "unlockDate": "2027-01-08",
+      "learning": {
+        "domain": "biologia",
+        "stage": 1,
+        "requiresAny": [
+          "policz-zwierzatka",
+          "skarb-mario"
+        ],
+        "goal": "Każde zwierzę musi coś zjeść. Na początku łańcucha zawsze stoi roślina.",
+        "home": "Narysujcie na karteczkach trawę, dwie myszy i sowę. Połączcie je strzałkami od jedzenia do zjadającego. Zabierzcie trawę. Kto pierwszy będzie głodny, a kto potem?",
+        "challenge": "Bocian naje się dwiema myszami albo dwiema żabami. Myszy wystarczy trawa, a każda żaba zjada dwa ślimaki. Ułóżcie oba obiady z klocków. Który zajmie więcej miejsca?",
+        "observe": "Dziecko dokłada zwierzę i od razu pyta, co ono zje. Szuka krótszego łańcucha, gdy brakuje miejsca."
+      }
+    },
+    {
+      "id": "szkielet-pod-ziemia",
+      "title": "Szkielet pod Ziemią",
+      "group": "swiat",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#A8743A",
+      "icon": "games/szkielet-pod-ziemia/icon.png",
+      "entry": "games/szkielet-pod-ziemia/index.html",
+      "unlockDate": "2027-02-03",
+      "learning": {
+        "domain": "biologia",
+        "stage": 2,
+        "requiresAny": [
+          "tangram-ksztalty",
+          "uloz-obrazek"
+        ],
+        "goal": "Kości w szkielecie mają stałe miejsca. Z jednej kości i rysunku można przewidzieć, gdzie leżą pozostałe.",
+        "home": "Połóżcie na kartce w rzędzie łyżkę, klocek i kubek, a potem je obrysujcie. Zabierz kartkę i nakryj rzeczy ręcznikiem, żeby wystawał tylko koniec łyżki. Niech dziecko spojrzy na rysunek i położy palec tam, gdzie jest kubek. Sprawdźcie.",
+        "challenge": "Obróć kartkę do góry nogami, a rzeczy pod ręcznikiem zostaw. Czy z takiego rysunku dziecko też znajdzie kubek?",
+        "observe": "Dziecko najpierw szuka na karcie kości, która wystaje, i liczy pola do czaszki. Po pustym dołku zmienia pomysł, zamiast kopać obok."
+      }
+    },
+    {
+      "id": "wieza-muzykantow",
+      "title": "Wieża Muzykantów",
+      "group": "swiat",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#5B5FA8",
+      "icon": "games/wieza-muzykantow/icon.png",
+      "entry": "games/wieza-muzykantow/index.html",
+      "unlockDate": "2027-01-30",
+      "learning": {
+        "domain": "jezyk",
+        "listening": true,
+        "stage": 1,
+        "requiresAny": [
+          "pociag-glosek",
+          "skarb-mario"
+        ],
+        "goal": "Nad, pod, między i nie: jedno małe słowo decyduje, kto gdzie stoi. Zdania trzeba wysłuchać do końca.",
+        "home": "Połóżcie na stole misia, klocek, kubek i łyżkę. Powiedz spokojnie jeden raz: „Klocek stoi tuż za misiem, a łyżka leży między klockiem a kubkiem”. Dziecko ustawia dopiero, gdy skończysz mówić. Potem zamieńcie się rolami.",
+        "challenge": "Zostawcie misia, klocek i kubek. „Miś nie stoi obok kubka”. Ile różnych rzędów pasuje do tego zdania?",
+        "observe": "Dziecko słucha do końca, zanim sięgnie po zabawkę, i odróżnia „tuż nad” od „gdzieś wyżej niż”."
       }
     },
     {
@@ -2139,10 +2280,10 @@
         "domain": "czas",
         "stage": 1,
         "requiresAny": [],
-        "goal": "Położenie wskazówek można połączyć z wydarzeniami w ciągu dnia.",
-        "home": "Na papierowej tarczy ułóż dwa paski różnej długości. Ustawcie pełną godzinę spaceru. Gdzie będzie krótka wskazówka po godzinie? Przesuwajcie ją po trochu, gdy długa robi całe okrążenie.",
-        "challenge": "Zróbcie tylko pół obrotu długiej wskazówki. Gdzie w tym czasie znajdzie się krótka? Porównajcie z zegarem wskazówkowym.",
-        "observe": "Dziecko pokazuje, że przy pełnym obrocie długiej wskazówki krótka przesuwa się do następnej liczby."
+        "goal": "Dzień, tydzień i rok wracają w kółko. Każde zajęcie ma na tym kole swoje miejsce, a wskazówki zegara mówią, kiedy dokładnie na nie pora.",
+        "home": "Narysujcie koło z siedmioma kolorowymi polami, po jednym na każdy dzień tygodnia. Połóżcie klocek na dniu basenu, a kredkę na dniu wizyty u babci. Ile dni trzeba przejść od klocka do kredki? Zegary do dorysowania są w Zeszycie przy stole (do druku, na stronie WWW), strona 10.",
+        "challenge": "Powiedz zagadkę: „Basen jest w sobotę, a kino dwa dni później”. Kiedy jest kino? Potem zagadkę układa dziecko. Na prawdziwym zegarze zróbcie pół obrotu długiej wskazówki i sprawdźcie, gdzie stanęła krótka.",
+        "observe": "Dziecko liczy dni także przez niedzielę i mówi, co było wczoraj, a co będzie jutro. Na zegarze pokazuje, że po pełnym obrocie długiej wskazówki krótka jest przy następnej liczbie."
       }
     },
     {
@@ -2160,10 +2301,33 @@
         "listening": true,
         "stage": 1,
         "requiresAny": [],
-        "goal": "Ten sam przedmiot można raz dopasować według koloru, a potem według kształtu.",
+        "goal": "Ten sam przedmiot można raz dopasować według koloru, a potem według kształtu. W tabelce liczą się obie cechy naraz.",
         "home": "Przygotuj czerwone i niebieskie koła oraz kwadraty. Najpierw ułóżcie je według kolorów. Co zmieni się, gdy teraz liczy się tylko kształt?",
-        "challenge": "Niech dziecko zapowiada zasadę przed każdą kartą. Ty raz celowo użyj poprzedniej reguły. Jak to poprawić?",
+        "challenge": "Niech dziecko zapowiada zasadę przed każdą kartą. Ty raz celowo użyj poprzedniej reguły. Jak to poprawić? Potem ułóżcie te same figury w tabelce: kolory u góry, kształty z boku.",
         "observe": "Dziecko po zmianie zasady przekłada właściwe karty i umie wskazać cechę, która teraz decyduje."
+      }
+    },
+    {
+      "id": "niespodzianka",
+      "title": "Niespodzianka",
+      "group": "logika",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#7A56B8",
+      "icon": "games/niespodzianka/icon.png",
+      "entry": "games/niespodzianka/index.html",
+      "unlockDate": "2027-01-12",
+      "learning": {
+        "domain": "uwaga",
+        "stage": 2,
+        "requiresAny": [
+          "skarb-mario",
+          "wyjedz-autkiem"
+        ],
+        "goal": "Każdy wie tylko to, co sam zobaczył. Kto nie widział przenosin, szuka w starym miejscu.",
+        "home": "Postawcie dwie miski i misia. Przy misiu schowajcie klocek pod pierwszą. Miś wychodzi z pokoju, a dziecko przekłada klocek pod drugą. Gdzie miś zajrzy, gdy wróci?",
+        "challenge": "Niech teraz patrzą dwa pluszaki. Jeden ma wiedzieć, gdzie jest klocek, a drugi nie. Kto musi wyjść i w której chwili?",
+        "observe": "Dziecko pokazuje miskę, przy której miś widział klocek ostatni raz, a nie tę, pod którą klocek leży teraz."
       }
     },
     {
@@ -2189,7 +2353,7 @@
     },
     {
       "id": "misje-poza-ekranem",
-      "title": "Misje Inżyniera LEGO",
+      "title": "Misje poza ekranem",
       "group": "swiat",
       "tier": "core",
       "lang": "pl",
@@ -2225,9 +2389,9 @@
           "pociag-glosek"
         ],
         "goal": "Zmiana jednego wyrazu może zmienić sens całego polecenia.",
-        "home": "Na dwóch kartkach napisz DOM i KOT. Na dwóch innych narysuj dom i kota. Który podpis pasuje do którego obrazka? Jeśli trzeba, przeczytajcie razem, powoli łącząc dźwięki.",
-        "challenge": "Napisz „POKAŻ KOTA”, a potem zmień ostatni wyraz na „DOM”. Co teraz wskażesz? Pozwól dziecku zamienić wyraz i sprawdzić dorosłego.",
-        "observe": "Dziecko reaguje na zmienione słowo również po zamianie miejsc obrazków. Wspólne czytanie to także udana próba."
+        "home": "Na dwóch kartkach napisz DOM i KOT. Na dwóch innych narysuj dom i kota. Który podpis pasuje do którego obrazka? Jeśli trzeba, przeczytajcie razem, powoli łącząc dźwięki. Do druku na stronie WWW: krótkie zdania do dorysowania (Zeszyt przy stole, strona 5) i osiem książeczek do złożenia.",
+        "challenge": "Napisz „POKAŻ KOTA”, a potem zmień ostatni wyraz na „DOM”. Co teraz wskażesz? Pozwól dziecku zamienić wyraz i sprawdzić dorosłego. Po książce zapytaj: „Skąd to wiesz?” i daj wskazać to zdanie palcem.",
+        "observe": "Dziecko reaguje na zmienione słowo również po zamianie miejsc obrazków. W książkach samo wraca na wcześniejszą stronę po odpowiedź. Wspólne czytanie to także udana próba."
       }
     },
     {
@@ -2322,6 +2486,29 @@
         "home": "Miś rozdziela cztery klocki między dwie miski po równo. Raz daj po dwa, raz jeden i trzy. Kiedy zostawić układ, a kiedy coś zmienić?",
         "challenge": "Niech dziecko wymyśli własną regułę, pokaże dobry przykład i nauczy misia, jak poprawić jeden błąd.",
         "observe": "Dziecko rozpoznaje też poprawny układ i potrafi pokazać, czemu po zmianie zasada działa."
+      }
+    },
+    {
+      "id": "budowle-i-cienie",
+      "title": "Budowle i Cienie",
+      "group": "logika",
+      "tier": "core",
+      "lang": "pl",
+      "color": "#5B3F8C",
+      "icon": "games/budowle-i-cienie/icon.png",
+      "entry": "games/budowle-i-cienie/index.html",
+      "unlockDate": "2027-02-08",
+      "learning": {
+        "domain": "logika",
+        "stage": 2,
+        "requiresAny": [
+          "klocki-mario",
+          "teatr-cieni"
+        ],
+        "goal": "Cień pokazuje tylko najwyższą wieżę w każdej kolumnie. Jeden klocek może rzucać cień na dwie ściany naraz.",
+        "home": "Ustawcie obok siebie wieże z jednego, dwóch i trzech klocków. Zgaście światło i poświećcie na nie latarką z drugiego końca pokoju. Obrysujcie cień na kartce. Zburzcie wieże. Czy da się je odbudować, patrząc tylko na obrys?",
+        "challenge": "Zbudujcie coś z sześciu klocków i poświećcie najpierw z przodu, potem z boku. Który klocek można zabrać tak, żeby żaden z dwóch cieni się nie zmienił?",
+        "observe": "Dziecko obraca budowlę, zanim dołoży klocek, i pokazuje klocek, który rzuca dwa cienie albo nie rzuca żadnego nowego."
       }
     }
   ],

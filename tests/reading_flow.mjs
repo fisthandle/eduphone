@@ -3,7 +3,9 @@ export async function readingFlow(browser, {attachKidsEnv, startGame, goNext, as
   const ctx=await browser.newContext({viewport:{width:360,height:740},hasTouch:true});
   try {
     const page=await ctx.newPage();
-    const {events}=await attachKidsEnv(page);
+    // Dawne plansze 1–3 (słowo, potem polecenie) czekają, aż dziecko przejdzie zwoje z jednym słowem.
+    const oneWord=Array.from({length:12},(_,i) => i+17);
+    const {events}=await attachKidsEnv(page,{stateBox:{raw:JSON.stringify({done:oneWord})}});
     await page.goto("https://kids.local/czytanie-przygoda/index.html");
     await startGame(page);
     const words=()=>page.locator("#words").textContent();
@@ -15,13 +17,16 @@ export async function readingFlow(browser, {attachKidsEnv, startGame, goNext, as
       },id);
       await page.touchscreen.tap(x,y);
     };
-    assert(await words()==="KOT","Pierwszy zwój powinien zaczynać od słowa z Pociągu");
+    assert(await words()==="KOT","Zwój z poleceniem powinien zaczynać od słowa z Pociągu");
     await page.click("#btnHint");
     await page.click("#btnHint");
     await tap("fish");
     await tap("owl");
     await page.click("#btnReset");
     await tap("cat");
+    // Odczytane słowo zostaje na zwoju, dopóki brzmi. Potem przychodzi polecenie.
+    const phrase=()=>page.waitForFunction(()=>step===1);
+    await phrase();
     assert(await words()==="CZERWONY KLUCZ" && !events.levels.length,"Sam kot nie kończy misji");
     await page.click("#btnLang");
     assert(await words()==="RED KEY","Zmiana języka zachowuje krok");
@@ -31,23 +36,24 @@ export async function readingFlow(browser, {attachKidsEnv, startGame, goNext, as
     await page.click("#btnReset");
     const repeat=await words();
     assert(["FISH","OWL"].includes(repeat),"Powtórka nie może zawsze zaczynać się od kota");
+    assert(await page.locator("#words i").count()===0,"Powtórka bez podpowiedzi nadal podświetla sylaby");
     await tap("cat");
     assert(await words()===repeat,"Stara odpowiedź przeszła przy innym poleceniu");
     assert(events.levels.length===1 && events.levels[0].mistakes===3,"Reset ukrył pomyłki lub wystarczyła zgodność koloru");
     await page.click("#btnHint",{force:true});
     await tap(repeat==="FISH"?"fish":"owl");
+    await phrase();
     await tap("key-red");
     await page.waitForFunction(()=>won);
     assert(events.levels.map(l=>l.hints).join(",")==="2,0","Pomoc z pierwszego podejścia obciążyła powtórkę");
     assert(events.actions.some(a=>a.action==="hint_blocked"),"Wygrana odnowiła limit podpowiedzi");
-    assert(await page.locator("#words i").count()===0,"Powtórka bez podpowiedzi nadal podświetla sylaby");
     assert(!events.pageErrors.length,events.pageErrors.join(" "));
 
     await page.close();
 
     // Zgadywanie to przeciąganie rzeczy co 1–3 s, aż coś zaskoczy, bez czytania polecenia.
     // Zgadywanie prowadzi do krótszego zwoju, a po jego odczytaniu z powrotem do tej samej zagadki.
-    const guessBox={raw:JSON.stringify({level:12,done:(1<<11)-1})};
+    const guessBox={raw:JSON.stringify({level:12,done:Array.from({length:60},(_,i) => i+1).filter(id => id<12 || id>16)})};
     let guess, tries;
     const openGuess=async ()=>{
       guess=await ctx.newPage();

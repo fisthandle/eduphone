@@ -25,9 +25,11 @@
   }
   .picker.show, .v-intro.show { display: flex; }
   .picker-grid {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); grid-auto-rows: max-content;
     gap: 10px; width: 100%; max-width: 560px; max-height: min(75vh, calc(100dvh - 144px)); overflow-y: auto; padding: 4px;
   }
+  .picker-grid h2 { grid-column: 1/-1; display: flex; align-items: center; gap: 4px; margin: 10px 0 0; font-size: 18px; }
+  .picker-grid h2 svg { width: 34px; height: 34px; }
   .p-btn {
     border: 3px solid #E2CCA2; border-radius: 16px; padding: 10px 4px;
     background: #fff; font-size: 18px; font-weight: 900; color: #3E2A14;
@@ -100,24 +102,33 @@
   #undoBtn:disabled { opacity: .5; }
   #undoBtn.prompt { background: #a7eab7; outline: 2px solid #33724e; }
   .mission { background: #fffaf0; border: 2px solid #e8cd95; display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 70px; }
-  .mission svg { width: 42px; height: 42px; }
+  .mission svg { position: static; width: 42px; height: 42px; }
   #task { display: flex; flex-direction: column; }
   #status { font-size: 14px; color: #825221; }
   #remaining { color: #155945; font-size: 22px; white-space: nowrap; }
   .board-wrap { flex: 1; min-height: 0; min-width: 0; display: grid; place-items: center; }
-  .grid { display: grid; border: 4px solid #633b20; border-radius: 12px; overflow: hidden; touch-action: none;
+  .grid { position: relative; display: grid; border: 4px solid #633b20; border-radius: 12px; overflow: hidden; touch-action: none;
     box-shadow: 0 4px 0 #462612, 0 9px 18px #66401130; }
   .cell { position: relative; display: grid; place-items: center; background: linear-gradient(140deg,#fff1ce,#edd6a8); }
   .dark { background: linear-gradient(140deg,#b58151,#996335); }
   .piece-svg, .star-svg { position: absolute; width: 98%; height: 98%; pointer-events: none; filter: drop-shadow(0 2px 1px #35190565); }
   .piece-svg { z-index: 2; }
-  .star-svg { width: 72%; height: 72%; }
+  .star-svg { width: 72%; height: 72%; z-index: 2; }
+  /* Drogi: nad deską, pod figurami i kropkami. */
+  #tracks { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+  #tracks path { fill: none; stroke: #187485; stroke-width: .1; stroke-linecap: round; stroke-linejoin: round; opacity: .55; }
+  #tracks .jump { stroke-width: .16; stroke-dasharray: 1; animation: draw .44s ease-in-out both; }
+  #tracks .old { stroke: #6d3d9d; opacity: .3; }
+  #tracks.lost .old { opacity: .8; }
+  @keyframes draw { from { stroke-dashoffset: 1; } }
   .occupied .star-svg { width: 42%; height: 42%; right: 0; top: 0; z-index: 3; }
   .cell.selected { background: #88ccce; box-shadow: inset 0 0 0 3px #187485; }
   .cell.target::before, .cell.legal::after { position: absolute; content: ""; border-radius: 50%; pointer-events: none; }
   .cell.target::before { inset: 3px; border: 3px solid #ffe141; box-shadow: 0 0 0 2px #965310; }
-  .cell.legal::after { background: #238440; width: 22%; height: 22%; border: 2px solid #fff; }
+  .cell.legal::after { background: #238440; width: 22%; height: 22%; border: 2px solid #fff; z-index: 2; }
   .cell.legal.occupied::after, .cell.legal.has-star::after { background: transparent; inset: 2px; width: auto; height: auto; border: 3px solid #238440; border-radius: 8px; }
+  .blink .cell.legal::after { animation: blink .25s ease-in-out infinite alternate; }
+  @keyframes blink { to { opacity: .15; } }
   .cell.hint-sq { background: #fff596; outline: 4px solid #f6c200; outline-offset: -4px; }
   .cell.trace { box-shadow: inset 0 0 0 3px #6d3d9d; }
   .cell.check, .cell.err { background: #ff9986; box-shadow: inset 0 0 0 3px #b7271f; }
@@ -128,7 +139,7 @@
   .win.show { display: flex; }
   #winIcon { font-size: 60px; }
   .next-btn { border: none; border-radius: 22px; padding: 16px 42px; font-size: 28px; font-weight: 900; color: #fff; }
-  .p-btn svg, .v-chip svg { width: 25px; height: 25px; vertical-align: middle; }
+  .v-chip svg { width: 25px; height: 25px; vertical-align: middle; }
   .v-demo svg { width: 34px; height: 34px; }
   @media (max-width: 380px) {
     .hud { gap: 3px; }
@@ -147,10 +158,11 @@
     .hud button { width: min(95%,110px); }
     .board-wrap { grid-column: 2; grid-row: 1; }
     .mission { grid-column: 3; grid-row: 1; align-self: center; flex-direction: column; padding: 14px 5px; }
+    #winIcon { font-size: 40px; }
   }
 </style>
 <link rel="stylesheet" href="/_shared/kids-studio.css">
-<script src="/_shared/kids-start.js" data-pictures="♟️ ♜"></script>
+<script src="/_shared/kids-start.js" data-pictures="♟️ ⭐"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -161,7 +173,7 @@
 </defs></svg>
 <div class="app">
   <div class="hud">
-    <button class="badge" id="lvlLabel">1/36</button>
+    <button class="badge" id="lvlLabel">1/108</button>
     <button class="btn" id="undoBtn">↩ Cofnij</button>
     <button class="btn hint" id="hintBtn">💡2</button>
     <button class="btn" id="resetBtn" aria-label="Od nowa">↺</button>
@@ -220,7 +232,7 @@ const KB = {
   }
 };
 
-function openLevelPicker(total, curIdx, state, onPick, labelFn) {
+function openLevelPicker() {
   let el = document.getElementById("lvlPicker");
   if (!el) {
     el = document.createElement("div"); el.id = "lvlPicker"; el.className = "picker";
@@ -228,19 +240,25 @@ function openLevelPicker(total, curIdx, state, onPick, labelFn) {
     document.body.appendChild(el);
     document.getElementById("lvlPickerClose").onclick = () => el.classList.remove("show");
   }
-  const grid = document.getElementById("lvlPickerGrid"); grid.innerHTML = "";
-  const maxU = Math.min(total - 1, Math.max(0, state.maxUnlocked || 0));
-  const doneSet = new Set(state.solved || []);
-  for (let i = 0; i < total; i++) {
+  const list = document.getElementById("lvlPickerGrid"); list.innerHTML = "";
+  const last = stepOf(state.maxUnlocked || 0) + 2; // trudną planszę można ominąć
+  PATH.forEach((id, step) => {
+    if (CHAPTERS[id]) {
+      const [title, figures] = CHAPTERS[id], head = document.createElement("h2");
+      head.innerHTML = [...figures].map(icon).join("") + title;
+      list.appendChild(head);
+    }
     const b = document.createElement("button");
-    const isDone = doneSet.has(i), unlocked = i <= maxU;
-    b.className = "p-btn" + (isDone ? " done" : "") + (i === curIdx ? " cur" : "") + (!unlocked ? " locked" : "");
-    b.innerHTML = "<span>" + (labelFn ? labelFn(i) : (i + 1)) + "</span><span style='font-size:13px'>" + (isDone ? (state.best[i] ? "★".repeat(state.best[i]) : "✓") : unlocked ? "▶" : "🔒") + "</span>";
+    const isDone = state.solved.includes(id), unlocked = isDone || step <= last;
+    b.className = "p-btn" + (isDone ? " done" : "") + (id === levelIdx ? " cur" : "") + (!unlocked ? " locked" : "");
+    b.dataset.level = id + 1;
+    b.innerHTML = "<span>" + (step + 1) + "</span><span style='font-size:13px'>" + (isDone ? (state.best[id] ? "★".repeat(state.best[id]) : "✓") : unlocked ? "▶" : "🔒") + "</span>";
     b.disabled = !unlocked;
-    if (unlocked) b.onclick = () => { el.classList.remove("show"); KB.logAction("level_pick", { level: i + 1 }); onPick(i); };
-    grid.appendChild(b);
-  }
+    if (unlocked) b.onclick = () => { el.classList.remove("show"); KB.logAction("level_pick", { level: id + 1 }); loadLevel(id); };
+    list.appendChild(b);
+  });
   el.classList.add("show");
+  list.querySelector(".cur").scrollIntoView({block:"center"});
 }
 
 function initVoiceIntro(cfg) {
@@ -307,9 +325,6 @@ function icon(p) {
 const LINES = {
   pl: {
     rookGoal: "Zbierz wieżą obie gwiazdki.",
-    starGoal: "Zbierz wszystkie gwiazdki.",
-    captureGoal: "Zbij cel i ocal swoją figurę.",
-    mateGoal: "Daj mata czarnemu królowi.",
     intro: "Grasz jasnymi figurami. Dotknij figury, potem pola, albo ją przeciągnij. Na małej planszy zbieraj gwiazdki. Dalej czekają pojedynki i mat. Zielony przycisk zaczyna grę.",
     levels: "Tutaj wybierasz odkrytą planszę. Gwiazdki pokazują twój najlepszy wynik.",
     undo: "Cofnij cały ruch razem z odpowiedzią czarnych. Możesz sprawdzić inny pomysł.",
@@ -321,6 +336,9 @@ const LINES = {
     bishop: "Zbierz gwiazdki. Goniec chodzi po skosie, zawsze po tym samym kolorze.",
     queen: "Zbierz gwiazdki. Hetman może chodzić prosto i po skosie.",
     knight: "Zbierz gwiazdki. Skoczek skacze o dwa pola w jedną stronę i jedno w bok.",
+    king: "Zbierz gwiazdki. Król robi jeden krok w dowolną stronę.",
+    pawn: "Zbierz gwiazdki. Pionek idzie w górę, a bije na ukos.",
+    two: "Zbierz gwiazdki. Którą figurą ruszysz najpierw?",
     pair: "Zbierz gwiazdki królem i pionkiem. Król robi jeden krok w każdą stronę. Pionek idzie w górę, a bije na ukos.",
     guard: "Zbierz gwiazdki. Czarni strażnicy biją, gdy staniesz w ich zasięgu. Ty też możesz ich zbić.",
     defender: "Zbij figurę w złotym kółku i ocal swoją. Kto broni celu?",
@@ -329,19 +347,19 @@ const LINES = {
     mate1: "Daj mata w jednym ruchu. Czarny król musi być pod atakiem i nie mieć żadnej obrony.",
     mate2: "Daj mata w dwóch ruchach. Po twoim pierwszym ruchu czarne spróbują się obronić.",
     check: "Szach! Twój król jest pod atakiem.",
+    stride: "Na początku pionek może ruszyć o dwa pola!",
+    crown: "Pionek doszedł do końca i jest teraz hetmanem!",
     unsafe: "Po tym ruchu król byłby pod atakiem.",
     caught: "Czarne zbiły twoją figurę. Cofnij i poszukaj bezpiecznej drogi.",
     stale: "Pat. Król nie jest pod atakiem, ale czarne nie mogą się ruszyć. Cofnij i spróbuj jeszcze raz.",
     trapped: "Nie masz już ruchu. Cofnij i spróbuj innej drogi.",
     limit: "Ruchy się skończyły. Cofnij i sprawdź krótszą drogę.",
     back: "Stąd zabraknie ruchów. Cofnij i poszukaj innej drogi.",
+    ways: "Zielone kropki pokazują, dokąd może iść ta figura.",
     support: "Spójrz na zielone pola. Pokazują ruchy figury, ale czarne mogą tam czekać."
   },
   en: {
     rookGoal: "Collect both stars with your rook.",
-    starGoal: "Collect all the stars.",
-    captureGoal: "Capture the target. Keep your piece safe.",
-    mateGoal: "Checkmate the black king.",
     intro: "Play the light pieces. Tap a piece and a square, or drag it. Gather stars on the small board. Later you can try checkmate. The green button starts the game.",
     levels: "Choose an open board. Stars show your best score.",
     undo: "Take back your move and the reply. Try another idea.",
@@ -353,6 +371,9 @@ const LINES = {
     bishop: "Collect the stars. A bishop moves diagonally on a single colour.",
     queen: "Collect the stars. A queen moves straight or diagonally.",
     knight: "Collect the stars. A knight jumps two squares one way and one sideways.",
+    king: "Collect the stars. A king takes one step in any direction.",
+    pawn: "Collect the stars. A pawn moves up and captures diagonally.",
+    two: "Collect the stars. Which piece will you move first?",
     pair: "Collect the stars with your king and pawn. A king takes one step in any direction. A pawn moves up and captures diagonally.",
     guard: "Collect the stars. Black guards capture you if you land in their reach. You can capture them too.",
     defender: "Capture the piece in the golden ring and keep yours safe. Who guards the target?",
@@ -361,12 +382,15 @@ const LINES = {
     mate1: "Checkmate in one move. Attack the black king and leave no defence.",
     mate2: "Checkmate in two moves. Black will try to defend after your first move.",
     check: "Check! Your king is under attack.",
+    stride: "On its first move a pawn can go two squares!",
+    crown: "Your pawn reached the end, so now it is a queen!",
     unsafe: "That move would leave your king in check.",
     caught: "Black captured your piece. Take back the move and look for a safer route.",
     stale: "Stalemate. The king is safe but black cannot move. Take back the move and try again.",
     trapped: "You have no moves left. Take back the move and try another way.",
     limit: "No moves left. Take back a move and find a shorter route.",
     back: "You need more moves from here. Go back and try another way.",
+    ways: "Green dots show where this piece can go.",
     support: "Green dots show how your piece moves. Black may still be waiting there."
   }
 };
@@ -421,6 +445,59 @@ const LEVELS = [
   { title:"Wielki finał · mat", pieces:"Kf6 Qb4 kg8", mate:true, minMoves:2 }
 ];
 
+// Kurs figur: 72 plansze 5×5 dopisane na końcu, żeby numery w zapisach się nie zmieniły.
+// Zapis: figury | gwiazdki | najkrótsza droga. Dwie ostatnie plansze etapu nie mają ruchu zapasu.
+const COURSE = [
+  ["Wieża","R","rook",[
+    "Ra1 | b2 e3 | 4", "Rb3 | a3 d2 e4 | 5", "Rb3 Pd2 | b2 e2 b5 | 4", "Rc4 Pc3 | a1 c1 e5 | 5",
+    "Rd3 | c1 e2 b5 | 6", "Re4 Pb3 Pb4 | a3 e3 d2 | 5", "Rc4 Pd4 Pd2 | e4 a3 d1 | 6",
+    "Rd4 Pc2 Pe2 | a1 b2 d2 | 5", "Rd3 Pd2 | a2 e2 c5 | 6", "Ra1 Pd3 | b4 a3 e3 | 5", "Rd5 | d1 b2 d2 d4 | 4",
+    "Rc5 Pc2 | c1 d1 d3 e3 | 5"
+  ]],
+  ["Goniec","B","bishop",[
+    "Bb2 | e1 e3 | 4", "Be3 | a1 e1 e5 | 5", "Bd5 Pd3 | a2 e2 | 4", "Bd4 Pc3 | a1 d2 e3 | 5",
+    "Bc1 Pb2 | e1 a3 | 4", "Ba4 Pd3 | b1 c2 e2 | 5", "Bd3 Pb3 | d1 a2 e4 | 6", "Ba5 Pa2 Pb2 | c1 c3 e5 | 5",
+    "Bb2 | e1 c3 d4 e5 | 4", "Bc4 Pb3 | b1 d1 a2 e4 | 6"
+  ]],
+  ["Hetman","Q","queen",[
+    "Qa2 Pd3 Pd4 | a3 e3 | 3", "Qa5 Pc4 Pd2 Pd3 | a2 e2 a4 | 4", "Qc4 Pb2 Pb3 | a2 c2 e5 | 5",
+    "Qc2 Pd2 Pd3 Pa4 | b2 e2 | 3", "Qe4 Pd2 Pe3 | e2 a5 | 4", "Qc3 Pd2 Pd3 | b2 e2 a5 | 5",
+    "Qd3 | a1 e2 c3 c4 | 4", "Qb2 Pc3 Pd2 | a2 c2 e2 a5 | 5"
+  ]],
+  ["Skoczek","N","knight",[
+    "Nc3 | b5 c4 | 3", "Na1 | e5 d2 | 4", "Nd2 Pa3 Pa4 Pb2 | d1 c4 | 3", "Nd1 | b2 e3 c5 | 5",
+    "Nb3 | d4 c5 e5 | 5", "Na4 Pb3 Pb4 Pd2 | b1 d1 b2 | 4", "Nc3 | c4 d3 | 5",
+    "Nd3 Pa2 Pb2 Pb3 | d1 e2 | 4", "Nd3 | d2 b4 e5 | 5", "Nc5 Pc2 Pc3 Pe3 | b1 b3 b5 | 5", "Nc3 | b4 c1 e1 | 6",
+    "Nb2 | b1 c4 e3 | 5", "Ne3 | c2 e2 b4 d4 | 5", "Nc4 | b2 a4 b4 e5 | 6"
+  ]],
+  ["Król","K","king",[
+    "Kd5 | e2 c4 | 3", "Kb2 Pc2 Pc3 | b1 d3 | 4", "Kd4 | c1 e3 e5 | 5", "Kd4 | c2 c3 a4 | 4",
+    "Ka5 Pb3 Pd2 | e1 c2 a4 | 6", "Kb3 | a4 c4 e5 | 5", "Kc1 | d1 b2 c3 a5 | 6", "Kd3 | a1 e2 c3 c4 | 6"
+  ]],
+  ["Pionek","P","pawn",[
+    "Pc2 nd4 | c3 d4 d5 | 3", "Pa2 nd4 | e4 a5 | 4", "Pd2 ne3 | e4 a5 | 4", "Pe2 nd5 | e3 c5 | 4",
+    "Pd2 nc4 | e1 a5 | 5", "Pa2 rb5 | c3 a5 | 4", "Pa2 rb3 | a4 b4 | 4", "Pe2 nd3 rc4 | e3 c5 | 4"
+  ]],
+  ["Dwie figury","RB","two",[
+    "Bc4 Pc3 | c1 b5 c5 | 4", "Ra3 Pa2 | a1 e3 a5 | 4", "Ba3 Pb2 | c1 b4 e5 | 4", "Kb3 Pb2 | a2 d3 b4 | 4",
+    "Bc1 Nd2 | b2 e3 a4 | 4", "Nd4 Pd3 | e2 c5 d5 | 4", "Rc3 Pc2 | a2 d2 c4 | 4", "Bb1 Pc2 | d2 e4 d5 | 5",
+    "Bc3 Nd1 | e2 a5 e5 | 5", "Rd3 Be4 | a1 c2 e3 | 4", "Nb3 Pb2 | d2 b5 c5 | 4", "Be3 Pe2 | b2 c2 d2 | 5"
+  ]]
+];
+const CHAPTERS = {0:["Pierwsze ruchy","RBQN"], 4:["Straże","br"], 10:["Obrońcy","n"], 14:["Pojedynki","Kk"], 28:["Mat","k"]};
+for (const [title,figures,goal,boards] of COURSE) {
+  CHAPTERS[LEVELS.length] = [title,figures];
+  boards.forEach((board,k) => {
+    const [pieces,stars,min] = board.split(" | ");
+    // Pionek ma mało ruchów i swoją pierwszą planszę wygra każdy: uczy, ale się nie liczy.
+    LEVELS.push({title, n:5, pieces, stars, minMoves:+min, goal, first:!k, tight:k>=boards.length-2, practice:goal==="pawn" && !k});
+  });
+}
+// Kolejność dla dziecka: pierwsze ruchy, kurs figur, dopiero potem dawne plansze 5–36.
+const PATH = LEVELS.map((_,i) => i);
+PATH.splice(4,0,...PATH.splice(36));
+const stepOf = id => PATH.indexOf(id);
+
 const files = "abcdefgh";
 const square = (x,y) => files[x] + (y+1);
 const file = s => files.indexOf(s[0]);
@@ -435,7 +512,7 @@ const dirs = { R:straight, B:diagonal, Q:allDirs, K:allDirs, N:jumps };
 function start(l) {
   const board = {};
   for (const token of l.pieces.split(" ")) board[token.slice(1)] = token[0];
-  return {board, stars:l.stars ? l.stars.split(" ") : [], left:l.minMoves + (l.n ? 1 : 0)};
+  return {board, stars:l.stars ? l.stars.split(" ") : [], left:l.minMoves + (l.n && !l.tight ? 1 : 0)};
 }
 function locate(board,p) {
   return Object.keys(board).find(s => board[s] === p);
@@ -478,13 +555,13 @@ function play(board,{from,to}) {
   return next;
 }
 function legal(board,side=true,n=8) {
-  const result = [];
+  const result = [], king = locate(board,side ? "K" : "k");
   for (const from in board) {
     if (white(board[from]) !== side) continue;
     for (const to of reach(board,from,n)) {
       if (board[to]?.toUpperCase() === "K") continue;
       const move = {from,to};
-      if (!check(play(board,move),side,n)) result.push(move);
+      if (!king || !check(play(board,move),side,n)) result.push(move);
     }
   }
   return result;
@@ -531,13 +608,21 @@ function solution(l,s) {
   return result.value;
 }
 
-// Yield between candidates so even a long hint search can share frames with touch.
+// Najpierw droga bez zbędnych ruchów, potem z coraz większym zapasem. Gdy wszystkie ruchy szły naraz,
+// na podpowiedź przy trzech gwiazdkach i dwóch pionkach czekało się kilka sekund.
 function* findMove(l,s) {
+  let m = null;
+  for (let left=l.stars ? s.stars.length : s.left; !m && left<=s.left; left++) m = yield* findWithin(l,{...s,left});
+  return m;
+}
+// Yield between candidates so even a long hint search can share frames with touch.
+function* findWithin(l,s) {
   const queue = [{s}], seen = new Set();
   for (let i=0; i<queue.length; i++) {
     const item = queue[i], pos = item.s;
     for (const m of legal(pos.board,true,l.n)) {
       yield;
+      if (l.stars && pos.stars.length === pos.left && !pos.stars.includes(m.to)) continue;
       if (!l.n && pos.left === 1 && (l.mate ? !check(play(pos.board,m),false) : pos.board[m.to] !== l.target)) continue;
       const {next,outcome} = turn(l,pos,m);
       const first = item.first || m;
@@ -553,17 +638,25 @@ function* findMove(l,s) {
 }
 
 const LEVEL_KEYS = LEVELS.map(l => [l.n||8, l.pieces, l.stars||"", l.target||"", l.save||"", l.mate?1:0].join("|"));
-const LEVEL_INDICES = LEVELS.map((_, i) => i);
 const $ = id => document.getElementById(id);
 const grid = $("grid");
 const state = KB.load();
 state.solved ??= [];
 state.hintsUsedByLevel ??= {};
 state.best ??= {};
-KidsCourse.reconcilePack(state, LEVEL_KEYS);
+const farther = (a,b) => stepOf(b)>stepOf(a) ? b : a;
+// Zapis sprzed kursu bywa bez kluczy plansz. Bez nich dopisanie kursu skasowałoby zaliczenia i zużyte żarówki.
+if (state.courseSig===KidsCourse.signature(LEVEL_KEYS.slice(0,36))) state.solvedKeys ??= state.solved.map(i => LEVEL_KEYS[i]);
+const opened = state.maxUnlocked || 0;
+if (KidsCourse.reconcilePack(state, LEVEL_KEYS)) {
+  state.curLevel = KidsCourse.firstUnsolved(PATH, state.solved);
+  state.maxUnlocked = state.solved.reduce(farther, state.solved.length ? farther(opened,state.curLevel) : 0);
+}
+KidsCourse.follow(PATH, () => state.solved);
 const MAX_HINTS = 2;
-let levelIdx, cur, pos, selected, hint, trace, failure, drag, pendingHint, timer;
+let levelIdx, cur, pos, selected, hint, trace, jump, attempt, failure, drag, pendingHint, timer, peek;
 let historyMoves, mistakes, hintsUsed, undos, startedAt, busy, won, audioCtx, flow;
+const told = new Set(); // zasady pionka powiedziane w tej wizycie
 const messages = {
   caught:"Zbicie", stale:"Pat", trapped:"Brak ruchu", limit:"Koniec ruchów", back:"Spróbuj inaczej"
 };
@@ -582,6 +675,7 @@ function beep(freqs, dur = 0.09) {
 
 
 function instruction() {
+  if (cur.goal) return cur.goal;
   if (levelIdx < 5) return ["rook","bishop","queen","knight","pair"][levelIdx];
   if (cur.mate) return cur.minMoves === 1 ? "mate1" : "mate2";
   if (cur.save) return "rescue";
@@ -597,29 +691,52 @@ function stopWork() {
   cancelAnimationFrame(pendingHint);
   pendingHint = null;
   busy = false;
+  hideMoves();
 }
-function choosePiece() {
-  const available = legal(pos.board,true,cur.n);
-  selected = available[0]?.from;
+// Kto zacznie w parze, decyduje dziecko, więc na starcie nikt nie jest zaznaczony.
+const undecided = () => cur.goal==="two" && !historyMoves.length;
+// Po ruchu wybrana zostaje ta sama figura. Pionek, który tylko ustępuje drogi, oddaje wybór głównej.
+function choosePiece(last) {
+  const movers = legal(pos.board,true,cur.n).map(m=>m.from), leader = s => pos.board[s]!=="P";
+  const again = movers.includes(last) && (cur.goal==="two" || leader(last)) && last;
+  selected = undecided() ? null : again || movers.find(leader) || movers[0];
+}
+// Kropki leżą stale na planszach 1–5 i na pierwszej planszy każdej figury z kursu.
+// Dalej ruchy figury widać tylko, gdy dziecko jej dotyka, i chwilę potem.
+function showMoves(from,ms,blink=false) {
+  hideMoves();
+  // Zablokowana figura tylko kręci głową, a wybrana zostaje poprzednia.
+  if (!reach(pos.board,from,cur.n || 8).length) return;
+  selected = from;
+  if (hint?.from!==from) hint = null;
+  grid.classList.toggle("blink",blink);
+  peek = setTimeout(()=>{ hideMoves(); render(); },ms);
+}
+function hideMoves() {
+  clearTimeout(peek);
+  peek = null;
+  grid.classList.remove("blink");
 }
 function loadLevel(idx) {
   stopWork();
+  if (idx!==levelIdx) attempt = null;
   levelIdx = Math.max(0, Math.min(LEVELS.length-1,idx));
   cur = LEVELS[levelIdx];
   pos = start(cur);
   historyMoves = [];
   mistakes = undos = 0;
-  hint = trace = failure = null;
+  hint = trace = jump = failure = null;
   won = false;
   startedAt = Date.now();
   hintsUsed = state.hintsUsedByLevel[levelIdx] || 0;
   choosePiece();
   $("win").classList.remove("show");
-  $("lvlLabel").textContent = (levelIdx+1)+"/"+LEVELS.length;
+  $("lvlLabel").textContent = (stepOf(levelIdx)+1)+"/"+LEVELS.length;
   $("title").textContent = cur.title;
   state.curLevel = levelIdx;
   KB.save(state);
-  KB.logAction("level_start",{level:levelIdx+1, goal:instruction()});
+  KB.logAction("level_start",{level:levelIdx+1, step:stepOf(levelIdx)+1, goal:instruction(),
+    ...(cur.practice && {scored:false, practice:true})});
   const n = cur.n || 8;
   grid.style.gridTemplateColumns = grid.style.gridTemplateRows = "repeat("+n+",minmax(0,1fr))";
   grid.innerHTML = "";
@@ -631,10 +748,11 @@ function loadLevel(idx) {
       grid.appendChild(cell);
     }
   }
+  grid.insertAdjacentHTML("beforeend",'<svg id="tracks" viewBox="0 0 '+n+' '+n+'"></svg>');
   render();
-  const goal = LINES.pl[cur.mate ? "mateGoal" : cur.target ? "captureGoal" : levelIdx === 0 ? "rookGoal" : "starGoal"];
+  const goal = LINES.pl[levelIdx ? instruction() : "rookGoal"];
   KidsStart.goal(goal);
-  if (KidsVoice.introduce(goal,levelIdx)) KB.speak(goal);
+  if (KidsVoice.changedGoal(goal)) KB.speak(goal);
 }
 function updateMission() {
   const inCheck = check(pos.board,true,cur.n);
@@ -649,12 +767,27 @@ function updateMission() {
   $("hintBtn").textContent = "💡"+Math.max(0,rem);
   $("hintBtn").style.opacity = rem>0 ? "1" : "0.5";
 }
+// Droga ruchu w polach planszy. Skoczek idzie dwa pola prosto i jedno w bok, reszta prosto do celu.
+const leaps = ({from,to}) => Math.abs((file(from)-file(to))*(rank(from)-rank(to)))===2;
+function track(kind,m) {
+  const at = (x,y) => (x+.5)+" "+((cur.n || 8)-y-.5), [x,y,a,b] = [file(m.from),rank(m.from),file(m.to),rank(m.to)];
+  const corner = leaps(m) ? "L"+(Math.abs(a-x)===2 ? at(a,y) : at(x,b)) : "";
+  return '<path class="'+kind+'" pathLength="1" d="M'+at(x,y)+corner+"L"+at(a,b)+'"/>';
+}
+function drawTracks(legalTo) {
+  const ways = legalTo.map(to=>({from:selected,to})).filter(leaps).map(m=>track("way",m));
+  const lines = (attempt || []).map(m=>track("old",m)).concat(ways.length ? ways : jump ? track("jump",jump) : []).join("");
+  const svg = $("tracks");
+  svg.classList.toggle("lost",!!failure);
+  if (lines !== svg.dataset.lines) svg.dataset.lines = svg.innerHTML = lines;
+}
 function render(err=null) {
   updateMission();
-  const dots = !won && !busy && !failure && (levelIdx<3 || mistakes>=2 || hint);
+  const dots = !won && !busy && !failure && (levelIdx<5 || cur.first || mistakes>=2 || hint || peek);
   const legalTo = dots ? legal(pos.board,true,cur.n).filter(m=>m.from===selected).map(m=>m.to) : [];
   const checked = check(pos.board,true,cur.n) ? "K" : check(pos.board,false,cur.n) ? "k" : null;
-  for (const cell of grid.children) {
+  drawTracks(legalTo);
+  for (const cell of grid.querySelectorAll("[data-sq]")) {
     const t = cell.dataset.sq, p = pos.board[t], star = pos.stars.includes(t);
     const cls = ["cell", (file(t)+rank(t))%2 ? "light" : "dark"];
     if (p) cls.push("occupied",white(p)?"white":"black");
@@ -666,6 +799,7 @@ function render(err=null) {
       cls.push("selected");
       if (levelIdx<2 && !historyMoves.length) cls.push("invite");
     }
+    if (!selected && p && white(p)) cls.push("invite");
     if (t===hint?.to) cls.push("hint-sq");
     if (t===trace?.from || t===trace?.to) cls.push("trace");
     if (t===err || (failure==="caught" && t===trace?.to)) cls.push("err");
@@ -691,19 +825,20 @@ function report(success) {
 }
 function finish() {
   won = true;
+  attempt = null;
   const used = report(true);
   const cost = historyMoves.length-cur.minMoves + used + Math.max(undos, Number(mistakes>0));
   const stars = Math.max(1,3-cost);
   state.best[levelIdx] = Math.max(state.best[levelIdx] || 0,stars);
   if (!state.solved.includes(levelIdx)) state.solved.push(levelIdx);
   KidsCourse.markSolvedKey(state, LEVEL_KEYS, levelIdx);
-  const next = KidsCourse.nextUnsolved(LEVEL_INDICES, levelIdx, state.solved);
-  state.maxUnlocked = Math.max(state.maxUnlocked || 0, next);
+  const next = KidsCourse.nextUnsolved(PATH, stepOf(levelIdx), state.solved);
+  state.maxUnlocked = farther(state.maxUnlocked || 0, next);
   state.curLevel = next;
   KB.save(state);
   KB.report(state.solved.length,state.solved.length===LEVELS.length);
   $("winIcon").textContent = "⭐".repeat(stars);
-  $("nextBtn").textContent = (state.solved.length >= LEVELS.length && levelIdx===LEVELS.length-1) ? "🏆 Poziomy" : "▶ Dalej";
+  $("nextBtn").textContent = (state.solved.length >= LEVELS.length && levelIdx===PATH.at(-1)) ? "🏆 Poziomy" : "▶ Dalej";
   beep([523,659,784,1046],0.13);
   timer = setTimeout(()=> $("win").classList.add("show"),600);
 }
@@ -712,8 +847,19 @@ function wrong(reason,sq) {
   KB.logAction("mistake",{level:levelIdx+1,reason,sq});
   beep([250,180]);
   render(sq);
-  const message = LINES.pl[reason] || (mistakes===2 && LINES.pl.support);
+  const guarded = Object.values(pos.board).some(p=>!white(p));
+  const message = LINES.pl[reason] || (mistakes===2 && LINES.pl[guarded ? "support" : "ways"]);
   if (message && KidsVoice.remind(message)) KB.speak(message);
+}
+// Nieudana próba zostawia na planszy ślad swojej drogi.
+function fail(reason) {
+  failure = reason;
+  if (cur.stars) {
+    attempt = historyMoves.map(a=>a.move);
+    if (jump!==trace) jump = null; // zostaje tylko skok czarnego skoczka, który zbił figurę
+  }
+  wrong(reason);
+  report(false);
 }
 function animate(m,duration) {
   const from = grid.querySelector('[data-sq="'+m.from+'"]');
@@ -721,63 +867,90 @@ function animate(m,duration) {
   const piece = from.querySelector(".piece-svg");
   from.classList.add("moving");
   const dx = to.offsetLeft-from.offsetLeft, dy = to.offsetTop-from.offsetTop;
-  piece.animate([{ transform:"translate(0,0)" },{ transform:"translate("+dx+"px,"+dy+"px)" }],
-    {duration,fill:"forwards",easing:"ease-in-out"});
-  const victim = to.querySelector(".piece-svg");
-  if (victim) victim.animate([{opacity:1,transform:"scale(1)"},{opacity:0,transform:"scale(.35)"}],
-    {duration:duration/2,delay:duration/2,fill:"forwards"});
+  const at = (x,y,size) => ({transform:"translate("+x+"px,"+y+"px) scale("+size+")", easing:"ease-in-out"});
+  const way = [at(0,0,1),at(dx,dy,1)];
+  if (leaps(m)) {
+    // Skok widać: dwa pola prosto, zakręt i jedno w bok, wysoko nad innymi figurami.
+    duration = 440;
+    way.splice(1,0,{...(Math.abs(dx)>Math.abs(dy) ? at(dx,0,1.3) : at(0,dy,1.3)), offset:.62});
+  }
+  piece.animate(way,{duration,fill:"forwards"});
+  for (const [kind,size] of [[".piece-svg",.35],[".star-svg",1.9]]) to.querySelector(kind)?.animate(
+    [{opacity:1,transform:"scale(1)"},{opacity:0,transform:"scale("+size+")"}],{duration:duration/2,delay:duration/2,fill:"forwards"});
+  return duration;
+}
+function rock(sq) {
+  grid.querySelector('[data-sq="'+sq+'"] .piece-svg').animate(
+    [0,-14,11,-7,4,0].map(a=>({transform:"rotate("+a+"deg)",transformOrigin:"50% 90%"})),500);
+}
+// Nikt nie jest wybrany, więc zgłaszają się wszystkie jasne figury.
+function askWho() {
+  beep([440,550],.05);
+  for (const piece of grid.querySelectorAll(".white .piece-svg")) piece.animate(
+    [{transform:"none"},{transform:"translateY(-18%)"},{transform:"none"}],{duration:300,iterations:2});
 }
 function makeMove(from,to,dragged) {
   if (won || busy || failure || !from || from===to) return;
   const m = legal(pos.board,true,cur.n).find(a=>a.from===from && a.to===to);
   if (!m) {
     const unsafe = reach(pos.board,from,cur.n || 8).includes(to);
+    showMoves(from,1000,true);
     wrong(unsafe ? "unsafe" : "movement",to);
+    rock(from);
     return;
   }
   stopWork();
   busy = true;
-  historyMoves.push({pos,selected:from,trace});
+  historyMoves.push({pos,selected:from,trace,move:m});
   const {next,reply,outcome} = turn(cur,pos,m);
+  const starred = next.stars.length<pos.stars.length, pawn = pos.board[from]==="P", crowned = pawn && next.board[to]==="Q";
+  const rule = crowned ? "crown" : pawn && rank(to)-rank(from)===2 ? "stride" : "";
   KB.logAction("move",{level:levelIdx+1,from,to,moves:historyMoves.length,reply});
   hint = trace = null;
+  jump = leaps(m) ? m : null;
   render();
   function complete() {
     pos = next;
     busy = false;
-    choosePiece();
+    choosePiece(to);
     if (outcome==="win") {
       finish();
     } else if (outcome) {
-      failure = outcome;
-      wrong(outcome);
-      report(false);
+      fail(outcome);
+      // Drugie z szybkich dotknięć nie może od razu zabrać dziecku sprzed oczu nieudanej próby.
+      busy = true;
+      timer = setTimeout(()=>{ busy = false; },500);
       return;
     } else {
-      beep([520,660],.06);
+      beep(crowned ? [392,523,659,1047] : starred ? [784,988,1319] : [520,660],.06);
       if (check(pos.board,true,cur.n)) KB.speak(LINES.pl.check);
+      // Raz w wizycie, dalej wystarczy obraz i dźwięk.
+      else if (rule && !told.has(rule)) {
+        told.add(rule);
+        KB.speak(LINES.pl[rule]);
+      }
     }
     render();
+    if (crowned) grid.querySelector('[data-sq="'+to+'"] .piece-svg').animate(
+      [{transform:"scale(.3)"},{transform:"scale(1.3)"},{transform:"scale(1)"}],450);
   }
   function blackTurn() {
     if (!reply) return complete();
     pos = { ...next, board:play(pos.board,m) };
     trace = reply;
+    if (leaps(reply)) jump = reply;
     render();
     timer = setTimeout(()=>{
-      animate(reply,320);
-      timer = setTimeout(complete,320);
+      timer = setTimeout(complete,animate(reply,320));
     },180);
   }
   if (dragged) blackTurn();
-  else {
-    animate(m,170);
-    timer = setTimeout(blackTurn,170);
-  }
+  else timer = setTimeout(blackTurn,animate(m,170));
 }
 
 grid.onpointerdown = e => {
-  if (drag || busy || won || failure || !e.isPrimary || e.button!==0) return;
+  if (drag || busy || won || !e.isPrimary || e.button!==0) return;
+  if (failure) return takeBack(true);
   const cell = e.target.closest(".cell");
   if (!cell) return;
   const from = cell.dataset.sq, p = pos.board[from];
@@ -785,8 +958,14 @@ grid.onpointerdown = e => {
   const clean = () => {
     drag = null;
     cell.classList.remove("dragging");
-    if (piece) piece.style.transform = "";
+    if (!piece) return;
+    piece.style.transform = "";
+    showMoves(from,2000);
   };
+  if (piece) {
+    showMoves(from,60_000);
+    render();
+  }
   // Blur from the previous HUD button would otherwise cancel this new drag.
   grid.focus({preventScroll:true});
   drag = window.KidsSafeDrag.begin(e,{
@@ -800,27 +979,34 @@ grid.onpointerdown = e => {
     onCancel:clean,
     onEnd(ev,{moved}) {
       clean();
-      const to = document.elementFromPoint(ev.clientX,ev.clientY)?.closest(".cell")?.dataset.sq;
-      if (!to) return;
-      if (piece && moved && to!==from) makeMove(from,to,true);
+      // Drżący palec bywa na końcu już nad sąsiednim polem, a to wciąż stuknięcie tego, na którym stanął.
+      const to = moved ? document.elementFromPoint(ev.clientX,ev.clientY)?.closest(".cell")?.dataset.sq : from;
+      if (piece && to && to!==from) makeMove(from,to,true);
       else if (piece) {
-        selected = from;
-        if (hint?.from!==from) hint = null;
+        beep([440],.05);
         render();
-      } else if (to===from) makeMove(selected,to,false);
+        if (!legal(pos.board,true,cur.n).some(m=>m.from===from)) rock(from);
+      } else if (to===from) selected ? makeMove(selected,to,false) : askWho();
     }
   });
 };
-$("undoBtn").onclick = () => {
+// ↩ cofa jeden ruch. Dotknięcie planszy po nieudanej próbie ustawia ją od początku.
+function takeBack(all) {
   if (won || !historyMoves.length) return;
   stopWork();
   for (const a of grid.getAnimations({subtree:true})) a.cancel();
+  if (all) {
+    historyMoves.length = 1;
+    beep([330,440],.07);
+  }
   ({pos,selected,trace} = historyMoves.pop());
-  failure = hint = null;
+  choosePiece(selected);
+  failure = hint = jump = null;
   undos++;
   KB.logAction("undo",{level:levelIdx+1,moves:historyMoves.length});
   render();
-};
+}
+$("undoBtn").onclick = () => takeBack();
 $("hintBtn").onclick = () => {
   if (won || busy || pendingHint!=null) return;
   if (hintsUsed>=MAX_HINTS) {
@@ -838,12 +1024,7 @@ $("hintBtn").onclick = () => {
       return;
     }
     pendingHint = null;
-    if (!r.value) {
-      failure = "back";
-      wrong("back");
-      report(false);
-      return;
-    }
+    if (!r.value) return fail("back");
     hint = r.value;
     selected = hint.from;
     state.hintsUsedByLevel[levelIdx] = ++hintsUsed;
@@ -863,10 +1044,10 @@ $("resetBtn").onclick = () => {
 $("pieceTag").onclick = announce;
 $("lvlLabel").onclick = () => {
   if (busy || won) return;
-  openLevelPicker(LEVELS.length,levelIdx,state,loadLevel,i=>(i+1)+" "+icon(LEVELS[i].pieces[0]));
+  openLevelPicker();
 };
 $("nextBtn").onclick = () => {
-  const last = state.solved.length >= LEVELS.length && levelIdx===LEVELS.length-1;
+  const last = state.solved.length >= LEVELS.length && levelIdx===PATH.at(-1);
   loadLevel(state.curLevel);
   if (last) $("lvlLabel").click();
 };
@@ -879,7 +1060,7 @@ const pl = LINES.pl;
 initVoiceIntro({
   title:"Szachy Odkrywcy", demo:icon("K")+icon("n"), speech:pl.intro,
   legend:[
-    {icon:"1/36",bg:"#fff",label:"Poziomy",say:pl.levels},
+    {icon:"1/108",bg:"#fff",label:"Poziomy",say:pl.levels},
     {icon:"↩",bg:"#fff",label:"Cofnij",say:pl.undo},
     {icon:"💡",bg:"#fbd000",label:"Wskazówka",say:pl.hint},
     {icon:"↺",bg:"#ead9b7",label:"Od nowa",say:pl.reset},

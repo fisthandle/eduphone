@@ -104,7 +104,8 @@
   }
   .palette.dense .tool-btn { min-height: 54px; padding: 3px 2px; border-radius: 14px; }
   .palette.dense .t-art { height: 30px; }
-  .palette.dense .t-lbl { font-size: 10.5px; }
+  .palette.dense .t-lbl, .palette.slim .t-lbl { font-size: 10.5px; }
+  .palette.slim .tool-btn { padding-inline: 0; }
 
   .tool-btn {
     min-width: 0; min-height: 70px; border: 3px solid #D3C2A3; border-radius: 17px;
@@ -130,7 +131,9 @@
     height: 40px; width: 100%; display: flex; align-items: center; justify-content: center;
     pointer-events: none;
   }
-  .t-art svg { max-width: 100%; max-height: 100%; display: block; }
+  .t-art canvas, #ghost canvas { width: 100%; height: 100%; padding: 0 3px; object-fit: contain; }
+  .v-chip canvas { height: 100%; }
+  .v-chip canvas + canvas { margin-left: 6px; }
   .t-lbl {
     font-size: 11.5px; font-weight: 900; color: #3A2E1E; text-align: center;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
@@ -150,6 +153,7 @@
     to { filter: brightness(1.08); transform: scale(1.015); }
   }
   .next-btn:active { transform: translateY(2px); }
+  .palette[hidden] + .foot .next-btn { height: 70px; }
 
   .overlay {
     position: fixed; inset: 0; background: rgba(249,242,226,0.97);
@@ -205,6 +209,13 @@
   }
   .p-btn.done { background: #DDF5E6; border-color: #43B047; }
   .p-btn.cur { border-color: #D98218; outline: 3px solid #FBD000; }
+  .p-head { grid-column: 1/-1; text-align: left; font-size: 17px; font-weight: 900; color: #4A3820; }
+  .p-art { height: 42px; width: 28px; background: center/contain no-repeat; }
+  .p-art.lantern { background-image: url(lantern.svg); }
+  .p-art.tree { background-image: url(tree.svg); }
+  .p-art.fridge { background: url(fridge.svg) 66.67% 0/400% 100%; }
+  .p-art.bell { width: 42px; background: url(bell.svg) -280px -21px/350px 168px; }
+  .p-art.deskfan { width: 23px; background: url(fan.svg) -46px 0/71px 42px, url(fan.svg) -25.500px 0/71px 42px, url(fan.svg) 0 0/71px 42px; }
   .p-sub { font-size: 10px; font-weight: 800; color: #6B5742; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   @media (max-width: 380px) and (orientation: portrait) {
@@ -219,6 +230,7 @@
     .tool-btn { min-height: 62px; }
     .palette.dense .tool-btn { min-height: 50px; }
     .next-btn { height: 40px; font-size: 16px; }
+    .palette[hidden] + .foot .next-btn { height: 62px; }
   }
 
   @media (orientation: landscape) {
@@ -265,21 +277,20 @@
   .qty:empty { display: none; }
   .palette.returning { outline: 4px dashed #ca5029; border-radius: 15px; }
   .t-art { font: 900 25px system-ui; }
-  .t-art b { position: absolute; left: 0; bottom: 0; font-size: 15px; }
+  .t-art b { position: absolute; left: 0; top: 0; font-size: 15px; }
   .palette, .palette.dense { grid-template-columns: repeat(var(--n), minmax(0,1fr)); }
   .step-pill.current { border-color: #e19916; }
   .steps-chip { left: 50%; transform: translateX(-50%); bottom: 5px; white-space: nowrap; gap: 3px; }
   .step-pill { padding: 3px 5px; }
   .status-chip, .meter-chip { top: 5px; font-size: 12px; }
   .status-chip { max-width: 54%; }
-  .next-btn[hidden], .foot:has([hidden]) { display: none; }
+  .palette[hidden], .next-btn[hidden], .foot:has([hidden]) { display: none; }
   .v-chip { height: 23px; }
   .v-item { padding: 3px; }
   .overlay { padding-top: 60px; }
   .v-actions { flex-shrink: 0; }
   #ghost { pointer-events: none; position: fixed; top: 0; left: 0; height: 58px; width: 58px; background: #fff8dfef; border: 2px solid #d98218; border-radius: 15px; padding: 6px; z-index: 20; }
-  #ghost svg { width: 100%; height: 100%; }
-  #ghost b { position: absolute; bottom: 0; left: 0; }
+  #ghost b { position: absolute; top: 0; left: 0; }
   @media (orientation: landscape) {
     .overlay { padding: 6px 12px 10px 72px; }
     .modal-head { padding: 0; }
@@ -299,7 +310,7 @@
 <div class="app">
   <div class="hud">
     <div class="hud-left">
-      <button class="lvl-pill" id="btnLevels" aria-label="Wybierz poziom">1/17</button>
+      <button class="lvl-pill" id="btnLevels" aria-label="Wybierz poziom">1</button>
       <div class="hud-title" id="hudTitle">Zamknij obwód!</div>
     </div>
     <div class="hud-pills">
@@ -352,7 +363,7 @@
   <div class="modal-card">
     <div class="modal-head">
       <span style="font-size:26px">⚡</span>
-      <span class="modal-title" id="pickerTitle">Wybierz poziom (1–17)</span>
+      <span class="modal-title" id="pickerTitle">Zadania</span>
     </div>
     <div class="picker-grid" id="pickerGrid"></div>
     <div class="v-actions">
@@ -362,6 +373,8 @@
 </div>
 
 <div id="ghost" hidden></div>
+<script src="repairs.js"></script>
+<script src="places.js"></script>
 <script>
 // STEM Objective Tag:
 // Domain · Physical Science & Electrical Engineering · Concept: Real DC Modified Nodal Analysis (G*V=I), Ohm's Law, closed loops, conductors vs insulators, DC motor polarity, series vs parallel brightness, independent switched branches, short-circuit thermal fuse protection, series voltage addition (6V) & SPDT two-way staircase wiring · Age band 5–8
@@ -429,6 +442,11 @@ const LINES = {
     m15: "Rozkręć wiatrak i rozświetl jasno oba pokoje. Pilnuj zapasu przewodów!",
     m16: "Oświetl kuchnię. W sypialni włącz i wyłącz światło. Lampki ogrodowe potrzebują razem sześciu woltów.",
     m17: "To twój wolny warsztat! Co dziś zbudujesz?",
+    lantern: "Latarnia zgasła. Napraw ją!",
+    bell: "Dzwonek milczy. Napraw go!",
+    tree: "Choinka nie świeci. Napraw lampki!",
+    fridge: "W lodówce jest ciemno. Napraw światło!",
+    deskfan: "Wiatraczek stanął. Napraw go!",
     win: "Działa! Świetna robota!",
     levels: "Tu wybierasz zadanie albo wolny warsztat.",
     lang: "Tu zmieniasz język.",
@@ -466,6 +484,11 @@ const LINES = {
     m15: "Spin the fan and make both rooms bright with your limited supply of wires!",
     m16: "Keep the kitchen lit. Switch the bedroom light. Both garden lamps share six volts.",
     m17: "Welcome to your own workshop! What will you build?",
+    lantern: "The street lamp went out. Fix it!",
+    bell: "The doorbell is silent. Fix it!",
+    tree: "The tree lights are out. Fix them!",
+    fridge: "The fridge is dark inside. Fix the light!",
+    deskfan: "The fan has stopped. Fix it!",
     win: "It works! Great job!",
     levels: "Pick a challenge or the free workshop.",
     lang: "Change the language here.",
@@ -496,7 +519,9 @@ const names = {
   garden: ["Ogród","Garden"], levels: ["Zadania","Levels"], lang: ["Język","Language"],
   hint: ["Podpowiedź","Hint"], reset: ["Od nowa","Restart"], help: ["Pomoc","Help"],
   repeat: ["Powtórz","Repeat"],
-  next: ["Dalej","Next"], lever: ["Przełącz","Switch"], material: ["Próbki","Samples"]
+  next: ["Dalej","Next"], lever: ["Przełącz","Switch"], material: ["Próbki","Samples"],
+  lantern: ["Latarnia","Street lamp"], bell: ["Dzwonek","Doorbell"], tree: ["Choinka","Tree lights"],
+  fridge: ["Lodówka","Fridge"], deskfan: ["Wiatraczek","Fan"]
 };
 const roomIcons = { kitchen:"🍳", bedroom:"🌙", garden:"🌻" };
 const COMP_SPECS = {
@@ -517,8 +542,10 @@ const rooms = { kitchen:1, bedroom:1, switch:1 };
 // A dot is an open socket, a space is outside the introductory track.
 const preset = {
   "┌":["bend",1], "┐":["bend",2], "└":["bend",0], "┘":["bend",3],
-  "├":["tee",0], "┤":["tee",2], "│":["wire",1], "─":["wire",0],
-  B:["battery",0], L:["bulb",0]
+  "├":["tee",0], "┬":["tee",1], "┤":["tee",2], "┴":["tee",3], "│":["wire",1], "─":["wire",0],
+  B:["battery",0], "↓":["battery",1], "←":["battery",2], "↑":["battery",3],
+  L:["bulb",0], D:["buzzer",0], W:["fan",0], S:["switch",0], s:["switch",1], O:["switch",0], o:["switch",1],
+  C:["copper",0], c:["copper",1], F:["foil",0], f:["foil",1], P:["pencil",0], p:["pencil",1], X:["wood",0], R:["rubber",0]
 };
 const LEVELS = [
   ["Pierwszy blask","First light","light",{wire:1,bend:1}, ["┌B┐",". │","└L."]],
@@ -538,13 +565,23 @@ const LEVELS = [
   ["Na styk","Tight budget","budget",{...kit,wire:1,tee:4,bulb:2,fan:1}],
   ["Panel domu","Home panel","final",{...kit,wire:4,tee:4,battery:2,...rooms,garden:2}],
   ["Wolny warsztat 🛠️","Free workshop 🛠️","sandbox",
-    Object.fromEntries([...Object.keys(splitKit),"bulb","switch","spdt","buzzer","fan",...Object.keys(materials)].map(k=>[k,Infinity]))]
-].map(([labelPl,labelEn,goal,stock,layout],i) => {
+    Object.fromEntries([...Object.keys(splitKit),"bulb","switch","spdt","buzzer","fan",...Object.keys(materials)].map(k=>[k,Infinity]))],
+  ...REPAIRS.map(([place,rows,missing,tray],i) => {
+    const nr = " "+REPAIRS.slice(0,i+1).filter(row => row[0]===place).length, stock = {};
+    for (const ch of tray) stock[preset[ch][0]] = (stock[preset[ch][0]] || 0)+1;
+    return [names[place][0]+nr,names[place][1]+nr,"fix",stock,rows.split("/"),place,missing];
+  })
+].map(([labelPl,labelEn,goal,stock,layout,place,missing],i) => {
   const size = i>=13 ? 6 : 5;
-  const free = i>=5;
-  return { id:i+1,labelPl,labelEn,goal,stock,layout,free,
+  const free = i>=5 && !place;
+  return { id:i+1,labelPl,labelEn,goal,stock,layout,free,place,missing,teach:i<2 || i===17,
     cols:free ? size : layout[0].length, rows:free ? size : layout.length };
 });
+// Naprawy stoją na trasie po 5. planszy, a w tablicy na końcu, bo zapis i dziennik pamiętają numery.
+const ROUTE = [...LEVELS.slice(0,5),...LEVELS.slice(17),...LEVELS.slice(5,17)];
+const stepOf = lv => ROUTE.indexOf(lv)+1;
+// Rozdziały na liście plansz: od której planszy trasy się zaczynają.
+const CHAPTERS = { 0:["🔋 Początek","🔋 Start"], 5:["🔧 Naprawy","🔧 Repairs"], [ROUTE.length-12]:["🏠 Duży warsztat","🏠 Big workshop"] };
 
 function solveMNA(numNodes, edges, spdts) {
   // Collect active voltage sources (intact batteries)
@@ -694,82 +731,6 @@ function solveMNA(numNodes, edges, spdts) {
 }
 
 // =========================================================================
-// SVG TOOL ICONS FOR PALETTE BUTTONS (clean crisp custom vectors)
-// =========================================================================
-function toolSvg(kind) {
-  switch (kind) {
-    case "wire":
-      return `<svg viewBox="0 0 80 42" width="62" height="32" aria-hidden="true">
-        <rect x="10" y="15" width="60" height="12" rx="6" fill="#2B7DE9" stroke="#14458A" stroke-width="3"/>
-        <line x1="20" y1="21" x2="60" y2="21" stroke="#FFE46B" stroke-width="3" stroke-dasharray="6 6" stroke-linecap="round"/>
-        <circle cx="12" cy="21" r="7" fill="#F0B429" stroke="#855808" stroke-width="2.5"/>
-        <circle cx="68" cy="21" r="7" fill="#F0B429" stroke="#855808" stroke-width="2.5"/>
-      </svg>`;
-    case "bulb":
-      return `<svg viewBox="0 0 64 50" width="46" height="36" aria-hidden="true">
-        <circle cx="32" cy="21" r="16" fill="#FFF3A1" stroke="#B67800" stroke-width="3"/>
-        <path d="M26 24 Q29 14 32 22 Q35 14 38 24" fill="none" stroke="#E07000" stroke-width="2.6" stroke-linecap="round"/>
-        <rect x="24" y="34" width="16" height="10" rx="3" fill="#607282" stroke="#2D3A45" stroke-width="2.5"/>
-        <line x1="25" y1="39" x2="39" y2="39" stroke="#CFD8DC" stroke-width="2"/>
-      </svg>`;
-    case "switch":
-      return `<svg viewBox="0 0 80 44" width="62" height="34" aria-hidden="true">
-        <rect x="8" y="24" width="64" height="13" rx="6" fill="#2E9E5B" stroke="#175C33" stroke-width="2.6"/>
-        <line x1="18" y1="25" x2="54" y2="10" stroke="#E59819" stroke-width="5" stroke-linecap="round"/>
-        <circle cx="56" cy="9" r="5.5" fill="#D83A2E" stroke="#7A1710" stroke-width="2"/>
-        <circle cx="18" cy="28" r="5.5" fill="#F0B429" stroke="#855808" stroke-width="2"/>
-        <circle cx="62" cy="28" r="5.5" fill="#F0B429" stroke="#855808" stroke-width="2"/>
-      </svg>`;
-    case "battery":
-      return `<svg viewBox="0 0 84 44" width="64" height="34" aria-hidden="true">
-        <rect x="8" y="8" width="64" height="28" rx="6" fill="#2F4052" stroke="#19232E" stroke-width="2.6"/>
-        <rect x="44" y="8" width="28" height="28" rx="5" fill="#D83A2E" stroke="#19232E" stroke-width="2.6"/>
-        <rect x="72" y="15" width="7" height="14" rx="2" fill="#F0B429" stroke="#855808" stroke-width="2"/>
-        <text x="25" y="27" text-anchor="middle" fill="#FFF" font-size="18" font-weight="900">−</text>
-        <text x="58" y="28" text-anchor="middle" fill="#FFF" font-size="18" font-weight="900">+</text>
-      </svg>`;
-    case "fan":
-      return `<svg viewBox="0 0 56 50" width="44" height="38" aria-hidden="true">
-        <g transform="translate(28,25)">
-          <path d="M0 0 L-7 -19 L7 -19 Z" fill="#2E90E8" stroke="#13467A" stroke-width="2"/>
-          <path d="M0 0 L19 -7 L19 7 Z" fill="#FBD000" stroke="#8A6500" stroke-width="2"/>
-          <path d="M0 0 L7 19 L-7 19 Z" fill="#2E90E8" stroke="#13467A" stroke-width="2"/>
-          <path d="M0 0 L-19 7 L-19 -7 Z" fill="#FBD000" stroke="#8A6500" stroke-width="2"/>
-          <circle cx="0" cy="0" r="6" fill="#FFF" stroke="#1F3B52" stroke-width="2.5"/>
-        </g>
-      </svg>`;
-    case "buzzer":
-      return `<svg viewBox="0 0 68 46" width="52" height="34" aria-hidden="true">
-        <rect x="10" y="7" width="34" height="32" rx="9" fill="#8B48C6" stroke="#4D1F7A" stroke-width="2.8"/>
-        <circle cx="27" cy="23" r="9" fill="#32184C" stroke="#E0C3FC" stroke-width="2"/>
-        <path d="M50 15 Q56 23 50 31 M56 10 Q64 23 56 36" fill="none" stroke="#8B48C6" stroke-width="3" stroke-linecap="round"/>
-      </svg>`;
-    case "copper":
-      return `<svg viewBox="0 0 54 46" width="42" height="36" aria-hidden="true">
-        <circle cx="27" cy="23" r="18" fill="#E69A3B" stroke="#8C4B0C" stroke-width="3"/>
-        <circle cx="27" cy="23" r="13" fill="none" stroke="#FFE0A3" stroke-width="2"/>
-        <text x="27" y="29" text-anchor="middle" fill="#7A3C05" font-size="16" font-weight="900">1</text>
-      </svg>`;
-    case "pencil":
-      return `<svg viewBox="0 0 84 40" width="64" height="30" aria-hidden="true">
-        <polygon points="6,20 18,12 18,28" fill="#F0CFA0" stroke="#7A5226" stroke-width="2"/>
-        <polygon points="6,20 11,17 11,23" fill="#333"/>
-        <rect x="18" y="12" width="48" height="16" fill="#F5C02E" stroke="#8A5E00" stroke-width="2.4"/>
-        <line x1="18" y1="20" x2="66" y2="20" stroke="#D99B00" stroke-width="2"/>
-        <polygon points="78,20 66,12 66,28" fill="#F0CFA0" stroke="#7A5226" stroke-width="2"/>
-        <polygon points="78,20 73,17 73,23" fill="#333"/>
-      </svg>`;
-    case "wood":
-      return `<svg viewBox="0 0 74 44" width="56" height="34" aria-hidden="true">
-        <rect x="9" y="8" width="56" height="28" rx="6" fill="#C78A52" stroke="#6E411A" stroke-width="3"/>
-        <path d="M16 17 Q37 14 58 18 M16 27 Q37 30 58 26" fill="none" stroke="#965D2B" stroke-width="2.2" stroke-linecap="round"/>
-      </svg>`;
-    default:
-      return "";
-  }
-}
-
-// =========================================================================
 // STATE & PERSISTENCE
 // =========================================================================
 const rawState = KB.load();
@@ -782,11 +743,11 @@ const store = {
   done: Array.isArray(rawState.done) ? rawState.done : [],
 };
 function persist() { KB.save(store); }
-const course = KidsCourse.track(store, LEVELS.filter(m => m.goal !== "sandbox").map(m => m.id), store.done);
+const course = KidsCourse.track(store, ROUTE.filter(m => m.goal !== "sandbox").map(m => m.id), store.done);
 const idxOf = id => LEVELS.findIndex(m => m.id === id);
 const nextIdx = () => {
-  const id = course.next(LEVELS[levelIdx].id);
-  return id ? idxOf(id) : levelIdx + 1;
+  const id = course.next(level.id);
+  return id ? idxOf(id) : LEVELS.indexOf(ROUTE[stepOf(level)]);
 };
 
 let lang = store.lang;
@@ -794,18 +755,18 @@ window.KIDS_STUDIO_CFG.lang = lang === "en" ? "en-US" : "pl-PL";
 let levelIdx = course.gap ? idxOf(course.gap) : store.levelIdx;
 let board, level, selectedTool, rotation, stock, sim, edges, fanAngles;
 let moves, mistakes, hintsUsed, missionDone, missionStartMs, seen, tested, lastSayText;
-let overheatActive, hotSince, hintUntil, drag, readySince, flowPhase = 0;
+let overheatActive, hotSince, hintUntil, hintAt, bumped, bumpUntil, drag, readySince, flowPhase = 0;
 const $ = id => document.getElementById(id);
 const tr = (pl,en) => lang === "en" ? en : pl;
 const label = key => tr(...names[key]);
-const goalKey = () => "m" + level.id;
+const goalKey = () => level.place || "m" + level.id;
 const directions = [[0,-1],[1,0],[0,1],[-1,0]];
 const isLever = p => p.kind === "switch" || p.kind === "spdt";
 const isWire = p => ["wire","bend","tee"].includes(p.kind);
 function part(kind,rot=0,fixed=false) {
   const shape = {bend:[0,1],tee:[0,1,2],spdt:[3,0,2]}[kind] || [3,1];
   return { kind, type:roomIcons[kind] ? "bulb" : kind, rot, fixed,
-    ports:shape.map(d=>(d+rot)%4), on:false, burnt:false, tripped:false };
+    ports:shape.map(d=>(d+rot)%4), on:false, burnt:false, tripped:false, turns:0, glow:0, since:performance.now() };
 }
 
 // Adjacent faces share one electrical node. Tees have three resistive arms
@@ -891,6 +852,9 @@ function evaluateGoal(net) {
     case "wind":
       if (fan && amps(sim,fan)<-0.28) seen=1;
       return seen && fan && amps(sim,fan)>0.28;
+    case "fix": return parts.every(p => p.type==="bulb" ? bright(sim,p) :
+      p.kind==="fan" ? Math.abs(amps(sim,p))>0.28 :
+      p.kind!=="buzzer" || Math.abs(amps(sim,p))>COMP_SPECS.buzzer.iThresh);
     case "sandbox": return false;
   }
 
@@ -938,8 +902,10 @@ function refresh() {
   for (const p of board) if (p) {
     p.overSince = overload(sim,p) ? p.overSince || now : 0;
   }
+  const before = valid;
   valid = evaluateGoal(net);
   readySince = valid ? now : 0;
+  if (valid && !before && level.place) chime();
   updateBuzzerAudio();
   syncUi();
 }
@@ -951,12 +917,12 @@ function heat(now) {
   if (trip) {
     faultPath = new Set(board.filter(p=>p && isWire(p) && hottest(p)>1));
     for (const p of byKind("battery")) if (Math.abs(amps(sim,p))>FUSE_TRIP_AMPS) p.tripped=true;
-    KB.logAction("fuse_trip",{level:level.id});
+    KB.logAction("fuse_trip",{level:level.id,failed:true});
   }
   for (const p of blown) {
     p.burnt=true;
     p.flash=now;
-    KB.logAction("bulb_burnt",{level:level.id});
+    KB.logAction("bulb_burnt",{level:level.id,failed:true});
   }
   mistakes++;
   tested=0;
@@ -979,6 +945,7 @@ function loadLevel(idx) {
     const [kind,rot] = preset[ch];
     const fixed = !level.free && !(repair && kind==="wire");
     board[y*level.cols+x] = part(kind,rot,fixed);
+    board[y*level.cols+x].on = "Oo".includes(ch);
     if (!fixed) stock[kind]=0;
   }));
   faultPath = new Set();
@@ -987,28 +954,39 @@ function loadLevel(idx) {
     faultPath=new Set(board.filter(p=>p && isWire(p) && hottest(p)>1));
     for (const p of byKind("battery")) p.tripped=true;
   }
-  moves=mistakes=seen=tested=rotation=hintUntil=hotSince=0;
+  moves=mistakes=seen=tested=hintUntil=bumpUntil=hotSince=0;
+  hintAt=-1;
+  wind=0;
   outcomes={};
   fanAngles=[];
   missionDone=false;
   missionStartMs=Date.now();
-  KB.logAction("level_start",{level:level.id,mode:level.goal,scored:level.goal!=="sandbox"});
+  // Jedną albo dwie dziury zapełnia też zgadywanie, więc takie naprawy uczą, ale nie liczą się do opanowania.
+  const practice=level.place!==undefined && level.missing.length<3;
+  KB.logAction("level_start",{level:level.id,step:stepOf(level),mode:level.goal,
+    scored:level.goal!=="sandbox" && !practice,practice});
   hintsUsed=store.hints[level.id] || 0;
-  selectedTool=Object.keys(stock).find(k=>stock[k]) || null;
+  selectedTool=null;
+  nextTool();
   buildPalette();
   updateTransform();
   refresh();
   persist();
-  sayKey(goalKey(), KidsVoice.changedGoal(level.id));
+  sayKey(goalKey(), level.place ? KidsVoice.introduce(level.place,level.id) : KidsVoice.changedGoal(level.id));
 }
 function finishMission() {
   missionDone=true;
-  silenceBuzzer();
+  updateBuzzerAudio();
+  // Miś otwiera drzwi, więc guzik dzwonka odskakuje.
+  if (level.place==="bell") {
+    for (const p of byKind("switch")) p.on=false;
+    refresh();
+  }
   if (!store.done.includes(level.id)) store.done.push(level.id);
   const helpUsed=KidsHints.finish(store,level.id,hintsUsed,true);
   persist();
   KB.logLevel(level.id,true,mistakes,helpUsed,moves,(Date.now()-missionStartMs)/1000);
-  KB.report(store.done.length,store.done.length>=16);
+  KB.report(store.done.length,store.done.length>=ROUTE.length-1);
   playSfx("win");
   sayKey("win", level.id === 16 || KidsVoice.praise());
   syncUi();
@@ -1026,6 +1004,44 @@ function ensureAudio() {
   return audioCtx;
 }
 
+// Dźwięk działającej rzeczy: młoteczek bije na zmianę w dwie mosiężne czasze, a wiatrak szumi.
+const hums = {};
+function hum(kind,loud) {
+  if (!audioCtx || audioCtx.state !== "running" || !loud && !hums[kind]) return;
+  if (!hums[kind]) {
+    const rate = audioCtx.sampleRate, buffer = audioCtx.createBuffer(1,rate,rate), wave = buffer.getChannelData(0);
+    if (kind === "bell") for (let hit=0;hit<14;hit++) for (let n=0;n<rate*0.4;n++) {
+      const t = n/rate, f = hit%2 ? 1865 : 1568;
+      wave[(Math.round(hit*rate/14)+n)%rate] += [1,2.76,5.4].reduce((sum,k,j)=>sum+Math.sin(2*Math.PI*f*k*t)*Math.exp(-t*(9+12*j))/(2+2*j),0);
+    }
+    else for (let n=0;n<rate;n++) wave[n] = Math.random()*2-1;
+    const source = audioCtx.createBufferSource(), soft = audioCtx.createBiquadFilter(), gain = audioCtx.createGain();
+    source.buffer = buffer;
+    source.loop = true;
+    soft.type = "lowpass";
+    soft.frequency.value = kind === "bell" ? 9000 : 520;
+    gain.gain.value = 0;
+    source.connect(soft).connect(gain).connect(audioCtx.destination);
+    source.start();
+    hums[kind] = gain;
+  }
+  hums[kind].gain.setTargetAtTime(loud,audioCtx.currentTime,kind === "bell" ? 0.03 : 0.3);
+}
+// Lampa zapala się z cichym brzękiem szkła, choinka z całą gamą.
+function chime() {
+  const ac = ensureAudio(), notes = {lantern:[784,1175],tree:[1047,1319,1568,2093,2637],fridge:[659,988]}[level.place] || [];
+  if (ac) notes.forEach((f,k)=>{
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime+k*0.09;
+    o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.linearRampToValueAtTime(0.09,t+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+0.7);
+    o.connect(g).connect(ac.destination);
+    o.start(t);
+    o.stop(t+0.75);
+  });
+}
+
 function updateBuzzerAudio() {
   let maxBzI = 0;
   for (let i = 0; i < edges.length; i++) {
@@ -1034,9 +1050,10 @@ function updateBuzzerAudio() {
       if (aI > maxBzI) maxBzI = aI;
     }
   }
-  const active = !missionDone && maxBzI > COMP_SPECS.buzzer.iThresh && !document.hidden &&
-    !document.getElementById("helpOverlay").classList.contains("show") &&
-    !document.getElementById("pickerOverlay").classList.contains("show");
+  const quiet = document.hidden || document.querySelector(".overlay.show");
+  const loud = !quiet && maxBzI > COMP_SPECS.buzzer.iThresh, active = loud && !missionDone && !level.place;
+  hum("bell",loud && level.place ? 0.2 : 0);
+  hum("deskfan",level.place === "deskfan" && !quiet ? 0.09*Math.min(1,Math.abs(amps(sim,board[things()[0]]))/0.36) : 0);
 
   if (!active) {
     if (buzzerGain && audioCtx) {
@@ -1067,6 +1084,8 @@ function updateBuzzerAudio() {
 }
 
 function silenceBuzzer() {
+  hum("bell",0);
+  hum("deskfan",0);
   if (buzzerGain && audioCtx) {
     try { buzzerGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.02); } catch (_) {}
   }
@@ -1123,6 +1142,13 @@ function playSfx(kind) {
       g.gain.setValueAtTime(0.1, t);
       g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
       o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.17);
+    } else if (kind === "door") {
+      o.type = "sine";
+      o.frequency.setValueAtTime(130, t);
+      o.frequency.exponentialRampToValueAtTime(55, t + 0.13);
+      g.gain.setValueAtTime(0.3, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.18);
     } else if (kind === "win") {
       o.type = "triangle";
       o.frequency.setValueAtTime(523.25, t);
@@ -1152,62 +1178,98 @@ function select(kind) {
   rotation=0;
   syncUi();
 }
+// Zbadana próbka czeka na koniec kolejki, żeby samo dotykanie pokazało każdy wynik.
+function nextTool() {
+  if (stock[selectedTool]) return;
+  const left=Object.keys(stock).filter(k=>stock[k]);
+  selectedTool=left.find(k=>!(k in outcomes)) || left[0] || null;
+  rotation=0;
+}
+// Po pełnym obrocie wskakuje następna część: z paska albo luźna z innego gniazda.
+// Bez tego źle położona część przy pustym pasku zatrzymuje dziecko, które tylko stuka.
+function turn(i) {
+  const p=board[i], kinds=Object.keys(stock), at=kinds.indexOf(p.kind);
+  p.rot=(p.rot+1)%4;
+  p.ports=p.ports.map(d=>(d+1)%4);
+  p.turns++;
+  if (!["light","torch","fix"].includes(level.goal) || p.turns<(["bend","tee","battery"].includes(p.kind) ? 4 : 2)) return;
+  for (const kind of [...kinds.slice(at+1),...kinds.slice(0,at)]) {
+    const other=board.findIndex((q,j)=>q?.kind===kind && !q.fixed && q.ports.some(d=>loose(j,d)));
+    if (stock[kind]) stock[kind]--;
+    else if (other>=0) board[other]=null;
+    else continue;
+    stock[p.kind]++;
+    board[i]=part(kind);
+    return nextTool();
+  }
+}
+// Dotknięcie, które nic nie zmienia, też dostaje odpowiedź: część drga, a na torze pulsują gniazda.
+function refuse(i) {
+  bumped=i;
+  bumpUntil=performance.now()+1500;
+  playSfx("pop");
+}
 function edit(i,kind,action,from=-1) {
-  if (!socket(i) || missionDone) return;
   const p=board[i];
+  if (!socket(i) || p?.fixed && !(action==="tap" && (p.tripped || p.burnt || isLever(p)))) return refuse(i);
   let changed=true;
   if (action==="remove") {
-    if (!p || p.fixed) return;
+    if (!p) return refuse(i);
     stock[p.kind]++;
     board[i]=null;
     selectedTool=p.kind;
     rotation=p.rot;
   } else if (action==="move") {
-    if (p || !board[from] || board[from].fixed) return;
+    if (i===from) return refuse(i);
     board[i]=board[from];
-    board[from]=null;
-  } else if (!p || (level.goal==="samples" && !p.fixed && kind!==p.kind)) {
-    if (!kind || !stock[kind]) return;
+    board[from]=p;
+    for (const q of [p,board[i]]) if (q) q.turns=0;
+  } else if (!p || action==="drop" || (level.goal==="samples" && kind!==p.kind)) {
+    if (!stock[kind]) return refuse(i);
     if (p) stock[p.kind]++;
     board[i]=part(kind,rotation);
     stock[kind]--;
-    if (!stock[kind]) {
-      selectedTool=Object.keys(stock).find(k=>stock[k]) || null;
-      rotation=0;
-    }
-  } else if (action==="drop") return;
-  else if (p.tripped) {
+    nextTool();
+  } else if (p.tripped) {
     p.tripped=false;
     faultPath.clear();
   } else if (p.burnt) {
     p.burnt=false;
     p.flash=0;
-  } else if (isLever(p)) {
+  } else if (isLever(p) && (p.fixed || plugged(i))) {
     p.on=!p.on;
     changed=false;
-  } else if (!p.fixed && level.goal!=="repair") {
-    board[i]=part(p.kind,(p.rot+1)%4);
-  } else return;
+  } else if (level.goal!=="repair") turn(i);
+  else return refuse(i);
   if (changed) tested=0;
   moves++;
   hintUntil=0;
-  KB.logAction("build",{level:level.id,action,i,part:board[i]?.kind || p.kind});
-  playSfx(changed ? "snap" : p.on ? "switch_on" : "switch_off");
+  playSfx(changed ? "snap" : level.place==="fridge" ? "door" : p.on ? "switch_on" : "switch_off");
   sayKey(goalKey(),false);
   refresh();
+  // Osiem ruchów bez działającego obwodu to jedno nieudane podejście, a przy budowie od zera dwadzieścia.
+  KB.logAction("build",{level:level.id,action,i,part:board[i]?.kind || p.kind,
+    failed:!valid && moves%(level.free ? 20 : 8)===0 || undefined});
 }
 function hit(ev) {
   const box=canvas.getBoundingClientRect();
   const x=Math.floor((ev.clientX-box.left-offX)/scale);
   const y=Math.floor((ev.clientY-box.top-offY)/scale);
+  // Dotknięta rzecz: spaloną żarówkę wymień, inaczej rusz jej drzwiami albo guzikiem; bez nich drgnie jej kabel.
+  if (level.place && y<0) {
+    const far=i=>Math.abs(cellX(i)-ev.clientX+box.left), [thing]=things().sort((a,b)=>far(a)-far(b)), lever=leverOf(thing);
+    return board[thing].burnt || lever<0 ? thing : lever;
+  }
   return x>=0 && x<level.cols && y>=0 && y<level.rows ? y*level.cols+x : -1;
 }
 let hover=-1, holding=-1, downAt=0;
 function startDrag(ev,kind=null) {
-  if (drag || missionDone || !ev.isPrimary || ev.button!==0) return;
-  const from = kind ? -1 : hit(ev);
-  if (kind ? !stock[kind] : !socket(from)) return;
-  const p=board[from];
+  if (drag || !ev.isPrimary || ev.button!==0) return;
+  const from = kind ? -1 : hit(ev), p=board[from];
+  // Gotowy obwód czeka na wygraną: spóźnione dotknięcie nie może go zepsuć. Po naprawie można już tylko
+  // zamykać lodówkę i dzwonić.
+  if (level.place && missionDone ? !(p?.fixed && isLever(p)) : valid) return;
+  if (kind && !stock[kind]) return refuse(-1);
   ensureAudio();
   const ghost=$("ghost");
   const angle=kind ? (kind===selectedTool ? rotation : 0) : p?.rot;
@@ -1220,15 +1282,15 @@ function startDrag(ev,kind=null) {
     $("palette").classList.remove("returning");
   }
   drag=window.KidsSafeDrag.begin(ev,{
-    slop:9,
+    slop:20, // mniejszy ruch to jeszcze stuknięcie
     onMove(m,{moved}) {
       if (!moved) return;
       holding=-1;
       if (!kind && (!p || p.fixed)) return;
       hover=hit(m);
-      if (ghost.hidden) ghost.innerHTML=art(kind || p.kind);
+      if (ghost.hidden) ghost.replaceChildren(...art(kind || p.kind,angle));
       ghost.hidden=false;
-      ghost.style.transform="translate("+(m.clientX-29)+"px,"+(m.clientY-62)+"px) rotate("+angle*90+"deg)";
+      ghost.style.transform="translate("+(m.clientX-29)+"px,"+(m.clientY-62)+"px)";
       $("palette").classList.toggle("returning", !!p && $("palette").contains(document.elementFromPoint(m.clientX,m.clientY)));
     },
     onCancel:clear,
@@ -1238,34 +1300,46 @@ function startDrag(ev,kind=null) {
       if (kind) {
         if (selectedTool!==kind) select(kind);
         if (moved) edit(i,kind,"drop");
-      } else if (!moved && i===from) edit(from,selectedTool,held || selectedTool==="remove" ? "remove" : "tap");
-      else if (moved && p && !p.fixed) {
-        if ($("palette").contains(document.elementFromPoint(u.clientX,u.clientY))) edit(from,null,"remove");
-        else edit(i,null,"move",from);
-      }
+      } else if (!moved || !p || p.fixed) edit(from,selectedTool,held || selectedTool==="remove" && !p?.fixed ? "remove" : "tap");
+      else if ($("palette").contains(document.elementFromPoint(u.clientX,u.clientY))) edit(from,null,"remove");
+      else edit(i,null,"move",from);
     }
   });
 }
-function art(k) {
-  if (roomIcons[k]) return toolSvg("bulb")+"<b>"+roomIcons[k]+"</b>";
-  if (k==="bend" || k==="tee" || k==="spdt") {
-    const path=k==="bend" ? "M30 3V20H55" : k==="tee" ? "M30 3V37 M30 20H55" : "M5 20H30V3 M30 32V37";
-    return '<svg viewBox="0 0 60 40" width="54" height="36"><path d="'+path+'" stroke="'+(k==="spdt"?"#238052":"#286dcc")+'" fill="none" stroke-width="9" stroke-linecap="round"/><circle cx="30" cy="20" r="5" fill="#ffc946"/></svg>';
-  }
-  if (k==="foil" || k==="rubber") return '<svg viewBox="0 0 60 40" width="54" height="36"><rect x="4" y="10" width="52" height="20" rx="6" fill="'+(k==="foil"?"#bbc7d7":"#403854")+'" stroke="#2e3645" stroke-width="2"/><path d="M12 16h34" stroke="white" opacity=".65" stroke-width="3"/></svg>';
-  return toolSvg(k);
+// Znak części na pasku, pod palcem i w pomocy maluje ten sam `drawPart` co na planszy, na próbę z jednym polem bez prądu.
+// Widać tylko wycinek pola, w którym część się mieści: obraca się razem z nią.
+function swatch(kind,rot=0) {
+  let [left,top,width,height]={bend:[-14,-50,64,64],tee:[-14,-50,64,100],spdt:[-50,-50,90,100]}[kind] ||
+    (rot%2 ? [-50,-50,100,100] : [-50,-31,100,62]);
+  for (let r=0;r<rot;r++) [left,top,width,height]=[-top-height,left,height,width];
+  const icon=document.createElement("canvas"), now=[ctx,board,sim];
+  icon.width=2*width;
+  icon.height=2*height;
+  ctx=icon.getContext("2d");
+  ctx.setTransform(2,0,0,2,-2*left,-2*top);
+  board=[Object.assign(part(kind,rot),{index:0})];
+  sim={edgeI:[0,0,0],edgeP:[0],spdtI:[0]};
+  drawPart(0,0,false);
+  [ctx,board,sim]=now;
+  return icon;
+}
+function art(k,rot) {
+  if (!roomIcons[k]) return [swatch(k,rot)];
+  const room=document.createElement("b");
+  room.textContent=roomIcons[k];
+  return [swatch("bulb",rot),room];
 }
 function buildPalette() {
   const host=$("palette");
   host.replaceChildren();
   const keys=[...Object.keys(stock),"rotate","remove"];
-  host.style.setProperty("--n",Math.min(keys.length,5));
-  host.className="palette"+(keys.length>6 ? " dense" : "");
+  host.style.setProperty("--n",Math.min(keys.length,level.place ? 6 : 5));
+  host.className="palette"+(keys.length>6 ? " dense" : level.place ? " slim" : "");
   for (const k of keys) {
     const btn=document.createElement("button");
     btn.id="tool_"+k;
     btn.className="tool-btn";
-    btn.innerHTML='<span class="t-art">'+(k==="rotate"?"↻":k==="remove"?"🗑️":art(k))+'</span><span class="t-lbl">'+label(k)+'</span><span class="qty"></span>';
+    btn.innerHTML='<span class="t-art">'+(k==="rotate"?"↻":k==="remove"?"🗑️":"")+'</span><span class="t-lbl">'+label(k)+'</span><span class="qty"></span>';
     if (k==="rotate") btn.onclick=()=>{ rotation=(rotation+1)%4; syncUi(); };
     else if (k==="remove") btn.onclick=()=>select("remove");
     else btn.onpointerdown=e=>startDrag(e,k);
@@ -1275,8 +1349,8 @@ function buildPalette() {
 function syncUi() {
   const sandbox=level.goal==="sandbox", n=tests[level.goal];
   document.documentElement.lang=lang;
-  $("btnLevels").textContent=level.id+"/17";
-  $("hudTitle").textContent=tr(level.labelPl,level.labelEn);
+  $("btnLevels").textContent=stepOf(level)+"/"+ROUTE.length;
+  $("hudTitle").textContent=level.place ? "" : tr(level.labelPl,level.labelEn);
   $("btnLang").textContent=lang.toUpperCase();
   $("btnHint").hidden=sandbox || missionDone;
   $("btnHint").textContent="💡"+(MAX_HINTS-hintsUsed);
@@ -1289,14 +1363,17 @@ function syncUi() {
   $("helpTitle").textContent=tr("Jak grać?","How to play");
   $("pickerTitle").textContent=label("levels");
   $("safetyBanner").textContent=tr("🔋 Tylko baterie! Nigdy nie dotykaj gniazdek.","🔋 Batteries only! Never touch wall outlets.");
-  $("meterChip").hidden=false;
+  // Wolty i ampery wracają tam, gdzie się je liczy. Wcześniej prąd pokazują jasność lampki i biegnące kropki.
+  $("meterChip").hidden=!["protect","final","sandbox"].includes(level.goal);
+  $("palette").hidden=missionDone && !!level.place;
   $("meterChip").textContent=sim.voltageSpan.toFixed(1)+" V · "+sim.maxBattI.toFixed(2)+" A";
   const chip=$("statusChip");
   const tripped=board.some(p=>p?.tripped), burnt=board.some(p=>p?.burnt);
-  chip.className="status-chip"+(tripped || burnt || overheatActive ? " danger" : valid ? " ok" : "");
+  const works=valid || missionDone && level.place;
+  chip.className="status-chip"+(tripped || burnt || overheatActive ? " danger" : works ? " ok" : "");
   chip.textContent=overheatActive ? tr("🔥 Zwarcie","🔥 Short") :
     tripped ? tr("⚡ Bezpiecznik","⚡ Breaker") : burnt ? tr("💥 Przepalona","💥 Burnt") :
-    valid ? "✓ "+tr("Działa","It works") : tr(level.labelPl,level.labelEn);
+    works ? "✓ "+tr("Działa","It works") : tr(level.labelPl,level.labelEn);
   const steps=$("stepsChip");
   steps.replaceChildren();
   const add=(text,done,current=false)=>{
@@ -1320,15 +1397,15 @@ function syncUi() {
     const b=$("tool_"+k);
     const active=k===selectedTool;
     b.classList.toggle("sel",active);
-    b.classList.toggle("pulse",active && level.id<=2 && !moves);
-    b.querySelector(".t-art").style.transform="rotate("+(active ? rotation*90 : 0)+"deg)";
+    b.classList.toggle("pulse",active && level.teach && !moves);
+    if (k in stock) b.querySelector(".t-art").replaceChildren(...art(k,active ? rotation : 0));
     b.querySelector(".qty").textContent=k in outcomes ? ["🌑","🌗","☀️"][outcomes[k]] :
       Number.isFinite(stock[k]) ? stock[k] : "";
     b.disabled=k in stock && !stock[k] || k==="rotate" && (!selectedTool || selectedTool==="remove");
   }
 }
 function giveHint() {
-  if (missionDone || level.goal==="sandbox") return;
+  if (valid || level.goal==="sandbox") return;
   if (hintsUsed>=MAX_HINTS) {
     KB.logAction("hint_blocked",{level:level.id,hintsUsed});
     playSfx("clank");
@@ -1348,18 +1425,47 @@ function giveHint() {
     ["🔥 → ⚡","🍳 · 🌙 · 💡"],["0 1 · 1 0","⇆ ═ ⇆"],["💡 ☀️ · 🌀 · 💡 ☀️","┬ ┬ · ┴ ┴"],
     ["🍳 3 V · 🌙 3 V","🌻 + 🌻 = 6 V"]
   ];
-  $("say").textContent=clues[levelIdx][hintsUsed-1];
+  if (level.place) hintAt=weakSpot();
+  else $("say").textContent=clues[levelIdx][hintsUsed-1];
   syncUi();
+}
+// Część, której brakuje w dziurze numer `i` (planszę czytamy rzędami); null, gdy dziura ma zostać pusta.
+function wanted(i) {
+  const nr=level.layout.join("").slice(0,i).split(".").length-1;
+  return preset[level.missing[nr]] ? part(...preset[level.missing[nr]]) : null;
+}
+const isRight = i => {
+  const good=wanted(i), p=board[i], ends=q=>q.kind+(q.kind==="battery" ? q.ports : [...q.ports].sort());
+  return good && p ? ends(p)===ends(good) : !p && !good;
+};
+// Czy naprawa zadziała, gdy tylko w dziurze `i` stanie część z wzoru, a włączniki będą wciśnięte?
+function cures(i) {
+  const now=[board,sim];
+  board=board.map(p=>p && {...p,burnt:false,tripped:false});
+  board[i]=wanted(i);
+  const net=network();
+  sim=net.solve(-1);
+  const works=evaluateGoal(net);
+  [board,sim]=now;
+  return works;
+}
+// Co wskazać: jedyną część, która psuje obwód (także inny niż wzór), pustą dziurę, inną część,
+// a gdy wszystko leży dobrze, to co się przepaliło albo włącznik.
+function weakSpot() {
+  const wrong=board.flatMap((p,i)=>socket(i) && !p?.fixed && !isRight(i) ? [i] : []);
+  return wrong.find(cures) ?? wrong.find(i=>!board[i]) ?? wrong[0] ??
+    board.findIndex(p=>p && (p.burnt || p.tripped || isLever(p) && !p.on));
 }
 function buildHelpLegend() {
   const host=$("helpLegend");
   host.replaceChildren();
-  const icons={levels:"1/17",lang:"PL/EN",hint:"💡²",reset:"↺",help:"?",repeat:"🔊",next:"▶",rotate:"↻",remove:"🗑️",
-    wire:"└ ├ ─",bulb:"💡",battery:"🔋",lever:"🔘",fan:"🌀",buzzer:"🔔",material:"✏️"};
+  const icons={levels:"1/"+ROUTE.length,lang:"PL/EN",hint:"💡²",reset:"↺",help:"?",repeat:"🔊",next:"▶",rotate:"↻",remove:"🗑️",
+    wire:["wire","tee"],bulb:["bulb"],battery:["battery"],lever:["switch"],fan:["fan"],buzzer:["buzzer"],material:["pencil"]};
   for (const [key,icon] of Object.entries(icons)) {
     const btn=document.createElement("button");
     btn.className="v-item";
-    btn.innerHTML='<span class="v-chip">'+icon+'</span><span class="v-lbl">'+label(key)+'</span>';
+    btn.innerHTML='<span class="v-chip"></span><span class="v-lbl">'+label(key)+'</span>';
+    btn.firstChild.append(...Array.isArray(icon) ? icon.map(kind => swatch(kind)) : [icon]);
     btn.onclick=()=>{
       host.querySelector(".speaking")?.classList.remove("speaking");
       btn.classList.add("speaking");
@@ -1387,26 +1493,45 @@ function openPicker() {
   silenceBuzzer();
   const grid = document.getElementById("pickerGrid");
   grid.innerHTML = "";
-  LEVELS.forEach((lv, i) => {
+  ROUTE.forEach((lv, i) => {
+    if (CHAPTERS[i]) {
+      const head = document.createElement("div");
+      head.className = "p-head";
+      head.textContent = tr(...CHAPTERS[i]);
+      grid.appendChild(head);
+    }
     const b = document.createElement("button");
     const done = store.done.includes(lv.id);
-    b.className = "p-btn" + (done ? " done" : "") + (i === levelIdx ? " cur" : "");
+    b.className = "p-btn" + (done ? " done" : "") + (lv === level ? " cur" : "");
     const ico = lv.goal === "sandbox" ? "🛠️" : (done ? "⭐" : "▶");
     const shortLbl = (lang === "en" ? lv.labelEn : lv.labelPl).replace(/[!🛠️]/g, "").trim();
-    b.innerHTML = `<span>${lv.id} ${ico}</span><span class="p-sub">${shortLbl}</span>`;
+    b.innerHTML = `<span>${i + 1} ${ico}</span>` + (lv.place ? `<span class="p-art ${lv.place}"></span>` : `<span class="p-sub">${shortLbl}</span>`);
+    b.setAttribute("aria-label", (i + 1) + " " + shortLbl);
     b.onclick = () => {
       document.getElementById("pickerOverlay").classList.remove("show");
       KB.logAction("level_pick", { level: lv.id });
-      loadLevel(i);
+      loadLevel(LEVELS.indexOf(lv));
     };
     grid.appendChild(b);
   });
   document.getElementById("pickerOverlay").classList.add("show");
+  grid.querySelector(".cur").scrollIntoView({ block: "center" });
 }
-const canvas=$("scene"), ctx=canvas.getContext("2d");
+const canvas=$("scene");
+let ctx=canvas.getContext("2d");
 let cw,ch,scale,offX,offY;
 function updateTransform() {
   if (!level) return;
+  if (level.place) {
+    // Obwód leży pod ziemią, a reszta wysokości należy do rysunku rzeczy.
+    scale=Math.min(80,(cw-6)/level.cols,(ch*.62-5)/level.rows);
+    offX=(cw-level.cols*scale)/2;
+    offY=ch-5-level.rows*scale;
+    zoom=Math.min((offY-4)/365,cw/400);
+    ground=offY-4-20*zoom;
+    buildStage();
+    return;
+  }
   const lower=tests[level.goal] || ["samples","wind"].includes(level.goal) ? 36 : 5;
   scale=Math.min((cw-6)/level.cols,(ch-40-lower)/level.rows);
   offX=(cw-level.cols*scale)/2;
@@ -1420,6 +1545,8 @@ function resizeCanvas() {
   canvas.height=Math.round(ch*dpr);
   ctx.setTransform(dpr,0,0,dpr,0,0);
   updateTransform();
+  // Zmiana rozmiaru czyści płótno: rysuj od razu, żeby plansza nie mignęła pustką.
+  if (level) drawScene(performance.now());
 }
 new ResizeObserver(resizeCanvas).observe($("sceneWrap"));
 canvas.onpointerdown=e=>startDrag(e);
@@ -1573,8 +1700,6 @@ function drawComponent(e,timeSec) {
       ctx.restore();
     }
   } else if (e.type === "bulb") {
-    const pFull = COMP_SPECS.bulb.pFull;
-    const norm = Math.min(1.15, power / pFull);
     // Snap socket plate
     ctx.fillStyle = "#3E5366";
     ctx.strokeStyle = "#1B2836";
@@ -1587,89 +1712,8 @@ function drawComponent(e,timeSec) {
     // Draw upright Edison bulb centered above socket!
     ctx.save();
     ctx.rotate(-ang);
-    const bulbR = 25;
-    // Real power-driven multi-layer warm light glow halo!
-    if (norm > 0.04) {
-      const glowR = bulbR + 14 + norm * 48;
-      const rg = ctx.createRadialGradient(0, 0, 4, 0, 0, glowR);
-      if (norm < 0.45) {
-        // Dim orange glow (series bulbs or pencil graphite!)
-        rg.addColorStop(0, `rgba(255,190,65,${0.85 * Math.min(1, norm * 2.2)})`);
-        rg.addColorStop(0.55, `rgba(255,145,25,${0.32 * Math.min(1, norm * 2)})`);
-        rg.addColorStop(1, "rgba(255,145,25,0)");
-      } else {
-        // Dazzling bright sunny glow (single or parallel full power!)
-        const a = Math.min(1, norm);
-        rg.addColorStop(0, `rgba(255,252,180,${0.98 * a})`);
-        rg.addColorStop(0.42, `rgba(255,220,60,${0.62 * a})`);
-        rg.addColorStop(1, "rgba(255,200,30,0)");
-      }
-      ctx.fillStyle = rg;
-      ctx.beginPath();
-      ctx.arc(0, 0, glowR, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Sunburst rays when bright!
-      if (norm >= 0.72) {
-        ctx.save();
-        ctx.strokeStyle = `rgba(255,196,0,${0.55 * Math.min(1, norm)})`;
-        ctx.lineWidth = 3;
-        ctx.lineCap = "round";
-        const rays = 8;
-        for (let k = 0; k < rays; k++) {
-          const ra = (k * Math.PI * 2) / rays + timeSec * 0.4;
-          const rIn = bulbR + 5;
-          const rOut = bulbR + 13 + Math.sin(timeSec * 5 + k) * 3;
-          ctx.beginPath();
-          ctx.moveTo(Math.cos(ra) * rIn, Math.sin(ra) * rIn);
-          ctx.lineTo(Math.cos(ra) * rOut, Math.sin(ra) * rOut);
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-    }
-
-    // Glass dome
-    const glassGrad = ctx.createRadialGradient(-6, -6, 2, 0, 0, bulbR);
-    if (norm >= 0.75) {
-      glassGrad.addColorStop(0, "#FFFFFF");
-      glassGrad.addColorStop(0.55, "#FFF275");
-      glassGrad.addColorStop(1, "#F7B500");
-    } else if (norm >= 0.08) {
-      glassGrad.addColorStop(0, "#FFE2A6");
-      glassGrad.addColorStop(0.65, "#F5A642");
-      glassGrad.addColorStop(1, "#C97524");
-    } else {
-      glassGrad.addColorStop(0, "#F5FAFC");
-      glassGrad.addColorStop(1, "#C4D3DC");
-    }
-    ctx.beginPath();
-    ctx.arc(0, 0, bulbR, 0, Math.PI * 2);
-    ctx.fillStyle = glassGrad;
-    ctx.fill();
-    ctx.lineWidth = 2.8;
-    ctx.strokeStyle = "#3E5366";
-    ctx.stroke();
-
-    // Tungsten filament coil inside glass
-    ctx.beginPath();
-    ctx.moveTo(-7, 9);
-    ctx.lineTo(-5, -2);
-    ctx.quadraticCurveTo(-2, -9, 0, -1);
-    ctx.quadraticCurveTo(2, -9, 5, -2);
-    ctx.lineTo(7, 9);
-    ctx.strokeStyle = norm >= 0.7 ? "#FFF" : (norm >= 0.08 ? "#FF6D00" : "#546E7A");
-    ctx.lineWidth = norm >= 0.08 ? 3 : 2;
-    ctx.lineCap = "round";
-    ctx.stroke();
-
-    // Specular glass highlight
-    ctx.beginPath();
-    ctx.arc(-7, -8, 4.5, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(255,255,255,0.62)";
-    ctx.fill();
-
-    if (power > 0.05 && ["series","parallel","sandbox","protect"].includes(level.goal)) {
+    drawBulb(e,timeSec);
+    if (power > 0.05 && ["sandbox","protect"].includes(level.goal)) {
       ctx.fillStyle="#67431d";
       ctx.font="900 15px system-ui";
       ctx.textAlign="center";
@@ -1716,7 +1760,7 @@ function drawComponent(e,timeSec) {
 
     // Tiny ON/OFF label
     ctx.save();
-    ctx.translate(0, 24);
+    ctx.translate(0, e.rot%2 ? 33 : 24);
     ctx.rotate(-ang);
     ctx.fillStyle = e.on ? "#13673D" : "#5D4037";
     ctx.font = "900 14px system-ui";
@@ -1873,23 +1917,108 @@ function drawComponent(e,timeSec) {
   }
   ctx.restore();
   if (roomIcons[e.kind]) badge(roomIcons[e.kind],-28,-27);
-  if (e.burnt) {
-    badge("✖",0,0,"#59261c");
-    const age=(performance.now()-e.flash)/1000;
-    if (age<0.85) {
+  if (e.burnt) drawSoot(e);
+  if (e.kind==="fan" && Math.abs(curr)>0.1) badge(curr>0?"→":"←",0,36);
+}
+function drawSoot(e) {
+  badge("✖",0,0,"#59261c");
+  const age=(performance.now()-e.flash)/1000;
+  if (age<0.85) {
+    ctx.save();
+    ctx.globalAlpha=1-age/0.85;
+    if (age<0.16) badge("💥",0,0);
+    for (let k=0;k<4;k++) {
+      ctx.fillStyle="#55576794";
+      ctx.beginPath();
+      ctx.arc(Math.sin(k*2+age*7)*10,-12-age*(30+k*17),4+age*9,0,2*Math.PI);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+function drawBulb(e,timeSec) {
+  const norm = Math.min(1.15, power(sim,e) / COMP_SPECS.bulb.pFull);
+  const bulbR = 25;
+  // Real power-driven multi-layer warm light glow halo!
+  if (norm > 0.04) {
+    const glowR = bulbR + 14 + norm * 48;
+    const rg = ctx.createRadialGradient(0, 0, 4, 0, 0, glowR);
+    if (norm < 0.45) {
+      // Dim orange glow (series bulbs or pencil graphite!)
+      rg.addColorStop(0, `rgba(255,190,65,${0.85 * Math.min(1, norm * 2.2)})`);
+      rg.addColorStop(0.55, `rgba(255,145,25,${0.32 * Math.min(1, norm * 2)})`);
+      rg.addColorStop(1, "rgba(255,145,25,0)");
+    } else {
+      // Dazzling bright sunny glow (single or parallel full power!)
+      const a = Math.min(1, norm);
+      rg.addColorStop(0, `rgba(255,252,180,${0.98 * a})`);
+      rg.addColorStop(0.42, `rgba(255,220,60,${0.62 * a})`);
+      rg.addColorStop(1, "rgba(255,200,30,0)");
+    }
+    ctx.fillStyle = rg;
+    ctx.beginPath();
+    ctx.arc(0, 0, glowR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sunburst rays when bright!
+    if (norm >= 0.72) {
       ctx.save();
-      ctx.globalAlpha=1-age/0.85;
-      if (age<0.16) badge("💥",0,0);
-      for (let k=0;k<4;k++) {
-        ctx.fillStyle="#55576794";
+      ctx.strokeStyle = `rgba(255,196,0,${0.55 * Math.min(1, norm)})`;
+      ctx.lineWidth = 3;
+      ctx.lineCap = "round";
+      const rays = 8;
+      for (let k = 0; k < rays; k++) {
+        const ra = (k * Math.PI * 2) / rays + timeSec * 0.4;
+        const rIn = bulbR + 5;
+        const rOut = bulbR + 13 + Math.sin(timeSec * 5 + k) * 3;
         ctx.beginPath();
-        ctx.arc(Math.sin(k*2+age*7)*10,-12-age*(30+k*17),4+age*9,0,2*Math.PI);
-        ctx.fill();
+        ctx.moveTo(Math.cos(ra) * rIn, Math.sin(ra) * rIn);
+        ctx.lineTo(Math.cos(ra) * rOut, Math.sin(ra) * rOut);
+        ctx.stroke();
       }
       ctx.restore();
     }
   }
-  if (e.kind==="fan" && Math.abs(curr)>0.1) badge(curr>0?"→":"←",0,36);
+
+  // Glass dome
+  const glassGrad = ctx.createRadialGradient(-6, -6, 2, 0, 0, bulbR);
+  if (norm >= 0.75) {
+    glassGrad.addColorStop(0, "#FFFFFF");
+    glassGrad.addColorStop(0.55, "#FFF275");
+    glassGrad.addColorStop(1, "#F7B500");
+  } else if (norm >= 0.08) {
+    glassGrad.addColorStop(0, "#FFE2A6");
+    glassGrad.addColorStop(0.65, "#F5A642");
+    glassGrad.addColorStop(1, "#C97524");
+  } else {
+    glassGrad.addColorStop(0, "#F5FAFC");
+    glassGrad.addColorStop(1, "#C4D3DC");
+  }
+  ctx.beginPath();
+  ctx.arc(0, 0, bulbR, 0, Math.PI * 2);
+  ctx.fillStyle = glassGrad;
+  ctx.fill();
+  ctx.lineWidth = 2.8;
+  ctx.strokeStyle = "#3E5366";
+  ctx.stroke();
+
+  // Tungsten filament coil inside glass
+  ctx.beginPath();
+  ctx.moveTo(-7, 9);
+  ctx.lineTo(-5, -2);
+  ctx.quadraticCurveTo(-2, -9, 0, -1);
+  ctx.quadraticCurveTo(2, -9, 5, -2);
+  ctx.lineTo(7, 9);
+  ctx.strokeStyle = norm >= 0.7 ? "#FFF" : (norm >= 0.08 ? "#FF6D00" : "#546E7A");
+  ctx.lineWidth = norm >= 0.08 ? 3 : 2;
+  ctx.lineCap = "round";
+  ctx.stroke();
+
+  // Specular glass highlight
+  ctx.beginPath();
+  ctx.arc(-7, -8, 4.5, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255,255,255,0.62)";
+  ctx.fill();
 }
 function badge(text,x,y,color="#1f4059") {
   ctx.fillStyle=color;
@@ -1919,9 +2048,45 @@ function loose(i,d) {
   const [dx,dy]=directions[d], x=i%level.cols+dx;
   return x<0 || x>=level.cols || !board[i+dx+dy*level.cols]?.ports.includes((d+2)%4);
 }
+// Klucz wpięty z obu stron przełącza prąd, a luźny dopiero się obraca.
+function plugged(i) {
+  const [com,...rest]=board[i].ports;
+  return !loose(i,com) && rest.some(d=>!loose(i,d));
+}
+function drawPart(i,t,hot) {
+  const p=board[i], current=amps(sim,p);
+  if (isWire(p)) {
+    p.ports.forEach((d,j)=>{
+      const a=p.kind==="tee" ? sim.edgeI[p.index+j] : j ? -current : current;
+      leg(d,50,0,a,hot && Math.abs(a)>1);
+    });
+  } else if (p.kind==="spdt") {
+    p.ports.forEach((d,j)=>{
+      const active=j===0 || j===1+Number(p.on);
+      leg(d,50,active ? 0 : 32,active ? (j ? -current : current) : 0,hot,true);
+    });
+    drawBrassTerminal(0,0,!!current);
+    badge(p.on?"1":"0",directions[(p.rot+1)%4][0]*28,directions[(p.rot+1)%4][1]*28);
+  } else if (!level.place || !isThing(p)) {
+    drawComponent(p,t);
+    p.ports.forEach((d,j)=>{
+      const [x,y]=directions[d];
+      drawCurrentBeads(50*x,50*y,27*x,27*y,j ? -current : current,hot);
+    });
+  }
+  p.ports.forEach(d=>{
+    const [x,y]=directions[d];
+    ctx.save();
+    ctx.translate(x*43,y*43);
+    ctx.scale(0.52,0.52);
+    drawBrassTerminal(0,0,!loose(i,d));
+    ctx.restore();
+  });
+}
 function drawScene(now) {
   const t=now/1000;
   ctx.clearRect(0,0,cw,ch);
+  if (level.place) drawPlace();
   ctx.save();
   ctx.translate(offX,offY);
   ctx.scale(scale/100,scale/100);
@@ -1930,48 +2095,26 @@ function drawScene(now) {
     if (!socket(i)) return;
     ctx.save();
     ctx.translate(100*(i%level.cols)+50,100*Math.floor(i/level.cols)+50);
-    const hint=now<hintUntil && (p ? faultPath.has(p) || p.burnt || p.tripped ||
+    if (i===bumped && bumpUntil-now>1300) ctx.translate(4*Math.sin(now/12),0);
+    // W naprawie podpowiedź świeci, aż dziura będzie dobra; druga pokazuje też cień właściwej części.
+    const mine=i===hintAt && (p?.fixed ? p.burnt || p.tripped || isLever(p) && !p.on : !isRight(i));
+    const hint=mine || !level.place && now<hintUntil && (p ? faultPath.has(p) || p.burnt || p.tripped ||
       p.ports.some(d=>loose(i,d)) || (isLever(p) && tested) : !level.free);
-    const teach=level.id<=2 && !missionDone && (!p || (!p.fixed && p.ports.some(d=>loose(i,d))));
+    const teach=level.teach && !missionDone && (!p || (!p.fixed && p.ports.some(d=>loose(i,d))));
+    const glow=hint || teach || (now<bumpUntil && !level.free && !p?.fixed);
     ctx.beginPath();
     ctx.roundRect(-47,-47,94,94,15);
-    ctx.fillStyle=i===hover ? "#bdebc6" : p?.fixed ? "#e5d7bc" : p ? "#fffbf2" : "#f2e7d2";
+    ctx.fillStyle=i===hover && !p?.fixed ? "#bdebc6" : p?.fixed ? "#e5d7bc" : p ? "#fffbf2" : "#f2e7d2";
     ctx.fill();
-    ctx.lineWidth=hint || teach ? 4+pulse*3 : 2;
-    ctx.strokeStyle=hint || teach ? "#ecaa17" : p ? "#cbb894" : "#caba9b";
+    ctx.lineWidth=glow ? 4+pulse*3 : 2;
+    ctx.strokeStyle=glow ? "#ecaa17" : p ? "#cbb894" : "#caba9b";
     if (!p) ctx.setLineDash([6,6]);
     ctx.stroke();
     ctx.setLineDash([]);
     if (p) {
-      const current=amps(sim,p);
-      const hot=overheatActive && hottest(p)>1;
-      if (isWire(p)) {
-        p.ports.forEach((d,j)=>{
-          const a=p.kind==="tee" ? sim.edgeI[p.index+j] : j ? -current : current;
-          leg(d,50,0,a,hot && Math.abs(a)>1);
-        });
-      } else if (p.kind==="spdt") {
-        p.ports.forEach((d,j)=>{
-          const active=j===0 || j===1+Number(p.on);
-          leg(d,50,active ? 0 : 32,active ? (j ? -current : current) : 0,hot,true);
-        });
-        drawBrassTerminal(0,0,!!current);
-        badge(p.on?"1":"0",directions[(p.rot+1)%4][0]*28,directions[(p.rot+1)%4][1]*28);
-      } else {
-        drawComponent(p,t);
-        p.ports.forEach((d,j)=>{
-          const [x,y]=directions[d];
-          drawCurrentBeads(50*x,50*y,27*x,27*y,j ? -current : current,hot);
-        });
-      }
-      p.ports.forEach(d=>{
-        const [x,y]=directions[d];
-        ctx.save();
-        ctx.translate(x*43,y*43);
-        ctx.scale(0.52,0.52);
-        drawBrassTerminal(0,0,!loose(i,d));
-        ctx.restore();
-      });
+      const size=Math.min(1,0.6+(now-p.since)/500);
+      ctx.scale(size,size);
+      drawPart(i,t,overheatActive && hottest(p)>1);
       if (p.fixed) drawFixedRivet(34,34);
       if (teach) badge("↻",25,-24);
       if (holding===i) {
@@ -1982,12 +2125,19 @@ function drawScene(now) {
         ctx.stroke();
         if (now-downAt>=520) badge("🗑️",0,0);
       }
-    } else {
-      badge(teach && !moves?"☝️":"+",0,0,"#b19b7c");
-    }
+    } else if (!mine || hintsUsed<2) badge(teach && !moves?"☝️":"+",0,0,"#b19b7c");
+    if (mine && hintsUsed>1 && !p?.fixed) drawGhost(wanted(i),0.35+0.3*pulse);
     ctx.restore();
   });
   ctx.restore();
+  if (level.place) drawThings(t);
+}
+function drawGhost(p,alpha) {
+  if (!p) return badge("🗑️",0,0);
+  ctx.globalAlpha=alpha;
+  if (isWire(p)) for (const d of p.ports) leg(d,45,0,0,false);
+  else drawComponent(Object.assign(p,{index:-1}),0);
+  ctx.globalAlpha=1;
 }
 let lastTs=0;
 function loop(ts) {
@@ -1997,8 +2147,9 @@ function loop(ts) {
   for (const p of board) if (p?.kind==="fan") {
     fanAngles[p.index]=(fanAngles[p.index] || 0)+amps(sim,p)*15*dt;
   }
+  if (level.place) movePlace(dt);
   heat(ts);
-  if (valid && !missionDone && !drag && ts-readySince>=750 && !document.querySelector(".overlay.show")) finishMission();
+  if (valid && !missionDone && ts-readySince>=750 && !document.querySelector(".overlay.show")) finishMission();
   drawScene(ts);
   requestAnimationFrame(loop);
 }

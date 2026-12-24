@@ -86,6 +86,8 @@
   const BILINGUAL_PAIRS = {
     "Brawo! Poziom zaliczony!": "Great job! Level complete!",
     "Udało się! Dobre rozwiązanie!": "You did it!",
+    "Kolejna zagadka rozpracowana!": "You did it!",
+    "Wspaniale! Dokładnie o to chodziło!": "Fantastic work!",
     "Super!": "Super! Well done!",
     "Dobrze!": "Good job!",
     "Brawo!": "Well done!"
@@ -93,6 +95,7 @@
   const BILINGUAL_EN = [
     "Great job! Level complete!",
     "You did it!",
+    "Fantastic work!",
     "Super! Well done!",
     "Good job!",
     "Well done!"
@@ -107,10 +110,12 @@
       "Został ostatni element — teraz Twoja kolej!",
       "Do tej rury pasuje tylko ta sama postać albo pusta rura!",
       "Rury się zablokowały! Cofnij krok albo zacznij od nowa!",
-      "Oj, skrzynka utknęła i nie ma już drogi! Cofnij krok albo zacznij poziom od nowa!"
+      "Oj, skrzynka utknęła i nie ma już drogi! Cofnij krok albo zacznij poziom od nowa!",
+      "Ta plansza może poczekać. Możesz wybrać inną."
     ],
     FIXED_EN: [
-      "No more hints for this level — now it is your turn!"
+      "No more hints for this level — now it is your turn!",
+      "This level can wait. You can pick another one."
     ]
   };
 
@@ -131,7 +136,7 @@
       let moved = false;
       const startX = ev.clientX;
       const startY = ev.clientY;
-      const slop = typeof o.slop === "number" ? o.slop : 6;
+      const slop = typeof o.slop === "number" ? o.slop : 12; // ok. 2 mm: palec małego dziecka tyle drży
       if (o.preventDefault !== false && ev.preventDefault) {
         try { ev.preventDefault(); } catch (_) {}
       }
@@ -188,6 +193,47 @@
       if (e && e.preventDefault) e.preventDefault();
     }, true);
   }
+
+  // Szybkie machnięcie po planszy uruchamia w przeglądarce ukryte przewijanie, a następne dotknięcie
+  // tylko je zatrzymuje, więc przycisk milczy. Przewijać mogą się tylko listy, pomoc i suwaki.
+  function scrolls(el) {
+    if (el.closest("input, select, textarea")) return true;
+    for (; el; el = el.parentElement) {
+      const { overflowX, overflowY } = getComputedStyle(el);
+      if (/auto|scroll/.test(overflowY) && el.scrollHeight > el.clientHeight) return true;
+      if (/auto|scroll/.test(overflowX) && el.scrollWidth > el.clientWidth) return true;
+    }
+    return false;
+  }
+  let scrolling = false;
+  // Palec małego dziecka drży, a już po 1–2 mm ruchu przeglądarka uznaje stuknięcie za przesunięcie i nie wysyła `click`.
+  // Gdy palec zszedł i podniósł się nad tym samym elementem, klikamy za nią. Dłuższy ruch to przeciąganie.
+  const CLICK_ITSELF = 6, STILL_TAP = 24;
+  const control = (el) => el && (el.closest("button, a, label, [role=button]") || el);
+  let press = null;
+  window.addEventListener("touchstart", (e) => {
+    const { clientX: x, clientY: y } = e.changedTouches[0];
+    scrolling = scrolls(e.target);
+    press = e.touches.length === 1 ? { on: control(e.target), x, y, far: 0 } : null;
+  }, { capture: true, passive: true });
+  function follow({ clientX, clientY }) {
+    if (press) press.far = Math.max(press.far, Math.hypot(clientX - press.x, clientY - press.y));
+  }
+  window.addEventListener("touchmove", (e) => {
+    if (!scrolling && e.cancelable) e.preventDefault();
+    follow(e.changedTouches[0]);
+  }, { capture: true, passive: false });
+  window.addEventListener("touchend", (e) => {
+    const finger = e.changedTouches[0], { clientX, clientY } = finger;
+    follow(finger);
+    const { on, far = 0 } = press || {};
+    press = null;
+    if (far < CLICK_ITSELF || far > STILL_TAP || scrolling || !e.cancelable) return;
+    const el = document.elementFromPoint(clientX, clientY);
+    if (!el || control(el) !== on || el.closest(":disabled")) return;
+    e.preventDefault(); // żeby przeglądarka nie kliknęła drugi raz
+    el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window, detail: 1, clientX, clientY }));
+  }, { capture: true, passive: false });
 
   /**
    * Narzędzia adaptacyjne (wzorzec Brainforest engine.js + QLOBE idle-nudge.js):
@@ -308,39 +354,20 @@
   };
 
   /**
-   * Mikro-immersja angielska: po osłuchaniu się z powtarzanym polskim zwrotem (>= 2 razy),
-   * co kilka razy dokłada ciepłe angielskie echo (en-US-AnaNeural) przez speakSeq / speakAdd.
+   * Mikro-immersja angielska: pochwały dziecko zna na pamięć, więc co kilka razy dostają ciepłe angielskie echo
+   * przez speakSeq / speakAdd. Zdania, które gra dopisze do `pairs`, czekają na trzeci raz w tej samej wizycie.
    */
-  const BILINGUAL_STORE_KEY = "kids_bilingual_v1";
+  const KNOWN_PL = new Set(Object.keys(BILINGUAL_PAIRS));
   let lastBilingualEchoAt = 0;
-  let memBilingualCounts = {};
-  function loadBilingualCounts() {
-    try {
-      const raw = typeof localStorage !== "undefined" ? localStorage.getItem(BILINGUAL_STORE_KEY) : null;
-      if (raw) {
-        memBilingualCounts = JSON.parse(raw) || {};
-        return memBilingualCounts;
-      }
-    } catch (_) {}
-    return memBilingualCounts;
-  }
-  function saveBilingualCounts(obj) {
-    memBilingualCounts = obj || {};
-    try {
-      if (typeof localStorage !== "undefined") localStorage.setItem(BILINGUAL_STORE_KEY, JSON.stringify(memBilingualCounts));
-    } catch (_) {}
-  }
+  let heardPl = {};
   function pickBilingualEcho(plTxt, opts) {
     const enTxt = BILINGUAL_PAIRS[plTxt];
     if (!enTxt) return null;
     const o = opts || {};
     const now = Date.now();
     const minGapMs = typeof o.minGapMs === "number" ? o.minGapMs : 18000;
-    const counts = loadBilingualCounts();
-    const seen = (counts[plTxt] | 0) + 1;
-    counts[plTxt] = Math.min(9999, seen);
-    saveBilingualCounts(counts);
-    if (seen < 3) return null;
+    heardPl[plTxt] = (heardPl[plTxt] | 0) + 1;
+    if (!KNOWN_PL.has(plTxt) && heardPl[plTxt] < 3) return null;
     if (!o.force && now - lastBilingualEchoAt < minGapMs) return null;
     const chance = typeof o.chance === "number" ? o.chance : 0.35;
     if (!o.force && Math.random() > chance) return null;
@@ -350,7 +377,7 @@
   window.KidsBilingual = {
     pairs: BILINGUAL_PAIRS,
     maybeEcho: pickBilingualEcho,
-    reset() { lastBilingualEchoAt = 0; saveBilingualCounts({}); }
+    reset() { lastBilingualEchoAt = 0; heardPl = {}; }
   };
 
   /**
@@ -440,18 +467,19 @@
   }
 
   let speechUntil = 0;
-  function noteSpeech(text, extraMs = 0) {
+  function noteSpeech(text) {
     if (!text) return;
-    const est = Math.min(8200, Math.round(String(text).length * 105 + 850 + extraMs));
+    // Zmierzone na 600 nagraniach: tylko co setne kończy się ponad 0,3 s po tym czasie.
+    const est = Math.min(8200, String(text).length * 90 + 700);
     speechUntil = Math.max(speechUntil, Date.now() + est);
   }
 
   function cheerSay(txt, lang = "pl-PL", append = false) {
     try {
       if (window.KidsBridge) {
-        const echoEn = (lang === "pl-PL" && !append && !CFG.noBilingualEcho) ? pickBilingualEcho(txt) : null;
+        const echoEn = (lang === "pl-PL" && !append && !CFG.noBilingualEcho) ? KidsBilingual.maybeEcho(txt) : null;
         if (echoEn && window.KidsBridge.speakSeq) {
-          noteSpeech(txt + " " + echoEn, 400);
+          noteSpeech(txt + " " + echoEn);
           window.KidsBridge.speakSeq(JSON.stringify([
             { text: txt, lang: "pl-PL", cheer: true },
             { text: echoEn, lang: "en-US", cheer: true }
@@ -475,10 +503,12 @@
   // Zostawia planszę widoczną (toast zamiast kurtyny). To chwila oddechu: dopóki pasek się wypełnia,
   // strzałka „dalej” jest ukryta i dotknięcia jej nie przyspieszają.
   const TOAST_WIN_GAMES = new Set([
+    "film-misia",
     "lustro-kolorow", "wyjedz-autkiem", "pomoz-robotowi", "uloz-obrazek",
-    "klocki-mario", "skarb-mario", "wieza-rur", "szachy-mario",
+    "klocki-mario", "skarb-mario", "wieza-rur", "szachy-mario", "niespodzianka",
     "sudoku-mario", "znajdz-pary", "przelewanie-butelek", "przeprawa-rzeka",
-    "warcaby-trener"
+    "warcaby-trener", "atomy-na-lodzie", "winda-i-pietra", "kto-kogo-karmi",
+    "budowle-i-cienie", "wieza-muzykantow", "szkielet-pod-ziemia"
   ]);
   const INLINE_NEXT_RULES = {
     "doprowadz-wode": () => document.getElementById("nextBtn"),
@@ -628,7 +658,7 @@
     const btn = el && el.closest && el.closest("button, a, [role='button']");
     if (!btn || btn.disabled) return false;
     if (btn.closest("header, .hud, .top, .bar, nav, .rail-head, #win, .picker, .overlay, dialog")) return true;
-    return /lvl|level|pick|help|reset|lang|easy|easier|return|next|again/i.test((btn.id || "") + " " + (btn.className || ""));
+    return /lvl|level|picker|help|reset|lang|easy|easier|return|next|again/i.test((btn.id || "") + " " + (btn.className || ""));
   }
 
   function initAutoAdvance() {
@@ -689,6 +719,57 @@
     initAutoAdvance();
   }
 
+  // Plansza, na której dziecko utknęło, może poczekać: po wyczerpaniu podpowiedzi albo po trzecim podejściu
+  // bez wygranej pulsuje 🐢 (łatwiejsze ćwiczenie), a gdy gra go nie ma, lista plansz. Po piątym mówi o tym lektor.
+  // Nic nie przełącza się samo.
+  const EXIT_BUTTONS = ["#easier, #easierBtn, #easyBtn", "button:is(#lvlLabel, #btnLevels, #levels, #level, #levelBtn, #lvlBadge)"];
+  const [EXIT_PL, EXIT_EN] = [window.KidsStudioPools.FIXED_PL, window.KidsStudioPools.FIXED_EN].map((pool) => pool[pool.length - 1]);
+  const stuck = {sandbox: false, touched: false, failed: 0, blocked: 0, told: false, btn: null, timer: 0};
+
+  function closeExit() {
+    clearTimeout(stuck.timer);
+    stuck.btn?.removeAttribute("data-kids-exit");
+    stuck.btn = null;
+  }
+
+  function offerExit(say) {
+    if (stuck.btn && !stuck.btn.offsetParent) closeExit(); // gra schowała „Łatwiej”, a dziecko znów utknęło
+    if (!stuck.btn) {
+      const buttons = EXIT_BUTTONS.map((sel) => [...document.querySelectorAll(sel)]);
+      stuck.btn = buttons.map((found) => found.find(isVisibleEl)).find(Boolean);
+      if (!stuck.btn && buttons.flat().some((b) => b.offsetParent)) { // robot jeszcze wraca na start i wszystko jest zablokowane
+        clearTimeout(stuck.timer);
+        stuck.timer = setTimeout(() => offerExit(say), 400);
+        return;
+      }
+      stuck.btn?.setAttribute("data-kids-exit", ""); // nie klasa: gry nadpisują className przycisku
+    }
+    if (!stuck.btn || !say || stuck.told) return;
+    stuck.told = true;
+    const en = CFG.lang === "en-US";
+    stuck.timer = setTimeout(() => cheerSay(en ? EXIT_EN : EXIT_PL, en ? "en-US" : "pl-PL", true), 600);
+  }
+
+  function failedTry() {
+    if (!stuck.touched || stuck.sandbox) return;
+    stuck.touched = false;
+    if (++stuck.failed >= 3) offerExit(stuck.failed >= 5);
+  }
+
+  function enterBoard({level, missionId, scored, practice} = {}) {
+    const board = level ?? missionId;
+    if (!("board" in stuck)) stuck.board = board; // pierwszą planszę gra mogła wczytać przed tą nakładką
+    if (board !== stuck.board) {
+      closeExit();
+      Object.assign(stuck, {board, touched: false, failed: 0, blocked: 0, told: false});
+    }
+    stuck.sandbox = scored === false && !practice;
+    failedTry();
+  }
+
+  window.addEventListener("pointerdown", (e) => { if (!isInteractiveControl(e.target)) stuck.touched = true; }, true);
+  window.addEventListener("click", (e) => { if (stuck.btn?.contains(e.target)) closeExit(); }, true);
+
   if (typeof KB !== "undefined" && KB) {
     if (typeof KB.speak === "function") {
       const origSpeak = KB.speak;
@@ -708,7 +789,11 @@
     KB.logLevel = function(level, success, mistakes, hints, moves, timeSec) {
       lastLevelSuccess = !!success;
       const res = origLogLevel ? origLogLevel.apply(this, arguments) : undefined;
+      if (!success) failedTry();
       if (success) {
+        closeExit();
+        stuck.board = null;
+        queueMicrotask(KidsCourse.report); // gra dopisuje zaliczenie raz przed wynikiem, raz po nim
         burstConfetti(!CFG.quickRound);
         if (!CFG.quietWinCheer && !(CFG.quickRound && CFG.lang !== "en-US" && mistakes) && KidsVoice.praise()) {
           if (autoExit) {
@@ -729,17 +814,27 @@
     const origLogAction = KB.logAction;
     KB.logAction = function(action, detail) {
       const res = origLogAction ? origLogAction.apply(this, arguments) : undefined;
+      if (detail?.failed) failedTry(); // nieudana próba bez ↺: chybiony lot, zły program, spalona żarówka
       if (action === "level_start" || action === "reset") {
         autoExit = false;
         lastLevelSuccess = null;
         speechUntil = 0;
         clearAutoAdvance();
         stopConfetti();
+        if (action === "reset") failedTry();
+        else enterBoard(detail);
       } else if (action === "picker_open" || action === "help_open") {
         clearAutoAdvance();
       } else if (action === "auto_exit") {
         autoExit = true;
-      } else if (action === "hint_blocked" && !CFG.ownHintLimitVoice && KidsVoice.remind("hint_blocked:" + CFG.lang)) {
+      } else if (action === "adapt" && (detail?.reason === "half_step" || detail?.reason === "step_down")) {
+        closeExit(); // gra sama podaje łatwiejsze zadanie
+        Object.assign(stuck, {failed: 0, told: false});
+      } else if (action === "hint_blocked") {
+        // Za pierwszym razem dziecko często i tak kończy samo, więc przycisk tylko pulsuje.
+        const told = stuck.told;
+        offerExit(++stuck.blocked > 1);
+        if (stuck.told !== told || CFG.ownHintLimitVoice || !KidsVoice.remind("hint_blocked:" + CFG.lang)) return res;
         if (CFG.lang === "en-US") {
           cheerSay("No more hints for this level — now it is your turn!", "en-US", false);
         } else {

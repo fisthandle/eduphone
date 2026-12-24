@@ -151,7 +151,7 @@ const KB = {
 window.KIDS_STUDIO_CFG = { gameId: "kosmodrom-orbity", quickRound: false, lang: "pl-PL", quietPerTap: true, quietWinCheer: true, ownHintLimitVoice: true };
 const LINES = {
   pl: {
-    intro: "Chwyć rakietę i pociągnij jak procę, w stronę przeciwną do lotu. Możesz też przesuwać czubek strzałki. Kropki pokazują początek lotu. Puść i naciśnij start!",
+    intro: "Przesuwaj palec po niebie, a strzałka pójdzie w tę samą stronę. Kropki pokazują początek lotu. Potem naciśnij start!",
     m1_intro: "Wyląduj na wyspie z flagą!",
     m1_hint: "Długość strzałki zmienia prędkość startu.",
     m1_win: "Na wyspie! Ziemia zakrzywiła lot.",
@@ -201,7 +201,7 @@ const LINES = {
     m16_hint: "Porównaj ślad przy drugiej stacji z ruchem Księżyca.",
     m16_win: "Dwie stacje, skały i Księżyc. Slalom ukończony!",
     m17_intro: "Wysyłaj satelity i komety. Porównaj różne światy!",
-    pull: "Chwyć rakietę i pociągnij do tyłu albo przesuń czubek strzałki. Dłuższa strzałka to szybszy lot.",
+    aim: "Strzałka idzie za palcem. Dłuższa strzałka to szybszy lot.",
     level: "Dotknij numeru, żeby wybrać misję. Narzędzia otwierają swobodny kosmodrom.",
     lang: "Tu możesz zmienić język między polskim a angielskim.",
     reset: "Zakręcona strzałka czyści niebo i ustawia rakietę od nowa.",
@@ -228,7 +228,7 @@ const LINES = {
     experiment: "Zmień tylko jedną rzecz i porównaj oba loty."
   },
   en: {
-    intro: "Pull the rocket back like a slingshot, away from the flight direction. You can also move the arrow tip. Dots show the start of the flight. Let go and tap start!",
+    intro: "Slide your finger across the sky and the arrow goes the same way. Dots show the start of the flight. Then tap start!",
     m1_intro: "Land on the island with the flag!",
     m1_hint: "The arrow length changes launch speed.",
     m1_win: "On the island! Earth curved your flight.",
@@ -278,7 +278,7 @@ const LINES = {
     m16_hint: "Compare your trail at the second station with the moving Moon.",
     m16_win: "Two stations, rocks and the Moon. Slalom complete!",
     m17_intro: "Launch satellites and comets. Compare different worlds!",
-    pull: "Pull the rocket back or move the arrow tip. A longer arrow means a faster flight.",
+    aim: "The arrow follows your finger. A longer arrow means a faster flight.",
     level: "Tap a number to choose a mission. The tools open the free spaceport.",
     lang: "Switch between Polish and English here.",
     reset: "The curly arrow clears the sky and resets the rocket.",
@@ -322,8 +322,9 @@ const worlds = {
 function body(kind, r=1, x=0, y=0) {
   return { kind, r, x, y, mu:worlds[kind].mu };
 }
+// reach: promień obręczy, band: połowa szerokości pasa orbity. Tymi samymi liczbami liczy się lot i rysuje cel.
 function mission(id, kind="earth") {
-  const m = { id, bodies:[body("earth")], x:0, y:-1.7, initial:[.54,0], rings:[], rocks:[], rate:2.1, limit:16 };
+  const m = { id, bodies:[body("earth")], x:0, y:-1.7, initial:[.54,0], rings:[], reach:.3, rocks:[], rate:2.1, limit:16 };
   switch (id) {
     case 1:
       Object.assign(m,{base:[.73,-.68],initial:[.19,0],ideal:[.43,0],rate:1.05});
@@ -334,7 +335,7 @@ function mission(id, kind="earth") {
     case 3: case 4: {
       const r=id===3 ? 1.43 : 2.12;
       Object.assign(m,{y:-r,initial:[id===3 ? .62 : .84,0],ideal:[Math.sqrt(1/r),0],
-        radius:r,rate:2.55,limit:26});
+        radius:r,band:id===3 ? .35 : .5,rate:2.55,limit:26});
       break;
     }
     case 5:
@@ -351,8 +352,8 @@ function mission(id, kind="earth") {
       Object.assign(m,{x:-1.25,y:-1.15,bodies:[body("earth",.72,-1.25),{...body("moon",.24,1.15),mu:.32}],
         initial:[.79,-.08],rate:id===8?1.1:1.65});
       if (id===8) Object.assign(m,{ideal:[1.12,-.17],zone:.54});
-      if (id===9) Object.assign(m,{ideal:[1.18,-.34],rings:[[.56,1.92]],zone:.65});
-      if (id===15) Object.assign(m,{initial:[1.16,-.37],ideal:[.98,-.16],rings:[[1.99,-.37]]});
+      if (id===9) Object.assign(m,{ideal:[1.18,-.34],rings:[[.56,1.92]],reach:.55,zone:.65});
+      if (id===15) Object.assign(m,{initial:[1.16,-.37],ideal:[.98,-.16],rings:[[1.99,-.37]],reach:.5});
       break;
     case 10: case 16:
       Object.assign(m,{y:-1.32,bodies:[body("earth",.81),body("moon",.22)],
@@ -365,7 +366,7 @@ function mission(id, kind="earth") {
       positionMoon(m);
       break;
     case 11:
-      Object.assign(m,{y:-1.32,initial:[.91,0],ideal:[.98,0],rings:[[0,2.28]],rate:2.35,limit:34});
+      Object.assign(m,{y:-1.32,initial:[.91,0],ideal:[.98,0],rings:[[0,2.28]],reach:.5,radius:2.28,band:.45,rate:2.35,limit:34});
       break;
     case 12:
       Object.assign(m,{y:-1.65,initial:[.78,0],ideal:[.78,0],base:[-.21,.98],rate:1.55});
@@ -451,7 +452,7 @@ function step(p,m) {
     return "impact";
   }
   for (const rock of m.rocks) if (near(p,rock,rock[2])) return "rock";
-  if (m.rings[p.hits] && near(p,m.rings[p.hits],.3)) p.hits++;
+  if (m.rings[p.hits] && near(p,m.rings[p.hits],m.reach)) p.hits++;
   const all=p.hits===m.rings.length;
   if (m.zone && Math.hypot(p.x-other.x,p.y-other.y)<=m.zone) {
     p.flyby=true;
@@ -466,11 +467,12 @@ function step(p,m) {
   if (m.id===7 && all && Math.hypot(p.vx,p.vy)>1) return "fast";
   if (m.id===14 && all && p.speed>.86) return "fuel";
   if ([2,6,7,14].includes(m.id) && all) return "win";
-  if (m.radius && Math.abs(r-m.radius)>.25) p.offCircle=true;
+  // W misji 11 pas orbity liczy się dopiero od dopalacza.
+  if (m.radius && (m.id!==11 || p.burn) && Math.abs(r-m.radius)>m.band) p.offCircle=true;
   const turn=Math.abs(p.turn);
-  if (turn>=TAU && (m.radius || m.id===5)) return all && !p.offCircle ? "win" : "miss";
+  if (turn>=TAU && [3,4,5].includes(m.id)) return all && !p.offCircle ? "win" : "miss";
   if (m.id===11 && p.burn) {
-    if (!near(p.burn,m.rings[0],.46) || Math.abs(r-2.28)>.27) return "miss";
+    if (p.offCircle || !near(p.burn,m.rings[0],m.reach)) return "miss";
     if (all && Math.abs(p.turn-p.burn.turn)>=TAU) return "win";
   }
   if (m.id===13 && p.turn*p.otherTurn<0 && Math.min(turn,Math.abs(p.otherTurn))>TAU-.23 &&
@@ -539,7 +541,7 @@ const names = [
   ["Wolny Kosmodrom","Free spaceport"]
 ];
 const legend = [
-  ["🔊","intro","Posłuchaj","Listen"],["🚀","pull","Proca","Slingshot"],["▶","start","Start","Launch"],
+  ["🔊","intro","Posłuchaj","Listen"],["👆","aim","Celuj","Aim"],["▶","start","Start","Launch"],
   ["1/17","level","Misje","Missions"],["PL/EN","lang","Język","Language"],["💡","hint","Podpowiedź","Hint"],
   ["↺","reset","Od nowa","Reset"],["🌍","planet","Światy","Worlds"],["☄️","craft","Pojazd","Craft"],
   ["〰","trails","Ślady","Trails"],["↘","gravity","Grawitacja","Gravity"],["🪐","model","Model","Model"],
@@ -562,7 +564,7 @@ function updateMeter() {
   const p = flights[0] || finalPose;
   let value = tr(...worlds[m.bodies[0].kind].name);
   if (m.rings.length) value="◎ "+(p?.hits||0)+"/"+m.rings.length;
-  if (m.radius || m.id===5 || m.id===11) {
+  if (m.radius || m.id===5) {
     const turn=Math.abs((p?.turn||0)-(p?.burn?.turn||0));
     value=(m.rings.length ? value+" · " : "")+Math.min(100,Math.floor(turn*100/TAU))+"%";
   }
@@ -722,8 +724,8 @@ function sound(event) {
     osc.start(t);
     osc.stop(t+duration);
   }
+  if (event==="tap") note(230,120,.1,.06);
   if (event==="launch") { note(72,310,.73,.11,0,"triangle"); note(46,114,.62,.13); }
-
   if (event==="land") { note(160,55,.45,.12); note(370,247,.35,.04,.05); }
   if (event==="ring") note(880,884,.48,.065);
   if (event==="win") [523,659,784,1047].forEach((f,i)=>note(f,f,.78,.062,i*.12));
@@ -793,7 +795,7 @@ function finish(p,result) {
     ghost=p;
     feedback=result;
     refreshPath();
-    log("mistake",{result,mistakes});
+    log("mistake",{result,mistakes,failed:true});
   }
   ui();
   speak(feedback);
@@ -1047,42 +1049,45 @@ function camera() {
   if (m.id===1) cy+=.32*scale;
   unit=Math.min(146,(W/2-20)/1.22);
   if (m.id===7) unit=Math.min(unit,(H/2-42)/.9);
-  if ([8,9,15].includes(m.id)) unit=Math.min(unit,(X(m.x)-10)/1.21);
   if (m.id===13) unit=Math.min(unit,(cy-20)/1.08);
 }
+let steered=false; // czy w tej wizycie dziecko przesunęło już strzałkę
+let touch;         // ostatnie dotknięcie nieba, które niczego nie przesunęło
 function setAim(vx,vy) {
   // Pierwsze cztery misje mają poziomą prowadnicę. Potem oba wymiary są swobodne.
   if (m.id<=4) vy=0;
-  if (mistakes>=3 && m.ideal && Math.hypot(vx-m.ideal[0],vy-m.ideal[1])*unit<=4) {
-    [vx,vy]=m.ideal;
-  }
-  const ratio=Math.max(1,Math.hypot(vx,vy)/1.65);
-  aim=[vx/ratio,vy/ratio];
+  const ratio=Math.max(1,Math.hypot(vx,vy)/1.65), tip=[vx/ratio,vy/ratio];
+  // Po trzech porażkach strzałka tuż obok rozwiązania sama do niego doskakuje.
+  const close=mistakes>=3 && m.ideal && Math.hypot(tip[0]-m.ideal[0],tip[1]-m.ideal[1])*unit<=4;
+  aim=close ? m.ideal : tip;
   feedback="";
   refreshPath();
   ui();
+  return tip;
 }
 canvas.onpointerdown=e=>{
-  if (drag || state!=="ready" || e.isPrimary===false || paused()) return;
   const bounds=canvas.getBoundingClientRect();
-  const dx=e.clientX-bounds.left-X(m.x), dy=e.clientY-bounds.top-Y(m.y);
-  const atTip=Math.hypot(dx-unit*aim[0],dy-unit*aim[1]);
-  const pull=Math.hypot(dx,dy)<=36 && (Math.hypot(dx,dy)<=18 || atTip>23);
-  if (!pull && atTip>32) return;
-  const old=aim.slice(), oldMessage=feedback;
-  function change({dx,dy,moved}) {
+  touch={x:e.clientX-bounds.left,y:e.clientY-bounds.top,at:performance.now()/1000};
+  sound("tap");
+  if (drag || state!=="ready" || paused()) return;
+  const old=aim, oldMessage=feedback;
+  let tip=aim, x=e.clientX, y=e.clientY;
+  // Palec może ruszyć z dowolnego miejsca. Strzałka idzie w tę samą stronę, ale dwa razy wolniej,
+  // więc palec ma dwa razy szerszy cel. Liczymy od ostatniego miejsca, żeby na końcu zasięgu zawracała od razu.
+  function follow(ev,{moved}) {
     if (!moved) return;
-    if (pull) setAim(-dx/unit,-dy/unit);
-    else setAim(old[0]+dx/unit,old[1]+dy/unit);
+    tip=setAim(tip[0]+(ev.clientX-x)/unit/2,tip[1]+(ev.clientY-y)/unit/2);
+    [x,y]=[ev.clientX,ev.clientY];
+    touch=null;
+    steered||=Math.hypot(aim[0]-old[0],aim[1]-old[1])>.05;
   }
   drag=window.KidsSafeDrag.begin(e,{
     captureEl:canvas,slop:3,
-    onMove:(_,v)=>change(v),
-    onEnd:(_,v)=>{
+    onMove:follow,
+    onEnd:(ev,v)=>{
       drag=null;
-      change(v);
-      if (!v.moved && pull) setAim(0,0);
-      log("aim",{vx:aim[0],vy:aim[1]});
+      follow(ev,v);
+      if (v.moved) log("aim",{vx:aim[0],vy:aim[1]});
     },
     onCancel:()=>{
       drag=null;
@@ -1268,14 +1273,25 @@ function ship(x,y,angle,comet,fire,size=1) {
 function launchPad(t) {
   const x=X(m.x),y=Y(m.y),dx=aim[0]*unit,dy=aim[1]*unit;
   disk(ctx,x,y,29,"#14497983");
-  circle(x,y,29+1.6*Math.sin(3*t),"#a5eaff9f",1.7);
+  circle(x,y,29,"#a5eaff9f",1.7);
   circle(x,y,24,"#b5f9ff4f",1);
-  if (dx || dy) {
-    arrow(x,y,dx,dy,"#75fff2",4.4);
-    circle(x+dx,y+dy,10,"#86fff7ac",1.6);
-  }
-  if (drag) line(x,y,x-dx,y-dy,"#a4e7ffc7",2);
+  if (dx || dy) arrow(x,y,dx,dy,"#75fff2",4.4);
+  circle(x+dx,y+dy,drag ? 16 : 10,"#86fff7ac",drag ? 3 : 1.6);
   ship(x,y,dx||dy ? Math.atan2(dy,dx) : Math.PI/2,sandbox() && comet,false);
+  // Zaproszenie: uchwyt kołysze się przy czubku we wszystkie dozwolone strony, więc nie zdradza właściwej.
+  if (!drag && (!steered || touch && t-touch.at<1.6)) {
+    const sides=m.id<=4 ? 2 : 4;
+    const u=x+dx+26*Math.sin(3*t), v=y+dy+(sides===4 ? 26*Math.cos(3*t) : 0);
+    disk(ctx,u,v,18,"#ffffff38");
+    circle(u,v,18,"#ffffffd0",2);
+    for (let i=0;i<sides;i++) arrow(u,v,14*Math.cos(TAU*i/sides),14*Math.sin(TAU*i/sides),"#fff",2.6);
+  }
+}
+// Pas orbity: dokładnie tak szeroki, jak liczy go step(). Zmienia barwę, gdy rakieta z niego wypadnie.
+function orbitBand() {
+  const color=flights[0]?.offCircle ? "#ff9a5c" : "#9cecff";
+  circle(cx,cy,m.radius*scale,color+"2e",2*m.band*scale);
+  for (const side of [-1,1]) circle(cx,cy,(m.radius+side*m.band)*scale,color+"8c",1.4);
 }
 function gravityArrow(p) {
   const length=Math.hypot(p.ax,p.ay);
@@ -1315,7 +1331,7 @@ function markers(t) {
   m.rings.forEach(([x,y],i)=>{
     const hit=i<(active?.hits||0);
     const color=hit?"#56ffb7":"#ffe076";
-    const px=X(x),py=Y(y),radius=Math.max(11,scale*.3);
+    const px=X(x),py=Y(y),radius=Math.max(11,scale*m.reach);
     if ([6,7,9,14,16].includes(m.id)) station(px,py,radius);
     halo(ctx,px,py,24,hit?"#42ffadad":"#ffb73a99");
     circle(px,py,radius+Math.sin(3*t),color,2.7);
@@ -1333,6 +1349,7 @@ function render(t) {
   ctx.lineJoin="round";
   ctx.drawImage(sky,0,0,W,H);
   for (const b of m.bodies) planet(b);
+  if (m.radius) orbitBand();
   if (m.id<=4) tower();
   if (ghost) {
     trajectory(ghost.path,"#b5c5ee",true,.62,2.2);
@@ -1363,6 +1380,12 @@ function render(t) {
       disk(ctx,(18+11*Math.cos(4*i))*e.age,i*7*e.age,3+e.age*7,"#ffe7c0b3");
     }
     ctx.restore();
+  }
+  if (touch && t-touch.at<.5) {
+    const age=(t-touch.at)/.5;
+    ctx.globalAlpha=1-age;
+    circle(touch.x,touch.y,10+24*age,"#fff",3);
+    ctx.globalAlpha=1;
   }
 }
 let previous=0, lastForecast=0;

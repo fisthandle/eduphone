@@ -4,7 +4,9 @@ export async function lockFlow(browser, {attachKidsEnv, startGame, assert}) {
   const ctx = await browser.newContext({viewport:{width:360,height:740}, hasTouch:true});
   try {
     const page = await ctx.newPage();
-    const {events} = await attachKidsEnv(page);
+    // Plansze 17–40, czyli kolejkę, przechodzi queue_flow.mjs.
+    const done = Array.from({length:24},(_,i) => i+17);
+    const {events} = await attachKidsEnv(page,{stateBox:{raw:JSON.stringify({done})}});
     await page.clock.install({time:new Date("2026-12-19T10:00:00Z")});
     await page.clock.pauseAt(new Date("2026-12-19T10:00:01Z"));
     await page.goto("https://kids.local/rzeka-i-sluza/index.html");

@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Kto kogo karmi</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🌱 🐭 🦉"></script>
+<style>
+* { box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent }
+[hidden] { display:none !important }
+body { margin:0; color:#3a2f1c; font:800 17px/1.2 system-ui,sans-serif; touch-action:none; overflow:hidden }
+button {
+  background:linear-gradient(#fffdf4,#f8ecd0); border:0; border-radius:15px; color:inherit; font:inherit;
+  font-size:22px; min-width:44px; min-height:44px; padding:0 6px; cursor:pointer;
+  box-shadow:inset 0 2px 1px #fff8,0 3px #90643077,0 5px 10px #80532224;
+}
+button:active:not(:disabled) { transform:translateY(2px) }
+button:focus-visible { outline:4px solid #145999; outline-offset:2px }
+button:disabled { opacity:.5; cursor:default }
+
+main {
+  display:grid; height:100dvh; padding:8px 6px 10px; margin:auto; gap:9px;
+  grid-template:"hud" clamp(44px,6.6dvh,56px) "scene" minmax(0,1fr) "shelf" auto / minmax(0,1fr);
+}
+.hud,.tools { display:flex; justify-content:space-evenly; gap:clamp(4px,1.8vw,12px) }
+.hud { grid-area:hud; padding-left:62px }
+.hud button { flex:1; max-width:90px }
+#btnLang { color:#fff; font-size:18px; background:linear-gradient(#198682,#11605f) }
+#hintBtn { background:linear-gradient(#ffe785,#ffca42); flex:1.26; font-size:19px; padding:0 2px }
+#hintBtn.asleep { background:#e6dcc6; color:#756b5b }
+#resetBtn { background:linear-gradient(#ffefce,#f0d7ab); font-size:29px }
+
+/* Okaz z atlasu: jedna komórka arkusza 5 × 5. */
+.fig { position:absolute; inset:0; background:url(okazy.webp) calc(var(--u)*25%) calc(var(--v)*25%)/500% 500%; transform-origin:50% 88% }
+
+/* Łąka z niebem w górnej części. */
+#scene { grid-area:scene; position:relative; isolation:isolate; overflow:hidden; border-radius:22px; box-shadow:0 0 0 2px #fffaf0,0 0 0 3px #b79b69,0 6px 14px #6b4d2255; background:#cfc79a center/cover }
+#scene.laka { background-image:url(laka.webp) } #scene.las { background-image:url(las.webp) } #scene.staw { background-image:url(staw.webp) }
+#scene.zima { background-image:url(zima.webp) } #scene.susza { background-image:url(susza.webp) }
+#arc { position:absolute; inset:0; width:100%; height:100%; opacity:.75; pointer-events:none }
+#arc path { fill:none; stroke:#a86f1f; stroke-width:3; stroke-linecap:round; stroke-dasharray:.1 11 }
+#sun {
+  position:absolute; left:-36px; top:-36px; width:72px; height:72px; padding:0; border-radius:50%; background:none; box-shadow:none; touch-action:none; z-index:60;
+}
+#sun:active { transform:none }
+#shadow { display:none; position:absolute; left:0; top:0; width:44px; height:44px; border-radius:50%; background:radial-gradient(#ffd84f 55%,#ffd84f00 70%); pointer-events:none; offset-rotate:0deg; z-index:59 }
+#sun svg { display:block; width:100%; height:100%; overflow:visible }
+#moon { position:absolute; left:50%; top:9%; width:38px; height:38px; margin-left:-19px; border-radius:50%; box-shadow:inset -11px 3px 0 1px #fdf3cf; rotate:-24deg; opacity:0; pointer-events:none; z-index:58 }
+/* Barwa pory dnia mnoży wszystko, co widać na łące. */
+#light { position:absolute; inset:0; mix-blend-mode:multiply; pointer-events:none; z-index:55; background:#fff }
+
+.spot { position:absolute; left:0; top:0; width:var(--s); height:var(--s); padding:0; background:none; box-shadow:none; border-radius:30%; touch-action:none }
+.spot:active:not(:disabled) { transform:none }
+.spot::before { content:""; position:absolute; left:7%; right:7%; bottom:1%; height:37%; border-radius:50% }
+.spot.free::before { border:3px dashed #7c5f33; background:radial-gradient(closest-side,#fffbeae6 55%,#fffbea99) }
+.spot.near::before { border-color:#0c7a3e; background:#e9ffdcdd; scale:1.1 }
+.spot.taken:not(.wet)::before { display:none }
+/* Ryby i glony mają pod sobą wodę, także tam, gdzie obraz ma brzeg. */
+.spot.wet::before { inset:27% -3% 21%; height:auto; background:radial-gradient(closest-side,#9fcbd4e6 30%,#d9eff0e6 34% 37%,#8fc0cbe6 41% 66%,#cfe9ece0 70% 73%,#86b9c5d9 77%,#86b9c500) }
+.spot.wet.weed::before { inset:46% -3% 0 }
+.shade { position:absolute; left:20%; right:20%; bottom:7%; height:12%; border-radius:50%; background:radial-gradient(closest-side,#3a2a1099,#3a2a1000) }
+.wet .shade { display:none }
+.body { position:absolute; inset:0 3% 8% }
+.pair .fig,.heap .fig { inset:auto; width:68%; height:68%; bottom:0; left:-1% }
+.pair .fig + .fig { left:33%; bottom:-5% }
+.heap .fig { width:50%; height:50%; left:4%; bottom:4% }
+.heap .fig:nth-child(3) { left:46%; bottom:2% } .heap .fig:nth-child(4) { left:25%; bottom:24% } .heap .fig:nth-child(5) { left:26%; bottom:-6% }
+.dishes { position:absolute; left:-6%; right:-6%; bottom:-5%; display:flex; justify-content:center; gap:3%; pointer-events:none }
+.dish { position:relative; width:var(--d,34%); aspect-ratio:1.55; border-radius:50%; background:radial-gradient(closest-side,#fffefa 52%,#e6eef0 58%,#fffefa 66%,#dbe4e6 96%); box-shadow:0 0 0 1.5px #7d8c91,0 2px 3px #0005 }
+.dish .fig { inset:auto; left:10%; width:80%; aspect-ratio:1; bottom:22% }
+.dish.miss { box-shadow:0 0 0 2.5px #c0392b,0 2px 3px #0005 }
+
+/* Dymek: kto to i co je. Jeden rząd talerzy na każdą potrawę. */
+#bubble {
+  position:absolute; left:0; top:0; z-index:70; pointer-events:none; padding:7px 11px 9px; border-radius:18px; text-align:center;
+  background:#fffdf3; box-shadow:0 0 0 2px #b79b69,0 6px 16px #3a2a1066;
+}
+#bubble::after { content:""; position:absolute; left:calc(var(--tip) - 9px); width:18px; height:18px; rotate:45deg; background:#fffdf3 }
+#bubble.above::after { bottom:-8px; box-shadow:2px 2px #b79b69 } #bubble.below::after { top:-8px; box-shadow:-2px -2px #b79b69 }
+#bubble b { display:block; font-size:17px } #bubble b::first-letter { text-transform:uppercase }
+#bubble .row { display:flex; justify-content:center; gap:8px; padding-top:22px; margin-top:3px }
+#bubble .row + .row { border-top:2px dashed #dcc79a; margin-top:7px }
+#bubble .dish { --d:54px; width:54px }
+#bubble .gone { opacity:.35; filter:grayscale(1) }
+#bubble .need .dish.miss { background:#ffe169 }
+#bubble .shine { width:46px; margin:4px auto 0 }
+
+/* Półka z kartami jak z gabinetu przyrodnika. */
+#shelf { grid-area:shelf; display:grid; grid-template-columns:repeat(var(--cols),minmax(0,86px)); justify-content:center; gap:8px; padding:0 2px 2px }
+.slab {
+  position:relative; aspect-ratio:1; padding:0; border-radius:12px; touch-action:none; min-height:48px;
+  background:linear-gradient(#fffdf3,#f6e9c9); box-shadow:inset 0 0 0 4px #fffdf3,inset 0 0 0 5px #cdb584,0 3px #90643077,0 5px 10px #80532224;
+}
+.slab .body { inset:7% }
+.slab.held { opacity:.45 }
+.slab.chosen { outline:4px solid #0b8176; outline-offset:1px }
+.slab.gone .body { filter:grayscale(1); opacity:.28 }
+.slab.gone::after,.slab.spare::after { content:""; position:absolute; inset:14%; background:linear-gradient(45deg,transparent 47%,#b23b2a 47% 53%,transparent 53%),linear-gradient(-45deg,transparent 47%,#b23b2a 47% 53%,transparent 53%); opacity:.75 }
+.slab.spare .body { opacity:.4 }
+#flying { position:fixed; left:0; top:0; z-index:90; pointer-events:none; filter:drop-shadow(0 10px 7px #3a2a1066) }
+
+.overlay { position:fixed; inset:0; background:#3b2f1a8c; z-index:100; display:grid; place-items:center; padding:59px 6px 7px }
+.panel {
+  width:min(520px,100%); background:#fff6de; border-radius:23px; padding:13px; max-height:100%;
+  display:flex; flex-direction:column; gap:12px; text-align:center; overflow:auto; touch-action:pan-y;
+}
+.tools { align-items:center; justify-content:center }
+.tools button { min-width:48px; padding:0 10px }
+.green { color:white; background:linear-gradient(#36b37a,#11744e); box-shadow:inset 0 2px 1px #fff5,0 4px #115139 }
+#vPlayBtn { flex:1 }
+#lesson { flex:1; position:relative; height:74px; display:grid; place-items:center }
+#lesson .body { inset:auto; width:74px; height:74px }
+#legend { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; padding:2px 0 6px }
+#legend button { position:relative; width:calc(25% - 7px); min-height:62px; display:grid; place-items:center; overflow:hidden }
+#legend .body { inset:auto; width:54px; height:54px }
+#legend .dish { width:52px }
+#legend svg { width:48px; height:48px }
+#levels { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; padding:3px }
+#levels button { min-height:52px; font-size:20px }
+#levels .won { background:linear-gradient(#e4f8e9,#bfe8cb) }
+#levels .here { outline:3px solid #0b8176 }
+
+#win { display:flex }
+#prize { display:flex; justify-content:center; gap:6px; max-width:100% }
+#prize > span { position:relative; width:74px; aspect-ratio:1 }
+#prize .dishes { bottom:-3% }
+
+@media (orientation:landscape) {
+  main { grid-template:"hud scene shelf" minmax(0,1fr) / 56px minmax(0,1fr) auto; gap:11px; padding:8px 10px 8px 8px }
+  .hud { padding:48px 0 0; flex-direction:column; justify-content:flex-start; gap:6px }
+  .hud button,#hintBtn { flex:0 1 64px }
+  #shelf { grid-template-columns:repeat(var(--cols),clamp(60px,calc((100dvh - 48px)/var(--rows)),92px)); align-content:center; padding:0 }
+  #win { left:auto !important; right:12px !important; max-width:31vw !important }
+  #sun { width:62px; height:62px; left:-31px; top:-31px }
+  .overlay { padding:6px 7px 8px 68px }
+  .panel { width:min(620px,100%); gap:9px; padding:10px }
+  #legend button { min-height:58px; width:calc(100%/6 - 7px) }
+  #levels { grid-template-columns:repeat(9,1fr); gap:6px }
+  #levels button { min-height:46px }
+}
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes invite { 50% { scale:1.09 } }
+  @keyframes land { from { transform:translateY(-14%) scale(1.12); opacity:.6 } }
+  @keyframes shake { 25% { transform:translateX(-5px) } 75% { transform:translateX(5px) } }
+  @keyframes glow { 50% { filter:drop-shadow(0 0 13px #ffb400) } }
+  #scene.ready #sun svg { animation:invite 1.3s ease-in-out infinite,glow 1.3s ease-in-out infinite }
+  #scene.ready #arc path { animation:walk 1s linear infinite }
+  @keyframes walk { to { stroke-dashoffset:-11.1 } }
+  .invite .slab:not(.gone),.invite .spot.free::before { animation:invite 1.7s ease-in-out 4 }
+  .spot.new .body { animation:land .28s ease-out }
+  .shake { animation:shake .25s }
+  #bubble .miss { animation:invite 1s ease-in-out infinite }
+  /* Dwie potrawy świecą na zmianę: to albo to. */
+  @keyframes either { 0%,42% { opacity:1; scale:1.05 } 50%,92% { opacity:.32; scale:.95 } }
+  #bubble .either { animation:either 2.6s ease-in-out infinite } #bubble .either + .either { animation-delay:-1.3s }
+  /* Na pierwszych planszach cień słońca pokazuje drogę po niebie. */
+  @keyframes travel { 0% { offset-distance:0; opacity:0 } 15%,80% { opacity:.6 } 100% { offset-distance:100%; opacity:0 } }
+  .invite .ready #shadow { display:block; animation:travel 2.6s ease-in-out infinite }
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="hud">
+    <button id="lvlLabel"></button><button id="btnLang"></button><button id="hintBtn"></button>
+    <button id="resetBtn">↺</button><button id="helpBtn" aria-label="Jak grać?">?</button>
+  </div>
+  <div id="scene">
+    <svg id="arc"><path></path></svg>
+    <div id="meadow"></div>
+    <div id="light"></div>
+    <i id="moon"></i><i id="shadow"></i>
+    <button id="sun">
+      <svg viewBox="-50 -50 100 100"><defs><radialGradient id="disc" cx=".38" cy=".34"><stop offset="0" stop-color="#fffbe0"/><stop offset=".55" stop-color="#ffd84f"/><stop offset="1" stop-color="#f19a1f"/></radialGradient></defs>
+        <g id="rays" fill="#f7b32b" stroke="#96611a" stroke-width="1.3" stroke-linejoin="round"></g><circle r="25" fill="url(#disc)" stroke="#96611a" stroke-width="1.6"/></svg>
+    </button>
+    <div id="bubble" hidden></div>
+  </div>
+  <div id="shelf"></div>
+</main>
+<div id="win" hidden><div id="prize"></div><button id="nextBtn">▶</button></div>
+<div class="overlay" id="picker" hidden>
+  <div class="panel">
+    <div class="tools"><button id="prev">◀</button><span id="lesson"></span><button id="more">▶</button><button id="closeBtn">✕</button></div>
+    <div id="levels"></div>
+  </div>
+</div>
+<div class="overlay" id="helpOverlay" hidden>
+  <div class="panel">
+    <div id="intro"></div><div id="legend"></div>
+    <div class="tools"><button id="vSpeakBtn">🔊</button><button id="vPlayBtn" class="green"></button></div>
+  </div>
+</div>
+<script src="boards.js"></script>
+<script src="/_shared/kids-lab-kit.js"></script>
+<script>
+window.KIDS_STUDIO_CFG = { gameId:"kto-kogo-karmi", quickRound:false, lang:"pl-PL", quietWinCheer:false };
+const KB = KidsLab.bridge("kto-kogo-karmi");
+const LINES = {
+  pl: {
+    goal:"Niech wieczorem nikt nie będzie głodny.",
+    winter:"Zima! Niech nikt nie będzie głodny.",
+    lack:"Dziś na łące czegoś brakuje.",
+    intro:"Postaw na łące rośliny i zwierzęta. Każdy musi mieć co jeść. Potem przesuń słońce po niebie.",
+    card:"Przeciągnij kartę na wolne miejsce. Możesz ją przestawić albo zdjąć.",
+    who:"Dotknij zwierzęcia. Zobaczysz, co je i ile.",
+    share:"Jedna roślina starcza dla dwóch zwierząt. Upolowane zwierzę tylko dla jednego.",
+    sun:"Przesuń słońce, żeby minął dzień.",
+    dish:"Pusty talerz stoi przy tym, komu zabrakło jedzenia.",
+    level:"Tu wybierasz rozdział i planszę. Krzyżyk zamyka wybór.",
+    lang:"Tu zmieniasz język.",
+    hint:"Żarówka pokazuje, czego komuś brakuje, a potem zbędną kartę. Masz dwie podpowiedzi.",
+    reset:"Ustaw planszę od początku.",
+    next:"Po sukcesie strzałka prowadzi dalej.",
+    help:KidsStart.pl.help,
+    truth:"Na prawdziwej łące każdy potrzebuje dużo więcej jedzenia niż tutaj.",
+    hungry:"Ktoś został głodny.",
+    tip:"Zobacz, czego tu brakuje.",
+    spare:"Ta karta tu się nie przyda.",
+    gone:"Tego dziś nie ma.",
+    f:"oset", l:"liść", g:"trawa", o:"żołądź", a:"glony", t:"gałązka", z:"zapas żołędzi",
+    B:"motyl", C:"gąsienica", S:"ślimak", M:"mysz", H:"zając", W:"wiewiórka", P:"płoć", F:"żaba", T:"sikorka",
+    J:"jeż", U:"puszczyk", L:"lis", E:"szczupak", N:"bocian", A:"czapla", j:"Jeż śpi do wiosny."
+  },
+  en: {
+    goal:"Let no one go hungry tonight.",
+    winter:"Winter! Let no one go hungry.",
+    lack:"Something is missing in the meadow today.",
+    intro:"Put plants and animals in the meadow. Everyone needs something to eat. Then move the sun across the sky.",
+    card:"Drag a card to a free spot. You can move it or take it away.",
+    who:"Tap an animal. You will see what it eats and how much.",
+    share:"One plant is enough for two animals. A caught animal feeds only one.",
+    sun:"Move the sun to make the day go by.",
+    dish:"An empty plate stands by an animal that had too little food.",
+    level:"Choose a chapter and a board here. The cross closes the menu.",
+    lang:"Change the language here.",
+    hint:"The light bulb shows what someone is missing, and then a card you do not need. You have two hints.",
+    reset:"Start this board over.",
+    next:"After you finish, tap the arrow to move on.",
+    help:KidsStart.en.help,
+    truth:"In a real meadow every animal needs much more food than here.",
+    hungry:"Someone is still hungry.",
+    tip:"See what is missing here.",
+    spare:"You do not need this card here.",
+    gone:"There is none of that today.",
+    f:"thistle", l:"leaf", g:"grass", o:"acorn", a:"algae", t:"twig", z:"acorn store",
+    B:"butterfly", C:"caterpillar", S:"snail", M:"mouse", H:"hare", W:"squirrel", P:"roach", F:"frog", T:"great tit",
+    J:"hedgehog", U:"tawny owl", L:"fox", E:"pike", N:"stork", A:"heron", j:"The hedgehog sleeps until spring."
+  }
+};
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script src="game.js"></script>
+</body></html>

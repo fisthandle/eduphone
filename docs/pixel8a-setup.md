@@ -17,9 +17,11 @@ tylko Wi‑Fi (ADB USB / mDNS). Plan początkowy: `docs/plans/2026-10-28-pixel8-
     (`AudioPlayerActivity` + usługa pierwszego planu `AudioService` typu
     `mediaPlayback`, działająca pewnie także po wygaszeniu ekranu w Doze; ciemny
     motyw, tryb przyciemnienia OLED, zapamiętywanie pozycji).
-  - **Wspólna przygoda i skrót ulubionej gry** — pole `adventure` w `library.json`
-    ustala wyróżniony temat niezależnie od dziennej rotacji. Obok jest skrót
-    do ostatnio granej gry, jeśli jest dostępna.
+  - **Duży kafel i skrót ulubionej gry** — kafel pokazuje przygodę z pola `adventure`
+    w `library.json`, dopóki dziecko do niej nie zajrzy. Potem sam podpowiada grę
+    z dzisiejszej półki: nową albo najdawniej otwieraną. Skrót „⚡ Ulubiona” przez cały dzień
+    prowadzi do wczorajszego przeboju, czyli gry, do której dziecko zaglądało najczęściej.
+    Rodzic i gość mają tam ostatnio graną.
   - **Muzyka klasyczna w tle (`AmbientMusic`)** — ciągła pętla znormalizowanych
     utworów klasycznych z `kids-library/music/` (przycisk `🎵`/`🔇` na ekranie
     głównym), która gra płynnie między ekranami launchera i grami, łagodnie
@@ -29,9 +31,19 @@ tylko Wi‑Fi (ADB USB / mDNS). Plan początkowy: `docs/plans/2026-10-28-pixel8-
   - **Gry** — lokalne gry i laboratoria HTML5 uruchamiane offline w izolowanym
     `WebView` (`https://kids.local/`, wspólne zasoby w `/_shared/`, brak
     uprawnienia `INTERNET`). Dzienna półka (`RotationRules`) mieści do `maxVisibleGames`
-    (domyślnie 7) gier HTML5. W miarę dostępności obejmuje świat, matematykę, logikę,
-    język oraz twórczość. Dostęp otwiera termin `unlockDate` albo spełnienie kryterium
-    podstaw w jednej z gier `learning.requiresAny`. W trybie rodzica i gościa widać
+    (domyślnie 3) gier HTML5 i w ciągu dnia się nie zmienia:
+    - pierwsza to nowość. Zostaje na dwa dni, więc kolejna wchodzi co drugi dzień, w kolejności
+      `unlockDate`. Gdy kolejka się skończy, przychodzi dziedzina bez zabawy od dwóch tygodni
+      albo gra mało znana;
+    - środkowa to stary znajomy: gra, do której dziecko wracało, a której dawno nie było;
+    - ostatnia jednego dnia uczy czytania, następnego liczb. W każdym rodzaju są naraz dwie bieżące
+      gry, na zmianę. Tura gry kończy się po 24 samodzielnych planszach, po 6 jej dniach albo po 3,
+      gdy dziecko utknęło. „Pociąg” z sylabami zostaje na stałe. Dopóki dziecko robi postępy, jest
+      najpierw przez 12 dni czytania z rzędu: wcześniej nie dochodzi się do plansz, na których czyta samo.
+
+    Dostęp otwiera termin `unlockDate` albo zaliczona połowa plansz
+    w jednej z gier `learning.requiresAny`. Gra raz poznana już się nie zamyka. Gry do czytania
+    i liczenia zawsze czekają na termin. W trybie rodzica i gościa widać
     cały katalog. Po wejściu do gry lektor czyta cel z karty. „▶ Graj” odsłania planszę.
     Pod „?” na karcie i na planszy można posłuchać instrukcji i sprawdzić przyciski.
     Lektor korzysta z lokalnej paczki PL/EN oraz z systemowej syntezy mowy.
@@ -41,7 +53,10 @@ tylko Wi‑Fi (ADB USB / mDNS). Plan początkowy: `docs/plans/2026-10-28-pixel8-
   - Do czasu ekranowego liczą się razem `VideoPlayerActivity`, `GameActivity` i wszystkie
     zewnętrzne aplikacje z `library.json`. Po **40 minutach** ekran blokuje się na co najmniej
     **2,5 godziny**, a potem wraca na drugie 40 minut (`ScreenBlocks`). W przerwie zewnętrzne
-    apki są zawieszone, wideo i gry zablokowane, a ekran główny pokazuje godzinę powrotu.
+    apki są zawieszone, wideo i gry zablokowane, a ekran główny pokazuje godzinę powrotu
+    i pasek, który rośnie aż do powrotu gier.
+  - Przez ostatnie 5 minut u góry gry kurczy się pomarańczowy pasek. Lektor mówi o pięciu
+    minutach tylko wtedy, gdy naprawdę tyle zostało.
   - Każde 2,5 godziny bez ekranu otwiera nowy blok, także gdy dziecko samo skończy wcześniej.
     Niewykorzystane minuty zostają w puli dnia (2 × 40).
   - W oknie do `19:30` drugi blok jest pełny, gdy pierwszy skończy się najpóźniej o 16:20.
@@ -53,8 +68,16 @@ tylko Wi‑Fi (ADB USB / mDNS). Plan początkowy: `docs/plans/2026-10-28-pixel8-
     bloku, także w środku przerwy. Po ich wykorzystaniu 2,5 godziny liczy się od nowa.
     Okno godzin trwa tego dnia do `20:00`. Później działa tylko tryb rodzica.
   - Pokaz gościa i tryb rodzica nie zabierają dziecku minut i nie wydłużają przerwy.
+  - W przerwie obok „Słuchania” stoi historia do gry, w którą dziecko dziś grało (`trackId` wyprawy
+    w `library.json`). Znika po wysłuchaniu.
   - Po końcu nagrania odtwarzacz pokazuje okładki najwyżej dwóch niewysłuchanych bajek z półki.
-- **Rodzic** — przytrzymaj powitanie i podaj PIN. Wybierz „Zabawa poza ekranem”, aby
+- **Słaba bateria** — bez ładowarki przy `10%` pojawia się obrazek „Podłącz ładowarkę”
+  (`BatteryActivity`), który można raz zamknąć. Od `3%` zostaje do podłączenia. Gra i film
+  pauzują się pod spodem, a minuty nie lecą. W trybie rodzica obrazka nie ma.
+- **Rodzic** — przytrzymaj powitanie i podaj PIN. „Co dziecko robiło” pokazuje czas ekranu
+  i słuchania, gry z ukończonymi planszami i miejscem na całej trasie („razem 62 z 300”, a w „Pociągu” też „w tym przeczytane: 12”), miejsca,
+  w których dziecko utknęło, oraz jedną zabawę do zrobienia razem. Rano, przed pierwszą grą, widać
+  poprzedni dzień. Na dole są ostatnie 7 dni: ile dni było z czytaniem, a ile z liczbami. Pod czytaniem stoją sylaby, których dziecko nie przeczytało w „Pociągu” od razu: napisz je na kartce i poproś, żeby przeczytało. Pomyłkowe `+15` cofa „Cofnij dodane minuty”. Wybierz „Zabawa poza ekranem”, aby
   przeczytać kartę ostatniej gry lub wybrać inną. Karta pokazuje wyniki maksymalnie
   sześciu ostatnich ocenionych prób, jeśli są dostępne. Nie zmienia minut ani blokady.
   Oddzielne opcje to `+15`/`+30` min na dziś i tryb rodzica na 15 min
@@ -69,9 +92,12 @@ tylko Wi‑Fi (ADB USB / mDNS). Plan początkowy: `docs/plans/2026-10-28-pixel8-
   `x,y`, przeciągnięciem i celem), akcje semantyczne (`game_action`, `video_action`,
   `audio_action`), próby na poziomach (`game_level`: błędy, podpowiedzi, ruchy, czas) oraz
   podsumowania sesji (`video`, `audio`, `game`). Przy synchronizacji wszystko trafia do
-  `kids-library/reports/`. Polecenia `report`, `insights`, `anomalies` i `coach`
+  `kids-library/reports/`. Gdy telefon pamięta mniej gier niż laptop (np. po ponownej
+  instalacji), dotychczasowy postęp zostaje w `kids-library/reports/postep-<data>/`,
+  a `sync` wypisuje ostrzeżenie. Polecenia `report`, `insights`, `anomalies` i `coach`
   opisują główny profil. Oddzielają zakończone próby od wyjść i samooceny.
-  `kidsctl.sh coach` zapisuje pomysł na wspólną zabawę i dane o powrotach
+  `kidsctl.sh coach` pokazuje jedną wspólną zabawę (najpierw do gry, w której dziecko
+  utknęło), utknięcia i gry, z którymi radzi sobie samo. Resztę zapisuje
   w `kids-library/reports/coach-brief.md`. [Przewodnik dla rodzica](solutions/edukacja-5-7.md)
   wyjaśnia, czego z tych danych nie da się ustalić.
 
@@ -128,6 +154,15 @@ Aktualizacja Device Ownera wymaga tego samego klucza; jego utrata oznacza
 Klucz Google Cloud TTS do `voice-build` też leży poza Gitem: `~/.config/misiofon/gcp-tts.json`
 albo ścieżka w `GOOGLE_TTS_CREDENTIALS`.
 
+Tym samym kluczem powstaje seria słuchowisk „Miś i Ola sprawdzają” z tekstów w `kids-library/radio/`.
+`python3 kids/radio_pack.py build` składa odcinki darmowym głosem zastępczym do `~/.cache/misiofon/radio/`,
+a `check` podaje brakujące dźwięki. Płatne kroki uruchamiaj tylko na zlecenie: najpierw
+`casting` (próbki głosów; wybrany wpisz jako pierwszy przy roli w `ROLES`), potem
+`build --provider google`, które nagrywa komplet, składa go i wpisuje serię do `library.json`; koszt
+obu pokaże `--dry-run`. Nagrania dźwięków leżą poza Gitem w `kids-library/audio/_dzwieki/`: źródła i
+licencje są w `dzwieki.json`, a to, co trzeba nagrać w domu, ma tam pole `nagraj` (po nagraniu popraw
+`od` i `do` wycinka).
+
 `harden` blokuje reset fabryczny, dodawanie użytkowników i kont, safe boot,
 instalację z nieznanych źródeł, odinstalowywanie aplikacji i zmianę daty.
 Instalacja ze Sklepu Play (np. Khan Academy Kids) oraz ADB przez Wi‑Fi nadal działają.
@@ -136,7 +171,7 @@ Instalacja ze Sklepu Play (np. Khan Academy Kids) oraz ADB przez Wi‑Fi nadal d
 
 - Zrobione: Wi‑Fi, konto Google rodzica, YouTube Kids wyłączony w `library.json`
   (`enabled: false`, zawieszony przez Device Ownera), `debloat` (22 pakiety ukryte),
-  własny PIN, `harden`, zaktualizowany launcher v0.13.1 z własną biblioteką, `AudioService`
+  własny PIN, `harden`, zaktualizowany launcher v0.14.0 z własną biblioteką, `AudioService`
   (`mediaPlayback`), `AmbientMusic` (ciągłe tło muzyki klasycznej z płynnym fade-out
   na TTS, przełącznikiem `🎵` i dyskretnym „Teraz gra” na ekranie głównym),
   ciepłym lektorem launchera (`LauncherVoice`: reakcja na dotknięcie uśpionego kafelka
@@ -144,8 +179,8 @@ Instalacja ze Sklepu Play (np. Khan Academy Kids) oraz ADB przez Wi‑Fi nadal d
   w `GameActivity`), profilami dzieci i trybem **👤 Gość (pokaz od zera 45 min)**
   z pełną twardą izolacją sesji/zapisu/telemetrii (`ProfileRules`, przypięty `sessionProfileId`,
   atomowe zakończenie, czas pokazu poza limitem dziecka), ekranem głównym
-  z „Dzisiejszą Przygodą” (*Rzeka i Śluza*) i skrótem ulubionej gry, rotacją półki gier
-  Montessori (`RotationRules`, 7 gier naraz), ochroną przed przypadkowym gestem `Back` w grach
+  z dużym kaflem na dziś i skrótem ulubionej gry, rotacją półki gier
+  Montessori (`RotationRules`, 3 gry naraz), ochroną przed przypadkowym gestem `Back` w grach
   (`OnBackInvokedCallback`), hybrydowym lektorem offline (`SpeechText` + nagrania neuralne PL/EN
   z `kids/voice_pack.py` + fallback Android TTS bez czytania emoji), wspólną warstwą `/_shared/`
   (`KidsSafeDrag`, `KidsAdaptive.spreadNumberChoices`, 3-miss bounce-back, `quietWinCheer`),
@@ -153,17 +188,16 @@ Instalacja ze Sklepu Play (np. Khan Academy Kids) oraz ADB przez Wi‑Fi nadal d
   anomalii telemetrii (`kidsctl.sh anomalies`, także po `sync` i w `coach`) z tagowaniem wersji
   `appVer`, pełną telemetrią dotknięć/sesji/poziomów,
   trwałym zapisem postępu, synchronizacją bezprzewodową mDNS (`adb_allowed_connection_time=0`),
-  grami i laboratoriami HTML5 (53 w katalogu `library.json`), filmami edukacyjnymi
+  grami i laboratoriami HTML5 (61 w katalogu `library.json`), filmami edukacyjnymi
   (4 serie, kolejkowanie 2/dzień), słuchowiskami PL/EN
   (3 półki poza limitem) oraz paczką 39 znormalizowanych utworów muzyki klasycznej (`music/`).
   Standard jakości i mapa pokrycia STEM: [docs/kids-quality-bar.md](kids-quality-bar.md).
-- Nowości w repozytorium (2026-12-20; trafiają na telefon dopiero po `install` i `sync`):
-  - karta celu przy wejściu do gry (`games/_shared/kids-start.js`): obrazki, jedno zdanie
-    czytane przez lektora, `▶ GRAJ!` i `?`;
-  - `PolicyRules`: `limits` odrzuca błędne godziny, limit spoza doby i odwrócone okno, a PIN jest
-    przechowywany jako solony PBKDF2 (stary zapis zmienia się po pierwszym poprawnym wpisaniu PIN-u);
-  - `compile-android` w `make check` kompiluje wszystkie klasy launchera, jeśli jest Android SDK.
-- Od 2026-12-22 telefon ma wersję z dwoma blokami ekranu (`ScreenBlocks`) i `limits 40 07:00 19:30`.
+- Od wersji 0.13.1 (2026-12-22): dwa bloki ekranu (`ScreenBlocks`, `limits 40 07:00 19:30`),
+  kartę celu przy wejściu do gry (`games/_shared/kids-start.js`), odrzucanie błędnych godzin w `limits`
+  i PIN przechowywany jako solony PBKDF2 (`PolicyRules`).
+- Od 2026-12-24 telefon ma wersję 0.14.0:
+  półka trzech gier i skrót do wczorajszego przeboju, karta „Co dziecko robiło”, paski ostatnich minut i przerwy,
+  historia do dzisiejszej gry, ekran słabej baterii oraz nowe gry i plansze.
 - Opcjonalnie w trybie rodzica: zainstalować ze Sklepu Play **Khan Academy Kids**
   (`org.khankids.android`), **GCompris** (`net.gcompris.full`) lub **ScratchJr**
   (`org.scratchjr.android`) — są już wpisane w `library.json`, więc po instalacji

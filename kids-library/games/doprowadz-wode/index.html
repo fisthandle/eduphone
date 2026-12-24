@@ -26,9 +26,10 @@
   #helpBtn, #listen { background: #2d88d8; box-shadow: 0 3px #1b5a94; color: white; }
   #stage { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
   canvas { position: absolute; display: block; width: 100%; height: 100%; }
-  #tiles { position: absolute; display: grid; }
-  #tiles button { min-width: 0; width: 100%; height: 100%; padding: 0; background: transparent; box-shadow: none; }
-  #tiles button:focus-visible { outline-offset: -5px; outline-color: #ffdc2e; }
+  #tiles, #crate { position: absolute; display: grid; }
+  #tiles button, #crate button { min-width: 0; width: 100%; height: 100%; padding: 0; background: transparent; box-shadow: none; }
+  #tiles button:focus-visible, #crate button:focus-visible { outline-offset: -5px; outline-color: #ffdc2e; }
+  #tiles.build button, #crate button { touch-action: none; }
   .sign, #nextBtn { position: absolute; left: 50%; transform: translate(-50%,-50%); white-space: nowrap; }
   .sign {
     display: flex; align-items: center; gap: 12px; background: #fffff2f5; border-radius: 24px;
@@ -55,6 +56,10 @@
   .v-actions button, #pickerClose { flex: 1; background: #339947; color: white; box-shadow: 0 3px #1b6c2b; font-size: 16px; }
   .picker-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
   .p-btn { font-size: 16px; height: 48px; }
+  .pages { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pages button { height: 62px; padding: 2px; border: 2px solid #e8d8ba; background: #f4ead6; }
+  .pages button.cur { background: #fffdf6; outline: 3px solid #f4b827; }
+  .pages svg { display: block; height: 100%; margin: auto; }
   .p-btn.done { background: #ddf5e6; border-color: #43b047; }
   .p-btn.cur { outline: 3px solid #f4b827; }
   @media (orientation: landscape) {
@@ -63,8 +68,10 @@
     .sign { flex-direction: column; font-size: clamp(14px,2.1vw,20px); gap: 4px; padding: 10px; }
     .overlay { padding: 8px 12px 12px 72px; }
     .modal-card { width: min(100%,700px); gap: 10px; padding: 10px 14px; }
-    .v-legend, .picker-grid { grid-template-columns: repeat(6,minmax(0,1fr)); }
+    .v-legend { grid-template-columns: repeat(6,minmax(0,1fr)); }
+    .picker-grid { grid-template-columns: repeat(9,minmax(0,1fr)); gap: 6px; }
     .p-btn { height: 44px; }
+    .pages button { height: 52px; }
   }
   @media (max-aspect-ratio: 7/5) and (min-aspect-ratio: 3/4) {
     .sign { display: none; }
@@ -74,7 +81,7 @@
 <body>
 <main class="app">
   <header class="hud">
-    <button id="lvlLabel" aria-label="Wybierz poziom">1/36</button>
+    <button id="lvlLabel" aria-label="Wybierz poziom">1/72</button>
     <button id="hintBtn" data-tool="hint" aria-label="Podpowiedź">💡2</button>
     <button id="resetBtn" data-tool="reset" aria-label="Od nowa">↺</button>
     <button id="helpBtn" data-tool="help" aria-label="Jak grać?">?</button>
@@ -82,6 +89,7 @@
   <div id="stage">
     <canvas id="garden" aria-hidden="true"></canvas>
     <div id="tiles" aria-label="Rury"></div>
+    <div id="crate" aria-label="Skrzynka z rurami" hidden></div>
     <div class="sign"><span id="title"></span><span id="count" aria-live="polite"></span></div>
     <button class="next" id="nextBtn" hidden>Dalej ▶</button>
   </div>
@@ -96,13 +104,36 @@
     </div>
   </section>
 </div>
-<div class="overlay" id="pickerOverlay" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+<div class="overlay" id="pickerOverlay" role="dialog" aria-modal="true" aria-label="Wybierz ogródek">
   <section class="modal-card">
-    <h2 id="pickerTitle">Wybierz ogródek</h2>
+    <div class="pages">
+      <button id="turnPage" aria-label="Obracaj rury, ogródki od 1 do 36">
+        <svg viewBox="-7 0 120 60">
+          <g id="bend" fill="none">
+            <path d="M50 56V44Q50 30 64 30H76" stroke="#753e27" stroke-width="22"/>
+            <path d="M50 56V44Q50 30 64 30H76" stroke="#ffbd73" stroke-width="17"/>
+            <path d="M50 56V44Q50 30 64 30H76" stroke="#456e70" stroke-width="10"/>
+            <path d="M36 52h28v7H36zM70 16h7v28h-7z" fill="#ec8c48" stroke="#753e27" stroke-width="2"/>
+          </g>
+          <path d="M31 38A32 28 0 0 1 60 8" fill="none" stroke="#2d88d8" stroke-width="6" stroke-linecap="round"/>
+          <path d="M57 0l14 8-14 8z" fill="#2d88d8"/>
+        </svg>
+      </button>
+      <button id="buildPage" aria-label="Buduj wodociąg, ogródki od 37 do 72">
+        <svg viewBox="0 0 120 60">
+          <g transform="translate(36 -7) scale(.66)"><use href="#bend"/></g>
+          <g transform="translate(16 -3) rotate(-12 34 30) scale(.66)"><use href="#bend"/></g>
+          <path d="M24 28h72l-4 30H28z" fill="#dca262" stroke="#66381a" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M27 38h66M28.5 48h63" stroke="#a9682f" stroke-width="2"/>
+          <path d="M24 28h72v6H24z" fill="#f3cb8f" stroke="#66381a" stroke-width="2"/>
+        </svg>
+      </button>
+    </div>
     <div class="picker-grid" id="pickerGrid"></div>
     <button id="pickerClose">✕ Zamknij</button>
   </section>
 </div>
+<script src="build.js"></script>
 <script>
 "use strict";
 window.KIDS_STUDIO_CFG = { gameId: "doprowadz-wode", quickRound: false, lang: "pl-PL", quietPerTap: true };
@@ -247,6 +278,8 @@ function bfs({cells,w,h}) {
 }
 
 const LEVELS = DESIGNS.map(makeLevel);
+// Po obracaniu gotowych rur przychodzą plansze budowane z części (build.js).
+const BOARDS = LEVELS.concat(PIPELINES.map(makePipeline));
 
 const KB = {
   load() {
@@ -279,15 +312,17 @@ const KB = {
   }
 };
 
-const LEVEL_KEYS = DESIGNS.map(d => d.slice(1).join("|"));
-const LEVEL_INDICES = LEVELS.map((_, i) => i);
+const LEVEL_KEYS = DESIGNS.concat(PIPELINES).map(d => d.slice(1).join("|"));
+const LEVEL_INDICES = BOARDS.map((_, i) => i);
 const $ = id => document.getElementById(id);
 const state = KB.load();
 state.solved = [...new Set(Array.isArray(state.solved) ? state.solved : [])]
-  .filter(i => Number.isInteger(i) && LEVELS[i]);
+  .filter(i => Number.isInteger(i) && BOARDS[i]);
 KidsCourse.reconcilePack(state, LEVEL_KEYS);
+KidsCourse.follow(LEVEL_INDICES, () => state.solved);
 state.maxUnlocked = Math.min(LEVELS.length-1,Math.max(0,state.maxUnlocked|0));
-let lvl = Math.min(state.maxUnlocked, Math.max(0,(state.curLevel ?? state.maxUnlocked)|0));
+let lvl = Math.max(0,(state.curLevel ?? state.maxUnlocked)|0);
+if (!BOARDS[lvl]?.crate) lvl = Math.min(state.maxUnlocked,lvl);
 let board, flow, started, taps, hints, hint, won, finishAt, audio;
 const STEP = 150;
 const TAU = Math.PI*2;
@@ -314,7 +349,7 @@ function splash() {
 }
 
 function updateFlow(now, old) {
-  flow = bfs(board);
+  flow = board.crate && !open ? DRY : bfs(board);
   let latest = now;
   for (const node of flow.queue) {
     const prev = old?.nodes[node.key];
@@ -338,7 +373,7 @@ function turn(i) {
   c.from = angle(c,now);
   c.since = now;
   c.turns++;
-  taps++;
+  if (!board.crate) taps++;
   if (hint === i) hint = -1;
   updateFlow(now,old);
   KB.logAction("move",{level:lvl+1,cell:i,rot:c.turns&3,taps,leaks:flow.leaks.length,watered:flow.watered});
@@ -353,10 +388,12 @@ function nextHint() {
   });
 }
 function giveHint() {
-  if (flow.win || hints>=MAX_HINTS) return;
-  const next = nextHint();
-  if (next === undefined) return;
-  hint = next;
+  if (flow.win) return;
+  if (hints>=MAX_HINTS) return KB.logAction("hint_blocked",{level:lvl+1});
+  const next = board.crate ? buildHint() : {cell:nextHint()};
+  if (next.cell === undefined) return;
+  hint = next.cell;
+  hintPart = next.part;
   hints++;
   state.hints[lvl] = hints;
   KB.save(state);
@@ -366,27 +403,29 @@ function giveHint() {
 }
 function updateHint() {
   $("hintBtn").textContent = "💡"+(MAX_HINTS-hints);
-  $("hintBtn").disabled = hints >= MAX_HINTS || flow.win || nextHint() === undefined;
+  $("hintBtn").disabled = flow.win || !board.crate && (hints >= MAX_HINTS || nextHint() === undefined);
 }
 function win() {
   won = true;
   const used = KidsHints.finish(state,lvl,hints,true);
   if (!state.solved.includes(lvl)) state.solved.push(lvl);
   KidsCourse.markSolvedKey(state, LEVEL_KEYS, lvl);
-  const allSolved = state.solved.length >= LEVELS.length;
+  const allSolved = state.solved.length >= BOARDS.length;
   state.curLevel = KidsCourse.nextUnsolved(LEVEL_INDICES, lvl, state.solved);
-  state.maxUnlocked = Math.max(state.maxUnlocked,state.curLevel);
+  if (!board.crate) state.maxUnlocked = Math.max(state.maxUnlocked,state.curLevel);
+  delete state.build;
   KB.save(state);
-  KB.logLevel(lvl+1,true,0,used,taps,(Date.now()-started)/1000);
-  KB.report(state.solved.length,state.solved.length===LEVELS.length);
+  KB.logLevel(lvl+1,true,board.crate ? misses : 0,used,taps,(Date.now()-started)/1000);
+  KB.report(state.solved.length,allSolved);
   chime([523,659,784,1046].map((f,i)=>[i*.1,f,f,.38,.09]));
-  $("nextBtn").textContent = (allSolved && lvl+1===LEVELS.length) ? "Jeszcze raz ↺" : "Dalej ▶";
+  $("nextBtn").textContent = (allSolved && lvl+1===BOARDS.length) ? "Jeszcze raz ↺" : "Dalej ▶";
   $("nextBtn").hidden = false;
 }
 
 function loadLevel(i,reset=false) {
+  if (board?.crate) leave();
   if (reset) {
-    if (!won && taps) {
+    if (!board.crate && !won && taps) {
       const used = KidsHints.finish(state,lvl,hints,false);
       KB.logLevel(lvl+1,false,1,used,taps,(Date.now()-started)/1000);
     }
@@ -394,7 +433,7 @@ function loadLevel(i,reset=false) {
   }
   lvl = i;
   const now = performance.now();
-  board = {...LEVELS[i],cells:LEVELS[i].cells.map(c=>({...c,from:c.turns,since:now,bloom:0}))};
+  board = {...BOARDS[i],cells:BOARDS[i].cells.map(c=>({...c,from:c.turns,since:now,bloom:0}))};
   won = false;
   started = Date.now();
   taps = 0;
@@ -402,19 +441,22 @@ function loadLevel(i,reset=false) {
   state.curLevel = i;
   state.hints ??= {};
   hints = Math.min(MAX_HINTS,Math.max(0,state.hints[i]|0));
+  if (reset || state.build?.board!==LEVEL_KEYS[i]) delete state.build;
   KB.save(state);
-  KB.logAction("level_start",{level:i+1,reset});
-  $("lvlLabel").textContent = (i+1)+"/"+LEVELS.length;
+  KB.logAction("level_start",{level:i+1,reset,...(board.practice && {scored:false,practice:true})});
+  $("lvlLabel").textContent = (i+1)+"/"+BOARDS.length;
   $("nextBtn").hidden = true;
   $("title").textContent = board.title;
-  if (!reset && KidsVoice.introduce(FIRST_GOAL,i)) KB.speak(FIRST_GOAL);
+  const goal = board.crate ? BUILD_GOAL : FIRST_GOAL;
+  if (!reset && KidsVoice.introduce(goal,i)) KB.speak(goal);
   $("count").textContent = "🌷 0/"+board.goals;
-  updateFlow(now);
   const tiles = $("tiles");
   tiles.replaceChildren();
+  tiles.classList.toggle("build",Boolean(board.crate));
   tiles.style.gridTemplateColumns = "repeat("+board.w+",1fr)";
   tiles.style.gridTemplateRows = "repeat("+board.h+",1fr)";
-  board.cells.forEach((c,j) => {
+  if (board.crate) setUp();
+  else board.cells.forEach((c,j) => {
     if (!movable(c.mask)) return;
     const b = document.createElement("button");
     b.style.gridArea = (Math.floor(j/board.w)+1)+" / "+(j%board.w+1);
@@ -423,6 +465,7 @@ function loadLevel(i,reset=false) {
     b.onclick = () => turn(j);
     tiles.appendChild(b);
   });
+  updateFlow(now);
   layout();
 }
 
@@ -455,16 +498,20 @@ function layout() {
   canvas.width = backdrop.width = Math.round(W*ratio);
   canvas.height = backdrop.height = Math.round(H*ratio);
   const wide = W>H*1.52;
-  size = Math.min((W-14)/board.w,(H-14)/board.h);
-  left = (W-size*board.w)/2;
-  topY = (H-size*board.h)/2;
+  $("crate").hidden = !board.crate;
+  if (board.crate) arrange(wide);
+  else {
+    size = Math.min((W-14)/board.w,(H-14)/board.h);
+    left = (W-size*board.w)/2;
+    topY = (H-size*board.h)/2;
+    const sign = document.querySelector(".sign");
+    sign.style.left = (wide ? left/2 : W/2)+"px";
+    sign.style.top = (wide ? H/2 : topY/2)+"px";
+    sign.hidden = wide ? left<165 : topY<64;
+    $("nextBtn").style.left = (wide ? W-Math.max(99,left/2) : W/2)+"px";
+    $("nextBtn").style.top = (wide ? H/2 : H-Math.max(40,topY/2))+"px";
+  }
   Object.assign($("tiles").style,{left:left+"px",top:topY+"px",width:size*board.w+"px",height:size*board.h+"px"});
-  const sign = document.querySelector(".sign");
-  sign.style.left = (wide ? left/2 : W/2)+"px";
-  sign.style.top = (wide ? H/2 : topY/2)+"px";
-  sign.hidden = wide ? left<165 : topY<64;
-  $("nextBtn").style.left = (wide ? W-Math.max(99,left/2) : W/2)+"px";
-  $("nextBtn").style.top = (wide ? H/2 : H-Math.max(40,topY/2))+"px";
   metal.clear();
   paintGarden();
 }
@@ -505,6 +552,7 @@ function paintGarden() {
       oval(g,x,y,2.7,2.7,"#ffb319");
     }
   }
+  if (board.crate) paintCrate(g,random);
   g.translate(left,topY);
   g.scale(size/100,size/100);
   const bw=board.w*100,bh=board.h*100;
@@ -513,7 +561,7 @@ function paintGarden() {
   board.cells.forEach((cell,i) => {
     g.save();
     g.translate(i%board.w*100+50,Math.floor(i/board.w)*100+50);
-    const turf = cell.mask ? ["#d0ed94","#9cd576"] : ["#a9d970","#7bbc62"];
+    const turf = cell.mask && cell.part===undefined ? ["#d0ed94","#9cd576"] : ["#a9d970","#7bbc62"];
     box(g,-49,-49,98,98,14,gradient(g,0,-49,0,49,...turf));
     box(g,-45,-48,90,3,2,"#ffffff42");
     for (let j=0;j<9;j++) {
@@ -521,16 +569,17 @@ function paintGarden() {
       oval(g,x,y,1.5,4,"#50884245",-.6);
       oval(g,x+3,y,1.5,4,"#ffffca77",.45);
     }
-    if (cell.rock) {
-      for (const [x,y,r] of [[-3,3,32],[20,20,16],[-26,24,10]]) {
-        oval(g,x,y+6,r+3,r*.78,"#44654277");
-        oval(g,x,y,r,r*.83,gradient(g,x-r,y-r,x+r,y+r,"#e2e4d8","#919d99","#536568","#485559"),-.2);
-        oval(g,x-r*.22,y-r*.46,r*.48,r*.18,"#ffffff50",-.28);
-        oval(g,x+r*.35,y+r*.24,r*.12,r*.07,"#30474950");
-      }
-    }
+    if (cell.rock && !board.crate) rock(g);
     g.restore();
   });
+}
+function rock(g) {
+  for (const [x,y,r] of [[-3,3,32],[20,20,16],[-26,24,10]]) {
+    oval(g,x,y+6,r+3,r*.78,"#44654277");
+    oval(g,x,y,r,r*.83,gradient(g,x-r,y-r,x+r,y+r,"#e2e4d8","#919d99","#536568","#485559"),-.2);
+    oval(g,x-r*.22,y-r*.46,r*.48,r*.18,"#ffffff50",-.28);
+    oval(g,x+r*.35,y+r*.24,r*.12,r*.07,"#30474950");
+  }
 }
 
 // Przewód ma jeden tor dla wody i bąbelków. Łuk kołowy łączy dwie styczne.
@@ -558,8 +607,9 @@ function track(a,b) {
   return route;
 }
 
-function casting(mask,over) {
-  const key = mask+(over ? 16 : 0);
+// Nowe rury są miedziane, a stare żelazne: zardzewiałe i przykręcone obejmami do ziemi.
+function casting(mask,over,old) {
+  const key = mask+(over ? 16 : 0)+(old ? 32 : 0);
   if (metal.has(key)) return metal.get(key);
   const img = document.createElement("canvas");
   img.width = img.height = Math.ceil(size*ratio);
@@ -578,10 +628,11 @@ function casting(mask,over) {
   g.save(); g.translate(0,over ? 6 : 4);
   layer(over ? 48 : 43,over ? "#102e35b0" : "#37472655");
   g.restore();
-  layer(42,"#753e27");
-  layer(38,"#ba6230");
-  layer(33,"#ffbd73");
-  layer(29,"#ffe5ac");
+  const [rim,coat,light,shine] = old ? ["#2a3338","#5b6a70","#93a3a8","#c3ced0"] : ["#753e27","#ba6230","#ffbd73","#ffe5ac"];
+  layer(42,rim);
+  layer(38,coat);
+  layer(33,light);
+  layer(29,shine);
   layer(25,"#664331");
   layer(21,"#315258");
   layer(15,"#456e70");
@@ -589,8 +640,9 @@ function casting(mask,over) {
   for (const d of ends) {
     g.save();
     g.rotate(d*TAU/4);
-    const brass = gradient(g,-26,0,26,0,"#97401f","#ec8c48","#fff0bc","#ed9350","#924829");
-    box(g,-25,-50,50,12,3,"#683a24");
+    const brass = old ? gradient(g,-26,0,26,0,"#38444a","#7d8b91","#d3dbdc","#7a878c","#333e43")
+      : gradient(g,-26,0,26,0,"#97401f","#ec8c48","#fff0bc","#ed9350","#924829");
+    box(g,-25,-50,50,12,3,old ? rim : "#683a24");
     box(g,-23,-49,46,9,2,brass);
     box(g,-22,-48,44,2,1,"#fff0c17a");
     box(g,-11,-50,22,12,1,"#314e50");
@@ -604,6 +656,19 @@ function casting(mask,over) {
   if (over) {
     for (const x of [-32,26]) {
       box(g,x,-21,6,42,2,gradient(g,0,-21,0,21,"#79431c","#ffda80","#ff9d39","#773312"));
+    }
+  }
+  if (old) {
+    for (const d of ends) {
+      g.save();
+      g.rotate(d*TAU/4);
+      for (const [x,y,r] of [[-15,-30,4],[14,-24,3],[16,-34,2.4],[-14,-22,2.6]]) {
+        oval(g,x,y,r+1,r*.8+1,"#7d3a16"); oval(g,x,y,r*.7,r*.5,"#c06a2c");
+      }
+      box(g,-33,-33,66,12,4,"#1d2529");
+      box(g,-32,-33,64,9,4,gradient(g,-32,0,32,0,"#4f5d63","#a9b6ba","#eef3f3","#9caaaf","#465359"));
+      for (const x of [-27,27]) { oval(g,x,-28,4.4,4.4,"#262f33"); oval(g,x,-29,3,3,"#dfe7e8"); }
+      g.restore();
     }
   }
   metal.set(key,img);
@@ -630,8 +695,8 @@ function stream(route,progress,now,color) {
     if (!j) oval(ctx,x-1,y,1.7,1.7,water[color]);
   }
 }
-function drawPipe(mask,node,now,over=false) {
-  ctx.drawImage(casting(mask,over),-50,-50,100,100);
+function drawPipe(mask,node,now,over=false,old=false) {
+  ctx.drawImage(casting(mask,over,old),-50,-50,100,100);
   if (!node) return;
   const t = clamp((now-node.start)/STEP), ends = ports(mask);
   const {entry,color} = node;
@@ -767,6 +832,16 @@ function atCell(i) {
   const scale = size*ratio/100;
   ctx.setTransform(scale,0,0,scale,ratio*(left+size*(i%board.w+.5)),ratio*(topY+size*(Math.floor(i/board.w)+.5)));
 }
+function glow(now) {
+  const r=45+2*Math.sin(now*.009);
+  box(ctx,-r,-r,2*r,2*r,16,"#ffeb49c9");
+  ctx.lineWidth=5; ctx.strokeStyle="#f98c00"; ctx.stroke();
+}
+function clash(i) {
+  atCell(i);
+  oval(ctx,25,-25,15,15,"#c83c25");
+  ctx.fillStyle="white"; ctx.font="bold 23px system-ui"; ctx.fillText("!",21,-17);
+}
 let previous = 0;
 function frame(now) {
   requestAnimationFrame(frame);
@@ -775,25 +850,23 @@ function frame(now) {
   if (!size || document.querySelector(".app").inert) return;
   ctx.resetTransform();
   ctx.drawImage(backdrop,0,0);
+  if (board.crate) paintGround(now);
   let blooming=0;
   board.cells.forEach((c,i) => {
     if (!c.mask) return;
     atCell(i);
     const node=flow.nodes[i*2];
-    if (i===hint) {
-      const r=45+2*Math.sin(now*.009);
-      box(ctx,-r,-r,2*r,2*r,16,"#ffeb49c9");
-      ctx.lineWidth=5; ctx.strokeStyle="#f98c00"; ctx.stroke();
-    }
+    if (i===hint) glow(now);
+    if (board.crate) nudge(c,now);
     if (c.mask===15) {
       drawPipe(5,node,now);
       drawPipe(10,flow.nodes[i*2+1],now,true);
     } else {
       const a = angle(c,now)-c.turns;
       if (a) ctx.rotate(a*TAU/4);
-      drawPipe(rotate(c.mask,c.turns),node,now);
+      drawPipe(rotate(c.mask,c.turns),node,now,false,c.fixed);
     }
-    if (c.source) faucet(c.source);
+    if (c.source) board.crate ? valve(c.source,now) : faucet(c.source);
     if (c.goal) {
       const wet = node?.color===c.goal && now>=node.start+STEP;
       if (wet && !c.bloom && taps) splash();
@@ -808,10 +881,7 @@ function frame(now) {
   }
   for (const key of flow.conflicts) {
     const node = flow.nodes[key];
-    if (now<node.start+STEP) continue;
-    atCell(node.i);
-    oval(ctx,25,-25,15,15,"#c83c25");
-    ctx.fillStyle="white"; ctx.font="bold 23px system-ui"; ctx.fillText("!",21,-17);
+    if (now>=node.start+STEP) clash(node.i);
   }
   board.cells.forEach((c,i) => {
     if (c.bloom>.5) {
@@ -819,18 +889,23 @@ function frame(now) {
       butterfly(i,now,2*c.bloom-1);
     }
   });
+  if (board.crate) paintCrateParts(now);
   const status = "🌷 "+blooming+"/"+board.goals;
   if ($("count").textContent!==status) $("count").textContent=status;
   if (!won && now>=finishAt) win();
 }
 
 const FIRST_GOAL = "Połącz rury i podlej ogród.";
+const BUILD_GOAL = "Zbuduj wodociąg i podlej ogród.";
 const HELP_SPEECH = "Dotykaj rur, żeby je obracać. Podlej wszystkie kwiatki i zatrzymaj wycieki.";
 const HELP_LEGEND = [
-  {icon:"1/36",label:"Poziomy",say:"Wybierz ogródek. Gwiazdka oznacza, że już zakwitł."},
+  {icon:"1/72",label:"Poziomy",say:"Wybierz ogródek. Gwiazdka oznacza, że już zakwitł."},
   {icon:"💡",label:"Podpowiedź",say:"Masz dwie podpowiedzi na poziom."},
   {icon:"↺",label:"Od nowa",say:"Spróbuj od początku."},
   {icon:"?",label:"Pomoc",say:"Posłuchaj zasad."},
+  {icon:"🧰",label:"Buduj",say:"Przeciągnij rury ze skrzynki na trawę. Dotknij rury, żeby ją obrócić. Na koniec odkręć kran.",build:true},
+  {icon:"🚰",label:"Kran",say:"Dotknij kranu, żeby puścić albo zatrzymać wodę.",build:true},
+  {icon:"🔩",label:"Stara rura",say:"Ta rura jest przykręcona do ziemi. Dołącz do niej nowe.",build:true},
   {icon:"↻",label:"Obracaj",say:"Jeden dotyk to ćwierć obrotu rury."},
   {icon:"💦",label:"Wyciek",say:"Gdzie tryska woda, połącz końce rur."},
   {icon:"🌉",label:"Mostek",say:"Jedna rura biegnie nad drugą. Woda płynie prosto."},
@@ -844,9 +919,9 @@ function modal(id,show) {
   $(id).classList.toggle("show",show);
   document.querySelector(".app").inert=show;
 }
-for (const {icon,label,say} of HELP_LEGEND) {
+for (const {icon,label,say,build} of HELP_LEGEND) {
   const button = document.createElement("button");
-  button.className="v-item";
+  button.className="v-item"+(build ? " for-build" : "");
   button.innerHTML="<span>"+icon+"</span>"+label;
   button.onclick = () => {
     document.querySelector(".speaking")?.classList.remove("speaking");
@@ -856,11 +931,13 @@ for (const {icon,label,say} of HELP_LEGEND) {
   };
   $("legend").appendChild(button);
 }
+const helpSpeech = () => board.crate ? HELP_LEGEND.find(item => item.build).say : HELP_SPEECH;
 function help() {
+  document.querySelectorAll(".for-build").forEach(item => { item.hidden = !board.crate; });
   modal("helpOverlay",true);
   $("play").focus();
   KB.logAction("help_open",{level:lvl+1});
-  KB.speak(HELP_SPEECH);
+  KB.speak(helpSpeech());
 }
 $("play").onclick = () => {
   KB.stopSpeak();
@@ -868,18 +945,22 @@ $("play").onclick = () => {
   document.querySelector(".speaking")?.classList.remove("speaking");
   KB.logAction("intro_close",{level:lvl+1});
 };
-$("listen").onclick = () => { KB.logAction("help_replay",{}); KB.speak(HELP_SPEECH); };
+$("listen").onclick = () => { KB.logAction("help_replay",{}); KB.speak(helpSpeech()); };
 $("helpBtn").onclick = help;
 $("hintBtn").onclick = giveHint;
 $("resetBtn").onclick = () => loadLevel(lvl,true);
 $("nextBtn").onclick = () => loadLevel(state.curLevel);
 $("pickerClose").onclick = () => modal("pickerOverlay",false);
-$("lvlLabel").onclick = () => {
-  $("pickerGrid").replaceChildren();
-  LEVELS.forEach((level,i) => {
-    const b = document.createElement("button");
+// Dwie strony listy: obracanie gotowych rur i budowanie z części.
+function showBoards(build) {
+  const base = build ? LEVELS.length : 0;
+  const reach = build ? state.solved.filter(i => i>=base).length : state.maxUnlocked;
+  $("turnPage").classList.toggle("cur",!build);
+  $("buildPage").classList.toggle("cur",build);
+  $("pickerGrid").replaceChildren(...BOARDS.filter(level => Boolean(level.crate)===build).map((level,k) => {
+    const i = base+k, b = document.createElement("button");
     const done = state.solved.includes(i);
-    b.disabled = i>state.maxUnlocked;
+    b.disabled = k>reach+2; // trudną planszę można ominąć
     b.className = "p-btn"+(done?" done":"")+(i===lvl?" cur":"");
     b.textContent = (i+1)+(done?" ⭐":b.disabled?" 🔒":"");
     b.ariaLabel = (i+1)+" "+level.title;
@@ -888,8 +969,13 @@ $("lvlLabel").onclick = () => {
       KB.logAction("level_pick",{level:i+1});
       loadLevel(i);
     };
-    $("pickerGrid").appendChild(b);
-  });
+    return b;
+  }));
+}
+$("turnPage").onclick = () => showBoards(false);
+$("buildPage").onclick = () => showBoards(true);
+$("lvlLabel").onclick = () => {
+  showBoards(Boolean(board.crate));
   modal("pickerOverlay",true);
   $("pickerClose").focus();
 };

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Niespodzianka</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🎁 🤫 🔔"></script>
+<link rel="stylesheet" href="game.css">
+</head>
+<body>
+<main>
+  <div class="hud">
+    <button id="lvlLabel"></button><button id="btnLang"></button><button id="hintBtn"></button>
+    <button id="resetBtn">↺</button><button id="helpBtn" aria-label="Jak grać?">?</button>
+  </div>
+  <div id="goal"></div>
+  <div id="house" class="board"></div>
+  <div class="foot"><button id="undoBtn">↶</button><button id="bell"></button><button id="againBtn" hidden></button><button id="letterBtn"></button></div>
+</main>
+<div id="win" hidden><div id="prize"></div><button id="nextBtn">▶</button></div>
+<div class="overlay" id="picker" hidden>
+  <div class="panel">
+    <div class="tools"><button id="prev">◀</button><span id="lesson"></span><button id="more">▶</button><button id="closeBtn">✕</button></div>
+    <div id="levels"></div>
+  </div>
+</div>
+<div class="overlay" id="helpOverlay" hidden>
+  <div class="panel">
+    <div id="intro"></div><div id="legend"></div>
+    <div class="tools"><button id="vSpeakBtn">🔊</button><button id="vPlayBtn" class="green"></button></div>
+  </div>
+</div>
+<script src="rules.js"></script>
+<script src="boards.js"></script>
+<script src="/_shared/kids-lab-kit.js"></script>
+<script>
+window.KIDS_STUDIO_CFG = { gameId:"niespodzianka", quickRound:false, lang:"pl-PL", quietWinCheer:false };
+const KB = KidsLab.bridge("niespodzianka");
+const LINES = {
+  pl: {
+    ola_no:"Ola nie może nic wiedzieć.",
+    tomek_no:"Tomek nie może nic wiedzieć.",
+    zuzia_no:"Zuzia nie może nic wiedzieć.",
+    ola_yes:"Ola ma wiedzieć, gdzie jest prezent.",
+    tomek_yes:"Tomek ma wiedzieć, gdzie jest prezent.",
+    zuzia_yes:"Zuzia ma wiedzieć, gdzie jest prezent.",
+    ola_wrong:"Ola ma szukać w złym miejscu.",
+    tomek_wrong:"Tomek ma szukać w złym miejscu.",
+    idea:"Zobacz, co Tomek ma myśleć o Oli.",
+    window:"Przez okno też widać.",
+    letter:"Kto przeczyta liścik, ten wie.",
+    intro:"Przeciągaj wszystkich między pokojami. Kto widzi prezent, ten pamięta, gdzie leży. Każdy ruch gasi lampkę.",
+    bell:"Zadzwoń, gdy wszystko gotowe.",
+    hint:"Żarówka pokazuje, kto widzi prezent, a potem kogo ruszyć.",
+    surprise:"Niespodzianka!",
+    level:"Dotknij numeru, żeby wybrać planszę.",
+    lang:"Tu zmieniasz język.",
+    reset:"Ustaw planszę od początku.",
+    undo:"Cofnij ostatni ruch, żeby spróbować inaczej.",
+    next:"Po sukcesie strzałka prowadzi dalej.",
+    help:KidsStart.pl.help
+  },
+  en: {
+    ola_no:"Ola must not know anything.",
+    tomek_no:"Tomek must not know anything.",
+    zuzia_no:"Zuzia must not know anything.",
+    ola_yes:"Ola must know where the present is.",
+    tomek_yes:"Tomek must know where the present is.",
+    zuzia_yes:"Zuzia must know where the present is.",
+    ola_wrong:"Ola must look in the wrong place.",
+    tomek_wrong:"Tomek must look in the wrong place.",
+    idea:"See what Tomek must think about Ola.",
+    window:"You can see through the window too.",
+    letter:"Whoever reads the note will know.",
+    intro:"Drag everyone from room to room. Whoever sees the present remembers where it is. Every move turns off one light.",
+    bell:"Ring the bell when everything is ready.",
+    hint:"The light bulb shows who sees the present, and then who should move.",
+    surprise:"Surprise!",
+    level:"Tap a number to choose a challenge.",
+    lang:"Change the language here.",
+    reset:"Start this board over.",
+    undo:"Undo the last move to try a different way.",
+    next:"After you finish, tap the arrow to move on.",
+    help:KidsStart.en.help
+  }
+};
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script src="game.js"></script>
+</body></html>

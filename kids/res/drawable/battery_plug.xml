@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Wtyczka USB-C. Narysowana w gnieździe telefonu; animacja odsuwa ją w dół i wsuwa z powrotem. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp" android:height="340dp" android:viewportWidth="240" android:viewportHeight="340">
+    <path android:strokeColor="#3E8E5A" android:strokeWidth="11" android:strokeLineCap="round" android:pathData="M120,278 V400" />
+    <path android:fillColor="#B9C2CF" android:pathData="M112,224 H128 A3,3 0 0 1 131,227 V242 H109 V227 A3,3 0 0 1 112,224 Z" />
+    <path android:fillColor="#49A867" android:pathData="M106,238 H134 A7,7 0 0 1 141,245 V272 A10,10 0 0 1 131,282 H109 A10,10 0 0 1 99,272 V245 A7,7 0 0 1 106,238 Z" />
+    <path android:fillColor="#FFE27A" android:pathData="M123,244 L111,262 H119 L116,276 L129,257 H121 Z" />
+</vector>

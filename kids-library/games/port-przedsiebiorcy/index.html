@@ -247,7 +247,7 @@ const money = n => state.lang==="pl" ? n+" zł" : "€"+n;
 const free = () => state.level===17;
 const used = () => state.hints[state.level] || 0;
 const flow = KidsFlow.create({min:1,max:8,kind:"practice",state:state.flow});
-const course = KidsCourse.track(state,16,state.done);
+const course = KidsCourse.track(state,16,state.done,{review:true});
 const guard = KidsAdaptive.createConfidenceGuard({onBounceBack() {
   assist=true;
   log("adapt",{reason:"three_misses",from:state.level});
@@ -415,7 +415,7 @@ function feedback(key,amount=0) {
 function miss(key,amount=0) {
   mistakes++;
   guard.recordMiss();
-  log("mistake",{result:key,difference:amount,mistakes});
+  log("mistake",{result:key,difference:amount,mistakes,failed:true});
   feedback(key,amount);
 }
 function pick(i) {
@@ -1094,11 +1094,11 @@ slots.forEach((button,i)=>{
     drag=window.KidsSafeDrag.begin(ev,{
       onMove(e,{moved}) { if (moved) held={...point(e),i}; },
       onCancel() { held=null; },
-      onEnd(e,{moved,dx,dy}) {
+      onEnd(e,{moved}) {
         held=null;
         const p=point(e);
-        const tap=!moved && Math.hypot(dx,dy)<10;
-        if (tap || (inside(p,desk) && p.y<drawer.y) || (trading() && inside(p,boatBox))) pick(i);
+        // Monetę można też podać misiowi albo położyć na cenie. Wraca tylko puszczona w szufladzie.
+        if (!moved || (trading() ? (inside(p,desk) && p.y<drawer.y) || inside(p,boatBox) : !inside(p,drawer))) pick(i);
       }
     });
   };

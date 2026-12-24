@@ -2,7 +2,7 @@ PYTHON ?= python3
 NODE ?= node
 ANDROID_SDK = $(or $(ANDROID_HOME),$(HOME)/Android/Sdk)
 
-.PHONY: check lint test-java compile-android test-py test-sh test-js test-e2e validate voice-build voice-verify build install sync status anomalies coach insights web-build web-build-standalone web-build-lite web-serve web-deploy
+.PHONY: check lint test-java compile-android test-launcher test-py test-sh test-js test-e2e validate voice-build voice-verify build install sync status anomalies coach insights web-build web-build-standalone web-build-lite web-serve web-deploy
 
 lint:
 	bash -n kids/build.sh
@@ -23,6 +23,7 @@ test-java:
 		kids/src/pl/devices/kids/ProfileRules.java \
 		kids/src/pl/devices/kids/PolicyRules.java \
 		kids/src/pl/devices/kids/ScreenBlocks.java \
+		kids/src/pl/devices/kids/DayCard.java \
 		tests/KidsLogicTest.java
 	java -cp kids/build/test-classes pl.devices.kids.KidsLogicTest
 
@@ -47,6 +48,17 @@ compile-android:
 	javac -Xlint:-options --release 17 -cp "$$jar" -d "$$classes" "@$$gen/sources.txt"; \
 	echo "PASS: compile-android ($$(find kids/src -name '*.java' | wc -l) klas + R.java)"
 
+# Pierwszy start launchera na zapisie z poprzedniej wersji, bez telefonu i emulatora. Bez SDK pominięty jak compile-android.
+test-launcher: compile-android
+	@set -e; \
+	jar=$$(ls -d "$(ANDROID_SDK)"/platforms/android-*/android.jar 2>/dev/null | sort -V | tail -1); \
+	classes=kids/build/check-classes; out=kids/build/test-launcher; \
+	if [ -z "$$jar" ] || [ ! -d "$$classes" ]; then echo "SKIP: test-launcher (brak Android SDK)"; exit 0; fi; \
+	mkdir -p "$$out"; \
+	javac -Xlint:-options -nowarn --release 17 -cp "$$jar" -d "$$out" $$(find tests/launcher -name '*.java'); \
+	javac -Xlint:-options -nowarn --release 17 -cp "$$out:$$classes:$$jar" -d "$$out" tests/LauncherFlow.java; \
+	java -cp "$$out:$$classes:$$jar" pl.devices.kids.LauncherFlow kids-library/library.json
+
 test-py:
 	PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -m unittest discover -s tests -p 'test_*.py' -v
 
@@ -57,7 +69,7 @@ test-js:
 	$(NODE) tests/test_kids_games_soak.mjs
 
 test-e2e:
-	$(NODE) tests/test_kids_e2e_flow.mjs
+	$(NODE) tests/e2e_parallel.mjs
 
 validate:
 	@if [ -d kids-library/videos ]; then \
@@ -66,7 +78,7 @@ validate:
 		./kids/kidsctl.sh validate --allow-missing-media; \
 	fi
 
-check: lint test-java compile-android test-py test-sh test-js test-e2e validate
+check: lint test-java compile-android test-launcher test-py test-sh test-js test-e2e validate
 
 voice-build:
 	./kids/kidsctl.sh voice-build

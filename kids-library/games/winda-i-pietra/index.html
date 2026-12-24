@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Winda</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🐻 🛗 🏠"></script>
+<style>
+* { box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent }
+[hidden] { display:none !important }
+body { margin:0; color:#3a2a3d; font:800 17px/1.2 system-ui,sans-serif; touch-action:none; overflow:hidden; background:#bfe3f3 }
+button {
+  background:linear-gradient(#fff,#fff6e2); border:0; border-radius:15px; color:inherit; font:inherit;
+  font-size:22px; min-width:44px; min-height:44px; padding:0 6px; cursor:pointer;
+  box-shadow:inset 0 2px 1px #fff8,0 3px #7a4a5077,0 5px 10px #5a324024;
+}
+button:active:not(:disabled) { transform:translateY(2px) }
+button:focus-visible { outline:4px solid #145999; outline-offset:2px }
+button:disabled { opacity:.5; cursor:default }
+canvas { display:block }
+
+/* ---------- pasek ---------- */
+.hud { position:fixed; z-index:20; top:8px; left:68px; right:6px; height:46px; display:flex; gap:clamp(4px,1.8vw,10px) }
+.hud button { flex:1; max-width:90px }
+#lvlLabel { display:flex; align-items:center; justify-content:center; gap:4px }
+#btnLang { color:#fff; font-size:18px; background:linear-gradient(#198682,#11605f) }
+#hintBtn { background:linear-gradient(#ffe785,#ffca42); flex:1.2; font-size:19px; padding:0 2px }
+#hintBtn.asleep { background:#e6dcc6; color:#756b5b }
+#resetBtn { background:linear-gradient(#ffefce,#f0d7ab); font-size:29px }
+
+/* ---------- scena ---------- */
+.board { position:fixed; inset:0; overflow:hidden; touch-action:none; cursor:grab }
+.board > *,#tower > *,.house > *,.floor > *,.folk > *,.guest > *,.bank > *,#mini > * { position:absolute; pointer-events:none }
+/* Piętra przejeżdżają pod paskiem, więc pod przyciskami jest niebo. */
+.veil { left:0; top:0; width:100%; height:78px; z-index:3 }
+#tower { left:0; top:0; width:100%; will-change:translate }
+.house { top:0 }
+.floor { left:0; width:100% }
+.shade { top:0; background:linear-gradient(#11143bd9,#1c1b4bb8); transition:opacity .45s }
+.floor.lit .shade { opacity:0 }
+.done .shade,.done .hallway { transition-delay:calc(var(--i)*45ms) }
+/* Zabrakło prądu: światła mrugają i gasną w całym domu. */
+.dark .floor.lit .shade { opacity:.9; transition:none }
+.dark #cabin,.dark .folk { filter:brightness(.5) }
+.dark .plate { opacity:.5 }
+.hallway { top:0; background:#1c1b4b70; transition:opacity .3s }
+.floor.lit .hallway,.floor.known .hallway { opacity:0 }
+/* Światło w drzwiach: tu kabina stanie, jeśli teraz puścić palec. */
+.glow { top:0; opacity:0; background:linear-gradient(90deg,#ffd43b00,#ffd43be0 60%,#fff3b0); transition:opacity .08s }
+.floor.aim .glow { opacity:1 }
+.floor.aim:not(.lit) .shade { opacity:.7 }
+.floor.aim .plate { box-shadow:0 0 0 1.700px #3a2a3d,0 0 0 5px #ffd43b }
+.door { background:repeating-linear-gradient(#93a2b5 0 4px,#6f7d92 4px 5.500px); border:1.500px solid #3a2a3d; transform-origin:top; transition:transform .2s }
+.floor.aim .door { background:#fff3b0 }
+.floor.open .door { transform:scaleY(.1) }
+.plate { display:grid; place-items:center; border-radius:7px; background:#2a2946; box-shadow:0 0 0 1.700px #3a2a3d,inset 0 2px 4px #0006; color:#fff; font-weight:900; letter-spacing:-.5px }
+.plate.on { background:#fff8dc; color:#3a2a3d; box-shadow:0 0 0 1.700px #3a2a3d,0 0 9px 2px #ffd95e }
+.plate.sign { background:#2563a8; color:#fff; box-shadow:0 0 0 1.700px #3a2a3d,inset 0 0 0 1.500px #fffa }
+.rope { width:3px; background:linear-gradient(90deg,#3a2a3d,#c9b6a4 45%,#3a2a3d) }
+#cabin { border-radius:9px }
+.guest { transform-origin:50% 100% }
+.guest canvas { left:0; top:0; opacity:0 }
+.guest .body,.guest .paws { opacity:1 }
+.guest .cheer,.guest.free .body,.guest.free .paws,.guest.free .card { opacity:0 }
+.guest.free .cheer { opacity:1 }
+.guest[data-mood=calm] .calm,.guest[data-mood=no] .no,.guest[data-mood=glad] .glad,.guest[data-mood=blink] .blink { opacity:1 }
+.guest .card { display:grid; place-items:center; border-radius:5px; background:#fff; box-shadow:0 0 0 1.700px #3a2a3d; font-weight:900; letter-spacing:-.8px; white-space:nowrap }
+.card span,.tag span { display:flex; align-items:center; gap:1px }
+.card svg,.tag svg { display:block }
+.tag { z-index:2; display:flex; align-items:center; gap:4px; height:28px; padding:0 7px 0 4px; border-radius:9px; background:#fff; box-shadow:0 0 0 1.700px #3a2a3d,0 3px 5px #0005; font-size:18px; font-weight:900; letter-spacing:-.5px }
+.tag::before { content:""; position:absolute; left:-9px; top:8px; border:6px solid transparent; border-right-color:#3a2a3d; border-left:0; border-right-width:8px }
+#cabin[data-way="1"]::before,#cabin[data-way="-1"]::before { content:"▲"; position:absolute; left:0; right:0; top:-30px; text-align:center; font-size:30px; color:#ffd400; -webkit-text-stroke:2px #3a2a3d }
+#cabin[data-way="-1"]::before { content:"▼"; top:auto; bottom:-34px }
+.pull.tip { background:#ffd400c0; border-radius:16px }
+.guest.tip { filter:drop-shadow(0 0 3px #ffd400) drop-shadow(0 0 9px #ffd400) }
+
+/* ---------- bateria, miniatura, dźwignie ---------- */
+.cell { border-radius:4px; border:1.700px solid #3a2a3d; background:linear-gradient(90deg,#46b86a,#a8ec9a 45%,#2f9a58) }
+.cell.few { background:linear-gradient(90deg,#ef8e33,#ffd98a 45%,#d9702a) }
+.cell.spend { background:#fff6b8; animation:spend .5s infinite }
+.cell.gone { background:#3a2a3d26; border-color:#3a2a3d70 }
+.cell.pop,.strain .cell.spend { background:#ff5b45 }
+.pole { border-radius:3px; background:#8a94a6; border:1.500px solid #3a2a3d }
+#lift { border-radius:4px; background:#ff9a3c; border:2px solid #3a2a3d; box-shadow:0 0 6px #ffd95e }
+#panel { display:flex; gap:12px; justify-content:center; background:linear-gradient(#a5764d,#6f4d38); border-top:3px solid #3a2a3d; box-shadow:inset 0 3px #ffffff40; padding:9px 10px }
+#lamps { flex:1; display:flex; flex-wrap:wrap; gap:5px; justify-content:center; align-content:center }
+.lamp { width:20px; height:20px; border-radius:50%; background:#4a3a4a; border:2px solid #3a2a3d }
+.lamp.on { background:radial-gradient(circle at 40% 35%,#fffbe0,#ffd23c 60%,#f0a020); box-shadow:0 0 7px #ffd95e }
+.lever { position:relative; width:27%; max-width:120px; border-radius:18px; border:2px solid #3a2a3d; background:linear-gradient(100deg,#eef2f6,#aeb9c7); box-shadow:inset 0 2px #fff,0 3px #3a2a3d66 }
+.lever::before { content:""; position:absolute; left:calc(50% - 7px); width:14px; top:26px; bottom:26px; border-radius:7px; background:#2a2946; box-shadow:inset 0 2px 3px #000a }
+.pull { position:absolute; left:0; width:100%; height:50%; padding:4px; display:flex; justify-content:center; background:none; box-shadow:none; font-size:19px; line-height:1; pointer-events:auto; touch-action:none }
+.pull:active:not(:disabled) { transform:none }
+.up { top:0; align-items:start } .down { bottom:0; align-items:end }
+.knob { position:absolute; left:50%; top:50%; width:50px; height:50px; margin:-25px; border-radius:50%; display:grid; place-items:center; color:#fff; font-size:25px; font-weight:900; pointer-events:none;
+  background:radial-gradient(circle at 36% 30%,#ff9d8c,#dd4437 55%,#a82a2a); border:2px solid #3a2a3d; box-shadow:0 4px 5px #3a2a3d77 }
+.small .knob { width:42px; height:42px; margin:-21px; background:radial-gradient(circle at 36% 30%,#a5d5ff,#3b86cf 55%,#23599a) }
+.tall { flex-wrap:wrap; border-top:0; border-left:3px solid #3a2a3d; align-content:stretch }
+.tall #lamps { flex:1 0 100% }
+.tall .lever { width:66px; height:236px }
+
+/* ---------- okna ---------- */
+.overlay { position:fixed; inset:0; background:#2a24418c; z-index:100; display:grid; place-items:center; padding:59px 6px 7px }
+.sheet {
+  width:min(520px,100%); background:#fff4d8; border-radius:23px; padding:13px; max-height:100%;
+  display:flex; flex-direction:column; gap:12px; text-align:center; overflow:auto; touch-action:pan-y;
+}
+.tools { display:flex; align-items:center; justify-content:center; gap:10px }
+.tools button { min-width:48px; padding:0 10px }
+.green { color:#fff; background:linear-gradient(#36b37a,#11744e); box-shadow:inset 0 2px 1px #fff5,0 4px #115139 }
+#vPlayBtn { flex:1 }
+#legend { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; padding:2px 0 6px }
+#legend button { width:calc(25% - 7px); min-height:54px; display:grid; place-items:center; overflow:hidden }
+.sample { display:flex; align-items:center; gap:2px; height:32px; padding:0 7px; border-radius:7px; background:#fff; box-shadow:0 0 0 1.700px #3a2a3d; font-weight:900 }
+#street { flex:1; display:flex; align-items:end; justify-content:center; gap:2px; min-width:0 }
+#street canvas:not(.here) { opacity:.6 }
+#front { margin:0 auto; overflow:visible }
+.wall { position:relative; display:grid; grid-template-columns:repeat(var(--n),1fr); gap:8px; padding:12px 13px 14px; border:2px solid #3a2a3d; border-radius:0 0 6px 6px; overflow:hidden }
+.brick { position:absolute; left:0; top:0 }
+.window { position:relative; min-width:0; min-height:50px; padding:0; font-size:19px; border-radius:9px 9px 4px 4px; border:3px solid #fff8e6; color:#e6ecff; background:linear-gradient(#46548c,#232a52); box-shadow:0 0 0 1.700px #3a2a3d,0 3px 0 2px #3a2a3d55 }
+.window.won { color:#3a2a3d; background:radial-gradient(circle at 50% 35%,#fffbe0,#ffd75a 75%); box-shadow:0 0 0 1.700px #3a2a3d,0 0 13px 4px #ffdf6b }
+.window.here { outline:4px solid #ff8a3c; outline-offset:2px }
+#win { display:flex }
+#prize { display:flex; align-items:end; justify-content:center; gap:4px }
+
+@media (orientation:landscape) {
+  .hud { top:56px; left:6px; right:auto; width:52px; height:auto; bottom:6px; flex-direction:column; gap:6px }
+  .hud button,#hintBtn { flex:0 1 58px; max-width:none }
+  .overlay { padding:6px 7px 8px 68px }
+  .sheet { width:min(620px,100%); gap:9px; padding:10px }
+  #legend button { min-height:46px; width:calc(100%/6 - 7px) }
+}
+@keyframes spend { 50% { opacity:.35 } }
+@keyframes push { 35% { transform:translateY(var(--way)) } }
+.went-up .knob { --way:-24px; animation:push .28s } .went-down .knob { --way:24px; animation:push .28s }
+@media (prefers-reduced-motion:reduce) { .cell.spend { animation:none } }
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes flicker { 0%,30%,60% { opacity:.9 } 15%,45% { opacity:.1 } }
+  .dark .floor.lit .shade { animation:flicker .45s steps(1) }
+  @keyframes nope { 20%,60% { rotate:-5deg } 40%,80% { rotate:5deg } }
+  @keyframes hop { 40% { scale:1.12 } }
+  @keyframes nudge { 25% { margin-top:-9px } 75% { margin-top:9px } }
+  @keyframes pop { 30% { scale:1.5; background:#fff } }
+  .nope { animation:nope .5s }
+  .hop { animation:hop .25s }
+  .nudge { animation:nudge .5s }
+  .cell.pop { animation:pop .4s }
+  .call .knob { animation:nudge .5s }
+  @keyframes lead { 0% { opacity:0; transform:none } 15%,30% { opacity:1; transform:none } 75% { opacity:1; transform:translateY(var(--far)) } 90%,100% { opacity:0; transform:translateY(var(--far)) } }
+  .lead { animation:lead 2.6s ease-in-out infinite }
+}
+</style>
+</head>
+<body>
+<main class="board" id="scene"></main>
+<div class="hud">
+  <button id="lvlLabel"></button><button id="btnLang"></button><button id="hintBtn"></button>
+  <button id="resetBtn">↺</button><button id="helpBtn">?</button>
+</div>
+<div id="win" hidden><div id="prize"></div><button id="nextBtn">▶</button></div>
+<div class="overlay" id="picker" hidden>
+  <div class="sheet">
+    <div class="tools"><button id="prev">◀</button><div id="street"></div><button id="more">▶</button><button id="closeBtn">✕</button></div>
+    <div id="front"></div>
+  </div>
+</div>
+<div class="overlay" id="helpOverlay" hidden>
+  <div class="sheet">
+    <div id="intro"></div><div id="legend"></div>
+    <div class="tools"><button id="vSpeakBtn">🔊</button><button id="vPlayBtn" class="green"></button></div>
+  </div>
+</div>
+<script src="rules.js"></script>
+<script src="boards.js"></script>
+<script src="art.js"></script>
+<script src="rooms.js"></script>
+<script src="houses.js"></script>
+<script src="/_shared/kids-lab-kit.js"></script>
+<script>
+window.KIDS_STUDIO_CFG = { gameId:"winda-i-pietra", quickRound:false, lang:"pl-PL", quietWinCheer:false };
+const KB = KidsLab.bridge("winda-i-pietra");
+const LINES = {
+  pl: {
+    goal:"Zawieź każdego na jego piętro.",
+    cells:"Jedno ogniwo to jedno piętro.",
+    dark:"Numer widać dopiero po otwarciu drzwi.",
+    guests:"Goście czekają. W windzie mieści się dwóch.",
+    tall:"Ten dom ma dwadzieścia pięter.",
+    arrow:"Strzałka mówi, ile pięter przejechać.",
+    middle:"Kropka to piętro w samym środku.",
+    levers:"Duża dźwignia jedzie dziesięć pięter.",
+    thrift:"Mało lampek. Znajdź krótszą drogę.",
+    below:"Pod zerem są garaże.",
+    jumps:"Ta winda skacze o pięć i o dwa.",
+    near:"Ten numer jest blisko celu.",
+    who:"Teraz ten pasażer.",
+    flag:"Tam jest jego piętro.",
+    lever:"Teraz ta dźwignia.",
+    empty:"Prądu już nie wystarczy. Zacznij od nowa.",
+    intro:"Przesuń kabinę palcem i puść. Drzwi się otworzą i zobaczysz numer. Każdy wysiada na swoim piętrze.",
+    card:"Dotknij pasażera, a powie, dokąd jedzie.",
+    power:"Ogniwo to jedno piętro. Otwarcie drzwi na darmo też zjada ogniwo.",
+    steps:"Strzałka liczy piętra od miejsca, gdzie pasażer wsiadł.",
+    pull:"Pociągnij dźwignię w górę albo w dół. Każdy ruch gasi jedną lampkę.",
+    weight:"Ciężarek jedzie w drugą stronę i pomaga silnikowi.",
+    level:"Tu wybierasz dom i planszę. Krzyżyk zamyka wybór.",
+    lang:"Tu zmieniasz język.",
+    hint:"Żarówka pokazuje dobry ruch. Masz dwie podpowiedzi. Ruch wykonujesz sam!",
+    reset:"Ustaw planszę od początku.",
+    next:"Po sukcesie strzałka prowadzi dalej.",
+    help:KidsStart.pl.help,
+    half:"a ja w samym środku",
+    up1:"O jeden wyżej.", down1:"O jeden niżej.", up2:"O dwa wyżej.", down2:"O dwa niżej.", up3:"O trzy wyżej.", down3:"O trzy niżej.",
+    up4:"O cztery wyżej.", down4:"O cztery niżej.", up5:"O pięć wyżej.", down5:"O pięć niżej.", up6:"O sześć wyżej.", down6:"O sześć niżej.",
+    m1:"minus jeden", m2:"minus dwa", m3:"minus trzy", m4:"minus cztery", m5:"minus pięć",
+    n0:"zero", n1:"jeden", n2:"dwa", n3:"trzy", n4:"cztery", n5:"pięć", n6:"sześć", n7:"siedem", n8:"osiem", n9:"dziewięć",
+    n10:"dziesięć", n11:"jedenaście", n12:"dwanaście", n13:"trzynaście", n14:"czternaście", n15:"piętnaście", n16:"szesnaście", n17:"siedemnaście", n18:"osiemnaście", n19:"dziewiętnaście",
+    n20:"dwadzieścia", n21:"dwadzieścia jeden", n22:"dwadzieścia dwa", n23:"dwadzieścia trzy", n24:"dwadzieścia cztery", n25:"dwadzieścia pięć", n26:"dwadzieścia sześć", n27:"dwadzieścia siedem", n28:"dwadzieścia osiem", n29:"dwadzieścia dziewięć",
+    n30:"trzydzieści", n31:"trzydzieści jeden", n32:"trzydzieści dwa", n33:"trzydzieści trzy", n34:"trzydzieści cztery", n35:"trzydzieści pięć", n36:"trzydzieści sześć", n37:"trzydzieści siedem", n38:"trzydzieści osiem", n39:"trzydzieści dziewięć",
+    n40:"czterdzieści", n41:"czterdzieści jeden", n42:"czterdzieści dwa", n43:"czterdzieści trzy", n44:"czterdzieści cztery", n45:"czterdzieści pięć", n46:"czterdzieści sześć", n47:"czterdzieści siedem", n48:"czterdzieści osiem", n49:"czterdzieści dziewięć",
+    n50:"pięćdziesiąt", n51:"pięćdziesiąt jeden", n52:"pięćdziesiąt dwa", n53:"pięćdziesiąt trzy", n54:"pięćdziesiąt cztery", n55:"pięćdziesiąt pięć", n56:"pięćdziesiąt sześć", n57:"pięćdziesiąt siedem", n58:"pięćdziesiąt osiem", n59:"pięćdziesiąt dziewięć",
+    n60:"sześćdziesiąt", n61:"sześćdziesiąt jeden", n62:"sześćdziesiąt dwa", n63:"sześćdziesiąt trzy", n64:"sześćdziesiąt cztery", n65:"sześćdziesiąt pięć", n66:"sześćdziesiąt sześć", n67:"sześćdziesiąt siedem", n68:"sześćdziesiąt osiem", n69:"sześćdziesiąt dziewięć",
+    n70:"siedemdziesiąt", n71:"siedemdziesiąt jeden", n72:"siedemdziesiąt dwa", n73:"siedemdziesiąt trzy", n74:"siedemdziesiąt cztery", n75:"siedemdziesiąt pięć", n76:"siedemdziesiąt sześć", n77:"siedemdziesiąt siedem", n78:"siedemdziesiąt osiem", n79:"siedemdziesiąt dziewięć",
+    n80:"osiemdziesiąt", n81:"osiemdziesiąt jeden", n82:"osiemdziesiąt dwa", n83:"osiemdziesiąt trzy", n84:"osiemdziesiąt cztery", n85:"osiemdziesiąt pięć", n86:"osiemdziesiąt sześć", n87:"osiemdziesiąt siedem", n88:"osiemdziesiąt osiem", n89:"osiemdziesiąt dziewięć",
+    n90:"dziewięćdziesiąt", n91:"dziewięćdziesiąt jeden", n92:"dziewięćdziesiąt dwa", n93:"dziewięćdziesiąt trzy", n94:"dziewięćdziesiąt cztery", n95:"dziewięćdziesiąt pięć", n96:"dziewięćdziesiąt sześć", n97:"dziewięćdziesiąt siedem", n98:"dziewięćdziesiąt osiem", n99:"dziewięćdziesiąt dziewięć",
+    n100:"sto"
+  },
+  en: {
+    goal:"Take everyone to their floor.",
+    cells:"One cell takes you one floor.",
+    dark:"Open the door to see the number.",
+    guests:"Guests are waiting. Two fit inside.",
+    tall:"This house has twenty floors.",
+    arrow:"The arrow tells how many floors.",
+    middle:"The dot is the floor halfway between.",
+    levers:"The big lever moves ten floors.",
+    thrift:"Few lamps. Find a shorter way.",
+    below:"There are garages below zero.",
+    jumps:"This lift jumps by five and by two.",
+    near:"This number is close to the goal.",
+    who:"This one goes next.",
+    flag:"Their floor is over there.",
+    lever:"Now this lever.",
+    empty:"There is not enough power left. Start over.",
+    intro:"Drag the lift with your finger and let go. The doors open and you see the number. Everyone gets off at their own floor.",
+    card:"Tap a passenger to hear where they are going.",
+    power:"One cell is one floor. Opening the doors for nothing costs a cell too.",
+    steps:"The arrow counts floors from where the passenger got on.",
+    pull:"Push a lever up or down. Every move turns off one lamp.",
+    weight:"The weight goes the other way and helps the motor.",
+    level:"Choose a house and a board here. The cross closes the menu.",
+    lang:"Change the language here.",
+    hint:"The light bulb shows a good move. You have two hints. You make the move yourself!",
+    reset:"Start this board over.",
+    next:"After you finish, tap the arrow to move on.",
+    help:KidsStart.en.help,
+    half:"and me right in the middle",
+    up1:"One floor up.", down1:"One floor down.", up2:"Two floors up.", down2:"Two floors down.", up3:"Three floors up.", down3:"Three floors down.",
+    up4:"Four floors up.", down4:"Four floors down.", up5:"Five floors up.", down5:"Five floors down.", up6:"Six floors up.", down6:"Six floors down.",
+    m1:"minus one", m2:"minus two", m3:"minus three", m4:"minus four", m5:"minus five",
+    n0:"zero", n1:"one", n2:"two", n3:"three", n4:"four", n5:"five", n6:"six", n7:"seven", n8:"eight", n9:"nine",
+    n10:"ten", n11:"eleven", n12:"twelve", n13:"thirteen", n14:"fourteen", n15:"fifteen", n16:"sixteen", n17:"seventeen", n18:"eighteen", n19:"nineteen",
+    n20:"twenty", n21:"twenty one", n22:"twenty two", n23:"twenty three", n24:"twenty four", n25:"twenty five", n26:"twenty six", n27:"twenty seven", n28:"twenty eight", n29:"twenty nine",
+    n30:"thirty", n31:"thirty one", n32:"thirty two", n33:"thirty three", n34:"thirty four", n35:"thirty five", n36:"thirty six", n37:"thirty seven", n38:"thirty eight", n39:"thirty nine",
+    n40:"forty", n41:"forty one", n42:"forty two", n43:"forty three", n44:"forty four", n45:"forty five", n46:"forty six", n47:"forty seven", n48:"forty eight", n49:"forty nine",
+    n50:"fifty", n51:"fifty one", n52:"fifty two", n53:"fifty three", n54:"fifty four", n55:"fifty five", n56:"fifty six", n57:"fifty seven", n58:"fifty eight", n59:"fifty nine",
+    n60:"sixty", n61:"sixty one", n62:"sixty two", n63:"sixty three", n64:"sixty four", n65:"sixty five", n66:"sixty six", n67:"sixty seven", n68:"sixty eight", n69:"sixty nine",
+    n70:"seventy", n71:"seventy one", n72:"seventy two", n73:"seventy three", n74:"seventy four", n75:"seventy five", n76:"seventy six", n77:"seventy seven", n78:"seventy eight", n79:"seventy nine",
+    n80:"eighty", n81:"eighty one", n82:"eighty two", n83:"eighty three", n84:"eighty four", n85:"eighty five", n86:"eighty six", n87:"eighty seven", n88:"eighty eight", n89:"eighty nine",
+    n90:"ninety", n91:"ninety one", n92:"ninety two", n93:"ninety three", n94:"ninety four", n95:"ninety five", n96:"ninety six", n97:"ninety seven", n98:"ninety eight", n99:"ninety nine",
+    n100:"one hundred"
+  }
+};
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script src="game.js"></script>
+</body></html>

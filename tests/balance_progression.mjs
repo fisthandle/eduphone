@@ -99,7 +99,8 @@ export async function balanceProgression(browser, {attachKidsEnv,startGame,asser
     assert(blind.events.levels.filter((l,i)=>l.success && rounds[i].scored!==false).length===0,
       "Stały cykl klocków daje oceniane wygrane");
     await blind.page.close();
-    for (const n of [1,1,1,2,2,2]) await play(n);
+    // Od poziomu 2 wystarczą dwa szybkie, bezbłędne zadania.
+    for (const n of [1,1,1,2,2]) await play(n);
     for (let n=3;n<=20;n++) {
       if (n===4) await page.setViewportSize({width:411,height:840});
       if (n===8) await page.setViewportSize({width:840,height:385});
@@ -116,19 +117,26 @@ export async function balanceProgression(browser, {attachKidsEnv,startGame,asser
     assert(await previous.page.evaluate(()=>level===5 && auto),"Rozgrzewka skasowała dotychczasowe Auto");
     const resumed=await open(JSON.parse(previous.persistedState.raw));
     assert(await resumed.page.evaluate(()=>level===4 && skill===5 && auto),"Powtórne cofnięcie po wybraniu Auto");
-    const saved=await open({skill:8,maxUnlocked:7,hintsByLevel:{1:1,7:2}});
-    await saved.page.tap("#easierBtn");
-    await saved.page.tap("#hintBtn");
-    await saved.page.tap("#resetBtn");
-    await saved.page.tap("#easierBtn");
+    // Żółw daje jedno łatwiejsze zadanie i dziecko wraca na swoje miejsce. Następne dotknięcia schodzą niżej.
+    const saved=await open({skill:8,maxUnlocked:7,hintsByLevel:{4:2},frame:{next:[3,15,35],at:3,nr:3,seed:7}});
+    const where=()=>saved.page.evaluate(()=>({level,at:place.at,next:place.next.join(),bulbs:$("hints").textContent}));
+    const turtle=async()=>{ await saved.page.tap("#easierBtn"); return where(); };
+    const stuck=await where(), steps=[];
+    for (let i=0;i<5;i++) steps.push(await turtle());
     const state=JSON.parse(saved.persistedState.raw);
-    assert(state.skill===8 && state.manualLevel===1 && state.hintsByLevel[7]===2 &&
-      await saved.page.textContent("#hints")==="0" && !saved.events.levels.length,
-      "Rozgrzewka zmieniła Auto, odnowiła limit lub dopisała wynik");
+    assert(stuck.level===21 && stuck.at===3 && steps.map(s=>s.level).join()==="4,3,2,1,1","Żółw prowadzi z "+stuck.level+" na "+steps.map(s=>s.level));
+    assert(steps[0].bulbs==="0" && steps.at(-1).next===stuck.next && state.skill===8 && !state.manualLevel && !saved.events.levels.length,
+      "Żółw odnowił podpowiedzi, cofnął postęp albo dopisał wynik: "+JSON.stringify([steps,state.skill,state.manualLevel]));
+    const easy=await saved.page.evaluate(()=>task), tray=await saved.page.locator("#tray canvas").evaluateAll(els=>els.map(e=>Number(e.dataset.value)));
+    for (const j of solve(easy.left,easy.base,tray)) await saved.page.locator("#tray .tile").nth(j).tap();
+    await saved.page.waitForSelector("#status.ok");
+    await saved.page.clock.fastForward(2300);
+    const back=await where();
+    assert(back.level===21 && back.at===stuck.at,"Po łatwiejszym zadaniu nie ma powrotu: "+JSON.stringify(back));
     await saved.page.tap("#levelBtn");
-    await saved.page.tap("#autoBtn");
-    assert(await saved.page.evaluate(()=>auto && level===8),"Brak powrotu do zapisanego poziomu");
+    await saved.page.locator("#levels button").nth(11).tap();
+    assert((await turtle()).level===11 && (await turtle()).level===4,"Żółw źle schodzi ze skrzynek");
     assert(!events.pageErrors.length && !saved.events.pageErrors.length,"Błąd JS na wadze");
-    return tasks.flat().length+" wariantów, L1–20 dotykiem, stopniowanie i powrót z rozgrzewki";
+    return tasks.flat().length+" wariantów, L1–20 dotykiem, stopniowanie, żółw i powrót na swoje miejsce";
   } finally { await ctx.close(); }
 }

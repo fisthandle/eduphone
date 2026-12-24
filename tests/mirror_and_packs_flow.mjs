@@ -332,7 +332,7 @@ export async function mirrorAndPacksFlow(browser, { attachKidsEnv, startGame, as
       {
         id: "szachy-mario",
         verify: () => {
-          if (LEVELS.length !== 36) return "len=" + LEVELS.length;
+          if (LEVELS.length !== 108) return "len=" + LEVELS.length;
           for (let i = 24; i < LEVELS.length; i++) {
             const sol = solution(LEVELS[i], start(LEVELS[i]));
             if (!sol) return "unsolvable:" + (i + 1);
@@ -396,7 +396,7 @@ export async function mirrorAndPacksFlow(browser, { attachKidsEnv, startGame, as
       {
         id: "skarb-mario",
         verify: () => {
-          if (LEVELS.length !== 36) return "len=" + LEVELS.length;
+          if (LEVELS.length !== 40) return "len=" + LEVELS.length;
           for (let i = 20; i < LEVELS.length; i++) {
             loadLevel(i);
             if (!isCurrentStateSolvable()) return "unsolvable:" + (i + 1);
@@ -405,7 +405,7 @@ export async function mirrorAndPacksFlow(browser, { attachKidsEnv, startGame, as
           const grid = document.querySelector(".picker-grid");
           const ta = grid ? getComputedStyle(grid).touchAction : "missing";
           const count = grid ? grid.querySelectorAll("button").length : 0;
-          if (!ta.includes("pan-y") || count !== 36) return "picker_bad:" + ta + ":" + count;
+          if (!ta.includes("pan-y") || count !== 40) return "picker_bad:" + ta + ":" + count;
           return "ok";
         }
       }

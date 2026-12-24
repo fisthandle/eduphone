@@ -120,13 +120,26 @@
     background: #2D88D8; color: #fff; box-shadow: 0 4px 0 #1B5A94; white-space: nowrap;
   }
   .picker-grid {
-    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; width: 100%;
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; width: 100%;
+    padding: 3px; min-height: 0; overflow-y: auto;
   }
   .p-btn {
     border: 3px solid #DFD0B5; border-radius: 14px; background: #FFFDF8;
-    padding: 9px 4px; font-size: 17px; font-weight: 900; color: #2B2418;
-    display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
+    padding: 4px 1px; font-size: 16px; font-weight: 900; color: #2B2418; white-space: nowrap;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer;
   }
+  .p-tools { display: flex; justify-content: center; align-items: center; gap: 4px; height: 14px; }
+  .p-tools i {
+    width: 4px; height: 14px; border-radius: 2px; transform: rotate(35deg); outline: 1px solid #17334D;
+    background: linear-gradient(90deg, #DDF8FF, #57BCE4);
+  }
+  .p-tools .fixed { box-shadow: 0 0 0 3.5px #8797A8; margin: 0 2px; height: 11px; }
+  .p-tools .split { background: repeating-linear-gradient(#7E55C9 0 3px, #EAF8FF 3px 5px); }
+  .p-tools .lens { width: 6px; border-radius: 50%; transform: none; }
+  .p-tools .prism { width: 13px; height: 12px; outline: none; transform: none; background: #3FA9D8; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+  .p-tools .red, .p-tools .blue { transform: none; background: #FF404F; }
+  .p-tools .blue { background: #2F9BFF; }
+  .p-tools:has(:nth-child(5)) { gap: 3px; transform: scale(.72); }
   .p-btn.done { background: #DDF5E6; border-color: #43B047; }
   .p-btn.cur { border-color: #D98218; outline: 3px solid #FBD000; }
   .p-btn.sandbox-row {
@@ -147,14 +160,16 @@
     display: flex; flex-direction: column; justify-content: center; align-items: center;
   }
   .dial button:active { transform: translateY(2px); background: #FFF2C9; }
-  #piece { background: #FFF2C9; border-color: #D98218; font-size: 13px; }
-  #angle { font-size: 18px; color: #914B0D; }
+  .dial svg { height: 38px; }
+  .v-chip svg { height: 26px; }
+  .left { transform: scaleX(-1); }
+  #piece { width: 100%; background: #1C4268; border-color: #D98218; }
   [hidden] { display: none !important; }
   .foot { height: 46px; justify-content: center; }
   #progress { font-size: 15px; text-align:center; font-weight: 900; color: #5D4A2C; }
   .v-chip { background: #EAF4FF; }
   .v-item { justify-content: center; align-items: center; }
-  .p-btn { min-height: 46px; }
+  .p-btn { min-height: 50px; }
   .v-lbl { line-height: 1.1; }
   @media (max-width: 480px) {
     .hud-title { display: none; }
@@ -168,6 +183,7 @@
     .lvl-pill { padding: 4px 6px; font-size: 13px; }
     #say { font-size: 13px; }
     .modal-card { width: 100%; padding: 12px; }
+    .picker-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     .btn-listen, .btn-close { padding: 11px 8px; font-size: 16px; }
   }
   @media (orientation: landscape) {
@@ -188,16 +204,16 @@
     .say-bar { padding: 5px 7px; height: 116px; }
     #say { font-size: 13px; line-height: 1.18; }
     .dial { grid-template-columns: 1fr 1fr; }
-    #piece { grid-column: 1 / -1; grid-row: 1; height: 44px; flex-direction: row; gap: 8px; }
+    #piece { grid-column: 1 / -1; grid-row: 1; }
     .dial button { height: 48px; }
+    .dial svg { height: 32px; }
     .overlay { padding: 8px 14px 12px 76px; }
     .modal-card { max-width: 680px; padding: 8px 12px; gap: 6px; }
     .modal-head { padding: 2px 6px; }
     .v-legend { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
     .v-item { padding: 3px; gap: 2px; }
     .v-chip { height: 26px; }
-    .picker-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
-    .p-btn { padding: 5px; }
+    .picker-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); }
     .btn-listen, .btn-close { padding: 8px 15px; }
   }
   button, .v-item { min-height: 44px; }
@@ -214,7 +230,7 @@
 <div class="app">
   <div class="hud">
     <div class="hud-left">
-      <button class="lvl-pill" id="btnLevels" aria-label="Wybierz poziom">1/16</button>
+      <button class="lvl-pill" id="btnLevels" aria-label="Wybierz poziom">1</button>
       <div class="hud-title" id="hudTitle">Lustro</div>
     </div>
     <div class="hud-pills">
@@ -236,9 +252,9 @@
         <button class="say-btn" id="btnReplaySay" data-tool="say">🔊</button>
       </div>
       <div class="dial">
-        <button id="minus" data-tool="left">⟲ −15°</button>
-        <div id="piece"><span id="pieceName"></span><span id="angle"></span></div>
-        <button id="plus" data-tool="right">⟳ +15°</button>
+        <button id="minus" data-tool="left"></button>
+        <canvas id="piece" role="img"></canvas>
+        <button id="plus" data-tool="right"></button>
       </div>
       <div class="foot">
         <div id="progress"></div>
@@ -266,7 +282,7 @@
   <div class="modal-card">
     <div class="modal-head">
       <span style="font-size:26px">🔭</span>
-      <span class="modal-title" id="pickerTitle">Wybierz zadanie (1–16)</span>
+      <span class="modal-title" id="pickerTitle">Wybierz zadanie</span>
     </div>
     <div class="picker-grid" id="pickerGrid"></div>
     <div class="v-actions">
@@ -275,6 +291,7 @@
   </div>
 </div>
 
+<script src="boards.js"></script>
 <script>
 // STEM Objective Tag: Physical science · Geometrical optics · Ages 5–8
 const KB = {
@@ -480,6 +497,12 @@ const LINES = {
 
 const MAX_HINTS = 2;
 const LAB = 16;
+// Zapis i raporty znają id planszy, a dziecko widzi jej miejsce na trasie: nowe rozdziały stoją za planszą,
+// która wprowadziła ich zasadę.
+const chapterOf = id => CHAPTERS.find(c => id>=c.from && id<c.from+c.boards.length);
+const ORDER = Array.from({length:LAB-1},(_,i) => i+1).flatMap(id =>
+  [id, ...CHAPTERS.filter(c => c.after===id).flatMap(c => c.boards.map((_,i) => c.from+i))]);
+const stepOf = id => ORDER.indexOf(id)+1;
 const DEG = Math.PI / 180, EPS = 1e-6;
 const wavelengths = [700, 610, 580, 530, 460, 405];
 const colors = ["#FF404F", "#FF902C", "#FFE44A", "#53F789", "#43ADFF", "#B075FF"];
@@ -543,7 +566,7 @@ const target = (x,y,r=23,color=-1,type="gem") => ({type,x,y,r,color});
 const wall = (x,y,w,h,type="wall") => ({type,x,y,w,h});
 const filter = (x,y,band) => ({type:"filter",x,y,band});
 function mission(id) {
-  const parts=[], walls=[], filters=[], goals=[];
+  const parts=[], walls=[], filters=[], goals=[], fixed=[], tips=[];
   const source=point(64,200);
   function put(type,a,x,y) {
     parts.push({type,a,x,y,r:type==="mirror" || type==="split"?25:26,radius:125});
@@ -581,7 +604,8 @@ function mission(id) {
     case 6:
       source.y=320;
       mirror(15,280,320); mirror(60,100,140); mirror(0);
-      walls.push(wall(0,182,117,35),wall(201,124,39,276),wall(280,124,120,40));
+      // Światło kończy bieg na y=370. Dłuższy mur zasłaniałby środkowe miejsce w tacce.
+      walls.push(wall(0,182,117,35),wall(201,124,39,246),wall(280,124,120,40));
       goals.push(target(340,80));
       break;
     case 7:
@@ -635,13 +659,36 @@ function mission(id) {
     case LAB:
       mirror(45); mirror(-45); put("lens",0); put("split",45); put("prism",0);
       break;
+    default: {
+      const {boards,from}=chapterOf(id), rows=boards[id-from].split(" ");
+      source.y=gridY[rows.findIndex(r=>r[0]===">")];
+      const cells=rows.map(r=>r.replace(">","")).join("");
+      for(const [i,sign] of [...cells].entries()) {
+        const x=gridX[i%5], y=gridY[Math.floor(i/5)], angle="abcdefghijkl".indexOf(sign);
+        if("KSL".includes(sign)) goals.push(target(x,y,23,-1,{K:"gem",S:"chest",L:"ship"}[sign]));
+        else if("RN".includes(sign)) goals.push(target(x,y,23,sign==="R"?0:4));
+        else if("rn".includes(sign)) filters.push(filter(x,y,sign==="r"?0:4));
+        else if(angle>=0) fixed.push({type:"mirror",x,y,r:25,a:15*angle});
+        else if("x123".includes(sign)) tips["x123".indexOf(sign)]=point(x,y);
+        else if(sign==="#") {
+          // Sąsiednie pola to jeden mur, bez szpar między cegłami.
+          if(i%5 && cells[i-1]==="#" || cells[i-5]==="#") continue;
+          const step=i%5<4 && cells[i+1]==="#"?1:5;
+          let n=1;
+          while(cells[i+n*step]==="#" && (step===5 || (i+n)%5)) n++;
+          walls.push(wall(x-24,y-24,step===1?60*n-12:48,step===5?60*n-12:48));
+        }
+      }
+      if(tips[0]) put("split",0);
+      for(let i=1;i<tips.length;i++) mirror([15,-15,15][i-1]);
+    }
   }
   parts.forEach((o,i)=>{
     o.home=point(200+80*(i-(parts.length-1)/2),TRAY);
     if(o.x===undefined) Object.assign(o,o.home);
   });
-  return {id,source,parts,goals,walls,filters,live:id<=2,free:id>=5,
-    spectrum:[11,12,15,LAB].includes(id),focus:id===8 || id===9};
+  return {id,source,parts,goals,walls,filters,fixed,tips:tips.filter(Boolean),live:id<=2,free:id>=5,
+    spectrum:[11,12,15,LAB].includes(id) || id>LAB && filters.length>0,focus:id===8 || id===9};
 }
 
 // The beam must enter a face, not the apex. The prism sits off-axis in its mount.
@@ -672,7 +719,7 @@ function surfaces(m) {
   for (const obj of m.goals) {
     list.push({obj, hit: (p,d) => circle(p,d,obj,obj.r)});
   }
-  for (const o of m.parts) {
+  for (const o of [...m.fixed,...m.parts]) {
     if (o.y === TRAY) continue;
     if (o.type === "lens") {
       const {r, centers} = lensGeometry(o);
@@ -741,8 +788,9 @@ function solve(m) {
         if(!glass.some(s=>s.tir) || Math.abs(glass[0].q.x-tube.x)>EPS ||
            Math.abs(glass.at(-1).q.x-tube.x-tube.w)>EPS) return false;
       }
-      if(g.color===4 && touched(path,"prism").filter(s=>!s.tir).length!==2) return false;
-      if(g.color===0 && !touched(path,m.id===12?"prism":"filter").length) return false;
+      if(g.color===4 && m.id<LAB) {
+        if(touched(path,"prism").filter(s=>!s.tir).length!==2) return false;
+      } else if(g.color>=0 && !touched(path,m.id===12?"prism":"filter").length) return false;
       if((m.id===10 || m.id===15) && !touched(path,"split").length) return false;
       return true;
     });
@@ -769,28 +817,31 @@ function solve(m) {
     else if(prev.color!==s.color) prev.white=true;
   }
   // Level 5 asks for two paths around the island, not a particular mirror count.
-  const pathOK=m.id===5 ? route!==0 : mirrors.size===required;
+  // Plansz od 17 nie da się przejść mniejszą liczbą luster, więc liczy się każda droga do celu.
+  const pathOK=m.id===5 ? route!==0 : m.id>LAB || mirrors.size===required;
   const won=lit.length>0 && lit.every(Boolean) && pathOK && !dark;
   return {strokes:[...strokes.values()],lit,won,route,dark};
 }
 
 // Interface
 const $ = id => document.getElementById(id);
-const canvas = $("scene"), ctx = canvas.getContext("2d");
+const canvas = $("scene");
+let ctx = canvas.getContext("2d");
 const saved = KB.load() || {};
 const store = {
   lang: saved.lang === "en" ? "en" : "pl",
   route: [1,2].includes(saved.route)?saved.route:0,
   courseSig: saved.courseSig,
-  level: Number.isInteger(saved.level)?clamp(saved.level,1,LAB):1,
-  done: Array.from({length:LAB-1},(_,i)=>i+1).filter(id => Array.isArray(saved.done) && saved.done.includes(id)),
+  level: saved.level===LAB || ORDER.includes(saved.level) ? saved.level : 1,
+  done: ORDER.filter(id => Array.isArray(saved.done) && saved.done.includes(id)),
   hintsAtWin: {...saved.hintsAtWin},
-  hints: Object.fromEntries(Array.from({length: LAB-1}, (_, i) => {
-    const used = saved.hints?.[Array.isArray(saved.hints) ? i : i + 1];
-    return [i + 1, clamp(used | 0, 0, MAX_HINTS)];
+  hints: Object.fromEntries(ORDER.flatMap(id => {
+    const used = saved.hints?.[Array.isArray(saved.hints) ? id-1 : id];
+    return used===undefined ? [] : [[id, clamp(used | 0, 0, MAX_HINTS)]];
   }))
 };
-const course = KidsCourse.track(store,LAB-1,store.done);
+const course = KidsCourse.track(store,ORDER,store.done);
+const hintsUsed = () => store.hints[m.id] || 0;
 const tr = (pl, en) => store.lang === "pl" ? pl : en;
 const names = {
   mirror:["Lustro","Mirror"], prism:["Pryzmat","Prism"], lens:["Lupa","Lens"],
@@ -804,9 +855,11 @@ const titles = [
   ["Światłowód","Optical fibre"],["Latarnia morska","Lighthouse"],["Skarbiec światła","Vault of light"],
   ["Laboratorium optyki","Optics lab"]
 ];
+const titleOf = id => id>LAB ? chapterOf(id).title : titles[id-1];
 let m, result, chosen, drag, spoken, won, start, moves, misses, guard;
 let flight=null, frame=0, drop=null, lastStory=1;
 let scale=1, viewX=0, viewY=0, edgeX=400, edgeY=400;
+let nudged=null, nudgedAt=-Infinity;
 const TAU = Math.PI*2;
 function fillStroke(fill, stroke, width) {
   if (fill) { ctx.fillStyle = fill; ctx.fill(); }
@@ -865,18 +918,39 @@ function canPlace(p) {
   if(m.id===14 && p.x===100 && p.y>200) return false;
   return distance(m.source,p)>30 && m.goals.every(g=>distance(g,p)>g.r+26)
     && m.walls.every(w=>distance(p,point(clamp(p.x,w.x,w.x+w.w),clamp(p.y,w.y,w.y+w.h)))>26)
-    && m.filters.every(f=>distance(f,p)>55);
+    && m.filters.every(f=>distance(f,p)>55) && m.fixed.every(o=>distance(o,p)>55);
+}
+// Dotknięta rzecz drga przez 0,2 s, a kółka wszystkich przyrządów pulsują przez 1,5 s.
+function wobble(o) {
+  const t=performance.now()-nudgedAt;
+  return o===nudged && t<200 ? 4*Math.sin(t/200*TAU) : 0;
+}
+const calling=now=>now<nudgedAt+1500;
+function sceneryAt(p) {
+  return [...m.goals.map(o=>[o,o.x-28,o.y-26,56,52]), [m.source,m.source.x-58,m.source.y-22,60,44],
+    ...m.filters.map(o=>[o,o.x-14,o.y-26,28,52]), ...m.fixed.map(o=>[o,o.x-27,o.y-27,54,54]),
+    ...m.walls.map(o=>[o,o.x,o.y,o.w,o.h])]
+    .find(([,x,y,w,h])=>p.x>=x && p.x<=x+w && p.y>=y && p.y<=y+h)?.[0];
+}
+function nudge(p) {
+  KidsLab.sfx("tap"); // przed zegarem drgania: pierwszy dźwięk potrafi zatrzymać obraz na dłużej niż 0,2 s
+  nudged=sceneryAt(p);nudgedAt=performance.now();
+  KB.logAction("dead_tap",{level:m.id,x:Math.round(p.x),y:Math.round(p.y)});
+  animate();
 }
 function background() {
   const h=edgeY-viewY, w=edgeX-viewX;
   ctx.fillStyle=gradient(viewY,h,"#0C1C37","#1C4268","#0B2039");
   ctx.fillRect(viewX,viewY,w,h);
-  if(viewY < -20) label(tr(...titles[m.id-1]),200,viewY/2,19,"#E1F7FF");
+  if(viewY < -20) label(tr(...titleOf(m.id)),200,viewY/2,19,"#E1F7FF");
   if(m.free) {
+    // Pole z żarówki świeci aż do rozwiązania, a kąt dziecko znajduje samo. Pole jedynego lustra zdradza dopiero druga.
+    const asked=hintsUsed()-(store.hintsAtWin[m.id]||0);
+    const tips=asked>1?[m.tips[0],m.tips.at(-1)]:asked && m.tips.length>1?[m.tips[0]]:[];
     for(const x of gridX) for(const y of gridY) {
       if(!canPlace(point(x,y))) continue;
-      const hot=drop?.x===x && drop?.y===y;
-      box(x-28,y-28,56,56,11,hot?"#62F8AE54":"#96D3FF0B",hot?"#76FFD3":"#ACDCF531",1.5);
+      const hot=drop?.x===x && drop?.y===y, tip=tips.some(t=>t?.x===x && t.y===y);
+      box(x-28,y-28,56,56,11,hot?"#62F8AE54":tip?"#FFE27340":"#96D3FF0B",hot?"#76FFD3":tip?"#FFE273":"#ACDCF531",tip?3.5:1.5);
       disk(x,y,2.4,"#9BDCF477");
     }
     box(2,TRAY-39,396,78,16,gradient(TRAY-39,78,"#152A42","#091B30"),"#577892",2);
@@ -888,6 +962,7 @@ function background() {
     for(let x=0;x<=400;x+=25) for(let y=0;y<=400;y+=25) disk(x,y,1.3,"#BCDFFF33");
   }
   for(const w of m.walls) {
+    ctx.save();ctx.translate(wobble(w),0);
     if(w.type==="fiber") {
       box(w.x,w.y,w.w,w.h,3,gradient(w.y,w.h,"#BFFAFF99","#4FAEFF42","#97FBFF99"),"#BDFBFF",2);
       for(const x of [w.x,w.x+w.w]) box(x-3,w.y-3,6,w.h+6,3,"#ACF9FF99","#FFF",1);
@@ -908,11 +983,29 @@ function background() {
       box(w.x+4,w.y+2,4,w.h-4,2,"#D8E9F4");
       for(const y of [w.y+10,w.y+w.h-10]) disk(w.x+9,y,3,"#254665");
     } else brick(w.x,w.y,w.w,w.h);
+    ctx.restore();
   }
   for(const f of m.filters) {
-    box(f.x-6,f.y-26,12,52,4,colors[f.band],"#FFF",2);
-    box(f.x-4,f.y-23,3,40,1,"#FFFFFF88");
+    const x=f.x+wobble(f);
+    box(x-6,f.y-26,12,52,4,colors[f.band],"#FFF",2);
+    box(x-4,f.y-23,3,40,1,"#FFFFFF88");
   }
+  // Stałe lustro nie ma kółka ani uchwytu: trzyma je płyta z czterema śrubami.
+  for(const o of m.fixed) {
+    ctx.save();ctx.translate(o.x+wobble(o),o.y);
+    box(-27,-27,54,54,10,gradient(-27,54,"#93A3B4","#5C6C7F","#3F4C5E"),"#1B2836",2.5);
+    for(const x of [-20,20]) for(const y of [-20,20]) {
+      disk(x,y,4,"#D5DEE6","#2A3746",1.3);
+      line(point(x-2,y-1.4),point(x+2,y+1.4),"#2A3746",1.4);
+    }
+    ctx.rotate(o.a*DEG);
+    mirrorBar(o.r);
+    ctx.restore();
+  }
+}
+function mirrorBar(r) {
+  box(-r,-6,2*r,12,5,gradient(-6,12,"#FFF","#72E0FF","#3F77A8"),"#102942",2);
+  box(-r+5,-4,2*r-10,3,1,"#FFF");
 }
 function shipArt() {
   path([[-30,4],[31,4],[17,19],[-21,19]],"#CB3B43","#512C47",2.5);
@@ -947,6 +1040,7 @@ function objectArt(type,color) {
   }
 }
 function drawGoal(g,i) {
+  g={...g,x:g.x+wobble(g)};
   ctx.save(); ctx.translate(g.x,g.y);
   const lit=!flight && result?.lit[i], r=Math.max(15,g.r);
   glow(0,0,r*2.15,lit?"#FFFD97":"#58D6F581");
@@ -964,7 +1058,7 @@ function drawGoal(g,i) {
 function powerButton() { return point(m.source.x-31,m.source.y); }
 function sourceArt() {
   const s=m.source;
-  ctx.save();ctx.translate(s.x,s.y);
+  ctx.save();ctx.translate(s.x+wobble(s),s.y);
   box(-58,-16,48,32,8,gradient(-16,32,"#FFEFA8","#ED9013","#B7560C"),"#381F19",2);
   path([[-20,-13],[-6,-22],[0,-22],[0,22],[-6,22],[-20,13]],"#3E6388","#9AAEBF",2);
   box(-3,-19,5,38,2,"#FFFFC2");
@@ -998,11 +1092,11 @@ function drawRays(now) {
   const front=flight?(now-flight.start)/flight.duration*flight.distance:Infinity;
   for(const s of result?.strokes||[]) {
     if(front<=s.travel) continue;
-    const c=s.white?"#FFF":colors[s.color] || "#FFD039";
+    const c=s.white?"#FFFFFF":colors[s.color] || "#FFD039";
     const end=front<s.travel+s.len?add(s.p,s.d,front-s.travel):s.q;
-    ctx.globalAlpha=Math.sqrt(s.power)*(trail ? .45 : 1);
+    ctx.globalAlpha=Math.sqrt(s.power)*(trail ? .85 : 1);
     if(!trail) line(s.p,end,c+"44",s.color>=0&&!s.white?5:12);
-    line(s.p,end,c,trail?2.3:s.color>=0&&!s.white?2.6:4.7);
+    line(s.p,end,c,trail?3:s.color>=0&&!s.white?2.6:4.7);
     if(!trail && s.color<0) line(s.p,end,"#FFFBD6",1.9);
     if(end!==s.q) {
       glow(end.x,end.y,19,c);
@@ -1021,6 +1115,14 @@ function drawPart(o) {
     const v=dir(a);
     line(point(v.x*(r-3),v.y*(r-3)),point(v.x*(r-(a%45?6:9)),v.y*(r-(a%45?6:9))),tint,1.8);
   }
+  partArt(o);
+  if(m.free) {
+    disk(0,0,11,"#0C375BBD","#D3F9FF",1.7);
+    for(let x of [-3,3]) for(let y of [-3,3]) disk(x,y,1.4,"#FFF");
+  }
+  ctx.restore();
+}
+function partArt(o) {
   if(o.type==="lens") {
     const {h,r:radius,arc}=lensGeometry(o);
     ctx.beginPath();
@@ -1033,18 +1135,21 @@ function drawPart(o) {
     const pts=vertices({...o,x:0,y:0,a:0}).map(p=>[p.x,p.y]);
     path(pts,gradient(-54,88,"#F1FBFFC9","#65D9FE73","#ACABFFB5"),"#DAFAFF",3);
     path([[0,-10],[-14,15],[9,15]],null,"#FFFFFFA8",2);
-  } else {
-    box(-o.r,-6,2*o.r,12,5,gradient(-6,12,"#FFF","#72E0FF","#3F77A8"),"#102942",2);
-    if(o.type==="split") {
-      box(-o.r,-6,2*o.r,12,4,"#9B8CFF","#EEE7FF",1.5);
-      for(let x=-o.r+6;x<o.r;x+=7) path([[x,-4],[x-4,4]],null,"#28215E",3);
-    } else box(-o.r+5,-4,2*o.r-10,3,1,"#FFF");
-  }
-  if(m.free) {
-    disk(0,0,11,"#0C375BBD","#D3F9FF",1.7);
-    for(let x of [-3,3]) for(let y of [-3,3]) disk(x,y,1.4,"#FFF");
-  }
-  ctx.restore();
+  } else if(o.type==="split") {
+    box(-o.r,-6,2*o.r,12,4,"#9B8CFF","#EEE7FF",1.5);
+    for(let x=-o.r+6;x<o.r;x+=7) path([[x,-4],[x-4,4]],null,"#28215E",3);
+  } else mirrorBar(o.r);
+}
+// Między strzałkami leży wybrana część, narysowana jak na planszy i pod tym samym kątem. Stopnie nic by dziecku nie powiedziały.
+function paintPiece() {
+  const board=ctx, box=$("piece"), dpr=Math.min(window.devicePixelRatio || 1,3), k=box.clientHeight*dpr/68;
+  box.width=box.clientWidth*dpr;box.height=box.clientHeight*dpr;
+  ctx=box.getContext("2d");
+  ctx.lineJoin=ctx.lineCap="round";
+  ctx.setTransform(k,0,0,k,box.width/2,box.height/2);
+  ctx.rotate(chosen.a*DEG);
+  partArt(chosen);
+  ctx=board;
 }
 function drawKnob(o) {
   const p=add(o,dir(o.a),ringRadius()), active=chosen===o;
@@ -1063,9 +1168,11 @@ function paint(now=performance.now()) {
   sourceArt();
   m.goals.forEach(drawGoal);
   m.parts.forEach(drawKnob);
-  if(m.live && !won && !moves && !drag) {
-    const p=add(chosen,dir(chosen.a),ringRadius());
-    disk(p.x,p.y,21+4*Math.sin(now/260),null,"#FFE273",2.5);
+  paintPiece();
+  const all=calling(now);
+  if(all || m.live && !won && !moves && !drag) for(const o of all ? m.parts : [chosen]) {
+    const p=add(o,dir(o.a),ringRadius());
+    disk(p.x,p.y,21+4*Math.sin(now/(all?80:260)),null,"#FFE273",all?4.5:2.5);
   }
 }
 function animate() {
@@ -1076,7 +1183,7 @@ function animate() {
       evaluateShot();
     }
     paint(now);
-    if(flight || (m.live && !won && !moves)) frame=requestAnimationFrame(tick);
+    if(flight || (m.live && !won && !moves) || calling(now)) frame=requestAnimationFrame(tick);
   }
   tick(performance.now());
 }
@@ -1101,44 +1208,49 @@ function say(key,voice=true) {
   $("say").textContent=LINES[store.lang][key];
   if(voice) speak(key);
 }
-function opening() { return "m"+m.id+"_intro"; }
+// Plansze od 17 mówią zdaniami nagranymi dla pierwszych plansz z takim samym celem.
+function opening() {
+  if(m.id<=LAB) return "m"+m.id+"_intro";
+  const three=m.parts.length>2, colors=m.filters.length>0;
+  if(m.goals.length>1) return colors?"m12_intro":"m10_intro";
+  return {chest:"m2_intro",ship:"m4_intro"}[m.goals[0].type] || (three?colors?"m11_intro":"m7_intro":"m3_intro");
+}
 function praise() {
+  if(m.id>LAB) return m.goals.length>1?"win_split":m.filters.length?"win_filter":"win_mirror";
   return ({4:"win_ship",5:"win_paths",8:"win_lens",9:"win_lens",10:"win_split",
     11:"win_filter",12:"win_prism",13:"win_fiber",14:"win_beacon",15:"win_vault"})[m.id] || "win_mirror";
 }
+const turnArrow = side => '<svg class="'+side+'" viewBox="0 0 48 48"><path d="M11.7 33.6A15 15 0 1 1 39 25" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><path d="M29 24H49L39 38Z" fill="currentColor"/></svg>';
 const buttons = [
-  ["btnLevels","1/16","levels","Poziomy","Levels"],
+  ["btnLevels","▦","levels","Poziomy","Levels"],
   ["btnSandbox","🛠️","sandbox","Laboratorium","Lab"],
   ["btnLang","PL / EN","language","Język","Language"],
   ["btnHint","💡","hint","Podpowiedź","Hint"],
   ["btnReset","↺","reset","Od nowa","Restart"],
   ["btnHelp","?","help","Pomoc","Help"],
   ["btnReplaySay","🔊","repeat","Powtórz","Repeat"],
-  ["minus","⟲","left","W lewo","Turn left"],
-  ["plus","⟳","right","W prawo","Turn right"],
+  ["minus",turnArrow("left"),"left","W lewo","Turn left"],
+  ["plus",turnArrow("right"),"right","W prawo","Turn right"],
   ["scene","✥","slide","Przesuń","Slide"],
   [null,"⏻","flash","Latarka","Flashlight"],
   ["btnNext","▶","next","Dalej","Next"],
   ["btnHelpPlay","▶","play","Graj","Play"]
 ];
-function showAngle() {
-  const angle=wrap(chosen.a);
-  $("angle").textContent=(angle>180?angle-360:angle)+"°";
-}
+$("minus").innerHTML=turnArrow("left");
+$("plus").innerHTML=turnArrow("right");
 function sync() {
-  const lab=m.id===LAB, avail=MAX_HINTS-(store.hints[m.id]||0);
+  const lab=m.id===LAB, avail=MAX_HINTS-hintsUsed();
   document.documentElement.lang=store.lang;
   window.KIDS_STUDIO_CFG.lang=tr("pl-PL","en-US");
-  $("btnLevels").textContent=m.id+"/16";
+  $("btnLevels").textContent=lab?"▦":stepOf(m.id)+"/"+ORDER.length;
   $("btnSandbox").classList.toggle("active",lab);
   $("btnLang").textContent=store.lang.toUpperCase();
   $("btnHint").hidden=lab || won;
   $("btnHint").disabled=!!flight;
   $("btnHint").setAttribute("aria-disabled", String(!avail));
   $("btnHint").textContent="💡"+avail;
-  $("hudTitle").textContent=tr(...titles[m.id-1]);
-  $("pieceName").textContent=tr(...names[chosen.type])+(m.parts.length>1 ? " "+(m.parts.indexOf(chosen)+1) : "");
-  showAngle();
+  $("hudTitle").textContent=tr(...titleOf(m.id));
+  $("piece").setAttribute("aria-label",tr(...names[chosen.type])+(m.parts.length>1 ? " "+(m.parts.indexOf(chosen)+1) : ""));
   $("minus").disabled=$("plus").disabled=!!flight || won;
   $("btnNext").hidden=!lab && !won;
   $("btnNext").textContent=lab?tr("◀ Wróć","◀ Back"):tr("Dalej ▶","Next ▶");
@@ -1148,7 +1260,7 @@ function sync() {
     : tr("⏻ Dotknij latarki","⏻ Tap the flashlight");
   $("progress").textContent=flight?"✦  ✦  ✦":status;
   for(const [id,,,pl,en] of buttons) if(id) $(id).setAttribute("aria-label",tr(pl,en));
-  canvas.setAttribute("aria-label",tr(...titles[m.id-1])+" · "+status);
+  canvas.setAttribute("aria-label",tr(...titleOf(m.id))+" · "+status);
 }
 function loadMission(id) {
   drag?.cancel();
@@ -1162,10 +1274,11 @@ function loadMission(id) {
     KB.logAction("adapt",{level:m.id,reason:"repeat_goal"});
     say(opening());
   }});
-  KB.logAction("level_start",{level:id,mode:id===LAB?"sandbox":"puzzle",scored:id!==LAB});
+  KB.logAction("level_start",{level:id,step:stepOf(id),mode:id===LAB?"sandbox":"puzzle",scored:id!==LAB});
   sync();resize();animate();
   spoken=id===5 && store.route?(store.route===1?"below":"above"):opening();
-  say(spoken,KidsVoice.changedGoal(spoken));
+  // Kryształ, skarb i statek wracają na wielu nowych planszach: w jednej wizycie lektor mówi o każdym najwyżej na dwóch.
+  say(spoken,KidsVoice.changedGoal(spoken) && (m.id<=LAB || KidsVoice.introduce(spoken,m.id)));
 }
 function fire() {
   if(m.live || flight || drag || won) return;
@@ -1191,38 +1304,42 @@ function evaluateShot() {
       const used=KidsHints.finish(store,m.id,store.hints[m.id],true);
       KB.save(store);
       KB.logLevel(m.id,true,misses,used,moves,(performance.now()-start)/1000);
-      KB.report(store.done.length,store.done.length===LAB-1);
+      KB.report(store.done.length,store.done.length===ORDER.length);
       const resultKey=praise();
-      say(resultKey,resultKey!=="win_mirror" || KidsVoice.praise());
+      say(resultKey,m.id<=LAB && resultKey!=="win_mirror" || KidsVoice.praise());
     }
   } else {
     misses++;
-    if(!guard?.recordMiss().bounceBack && !m.live) say(result.dark?"dark":"again");
+    if(!m.live) {
+      KidsLab.sfx("bump");
+      KB.logAction("mistake",{level:m.id,failed:true});
+    }
+    const key=result.dark?"dark":"again";
+    if(!guard?.recordMiss().bounceBack && !m.live) say(key,KidsVoice.introduce(key,m.id));
   }
   sync();
 }
-function commitMove(action) {
+// Krok o 15° to jeszcze nie próba: przy stałym świetle ocenia się go dopiero, gdy cel zaświeci.
+function commitMove(action,step=false) {
   moves++;
   KB.logAction(action,{level:m.id,tool:chosen.type,part:m.parts.indexOf(chosen),angle:chosen.a,x:chosen.x,y:chosen.y});
-  if(m.live) {
-    result=solve(m);
-    evaluateShot();
-  } else sync();
+  if(m.live) result=solve(m);
+  if(m.live && (!step || result.won)) evaluateShot(); else sync();
   paint();
 }
 function hint() {
   if(m.id===LAB || won || flight) return;
-  if(store.hints[m.id]>=MAX_HINTS) {
+  if(hintsUsed()>=MAX_HINTS) {
     KB.logAction("hint_blocked",{level:m.id});
     say("hint_done",KidsVoice.remind(LINES[store.lang].hint_done));
     return;
   }
   drag?.cancel();
-  store.hints[m.id]++;
+  store.hints[m.id]=hintsUsed()+1;
   KB.save(store);
-  KB.logAction("hint",{level:m.id,hintsUsed:store.hints[m.id]});
-  say("h"+((m.id-1)*2+store.hints[m.id]));
-  sync();
+  KB.logAction("hint",{level:m.id,hintsUsed:hintsUsed()});
+  say(m.id>LAB?chapterOf(m.id).hints[hintsUsed()-1]:"h"+((m.id-1)*2+hintsUsed()));
+  sync();paint();
 }
 function position(ev) {
   const b=canvas.getBoundingClientRect();
@@ -1240,15 +1357,15 @@ function interact(ev) {
   const p=position(ev);
   if(!m.live && distance(p,powerButton())<=Math.max(31,26/scale)) {
     drag=window.KidsSafeDrag.begin(ev,{
-      captureEl:canvas,slop:12,
-      onEnd(e,{moved}) {drag=null;if(!moved) fire();},
+      captureEl:canvas,slop:24, // jak w przyciskach: drżący palec to dalej stuknięcie
+      onEnd(e,{moved}) {drag=null;if(moved) nudge(p);else fire();},
       onCancel() {drag=null;}
     });
     return;
   }
   const r=ringRadius();
   const hits=m.parts.filter(o=>distance(p,o)<=r+15/scale);
-  if(!hits.length) return;
+  if(!hits.length) { nudge(p);return; }
   const score=o=>Math.min(distance(o,p),distance(p,add(o,dir(o.a),r))+.15*r);
   hits.sort((a,b)=>score(a)-score(b));
   const o=chosen=hits[0], old={...o};
@@ -1266,18 +1383,16 @@ function interact(ev) {
       o.a=wrap(15*Math.round(a/15));
     }
     if(m.live) result=solve(m);
-    if(!move) showAngle();
     paint();
   }
   sync();paint();
   drag=window.KidsSafeDrag.begin(ev,{
-    captureEl:canvas,slop:3,
+    captureEl:canvas,
     onMove(e,{moved}) {if(moved) update(e);},
     onEnd(e,{moved}) {
       drag=null;
-      if(!moved) return;
-      update(e);
-      if(move) {
+      if(moved) update(e);
+      if(moved && move) {
         if(m.id===6 && drop && drop!==o.home && m.parts.filter(t=>t!==o && t.y!==TRAY).length>=2) {
           drop=null;say("limit");
         }
@@ -1285,7 +1400,8 @@ function interact(ev) {
         drop=null;
       }
       if(distance(o,old)>EPS || Math.abs(o.a-old.a)>EPS) commitMove(move?"slide":"turn");
-      else paint();
+      else if(moved) paint();
+      else { KidsLab.sfx("tap");adjust(15); } // stuknięcie, także drżącym palcem, działa jak ⟳
     },
     onCancel() {
       drag=null;drop=null;Object.assign(o,old);
@@ -1298,7 +1414,7 @@ function adjust(delta) {
   if(flight || won) return;
   drag?.cancel();
   chosen.a=wrap(chosen.a+delta);
-  commitMove("turn");
+  commitMove("turn",true);
 }
 canvas.addEventListener("pointerdown",interact);
 $("minus").onclick=()=>adjust(-15);
@@ -1306,30 +1422,39 @@ $("plus").onclick=()=>adjust(15);
 $("btnHint").onclick=hint;
 $("btnReset").onclick=()=>{KB.logAction("reset",{level:m.id});loadMission(m.id);};
 $("btnSandbox").onclick=()=>loadMission(m.id===LAB?lastStory:LAB);
-$("btnNext").onclick=()=>{if(won || m.id===LAB) loadMission(m.id===LAB?lastStory:course.next(m.id) ?? m.id+1);};
+$("btnNext").onclick=()=>{if(won || m.id===LAB) loadMission(m.id===LAB?lastStory:course.next(m.id) ?? ORDER[stepOf(m.id)] ?? LAB);};
 $("btnReplaySay").onclick=()=>speak(spoken);
 $("btnLang").onclick=()=>{
   store.lang=tr("en","pl");
   KB.save(store);KB.logAction("lang_toggle",{lang:store.lang});
   sync();paint();say(spoken);
 };
+// Dziecko nie czyta tytułów: pod numerem widzi, czym się na tej planszy bawi.
+function toolIcons(id) {
+  const {parts,fixed,filters}=mission(id), row=document.createElement("span");
+  row.className="p-tools";
+  for(const name of [...fixed.map(()=>"fixed"),...parts.map(o=>o.type),...filters.map(f=>f.band?"blue":"red")])
+    row.append(Object.assign(document.createElement("i"),{className:name}));
+  return row;
+}
 function openPicker() {
   drag?.cancel();KB.stopSpeak();
   $("pickerTitle").textContent=tr("Wybierz zadanie","Choose a challenge");
   $("btnPickerClose").textContent=tr("✕ Zamknij","✕ Close");
-  $("pickerGrid").replaceChildren();
-  titles.forEach((title,i)=>{
-    const id=i+1, btn=document.createElement("button");
-    btn.className="p-btn"+(store.done.includes(id)?" done":"")+(m.id===id?" cur":"")+(id===LAB?" sandbox-row":"");
-    btn.textContent=id===LAB?"🛠️ 16 · "+tr(...title):String(id)+(store.done.includes(id)?" ✓":"");
-    btn.setAttribute("aria-label",id+" "+tr(...title));
+  $("pickerGrid").replaceChildren(...[...ORDER,LAB].map(id=>{
+    const lab=id===LAB, done=store.done.includes(id), title=tr(...titleOf(id)), btn=document.createElement("button");
+    btn.className="p-btn"+(done?" done":"")+(m.id===id?" cur":"")+(lab?" sandbox-row":"");
+    btn.textContent=lab?"🛠️ "+title:stepOf(id)+(done?" ✓":"");
+    btn.setAttribute("aria-label",lab?title:stepOf(id)+" "+title);
+    if(!lab) btn.append(toolIcons(id));
     btn.onclick=()=>{
       $("pickerOverlay").classList.remove("show");
       KB.logAction("level_pick",{level:id});loadMission(id);
     };
-    $("pickerGrid").append(btn);
-  });
+    return btn;
+  }));
   $("pickerOverlay").classList.add("show");
+  $("pickerGrid").querySelector(".cur").scrollIntoView({block:"center"});
 }
 function openHelp() {
   drag?.cancel();
@@ -1340,7 +1465,7 @@ function openHelp() {
   for(const [id,icon,key,pl,en] of buttons) {
     const b=document.createElement("button"), chip=document.createElement("span"), text=document.createElement("span");
     b.className="v-item";chip.className="v-chip";text.className="v-lbl";
-    chip.textContent=icon;text.textContent=tr(pl,en);
+    chip.innerHTML=icon;text.textContent=tr(pl,en);
     if(id==="btnHelp" || id==="btnReplaySay") chip.style.background="#2D88D8";
     if(id==="btnHint") chip.style.background="#FBD000";
     if(id==="btnNext" || id==="btnHelpPlay") chip.style.background="#72CF79";
@@ -1368,6 +1493,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   new ResizeObserver(resize).observe(canvas);
 });
 </script>
+<script src="/_shared/kids-lab-kit.js"></script>
 <script src="/_shared/kids-studio.js"></script>
 </body>
 </html>

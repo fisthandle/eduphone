@@ -42,14 +42,17 @@ canvas { display:block; width:100%; height:100%; min-height:0; min-width:0; bord
 .tab { font-size:14px; background:#227369; color:white; box-shadow:none; width:68px; flex:none }
 #function .tab { background:#794bb1; color:white }
 .tab[aria-pressed=false] { background:#e8dfcb; color:#624e3a }
-.slots { display:flex; gap:5px; flex:1; min-width:0; align-items:center; overflow-x:auto; scrollbar-width:none }
+.slots { display:flex; gap:5px; flex:1; min-width:0; align-items:center; overflow-x:auto; scrollbar-width:none; padding:17px 3px 3px; margin:-17px -3px -3px }
 .slot { flex:0 0 48px; height:48px; border:2px dashed #cdbfa3; border-radius:13px;
   display:grid; place-content:center; font-size:16px; color:#88795e; background:#fff9 }
-button.slot { position:relative; border:none; color:white; font-size:25px; padding:0; box-shadow:inset 0 -4px #132c4945 }
+.block { position:relative; border:none; color:white; font-size:25px; padding:0; box-shadow:inset 0 -4px #132c4945 }
+.held { padding:0; box-shadow:none }
+.swapped { box-shadow:inset 0 -4px #132c4945, 0 0 0 3px #ffb300 }
+.held .block { width:44px; transform:translateY(-14px) rotate(-5deg); box-shadow:inset 0 -4px #132c4945, 0 7px 7px #5b432277 }
 .slot b { position:absolute; right:0; bottom:0; border-radius:8px 0 11px 0; background:#ffe795; color:#513909; font-size:14px; padding:0 3px }
 .slot.loop { padding:0 8px 11px 0; font-size:21px }
 .slot.active { animation:flash .36s ease-in-out infinite alternate; outline:4px solid #fff753; outline-offset:-4px }
-.slot.err { outline:4px solid #fa453d; outline-offset:-4px; background:#ab2938 }
+.slot.err { outline:4px solid #fa453d; outline-offset:-4px }
 @keyframes flash { from { box-shadow:inset 0 0 10px 2px #ffd94c } to { box-shadow:inset 0 0 17px 5px #fff; filter:brightness(1.25) } }
 .suggest { animation:pulse .75s 4 alternate; outline:4px solid #ffc300; outline-offset:-4px }
 @keyframes pulse { to { filter:brightness(1.26) } }
@@ -73,6 +76,7 @@ button.slot { position:relative; border:none; color:white; font-size:25px; paddi
 #call { font-size:19px }
 #undoBtn { font-size:24px }
 #otherBtn, #easyBtn { background:#fff9e8; font-size:23px }
+#backBtn { font-size:23px }
 #goBtn { flex:2.4; white-space:nowrap; padding-inline:2px; font-size:20px }
 #fn .fixed { box-shadow:inset 0 0 0 3px #ffd26b }
 .pad.repeat button { position:relative }
@@ -80,7 +84,7 @@ button.slot { position:relative; border:none; color:white; font-size:25px; paddi
   content:attr(data-times); position:absolute; bottom:0; right:0; background:#ffe795; color:#513909;
   line-height:1.2; border-radius:7px; padding:1px 5px; font-size:15px; text-shadow:none
 }
-#returnBtn { background:#e5edf8; color:#255785 }
+#returnBtn, #backBtn { background:#e5edf8; color:#255785 }
 #tools { gap:5px }
 #tools button { padding:0 }
 .overlay { position:fixed; inset:0; z-index:50; background:#153d42a6; display:grid; grid-template-rows:minmax(0,1fr); place-items:center; padding:56px 9px 12px }
@@ -149,6 +153,7 @@ h2 { text-align:center; font-size:20px; margin:0 }
     <div class="row">
       <button id="undoBtn" aria-label="Cofnij">↶</button>
       <button id="easyBtn" aria-label="Łatwiejsze ćwiczenie">🐢</button>
+      <button id="backBtn" aria-label="Wróć do odłożonego zadania">↩</button>
       <button id="otherBtn" aria-label="Inna trasa z tej samej grupy">🔀</button>
       <button class="green" id="goBtn">▶ START</button>
     </div>
@@ -235,6 +240,7 @@ function beep(freqs, dur = 0.1) {
 }
 
 function kbSpeak(txt) {
+  said = txt;
   KidsStart.goal(txt);
   try {
     if (window.KidsBridge && window.KidsBridge.speak) {
@@ -266,7 +272,7 @@ const MAX_HINTS = 2;
 // Statyczne kwestie dla generatora nagrań w kids/voice_pack.py.
 const LINES = {
   pl: {
-    intro: "Pomóż robotowi! Dotknij kolorowych strzałek, żeby ułożyć trasę. Zbierz wszystkie gwiazdki i dojedź do flagi. Naciśnij start. Jeśli robot się potknie, wróci na początek. Dotknij klocka, żeby go usunąć.",
+    intro: "Pomóż robotowi! Dotknij kolorowych strzałek, żeby ułożyć trasę. Zbierz wszystkie gwiazdki i dojedź do flagi. Naciśnij start. Jeśli robot się potknie, wróci na początek. Dotknij klocka, żeby go wymienić.",
     easier: "Żółw prowadzi do prostszego ćwiczenia. Po nim możesz wrócić i spróbować jeszcze raz.",
     other: "Dwie strzałki zmieniają planszę. Spróbujesz tego samego na innej trasie.",
     back: "Wróć do odłożonego zadania.",
@@ -282,7 +288,7 @@ const LINES = {
     fnHelp: "Na półce F jeden ułóż mały wzór. Wybierz Trasę i dotknij fioletowego klocka z gwiazdką, żeby robot wykonał cały wzór. Możesz powtórzyć go w pętli!",
     levels: "Wybierz otwartą trasę. Ptaszek oznacza, że już ją znasz. Krzyżyk zamyka listę.",
     creator: "Zbuduj własną planszę. Wybierz narzędzie i dotknij pola. Graj uruchamia próbę. Krzyżyk w edytorze wraca do zadań.",
-    hint: "Żarówka pokazuje, dokąd prowadzą twoje strzałki. Możesz jej użyć dwa razy na trasie.",
+    hint: "Gdy trasa się nie uda, żarówka zaświeci miejsce na planszy. Możesz jej użyć dwa razy na trasie.",
     reset: "Czyści obie półki. Zaczynasz od początku.",
     move: "Każda strzałka przesuwa robota o jedno pole, tak jak pokazuje.",
     goal: "Przed flagą zbierz wszystkie złote gwiazdki. Omiń murki, wodę i czerwone lasery.",
@@ -301,7 +307,14 @@ const LINES = {
     star: "Zbierz wszystkie gwiazdki przed flagą",
     short: "Jeszcze kawałek do flagi!",
     full: "Brakuje miejsca. Co możesz zmienić?",
+    repair: "Znajdź zły klocek i wymień go!",
+    swap: "Dotknij klocka, a zaświeci się jego kawałek trasy. Potem wybierz strzałkę, która zajmie jego miejsce.",
     preview: "Dokąd prowadzi twoja trasa?",
+    fix: "Popraw kawałek trasy, który świeci",
+    next: "Teraz dojedź tam, gdzie świeci",
+    times: "Ile razy powtórzyć ten klocek?",
+    lay: "Ułóż kawałek trasy, który świeci",
+    change: "Ten klocek nie pasuje. Wymień go!",
     level1: "Zbierz gwiazdkę i dojedź do flagi",
     level3: "Omiń murek i zbierz gwiazdkę",
     level4: "Uważaj na wodę",
@@ -368,18 +381,22 @@ const LEVELS = [
 // Pozycja na ścieżce nie jest identyfikatorem w zapisie. Zachowujemy 24
 // pierwotne identyfikatory, łącznie z wykorzystanymi na danej trasie żarówkami.
 const path = [], lessons = [];
-const GROUP = 6;
-// Tematy dołożone po wydaniu dostają numery za pierwotnymi 198, żeby zapisane zaliczenia nie zmieniły tras.
-let nextId = LEVELS.length, addedId = 198;
-function addedLesson(...args) {
+const GROUP = 6, FIRST_REPAIR = 210;
+// Tematy dołożone po wydaniu podają numer swojej pierwszej trasy, żeby zapisane zaliczenia nie zmieniły tras.
+let nextId = LEVELS.length;
+function addedLesson(firstId, ...args) {
   const resume = nextId;
-  nextId = addedId;
+  nextId = firstId;
   lesson(...args);
-  addedId = nextId;
   nextId = resume;
 }
 function route(rows, title, limit, fixed) {
   return {...board(rows.split("/"), title, limit, fixed ? 2 : 0), fixed};
+}
+// Gotowy program z jednym złym klockiem. Do flagi prowadzi dokładnie jedna podmiana.
+function broken(rows, blocks) {
+  const program = blocks.split(" ");
+  return {...route(rows, T.repair, program.length), program};
 }
 function lesson(label, repeat, ...cards) {
   const index = lessons.length;
@@ -397,7 +414,7 @@ function lesson(label, repeat, ...cards) {
       fixed = fixed?.map(block => "RDLU"["URDL".indexOf(block[0])] + block.slice(1));
     }
     const id = typeof card === "number" && !turn ? card-1 : nextId++;
-    LEVELS[id] = {...board(rows,base.title,base.limit,base.fnSize), fixed, lesson:index, step:path.length+1,
+    LEVELS[id] = {...board(rows,base.title,base.limit,base.fnSize), fixed, program:base.program, lesson:index, step:path.length+1,
       repeat, fnRepeat:base.fnRepeat || (typeof card === "number" && card >= 21 ? 4 : 1)};
     path.push(id);
   }
@@ -414,19 +431,43 @@ lesson("🔁 Czwórka", 4, 9, route("#S./~../.*./..#/.G.",T.four,1));
 const turnLesson = lesson("↱ Pierwszy zakręt", 2, route("S*./##G/...",T.level10,2), route("S##/*../.G.",T.level10,2));
 const segmentsLesson = lesson("↱ Dwa odcinki", 3, route("S*./.#./~.G",T.level10,2), 10);
 lesson("↔ Trzy odcinki", 3, route("S*#/..G/..~",T.level11,3), route("S*#/#../~.G",T.level11,3));
-addedLesson("↔ Trzy odcinki, nowe trasy", 3, route("S.*#/~#.#/~..G",T.level11,3), route("#..G/~*##/S.~#",T.level11,3), route("S~../.#G#/..*~",T.level11,3));
+addedLesson(198, "↔ Trzy odcinki, nowe trasy", 3, route("S.*#/~#.#/~..G",T.level11,3), route("#..G/~*##/S.~#",T.level11,3), route("S~../.#G#/..*~",T.level11,3));
+addedLesson(FIRST_REPAIR, "🔧 Napraw program", 1,
+  broken("S#./.*G/~..","D D R"), broken("~G./#.#/S*.","R U R"),
+  broken("~**/~G./~~S","U U L L"), broken("~../~S*/G.*","L D L L"),
+  broken("G.~~/~*../~.S.","U R U L"), broken(".#*S/G.*./~~..","L D D L"));
 lesson("↔ Dłuższy objazd", 4, route("S*../~##./.G..",T.level11,3), 11);
-addedLesson("↔ Objazd, nowe trasy", 4, route("#..G/#.~#/~*##/~.#~/S.~#",T.level11,3), route("S...*/~#~#./.G...",T.level11,3), route("S~#./.##G/.~#./...*",T.level11,3));
+addedLesson(204, "↔ Objazd, nowe trasy", 4, route("#..G/#.~#/~*##/~.#~/S.~#",T.level11,3), route("S...*/~#~#./.G...",T.level11,3), route("S~#./.##G/.~#./...*",T.level11,3));
+addedLesson(FIRST_REPAIR + 6, "🔧 Cofnij się o krok", 1,
+  broken("#.G/#.*/S*./.~~","D R U U"), broken(".~.~/.~*S/...*/.##G","L U R D"),
+  broken(".~~~/...G/S.*~/...~","R R D R"), broken(".#../G*../~~.*/..~S","U U L U L"),
+  broken("..##/.S../...#/G**#","U R D L L"), broken("G*../.*../.~.S/~~..","L D L U L"));
 lesson("🪷 Wokół stawu", 4, route("S../##./.*./G##",T.level12,4), route("S../##./.*./.~~/G..",T.level12,4));
 lesson("🪷 Długi zygzak", 4, route("S../##./.*./.##/..G",T.level12,5), 12);
+addedLesson(FIRST_REPAIR + 12, "🔧 Szukaj wcześniej", 1,
+  broken("S*../~~../~.*~/..G~","R R R D D"), broken("G.../*.../##.S/##..","D L L L U"),
+  broken("##.../.*..S/G...~/~~..~","L D L D L"), broken("..../..*#/S~../.~.G","U R R U R D"),
+  broken("##.G/.#../.##./S*../....","R D R U U U"), broken("#.G.#/#..##/...*./...S*","L U L L U U"));
 const keyLesson = lesson("🔑 Najpierw klucz", 2, route("Sk./~g#/.*G",T.level13,3), route("S.k/#~g/G*.",T.level14,3));
 lesson("🔑 Wróć z kluczem", 3, route("k.~./Sg*G/..##",T.level13,3), 13);
+addedLesson(FIRST_REPAIR + 18, "🔧 Obok flagi", 1,
+  broken(".~~~/..../G..S/*.~~","L L U L U"), broken("##.*/#..G/##../..S.","U R U R D"),
+  broken("~S.~/*k~~/.gG~/....","D D D R R"), broken("##../.#../##G./#.../S..*","R U R U L U"),
+  broken("S..#/...#/#.../#*../..G.","D R D R R D"), broken("..../###./#*../Skg*/~~.G","R R R D R D"));
 lesson("🔑 Za bramą", 4, route("G.g./###*/.k.S",T.level14,4), 14);
 const buttonLesson = lesson("🔵 Naciśnij guzik", 3, route("S.p/#~b/G*.",T.level15,3), route("p~##/S.bG/~#..",T.level15,4));
 lesson("🔵 Most nad wodą", 4, 15, 16);
+addedLesson(FIRST_REPAIR + 24, "🔧 Zła liczba", 4,
+  broken("..../*.~./..~./G.~S","U2 L3 D3"), broken("..S../.~~../*~~~~/....G","L2 D2 R4"),
+  broken("...G/..##/.*S~/...~","D L2 U3 R2"), broken("#..b./#.~../.G~~*/S..p*","R4 U3 L2 D2"),
+  broken("..../.#../S#.*/~#../~G..","U2 R2 D4 L2"), broken("##b../~...p/~~G../S...*","R3 U3 L2 D2"));
 const laserLesson = lesson("🔴 Omiń laser", 4, route("..*./.!#./S!.G",T.level17,3), 17);
 const combinedLesson = lesson("🔑🔵 Dwa przejścia", 4, route("k.~../.#~../SgpbG",T.level18,5), route("k#.~../S.g.bG/##p~..",T.level18,6));
 lesson("🔑🔵 Dwa powroty", 4, route("k#..~./.#..~./S.gb*G/.!p~..",T.level18,6), 18);
+addedLesson(FIRST_REPAIR + 30, "🔧 Wielka naprawa", 4,
+  broken("S###!/.#G../...../.*...","D2 R4 U2 L2"), broken("....#/.~..#/.~k.#/.~.S#/..g*G","U3 L3 D4 R2"),
+  broken("~~S./..p*/.~.~/b..~/*G.!","R D L D3 R"), broken(".##../...../~~k.S/*G..~/g...~","L2 U L2 U R"),
+  broken("...../.*S*./~~~p./~~Gb.","L2 U R4 D3 L"), broken("..k../...../S*.../!g.../~G###","U R4 D2 L3 D2"));
 
 // F1 najpierw jest gotowy. Potem uzupełniamy drugą strzałkę, następnie
 // układamy parę samodzielnie. Pętle wewnątrz F1 pojawiają się na końcu.
@@ -455,7 +496,11 @@ function easierLesson(index) {
   if ([keyLesson, buttonLesson, laserLesson].includes(index)) return segmentsLesson;
   if (index === combinedLesson) return buttonLesson;
   if (index === repeatPatternLesson) return twiceLesson;
-  return Math.max(0,index - 1);
+  // Układanie i naprawianie mają osobne drabinki.
+  const repairs = i => !!LEVELS[path[i*GROUP]].program;
+  let easier = index - 1;
+  while (easier > 0 && repairs(easier) !== repairs(index)) easier--;
+  return Math.max(0, easier);
 }
 
 function initial(L) {
@@ -474,8 +519,7 @@ function* instructions(main, fn) {
   }
 }
 
-function simulate(L, main, fn) {
-  let bot = initial(L);
+function simulate(L, main, fn, bot = initial(L)) {
   const frames = [];
   for (const op of instructions(main, fn)) {
     const [dr, dc] = DIRS[op.d], r = bot.r + dr, c = bot.c + dc;
@@ -485,15 +529,15 @@ function simulate(L, main, fn) {
       tile === "b" && !bot.bridge ? "bridge" : "";
     const frame = { ...op, from:bot, to:bot, tile, reason };
     frames.push(frame);
-    if (reason) return { frames, reason };
+    if (reason) return { frames, reason, bot };
     bot = { ...bot, r, c };
     if (tile === "*") bot.stars = new Set(bot.stars).add(r * L.cols + c);
     if (tile === "k") bot.key = true;
     if (tile === "p") bot.bridge = true;
     frame.to = bot;
-    if (tile === "G") return { frames, reason:bot.stars.size === L.stars ? "" : "star" };
+    if (tile === "G") return { frames, reason:bot.stars.size === L.stars ? "" : "star", bot };
   }
-  return { frames, reason:"short" };
+  return { frames, reason:"short", bot };
 }
 
 const COURSE_SIG = KidsCourse.signature(path);
@@ -513,10 +557,11 @@ if (state.courseSig !== COURSE_SIG) {
 } else {
   state.maxUnlocked = Math.min(LEVELS.length - 1, Math.max(0, state.maxUnlocked | 0));
 }
+KidsCourse.follow(path, () => state.solved);
 const custom = state.customLevel || {
   rows:5, cols:5, start:[4,0], goal:[0,4], rocks:[[2,1],[2,2]], stars:[[2,3]], minSteps:4
 };
-let audioCtx, L, bot, run, guard, startedAt, mistakes, mode, error, hint;
+let audioCtx, L, bot, run, guard, startedAt, mistakes, tried, said, mode, error, hint, held, clue;
 let tool = "#", slow = false, shelf = "main", repeat = 1, code = { main:[], fn:[] };
 const trays = { main:$("prog"), fn:$("fn") };
 function customBoard() {
@@ -533,14 +578,18 @@ function enter(i, nextMode = "story") {
   L = mode === "story" ? LEVELS[lvl] : customBoard();
   if (mode === "story") {
     state.curLevel = lvl;
+    if (state.returnTo === lvl) delete state.returnTo;
     KB.save(state);
-    const scored = !L.fixed?.length && (L.limit > 1 || L.fnSize > 0);
-    KB.logAction("level_start", { level:lvl + 1, step:L.step, lesson:lessons[L.lesson], scored });
+    // Pierwsze naprawy to rozgrzewka: zły jest po prostu klocek, na którym robot stanął.
+    const scored = L.program ? faulty() !== simulate(L, L.program, []).frames.at(-1).i
+      : !L.fixed?.length && (L.limit > 1 || L.fnSize > 0);
+    KB.logAction("level_start", { level:lvl + 1, step:L.step, lesson:lessons[L.lesson], scored, practice:!scored });
   } else {
     KB.logAction("level_start", { level:0, mode:"creator", scored:false });
     KB.logAction(mode === "edit" ? "creator_open" : "creator_play", { rocks:custom.rocks.length, stars:custom.stars.length });
   }
   mistakes = 0;
+  tried = false;
   startedAt = Date.now();
   guard?.reset();
   slow = false;
@@ -549,20 +598,80 @@ function enter(i, nextMode = "story") {
   resize();
 }
 function resetCode() {
-  code = { main:[], fn:[...(L.fixed || [])] };
+  code = { main:[...(L.program || [])], fn:[...(L.fixed || [])] };
   shelf = code.fn.length < L.fnSize ? "fn" : "main";
   bot = initial(L);
   run = null;
   changed();
 }
 function changed(message = "") {
-  error = hint = null;
+  error = hint = held = clue = null;
   repeat = 1;
   sync(message);
 }
+// Pokaz złego programu można przerwać, jazdy dziecka nie.
+function driving() { return !!run && !run.demo; }
+function swapped() { return L.program ? code.main.findIndex((block,i) => block !== L.program[i]) : -1; }
+// Każda z tych strzałek pojedynczo i w pętli.
+function blocks(dirs, repeat) { return [...dirs].flatMap(d => ["", 2, 3, 4].slice(0, repeat).map(n => d + n)); }
+function faulty() {
+  return L.program.findIndex((_,i) => blocks("LUDR", L.repeat).some(block => !simulate(L, L.program.map((old,k) => k === i ? block : old), []).reason));
+}
+// Kawałek trasy narysowany przez jeden klocek z półki.
+function segment(name, i, program = code) {
+  const { frames } = simulate(L, program.main, program.fn);
+  return { name, i, frames:frames.filter(f => (name === "fn" ? f.j : f.i) === i), color:GLOW[program[name][i][0]] };
+}
+// Najkrótszy program o takim początku, który mieści się na półkach i dowozi robota do flagi.
+// Wzorów F1 bywa 256, więc krok z każdego miejsca liczymy raz. Miejsce to pole i wszystko, co robot już zebrał.
+function solve(main, fn, places = {}) {
+  if (fn.length < L.fnSize) {
+    for (const part of blocks("LUDR", L.fnRepeat)) {
+      const plan = solve(main, [...fn, part], places);
+      if (plan) return plan;
+    }
+    return;
+  }
+  const place = ({ reason, bot }) => reason !== "short" ? { win:!reason }
+    : places[[bot.r, bot.c, bot.key, bot.bridge, ...[...bot.stars].sort()]] ??= { bot };
+  const moves = { L:"L", U:"U", D:"D", R:"R" };
+  if (L.fnSize) moves.F = fn.map(([d, n]) => d.repeat(n || 1)).join("");
+  const seen = new Set(), queue = [{ main, at:place(simulate(L, main, fn)) }];
+  for (const { main, at } of queue) {
+    if (at.win) return { main, fn };
+    if (!at.bot || main.length === L.limit || seen.has(at)) continue;
+    seen.add(at);
+    for (const d in moves) {
+      let to = at;
+      for (let n = 1; n <= L.repeat && to.bot; n++) {
+        for (const step of moves[d]) if (to.bot) to = to[step] ??= place(simulate(L, [step], [], to.bot));
+        queue.push({ main:[...main, n > 1 ? d + n : d], at:to });
+      }
+    }
+  }
+}
+// Wzór F1 oceniamy bez trasy, a trasę razem z wzorem dziecka.
+function completion(name, start) { return name === "fn" ? solve([], start) : solve(start, code.fn); }
+// Dobry początek to najdłuższy, który da się jeszcze dokończyć. Kłopot zaczyna się tuż za nim,
+// a pusty albo zły wzór psuje każdą trasę, więc jest pierwszy.
+function trouble() {
+  const good = name => {
+    for (let i = code[name].length; i >= 0; i--) {
+      const plan = completion(name, code[name].slice(0, i));
+      if (plan) return { name, i, plan };
+    }
+  };
+  const pattern = good("fn");
+  return pattern.i < L.fnSize ? pattern : good("main");
+}
+function leaveTrail(ride) {
+  hint = ride;
+  error = ["", "short"].includes(ride.reason) ? null : ride.frames.at(-1);
+}
 function capacity(name) { return name === "main" ? L.limit : L.fnSize; }
 function select(name) {
-  if (run || shelf === name || (name === "fn" && L.fixed?.length === L.fnSize)) return;
+  if (run || (name === "fn" && L.fixed?.length === L.fnSize)) return;
+  if (shelf === name) { if (held) putBack(); return; }
   shelf = name;
   changed();
 }
@@ -573,53 +682,90 @@ function remove(name, idx) {
   beep([370], .06);
   changed();
 }
+// Uniesiony klocek świeci swoim odcinkiem na planszy i zostawia dziurę. Tam trafi następna strzałka.
+function lift(name, i) {
+  if (run) return;
+  const again = shelf === name && held?.i === i;
+  if (L.program) {
+    if (again) { putBack(); return; }
+    // Zmienić można jeden klocek, więc poprzednia podmiana wraca na swoje miejsce.
+    if (swapped() >= 0 && swapped() !== i) {
+      code.main = [...L.program];
+      leaveTrail(simulate(L, code.main, []));
+    }
+  } else if (again || capacity(name) === 1) { remove(name, i); return; }
+  shelf = name;
+  held = segment(name, i);
+  beep([440], .06);
+  sync();
+}
+function putBack() {
+  held = null;
+  beep([370], .06);
+  sync();
+}
 function append(d) {
   if (run || (d === "F" && (!code.fn.length || shelf === "fn"))) return;
-  const list = code[shelf];
-  if (list.length >= capacity(shelf)) {
-    sync(L.repeat > 1 ? "Pełna półka! Użyj pętli lub cofnij" : "Pełna półka! Cofnij krok");
+  const list = code[shelf], i = held?.i ?? list.length, added = i === list.length;
+  if (i >= capacity(shelf)) {
+    const msg = L.program ? T.repair : T.full;
+    beep([220], .1);
+    trays[shelf].animate({translate:["0", "-6px", "6px", "0"]}, {duration:110, iterations:3});
+    sync(msg);
+    if (KidsVoice.remind(msg)) kbSpeak(msg);
     return;
   }
-  list.push(d + (repeat > 1 ? repeat : ""));
+  list[i] = d + (repeat > 1 ? repeat : "");
   beep([530], .06);
   if (shelf === "fn" && list.length === L.fnSize) {
     shelf = "main";
-    changed("Teraz dodaj ★ F1 do trasy");
+    changed(code.main.length ? "" : "Teraz dodaj ★ F1 do trasy");
   } else changed();
-  if (mode === "custom") trays.main.scrollLeft = trays.main.scrollWidth;
+  if (mode === "custom" && added) trays.main.scrollLeft = trays.main.scrollWidth;
 }
+// Dwie pierwsze naprawy uczą obsługi: mrugają klocki, a po uniesieniu jednego strzałki.
+function inviting() { return !!L.program && lvl < FIRST_REPAIR + 2 && !run; }
 function drawShelf(name) {
   const tray = trays[name], isFn = name === "fn";
-  const tab = tray.previousElementSibling;
+  const tab = tray.previousElementSibling, busy = driving();
   tab.hidden = !L.fnSize;
-  tab.disabled = !!run || (isFn && L.fixed?.length === L.fnSize);
+  tab.disabled = busy || (isFn && L.fixed?.length === L.fnSize);
   tab.setAttribute("aria-pressed", shelf === name);
   tray.parentElement.classList.toggle("selected", shelf === name);
   tray.replaceChildren();
   const slots = mode === "custom" ? Math.min(24, Math.max(6, code.main.length + 1)) : capacity(name);
   for (let i = 0; i < slots; i++) {
-    const block = code[name][i];
+    const block = code[name][i], asked = clue?.name === name && clue.i === i;
     const el = document.createElement(block ? "button" : "span");
     el.className = "slot";
     if (block) {
-      const [d,n] = block;
-      el.classList.add(d);
-      if (d === "F") el.textContent = "★";
-      else el.classList.add("dir");
+      const [d,n] = block, lifted = shelf === name && held?.i === i;
+      // Przycisk zostaje na miejscu jako dziura, a nad nim wisi sam klocek.
+      const face = lifted ? document.createElement("i") : el;
+      face.classList.add("slot", "block", d);
+      if (d === "F") face.textContent = "★";
+      else face.classList.add("dir");
       if (n) {
         const times = document.createElement("b");
         times.textContent = "×" + n;
-        el.classList.add("loop");
-        el.append(times);
+        face.classList.add("loop");
+        face.append(times);
+      }
+      if (lifted) {
+        el.classList.add("held");
+        el.append(face);
       }
       const locked = isFn && i < L.fixed?.length;
       el.classList.toggle("fixed", locked);
-      el.ariaLabel = (locked ? "Gotowy krok " : "Usuń ") + DIRS[d][2] + (n ? " razy " + n : "");
-      el.disabled = !!run || locked;
-      el.onclick = () => remove(name, i);
-      if (error && (isFn ? error.j : error.i) === i) el.classList.add("err");
+      el.ariaLabel = (locked ? "Gotowy krok " : lifted && !L.program ? "Usuń " : "Klocek ") + DIRS[d][2] + (n ? " razy " + n : "");
+      el.disabled = busy || locked;
+      el.onclick = () => lift(name, i);
+      if (error && (isFn ? error.j : error.i) === i) face.classList.add("err");
+      if (swapped() === i) face.classList.add("swapped");
+      if (clue?.loud ? asked : inviting() && !held && swapped() < 0) face.classList.add("suggest");
     } else {
       el.textContent = i + 1;
+      el.classList.toggle("suggest", asked);
       el.onclick = () => select(name);
     }
     tray.append(el);
@@ -629,7 +775,7 @@ function countStars() {
   $("count").textContent = L.stars ? "★ " + bot.stars.size + "/" + L.stars : "";
 }
 function sync(message = "") {
-  const story = mode === "story", editing = mode === "edit", busy = !!run;
+  const story = mode === "story", editing = mode === "edit", busy = driving();
   $("buildBar").hidden = !editing;
   $("controls").hidden = editing;
   $("lvlBadge").textContent = story ? L.step + "/" + path.length : "🗺️";
@@ -641,48 +787,103 @@ function sync(message = "") {
   const left = MAX_HINTS - (state.hintsUsed[lvl] || 0);
   $("hintBtn").disabled = busy || left <= 0;
   $("hintBtn").textContent = "💡" + left;
-  $("easyBtn").hidden = !story || L.lesson === 0;
+  const postponed = story && state.returnTo != null;
+  $("backBtn").hidden = !postponed;
+  $("easyBtn").hidden = !story || postponed || L.lesson === 0;
   $("easyBtn").classList.toggle("suggest", mistakes >= 2 && !busy);
   $("otherBtn").hidden = !story;
   const maxRepeat = !story ? 4 : shelf === "fn" ? L.fnRepeat : L.repeat;
   const groupRepeat = story ? Math.max(L.repeat,L.fnRepeat) : 4;
+  // Z jednym miejscem na półce zaczyna się od liczby.
+  const oneLoop = !code.main.length && !L.fnSize && L.limit === 1 && repeat === 1;
   $("loops").hidden = groupRepeat === 1;
   for (const b of document.querySelectorAll("[data-n]")) {
     b.hidden = +b.dataset.n > groupRepeat;
     b.disabled = busy || +b.dataset.n > maxRepeat;
     b.classList.toggle("on", Number(b.dataset.n) === repeat);
-    b.classList.toggle("suggest", !busy && maxRepeat > 1 && !code.main.length && !L.fnSize && L.limit === 1 && repeat === 1);
+    b.classList.toggle("suggest", !b.disabled && (oneLoop || !!clue?.again && repeat === 1));
   }
   document.querySelector(".pad").classList.toggle("repeat", repeat > 1);
   for (const b of document.querySelectorAll("[data-d]")) b.dataset.times = "×" + repeat;
   $("function").hidden = $("call").hidden = !L.fnSize;
   $("call").disabled = busy || !code.fn.length || shelf === "fn";
   $("goBtn").disabled = busy || !code.main.length || (!code.fn.length && code.main.some(b => b[0] === "F"));
-  $("undoBtn").disabled = busy || code[shelf].length <= (shelf === "fn" ? L.fixed?.length || 0 : 0);
+  $("undoBtn").disabled = busy || (!L.program && code[shelf].length <= (shelf === "fn" ? L.fixed?.length || 0 : 0));
   $("say").textContent = message || (repeat > 1 ? "×" + repeat + " · Wybierz klocek" : L.title);
   countStars();
   for (const b of document.querySelectorAll("[data-tool]")) b.classList.toggle("on", b.dataset.tool === tool);
   if (editing) return;
   drawShelf("main");
   if (L.fnSize) drawShelf("fn");
+  const invited = !!clue?.start, ready = !$("goBtn").disabled;
+  const useFn = (invited || !!L.fixed?.length) && !!L.fnSize && !code.main.length && !!code.fn.length && shelf === "main";
   // Pierwsze trasy uczą obsługi, dlatego sygnalizujemy grupę przycisków, bez wskazywania kierunku.
-  const firstStep = story && lvl < 2 && !code.main.length;
+  const firstStep = (story && lvl < 2 && !code.main.length) || (inviting() && !!held) || (invited && !ready && !useFn && !oneLoop);
   for (const b of document.querySelectorAll(".pad .dir")) b.classList.toggle("suggest", firstStep);
-  $("call").classList.toggle("suggest", (!!hint || !!L.fixed?.length) && !!L.fnSize && !code.main.length && !!code.fn.length && shelf === "main");
+  $("call").classList.toggle("suggest", useFn);
+  $("goBtn").classList.toggle("suggest", invited && ready);
+}
+// Zaproszenie bez podpowiadania: pusta półka prosi o pierwszy klocek, a ułożony program o START.
+function invite(message) {
+  clue = { start:true };
+  // Kolejne dotknięcie zaczyna mruganie od nowa.
+  for (const b of document.querySelectorAll(".suggest")) b.classList.remove("suggest");
+  void document.body.offsetWidth;
+  KB.logAction("hint_early", { level:lvl + 1 });
+  sync(message);
+  kbSpeak(message);
+}
+function loot(bot) { return bot.stars.size + bot.key + bot.bridge; }
+// Najpierw świeci miejsce na planszy: zły kawałek trasy albo następna rzecz do zdobycia. Za drugim razem
+// dochodzi klocek do wymiany albo kawałek trasy do ułożenia. Strzałkę zawsze wybiera dziecko.
+function guide(loud) {
+  const { name, i, plan } = trouble(), mine = code[name][i], next = plan[name][i];
+  if (!next) return;
+  shelf = name;
+  repeat = 1;
+  hint = simulate(L, code.main, code.fn);
+  clue = { ...segment(name, i, mine ? code : plan), loud };
+  const drawn = !!mine && clue.frames.length > 0;
+  if (!drawn) {
+    const { from } = segment(name, i, plan).frames[0];
+    clue.spot = simulate(L, plan.main, plan.fn).frames.find(f => f.tile === "G" || loot(f.to) > loot(from)).to;
+    // Wzór wraca na trasie kilka razy. Wystarczy pierwszy.
+    clue.frames = !loud ? [] : name === "fn" ? clue.frames.slice(0, Number(next[1] || 1)) : clue.frames;
+  }
+  let lines;
+  if (loud) {
+    const loops = mine ? blocks(mine[0], name === "fn" ? L.fnRepeat : L.repeat).slice(1) : [];
+    clue.again = loops.some(block => block !== mine && completion(name, [...code[name].slice(0, i), block]));
+    lines = [clue.again && T.times, next[0] === "F" && mine?.[0] !== "F" && T.sample, mine ? T.change : T.lay];
+  } else if (drawn) lines = [hint.reason === "short" && code.main.length === L.limit && T.full, T.fix];
+  else lines = [name === "fn" && !mine && (i ? T.complete : T.build), T.next];
+  return lines.find(line => line && line !== said);
 }
 function giveHint() {
   if (run || mode !== "story" || state.hintsUsed[lvl] >= MAX_HINTS) return;
-  const missingFn = !code.fn.length && code.main.some(b => b[0] === "F");
-  hint = simulate(L, missingFn ? [] : code.main, code.fn);
-  const last = hint.frames.at(-1);
-  error = last?.reason ? last : null;
-  let message = T[hint.reason] || T.preview;
-  if (missingFn || !code.main.length) {
-    message = L.fnSize ? instruction() : L.repeat > 1 ? T.loopHelp : T.goal;
-  } else if (hint.reason === "short" && code.main.length === L.limit) {
-    message = T.full;
+  // Przed własną próbą 💡 tylko przypomina zadanie i niczego nie zużywa.
+  if (!tried) {
+    if (!L.program) { invite(L.title); return; }
+    resetCode();
+    showProgram();
+    kbSpeak(L.title);
+    return;
   }
-  state.hintsUsed[lvl] = (state.hintsUsed[lvl] || 0) + 1;
+  const used = (state.hintsUsed[lvl] || 0) + 1, loud = used === MAX_HINTS;
+  let message = L.title;
+  if (L.program) {
+    code.main = [...L.program];
+    leaveTrail(simulate(L, code.main, code.fn));
+    // Najpierw świeci zły kawałek trasy, za drugim razem mruga też jego klocek. Strzałkę wybiera dziecko.
+    clue = { ...segment("main", faulty()), loud };
+    if (loud) message = T.change;
+  } else {
+    message = guide(loud);
+    if (!message) { invite([T.preview, L.title].find(line => line !== said)); return; }
+    error = null;
+  }
+  held = null;
+  state.hintsUsed[lvl] = used;
   KB.save(state);
   KB.logAction("hint", { level:lvl + 1, reason:hint.reason, hintsUsed:state.hintsUsed[lvl] });
   sync(message);
@@ -699,19 +900,34 @@ function highlight(frame) {
 function runProgram() {
   if (run || $("goBtn").disabled) return;
   kbStop();
-  bot = initial(L);
-  error = hint = null;
-  repeat = 1;
-  run = { ...simulate(L, code.main, code.fn), index:0, phase:"step", since:performance.now() };
   KB.logAction("run", { level:mode === "story" ? lvl+1 : 0, blocks:code.main.length, fn:code.fn.length });
-  sync("Jedziemy!");
+  drive();
+}
+function drive(delay = 0) {
+  bot = initial(L);
+  error = hint = held = clue = null;
+  repeat = 1;
+  // Program bez podmiany to nadal pokaz, a nie próba dziecka.
+  run = { ...simulate(L, code.main, code.fn), index:0, phase:"step", since:performance.now() + delay, demo:!!L.program && swapped() < 0 };
+  sync(run.demo ? "" : "Jedziemy!");
   highlight(run.frames[0]);
+}
+// Robot sam pokazuje program do naprawy, po chwili na rozejrzenie się po planszy.
+function showProgram() { if (L.program) drive(900); }
+function settle() {
+  const msg = run.demo ? "" : T[run.reason];
+  bot = initial(L);
+  leaveTrail(run);
+  run = null;
+  sync(msg);
 }
 function finish() {
   const sec = (Date.now() - startedAt) / 1000;
-  let allSolved = false;
+  let allSolved = false, returnId;
   if (mode === "story") {
     if (!state.solved.includes(lvl)) state.solved.push(lvl);
+    returnId = state.returnTo;
+    delete state.returnTo;
     allSolved = path.every(id => state.solved.includes(id));
     const nextId = KidsCourse.nextUnsolved(path, L.step - 1, state.solved);
     state.curLevel = nextId;
@@ -719,14 +935,18 @@ function finish() {
     const hints = KidsHints.finish(state, lvl, state.hintsUsed[lvl], true);
     KB.save(state);
     guard?.recordWin();
-    KB.logLevel(lvl + 1, true, mistakes, hints, code.main.length + code.fn.length - (L.fixed?.length || 0), sec);
+    const moves = L.program ? 1 : code.main.length + code.fn.length - (L.fixed?.length || 0);
+    KB.logLevel(lvl + 1, true, mistakes, hints, moves, sec);
     KB.report(state.solved.length, state.solved.length >= LEVELS.length);
   } else KB.logAction("custom_level_win", { steps:run.frames.length, sec:Math.round(sec) });
   run = null;
   beep([523,659,784,1046], .13);
-  const returnId = state.returnTo;
-  $("returnBtn").hidden = mode !== "story" || !LEVELS[returnId] || returnId === lvl;
-  if (!$("returnBtn").hidden) $("returnBtn").textContent = "↩ Wróć · " + LEVELS[returnId].step;
+  $("returnBtn").hidden = returnId == null;
+  if (returnId != null) $("returnBtn").textContent = "↩ Wróć · " + LEVELS[returnId].step;
+  $("returnBtn").onclick = () => startStory(returnId);
+  // Odłożona trasa czeka już w tym okienku, więc ↩ na panelu znowu jest żółwiem.
+  $("backBtn").hidden = true;
+  $("easyBtn").hidden = !L.lesson;
   const finalLevel = mode === "story" && allSolved && L.step === path.length;
   $("success").textContent = mode === "story" && allSolved ? "🏆 Wszystkie trasy!" : "⭐ Brawo!";
   $("nextBtn").textContent = mode === "custom" ? "🛠️ Buduj dalej" : finalLevel ? "↺ Zagraj od początku" : "Dalej ▶";
@@ -753,27 +973,26 @@ function advance(now) {
       return;
     }
     if (!run.reason) { finish(); return; }
-    mistakes++;
-    if (mode === "story" && guard?.recordMiss().bounceBack && !slow) {
-      slow = true;
-      KB.logAction("adapt", { level:lvl+1, reason:"slow_steps" });
+    // Sprawdzanie układanej trasy po kawałku to dobra strategia, więc „za krótko” nie jest tam błędem.
+    const short = run.reason === "short", msg = T[run.reason];
+    tried ||= !run.demo;
+    if (!run.demo && (!short || L.program)) {
+      mistakes++;
+      if (mode === "story" && guard?.recordMiss().bounceBack && !slow) {
+        slow = true;
+        KB.logAction("adapt", { level:lvl+1, reason:"slow_steps" });
+      }
+      KB.logAction("mistake", { level:mode === "story" ? lvl + 1 : 0, reason:run.reason, step:frame.i, failed:true });
     }
-    error = run.reason === "short" ? null : frame;
+    error = short ? null : frame;
     run.phase = "bump";
-    const msg = T[run.reason];
-    KB.logAction("mistake", { level:mode === "story" ? lvl + 1 : 0, reason:run.reason, step:frame.i });
-    beep([260,180], .14);
+    beep(short ? [392,494] : [260,180], short ? .08 : .14);
     sync(msg);
+    if (!run.demo && (short ? KidsVoice.introduce("short", lvl) : KidsVoice.remind(msg))) kbSpeak(msg);
   } else if (run.phase === "bump" && elapsed >= 470) {
     run.phase = "return";
     run.since = now;
-  } else if (run.phase === "return" && elapsed >= 680) {
-    const msg = T[run.reason];
-    bot = initial(L);
-    hint = run;
-    run = null;
-    sync(msg);
-  }
+  } else if (run.phase === "return" && elapsed >= 680) settle();
 }
 
 // Ogród. Warstwę trawy, kamieni i kostki malujemy przy zmianie planszy lub rozmiaru.
@@ -781,6 +1000,8 @@ const canvas = $("scene"), ctx = canvas.getContext("2d", { alpha:false });
 const garden = document.createElement("canvas");
 let g = ctx, w, h, cell, ox, oy, dpr, gateAt = 0, bridgeAt = 0;
 const TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos;
+// Kolory klocków z półki. Uniesiony klocek świeci na planszy swoim.
+const GLOW = { L:"#3277dc", U:"#8a5bd2", D:"#e7741f", R:"#0c9284", F:"#6b3a9f" };
 function ramp(y, end, ...colors) {
   const gradient = g.createLinearGradient(0,y,0,end);
   colors.forEach((color,i) => gradient.addColorStop(i / (colors.length - 1), color));
@@ -1049,6 +1270,14 @@ function draw(now) {
   advance(now);
   const t = now/1000;
   g.drawImage(garden,0,0,w,h);
+  // Następna rzecz do zdobycia świeci od spodu, żeby nic jej nie zasłaniało.
+  if (clue?.spot) {
+    at(clue.spot.r,clue.spot.c);
+    const r = 40 + 2*sin(6*t);
+    oval(0,0,r,r,"#fff7a0","#fff",11);
+    oval(0,0,r,r,"#0000","#e7741f",5);
+    g.restore();
+  }
   L.rows.forEach((row,r) => {
     for (let c=0; c<L.cols; c++) {
       const tile = row[c];
@@ -1099,6 +1328,29 @@ function draw(now) {
     g.stroke();
     g.restore();
   }
+  const lit = held || clue;
+  if (lit?.frames) {
+    g.save();
+    g.translate(ox + cell/2, oy + cell/2);
+    g.scale(cell,cell);
+    // Pas w kolorze klocka i grot na każdym kroku. Przy stłuczce sięga tylko do przeszkody.
+    const band = new Path2D(), arrows = new Path2D();
+    for (const {from:{r,c},d,reason} of lit.frames) {
+      const [dr,dc] = DIRS[d], end = reason ? .5 : 1, y = r + (reason ? .47 : .53)*dr, x = c + (reason ? .47 : .53)*dc;
+      band.moveTo(c,r);
+      band.lineTo(c + end*dc, r + end*dr);
+      arrows.moveTo(x - .08*dc - .07*dr, y - .08*dr - .07*dc);
+      arrows.lineTo(x,y);
+      arrows.lineTo(x - .08*dc + .07*dr, y - .08*dr + .07*dc);
+    }
+    for (const [line,width,ink] of [[band,.4 + .05*sin(6*t),"#fff"], [band,.26,lit.color], [arrows,.045,"#fff"]]) {
+      g.lineWidth = width;
+      g.strokeStyle = ink;
+      g.stroke(line);
+    }
+    g.restore();
+  }
+  const hurt = run?.phase === "bump" && run.reason !== "short";
   let {r,c} = bot, lean = 0, stride = 0;
   if (run) {
     const frame = run.frames[run.index], dt = now-run.since;
@@ -1110,7 +1362,7 @@ function draw(now) {
       c += dc*dist;
       stride = sin(TAU*p);
       lean = dc*.1*sin(p*Math.PI);
-    } else if (run.phase === "bump") {
+    } else if (hurt) {
       const recoil = frame.reason ? .26*Math.max(0,1-dt/180) : 0;
       r += dr*recoil;
       c += dc*recoil + .045*sin(dt*.053);
@@ -1118,7 +1370,7 @@ function draw(now) {
       at(r,c);
       glow(0,0,69,"#ff4430ee");
       g.restore();
-    } else {
+    } else if (run.phase === "return") {
       const p = smooth(dt/680);
       r += (L.start[0]-r)*p - Math.min(.38,r*.3)*sin(Math.PI*p);
       c += (L.start[1]-c)*p;
@@ -1126,7 +1378,7 @@ function draw(now) {
     }
   }
   at(r,c);
-  robot(t,stride,lean,run?.phase === "bump");
+  robot(t,stride,lean,hurt);
   g.restore();
   requestAnimationFrame(draw);
 }
@@ -1166,6 +1418,7 @@ const legend = [
   ["🔑","Brama",T.key],
   ["🔵","Most",T.button],
   ["↶","Cofnij",T.undo],
+  ["🔧","Wymień",T.swap],
   ["▶","Start",T.start],
   ["🧱 ⭐","Dekoruj",T.decorate],
   ["🤖 🏁","Ustaw",T.place],
@@ -1173,6 +1426,7 @@ const legend = [
 ];
 function instruction() {
   if (mode !== "story") return T.creator;
+  if (L.program) return T.swap;
   if (L.fnSize) return L.fixed?.length === 2 ? T.pattern : T.fnHelp;
   return L.repeat > 1 && L.lesson < keyLesson ? T.loopHelp : T.intro;
 }
@@ -1218,10 +1472,15 @@ function pick() {
   $("pickerOverlay").hidden = false;
   grid.querySelector(".cur")?.scrollIntoView({block:"center"});
 }
+// Cel naprawiania jest zawsze ten sam, więc lektor czyta go najwyżej na dwóch planszach w czasie wizyty.
+function announce() {
+  if (!L.program || KidsVoice.introduce("repair", lvl)) kbSpeak(L.title);
+}
 function startStory(i) {
   kbStop();
   enter(i);
-  kbSpeak(L.title);
+  announce();
+  showProgram();
 }
 $("lvlBadge").onclick = pick;
 $("closePicker").onclick = () => $("pickerOverlay").hidden = true;
@@ -1231,27 +1490,39 @@ $("play").onclick = () => {
   kbStop();
   $("helpOverlay").hidden = true;
   KB.logAction("intro_close", {});
+  KidsStart.resume();
 };
 $("hintBtn").onclick = giveHint;
 $("clearBtn").onclick = () => {
   resetCode();
   KB.logAction("reset", { level:mode === "story" ? lvl+1 : 0 });
+  showProgram();
 };
-$("undoBtn").onclick = () => remove(shelf,code[shelf].length-1);
+$("undoBtn").onclick = () => {
+  if (L.program) {
+    // Cofanie po śladzie: od własnej podmiany albo od klocka, na którym robot stanął, aż do pierwszego.
+    const last = swapped() < 0 ? simulate(L, code.main, []).frames.at(-1).i : swapped();
+    const i = held ? held.i - 1 : last;
+    if (i < 0) putBack(); else lift("main", i);
+  } else if (held) putBack();
+  else remove(shelf,code[shelf].length-1);
+};
 $("goBtn").onclick = runProgram;
 $("nextBtn").onclick = () => {
   if (mode === "custom") enter(lvl,"edit");
-  else { delete state.returnTo; startStory(state.curLevel); }
+  else startStory(state.curLevel);
 };
-$("returnBtn").onclick = () => {
-  const target = state.returnTo;
-  delete state.returnTo;
+// 🐢 i ↩ stoją w tym samym miejscu, więc seria szybkich stuknięć to jedno przejście.
+let jumpAt = -Infinity;
+function jump(target, returnTo) {
+  const again = performance.now() - jumpAt < 700;
+  jumpAt = performance.now();
+  if (again) return;
+  state.returnTo = returnTo;
   startStory(target);
-};
-$("easyBtn").onclick = () => {
-  state.returnTo ??= lvl;
-  startStory(path[easierLesson(L.lesson)*GROUP]);
-};
+}
+$("easyBtn").onclick = () => jump(path[easierLesson(L.lesson)*GROUP], lvl);
+$("backBtn").onclick = () => jump(state.returnTo);
 $("otherBtn").onclick = () => {
   startStory(path[L.lesson*GROUP + L.step%GROUP]);
 };
@@ -1270,8 +1541,10 @@ for (const b of document.querySelectorAll("[data-n]")) b.onclick = () => {
   sync();
 };
 for (const name of ["main","fn"]) trays[name].previousElementSibling.onclick = () => select(name);
+// Każdy przycisk przerywa pokaz i od razu działa. Ślad programu zostaje na planszy.
+document.addEventListener("click", e => { if (run?.demo && e.target.closest("button")) settle(); }, true);
 
-function stepTime() { return slow ? 540 : 360; }
+function stepTime() { return slow || run?.demo ? 540 : 360; }
 enter(lvl);
 new ResizeObserver(resize).observe(canvas);
 requestAnimationFrame(draw);
@@ -1279,7 +1552,9 @@ requestAnimationFrame(draw);
 <script src="/_shared/kids-studio.js"></script>
 <script>
 guard = window.KidsAdaptive?.createConfidenceGuard();
-kbSpeak(L.title);
+// Pokaz rusza dopiero po zamknięciu karty startowej.
+KidsStart.goal(L.title, "pl", showProgram);
+announce();
 </script>
 </body>
 </html>

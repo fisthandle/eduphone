@@ -23,6 +23,7 @@ import java.util.List;
 
 /** Przeglądarka biblioteki w układzie dużych wizualnych kafelków dopasowanych do 5-latka. */
 public class LibraryActivity extends Activity {
+    private static final int CARD_ICON_DP = 106;
     private String mode;
     private String itemId;
     private LinearLayout content;
@@ -464,9 +465,11 @@ public class LibraryActivity extends Activity {
         boolean showAll = parent || guest;
         Library.ShelfResult shelf = Library.resolveGameShelf(this, cat, today);
 
+        List<View> shelfCards = new ArrayList<>();
         List<View> logicCards = new ArrayList<>();
         List<View> mathCards = new ArrayList<>();
         List<View> worldCards = new ArrayList<>();
+        int icon = showAll ? CARD_ICON_DP : 150;
 
         List<Library.GameItem> items = showAll ? cat.games : shelf.visible;
         java.util.Set<String> onShelf = new java.util.HashSet<>();
@@ -475,7 +478,7 @@ public class LibraryActivity extends Activity {
         for (Library.GameItem g : items) {
             String sub = null;
             if (parent) {
-                if (!Library.isGameUnlocked(g, today, shelf.masteredSkills) && g.unlockDate != null) {
+                if (!Library.isGameUnlocked(g, today, shelf.state, shelf.masteredSkills) && g.unlockDate != null) {
                     sub = "📅 " + g.unlockDate;
                 } else if (onShelf.contains(g.id)) {
                     String b = shelf.badges.get(g.id);
@@ -492,7 +495,7 @@ public class LibraryActivity extends Activity {
                 if (RotationRules.BADGE_NEW.equals(b)) sub = "🆕 Nowa!";
                 else if (RotationRules.BADGE_BACK.equals(b)) sub = "✨ Wróciła!";
             }
-            View card = squareGridCard(g.title, sub, g.color, g.icon, "🎮", v -> {
+            View card = squareGridCard(g.title, sub, g.color, g.icon, "🎮", icon, v -> {
                 boolean blocked = Policy.enforce(this);
                 Library.logUiTap(this, "library:game", "game:" + g.id, g.title, blocked);
                 if (blocked) {
@@ -503,14 +506,15 @@ public class LibraryActivity extends Activity {
                 i.putExtra("gameId", g.id);
                 startActivity(i);
             });
-            if ("matematyka".equals(g.group)) mathCards.add(card);
+            if (!showAll) shelfCards.add(card);
+            else if ("matematyka".equals(g.group)) mathCards.add(card);
             else if ("swiat".equals(g.group)) worldCards.add(card);
             else logicCards.add(card);
         }
 
         for (Library.ExternalApp app : cat.externalApps) {
             if (!app.enabled || !"game".equals(app.category) || !Policy.isInstalled(this, app.pkg)) continue;
-            worldCards.add(externalGameGridCard(app));
+            (showAll ? worldCards : shelfCards).add(externalGameGridCard(app));
         }
 
         if (!showAll && shelf.nextLocked != null) {
@@ -518,7 +522,7 @@ public class LibraryActivity extends Activity {
             final String waitMsg = shelf.daysUntilNextLocked <= 1
                 ? "🎁 Już jutro!"
                 : ("🎁 Za " + shelf.daysUntilNextLocked + " dni");
-            View gift = squareGridCard("Nowa gra wkrótce!", waitMsg, 0xFFC59B5F, null, "🎁", v -> {
+            View gift = squareGridCard("Nowa gra wkrótce!", waitMsg, 0xFFC59B5F, null, "🎁", icon, v -> {
                 Library.logUiTap(this, "library:game", "locked_game:" + lockedRef.id, lockedRef.title, true);
                 String toast = shelf.daysUntilNextLocked <= 1
                     ? "🎁 Niespodzianka otworzy się już jutro!"
@@ -526,13 +530,15 @@ public class LibraryActivity extends Activity {
                 Toast.makeText(this, toast, Toast.LENGTH_SHORT).show();
             });
             gift.setAlpha(0.78f);
-            logicCards.add(gift);
+            shelfCards.add(gift);
         }
 
-        if (logicCards.isEmpty() && mathCards.isEmpty() && worldCards.isEmpty()) {
+        if (shelfCards.isEmpty() && logicCards.isEmpty() && mathCards.isEmpty() && worldCards.isEmpty()) {
             content.addView(emptyHint("Brak gier.\nDodaj grę HTML5 w kids-library/games/ albo zainstaluj Khan Academy Kids."));
             return;
         }
+        // Trzy gry i prezent to siatka 2 × 2. Nagłówki działów czyta dopiero rodzic albo gość w pełnej bibliotece.
+        addGrid(shelfCards, 2, 4, isLandscape() ? 226 : 250);
         int cardH = isLandscape() ? 156 : 186;
         int landCols = 4;
         addGameSection("🧩 Logika i Strategie", logicCards, landCols, cardH);
@@ -540,7 +546,7 @@ public class LibraryActivity extends Activity {
         addGameSection("🌍 Świat i Angielski", worldCards, landCols, cardH);
         if (!showAll && shelf.restingCount > 0) {
             TextView note = new TextView(this);
-            note.setText("🔄 Inne gry odpoczywają w pudełku i wrócą za kilka dni");
+            note.setText("🔄 Inne gry odpoczywają w pudełku");
             note.setTextSize(13);
             note.setTextColor(Ui.MUTED);
             note.setGravity(Gravity.CENTER);
@@ -603,6 +609,11 @@ public class LibraryActivity extends Activity {
     /** Kwadratowy, obrazkowy kafelek do siatki z zaokrągloną okładką 3D i gradientem. */
     private View squareGridCard(String title, String subtitle, int accentColor,
                                 String imageRel, String fallbackEmoji, View.OnClickListener onClick) {
+        return squareGridCard(title, subtitle, accentColor, imageRel, fallbackEmoji, CARD_ICON_DP, onClick);
+    }
+
+    private View squareGridCard(String title, String subtitle, int accentColor,
+                                String imageRel, String fallbackEmoji, int iconDp, View.OnClickListener onClick) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER);
@@ -611,7 +622,7 @@ public class LibraryActivity extends Activity {
         card.setElevation(Ui.dp(this, 5));
         card.setOnClickListener(onClick);
 
-        int iconSize = Ui.dp(this, isLandscape() ? 88 : 106);
+        int iconSize = Ui.dp(this, isLandscape() ? iconDp - 18 : iconDp);
         File imgFile = imageRel != null ? Library.safeFile(this, imageRel) : null;
         Bitmap bm = imgFile != null ? Library.loadBitmap(imgFile, 320) : null;
         if (bm != null) {

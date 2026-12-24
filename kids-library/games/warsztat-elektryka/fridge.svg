@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="300" viewBox="0 0 800 300">
+  <!-- Cztery obrazki po 200: lodówka w środku, zamrażarka w środku, drzwi z zewnątrz, drzwi od środka. Rysunek własny. -->
+  <defs>
+    <linearGradient id="mint" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6fb8ae"/><stop offset=".16" stop-color="#c8f0e6"/><stop offset=".5" stop-color="#93d3c8"/><stop offset="1" stop-color="#4f978e"/></linearGradient>
+    <linearGradient id="room" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdfeff"/><stop offset="1" stop-color="#cddfe8"/></linearGradient>
+    <linearGradient id="ice" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3fbff"/><stop offset="1" stop-color="#a9d4ee"/></linearGradient>
+    <linearGradient id="chrome" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8c9aa3"/><stop offset=".35" stop-color="#ffffff"/><stop offset="1" stop-color="#77858e"/></linearGradient>
+    <linearGradient id="milk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfd9e2"/></linearGradient>
+    <radialGradient id="red" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ff9a86"/><stop offset=".5" stop-color="#e6412f"/><stop offset="1" stop-color="#a51f1a"/></radialGradient>
+    <radialGradient id="green" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#d4f08a"/><stop offset=".6" stop-color="#7cbf45"/><stop offset="1" stop-color="#4b8a2b"/></radialGradient>
+    <linearGradient id="cheese" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f0ac2e"/></linearGradient>
+    <g id="shell"><path d="M30 300V32Q30 8 56 8H144Q170 8 170 32V300Z" fill="url(#mint)" stroke="#1f4a47" stroke-width="3"/><path d="M36 284V34Q36 14 57 14H143Q164 14 164 34V284Z" fill="none" stroke="#e9fff9" stroke-width="2" opacity=".6"/><rect x="38" y="290" width="124" height="10" fill="#1f4a47"/></g>
+    <g id="shelf"><rect x="44" width="112" height="5" rx="2" fill="#e9fbff" stroke="#7fa7b8" stroke-width="1.500"/><rect x="44" y="5" width="112" height="4" fill="#5b7d8e" opacity=".22"/></g>
+  </defs>
+  <!-- Lodówka: jedzenie -->
+  <g>
+    <use href="#shell"/><path d="M42 282V38Q42 22 58 22H142Q158 22 158 38V282Z" fill="url(#room)" stroke="#5d7c88" stroke-width="2.600"/>
+    <path d="M42 282V38Q42 22 58 22H64Q52 26 52 42V282Z" fill="#9db9c6" opacity=".5"/><path d="M158 282V38Q158 22 142 22H136Q148 26 148 42V282Z" fill="#9db9c6" opacity=".5"/>
+    <use href="#shelf" y="112"/><use href="#shelf" y="172"/><use href="#shelf" y="226"/>
+    <g stroke="#38464f" stroke-width="2" stroke-linejoin="round">
+      <path d="M66 112V80Q66 74 70 70V60H82V70Q86 74 86 80V112Z" fill="url(#milk)"/><rect x="68" y="55" width="16" height="7" rx="2" fill="#4a90d9"/><rect x="66" y="84" width="20" height="15" fill="#4a90d9" stroke="none"/><path d="M72 91q4 -5 8 0t0 5h-8z" fill="#fff" stroke="none"/>
+      <path d="M95 112V92L134 80L138 88V112Z" fill="url(#cheese)"/><path d="M95 92L138 88" fill="none"/><g fill="#d98d17" stroke="none"><circle cx="107" cy="102" r="4"/><circle cx="123" cy="98" r="3"/><circle cx="129" cy="107" r="2.600"/><circle cx="116" cy="108" r="2"/></g>
+      <path d="M62 172V152H112V172Z" fill="#fff0da"/><path d="M62 152Q62 143 72 143H102Q112 143 112 152Q108 160 103 154Q97 162 91 154Q86 161 80 154Q73 161 69 154Q64 159 62 152Z" fill="#ff9ec0"/><path d="M62 163H112" stroke="#d9762f" stroke-width="3" fill="none"/>
+      <circle cx="74" cy="139" r="5.500" fill="url(#red)"/><circle cx="88" cy="138" r="5.500" fill="url(#red)"/><circle cx="101" cy="139" r="5.500" fill="url(#red)"/>
+      <path d="M124 172V148H143V172Z" fill="#c8343b"/><path d="M122 141H145V149H122Z" fill="#f3d27a"/><rect x="125" y="153" width="17" height="10" fill="#fff4dc" stroke="none"/><circle cx="133.500" cy="158" r="3" fill="#c8343b" stroke="none"/>
+      <path d="M58 226V206H100V226Z" fill="#e8b57a"/><g fill="#fff2dd" stroke-width="1.700"><ellipse cx="66" cy="205" rx="6" ry="8"/><ellipse cx="79" cy="205" rx="6" ry="8"/><ellipse cx="92" cy="205" rx="6" ry="8"/></g><path d="M58 211H100V226H58Z" fill="#cf9250"/>
+      <path d="M110 226V198L120 188H132L142 198V226Z" fill="#ffb13b"/><path d="M110 198H142M120 188V182H132V188" fill="none"/><circle cx="126" cy="211" r="8" fill="#ff7f1f"/>
+      <circle cx="66" cy="262" r="13" fill="url(#red)"/><path d="M66 250q1 -6 6 -7" fill="none"/><circle cx="88" cy="265" r="12" fill="url(#green)"/><path d="M88 253q1 -5 5 -6" fill="none"/>
+      <path d="M104 277L112 247Q117 243 121 249L113 277Z" fill="#ff8a2a"/><path d="M118 277L128 248Q133 245 137 251L127 277Z" fill="#ff8a2a"/><path d="M115 246q-4 -9 1 -12M117 246q3 -8 7 -9M131 247q-2 -9 2 -13M133 248q4 -7 8 -8" stroke="#4b8a2b" stroke-width="3" stroke-linecap="round" fill="none"/>
+    </g>
+    <rect x="46" y="240" width="108" height="40" rx="5" fill="#d7f1fa" opacity=".42" stroke="#7fa7b8" stroke-width="2"/><rect x="84" y="245" width="32" height="5" rx="2.500" fill="#fff" opacity=".8"/>
+  </g>
+  <!-- Zamrażarka: lody i pingwin -->
+  <g transform="translate(200)">
+    <use href="#shell"/><path d="M42 282V38Q42 22 58 22H142Q158 22 158 38V282Z" fill="url(#ice)" stroke="#5d7c88" stroke-width="2.600"/>
+    <path d="M42 60V38Q42 22 58 22H142Q158 22 158 38V60Q152 50 147 62Q142 46 135 56Q130 44 122 52Q115 40 106 48Q98 38 89 49Q82 42 75 54Q68 44 62 58Q56 48 52 64Q46 52 42 60Z" fill="#fff" stroke="#a9cfe4" stroke-width="1.500"/>
+    <use href="#shelf" y="126"/><use href="#shelf" y="196"/>
+    <g stroke="#38464f" stroke-width="2" stroke-linejoin="round">
+      <path d="M60 126L66 98H96L102 126Z" fill="#ffd1e0"/><path d="M62 98Q62 82 72 84Q76 72 86 78Q98 76 99 98Z" fill="#ff8fb4"/><path d="M68 92q6 -7 12 -3M84 86q6 -3 9 3" stroke="#fff" fill="none"/>
+      <path d="M118 126V108H132V126Z" fill="#e6b06a" /><path d="M112 110V84Q112 76 125 76Q138 76 138 84V110Z" fill="#7a4326"/><path d="M112 92Q118 98 125 92T138 92V84Q138 76 125 76Q112 76 112 84Z" fill="#fff3dc"/>
+      <path d="M58 196V176H98V196Z" fill="#4a90d9"/><path d="M66 187q9 -9 18 0q-9 9 -18 0ZM84 187l7 -5v10z" fill="#ffd977"/>
+      <path d="M112 196L125 160L138 196Z" fill="#e6b06a"/><circle cx="119" cy="158" r="9" fill="#ffe08a"/><circle cx="131" cy="158" r="9" fill="#8fd8b8"/><circle cx="125" cy="148" r="9" fill="#ff9ec0"/>
+    </g>
+    <g stroke="#16222b" stroke-width="2.400" stroke-linejoin="round"><path d="M76 280Q66 236 82 220Q100 208 118 220Q134 236 124 280Z" fill="#33485a"/><path d="M84 280Q78 250 88 238Q100 232 112 238Q122 250 116 280Z" fill="#fff"/><path d="M76 244Q62 252 62 268L76 262ZM124 244Q138 252 138 268L124 262Z" fill="#33485a"/><path d="M93 240H107L100 249Z" fill="#ffa42b"/></g>
+    <circle cx="90" cy="233" r="4" fill="#fff"/><circle cx="110" cy="233" r="4" fill="#fff"/><circle cx="91" cy="233" r="2.200" fill="#16222b"/><circle cx="109" cy="233" r="2.200" fill="#16222b"/>
+    <path d="M42 282V266Q56 258 66 268Q78 262 86 274Q100 270 112 275Q122 262 134 269Q146 258 158 266V282Z" fill="#fff" stroke="#a9cfe4" stroke-width="1.500"/>
+  </g>
+  <!-- Drzwi z zewnątrz -->
+  <g transform="translate(400)">
+    <path d="M30 288V32Q30 8 56 8H144Q170 8 170 32V288Z" fill="url(#mint)" stroke="#1f4a47" stroke-width="3"/><path d="M37 280V35Q37 15 58 15H142" fill="none" stroke="#f1fffb" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+    <rect x="146" y="112" width="12" height="74" rx="6" fill="url(#chrome)" stroke="#3b4a52" stroke-width="2"/><rect x="82" y="26" width="36" height="9" rx="4" fill="url(#chrome)" stroke="#3b4a52" stroke-width="1.500"/>
+    <g transform="rotate(-5 88 92)"><rect x="58" y="60" width="60" height="50" fill="#fffdf2" stroke="#8c8371" stroke-width="1.500"/><circle cx="106" cy="72" r="6" fill="#ffc62f"/><path d="M64 104V88L76 78L88 88V104Z" fill="#ff8f6b"/><path d="M61 89L76 76L91 89" fill="none" stroke="#b5402f" stroke-width="3"/><path d="M100 104V92" stroke="#7a4f2c" stroke-width="3"/><circle cx="100" cy="88" r="7" fill="#6cb84a"/><path d="M60 105H116" stroke="#6cb84a" stroke-width="3"/></g>
+    <circle cx="87" cy="60" r="6" fill="url(#red)" stroke="#7d1914" stroke-width="1.500"/><circle cx="64" cy="142" r="7" fill="#ffd23f" stroke="#a87800" stroke-width="1.500"/><path d="M92 150l5 -10l5 10l11 1l-8 7l3 11l-11 -6l-10 6l3 -11l-8 -7z" fill="#5aa9e6" stroke="#23618f" stroke-width="1.500"/>
+  </g>
+  <!-- Drzwi od środka -->
+  <g transform="translate(600)">
+    <path d="M30 288V32Q30 8 56 8H144Q170 8 170 32V288Z" fill="#dcebf1" stroke="#1f4a47" stroke-width="3"/><path d="M42 276V38Q42 20 60 20H140Q158 20 158 38V276Z" fill="url(#room)" stroke="#8fb0bf" stroke-width="2.500"/>
+    <g stroke="#38464f" stroke-width="2" stroke-linejoin="round">
+      <path d="M60 104V78Q60 72 65 68V58H76V68Q81 72 81 78V104Z" fill="#7cc06a"/><rect x="62" y="82" width="17" height="14" fill="#fff4dc" stroke="none"/><path d="M92 104V80H112V104Z" fill="#f08a3c"/><rect x="90" y="73" width="24" height="8" fill="#fff"/><path d="M124 104V72Q124 66 129 64V56H138V64Q143 66 143 72V104Z" fill="#d8453b"/><rect x="126" y="80" width="15" height="13" fill="#fff4dc" stroke="none"/>
+      <path d="M58 190V150Q58 142 66 138V126H80V138Q88 142 88 150V190Z" fill="url(#milk)"/><rect x="64" y="120" width="18" height="8" rx="2" fill="#e6412f"/><path d="M104 190V146L112 132H132L140 146V190Z" fill="#ffd65c"/><path d="M104 146H140" fill="none"/><circle cx="122" cy="166" r="9" fill="#ff9d1f"/>
+    </g>
+    <g fill="#d7f1fa" fill-opacity=".72" stroke="#7fa7b8" stroke-width="2"><rect x="48" y="92" width="104" height="17" rx="4"/><rect x="48" y="176" width="104" height="19" rx="4"/><rect x="48" y="242" width="104" height="22" rx="4"/></g>
+    <g fill="#fff2dd" stroke="#38464f" stroke-width="1.700"><ellipse cx="64" cy="238" rx="7" ry="9"/><ellipse cx="82" cy="238" rx="7" ry="9"/><ellipse cx="100" cy="238" rx="7" ry="9"/><ellipse cx="118" cy="238" rx="7" ry="9"/><ellipse cx="136" cy="238" rx="7" ry="9"/></g><rect x="48" y="242" width="104" height="22" rx="4" fill="#d7f1fa" stroke="#7fa7b8" stroke-width="2"/>
+  </g>
+</svg>

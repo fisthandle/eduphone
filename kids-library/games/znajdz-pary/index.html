@@ -115,6 +115,8 @@
   }
   .v-demo { font-size: 36px; line-height: 1.1; display: flex; align-items: center; gap: 6px; }
   .v-demo svg { width: 40px; height: 40px; }
+  .v-demo canvas { width: 54px; height: 54px; }
+  .v-chip canvas, .v-chip svg { width: 32px; height: 32px; }
   .v-title { font-size: 22px; font-weight: 900; color: #3E2A14; }
   .v-legend {
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; width: 100%;
@@ -161,7 +163,174 @@
   }
 /* === UNIFIED_VOICE_CSS_END === */
 
+  /* === Rymy i głoski: sznurek z lampkami, stół ze zdjęciami i wiatrak === */
+  [hidden], body:not(.rhyming) .rhyme-only, .rhyming .cards-only { display: none !important; }
+  .rail .pill { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 6px 10px; }
+  #rhymeBtn, #memoryBtn, #hintBtn, #resetBtn { font-size: 21px; line-height: 1; padding: 4px 8px; }
+  #rhymeBtn, #memoryBtn { background: #fff; border: 2px solid #E5CFA2; }
+  #rhymeBtn.fresh { animation: call 1s ease-in-out 1s 6; }
+  #lvlLabel { background: #49A867; color: #fff; }
+  #hintBtn { background: linear-gradient(#ffe785,#ffca42); }
+  #hintBtn.asleep { background: #e6dcc6; color: #756b5b; }
+  .rhymes {
+    position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden;
+    border-radius: 18px; touch-action: none; --p: 100px; --m: 70px; --wall: 200px;
+  }
+  .wall, .desk { position: absolute; left: 0; right: 0; }
+  .wall {
+    top: 0; height: var(--wall);
+    background: linear-gradient(#0000 55%,#23465a26), repeating-linear-gradient(90deg,#ffffff2e 0 20px,#0000 20px 40px), #a9d2d6;
+  }
+  .wall svg { width: 100%; height: 100%; display: block; }
+  .wall path { fill: none; stroke: #5d4332; stroke-width: 2.5; }
+  .desk {
+    top: var(--wall); bottom: 0;
+    background: linear-gradient(#0000001f,#0000 14px), repeating-linear-gradient(#0000 0 58px,#7a47221f 58px 60px),
+      repeating-linear-gradient(91deg,#8a55280f 0 3px,#0000 3px 17px), linear-gradient(#e2ab6c,#cf9150);
+    border-top: 6px solid #f0c48c; box-shadow: 0 -3px 0 #8a5a30;
+  }
+  .gale { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 8; opacity: 0; }
+  .gale path {
+    fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; vector-effect: non-scaling-stroke;
+    stroke-dasharray: 90 700; stroke-dashoffset: 90;
+  }
+  .clip, .pin, .bulb, .photo, .fan { position: absolute; left: 0; top: 0; padding: 0; border: 0; background: none; }
+  .clip {
+    width: var(--m); height: calc(var(--m)*1.2); border: 3px dashed var(--tint); border-radius: 7px;
+    background: #ffffff70; opacity: 0; pointer-events: none;
+  }
+  .clip.empty { opacity: 1; pointer-events: auto; }
+  .pin {
+    width: 13px; height: 29px; margin: -15px 0 0 calc(var(--m)/2 - 6.5px); border-radius: 4px 4px 3px 3px; z-index: 5; pointer-events: none;
+    background: linear-gradient(90deg,#fff6 0 25%,#0000 25% 70%,#0003 70%), linear-gradient(#0000 48%,#0005 48% 56%,#0000 56%), var(--tint);
+    box-shadow: 0 2px 3px #0005;
+  }
+  .bulb {
+    width: 13px; height: 18px; margin: 0 0 0 -6.5px; z-index: 2; border-radius: 35% 35% 50% 50%; pointer-events: none;
+    background: linear-gradient(#4c5a52 0 27%,#0000 27%), radial-gradient(circle at 40% 55%,#fff,#d9d3bd 70%); transition: box-shadow .3s;
+  }
+  .bulb.lit {
+    background: linear-gradient(#4c5a52 0 27%,#0000 27%), radial-gradient(circle at 45% 60%,#fffbe0,#ffd23f 75%);
+    box-shadow: 0 3px 14px 6px #ffd23fb8;
+  }
+  .photo {
+    width: var(--p); height: calc(var(--p)*1.2); transform-origin: 0 0; z-index: 3; touch-action: none;
+    transition: transform .42s cubic-bezier(.35,1.15,.5,1); color: #3a2a1a; font-family: inherit;
+  }
+  .photo.hung { z-index: 4; }
+  .photo.held { z-index: 6; }
+  .photo.drag { z-index: 9; transition: none; }
+  .photo.gone { z-index: 9; transition: transform 1s ease-in; }
+  .paper {
+    position: absolute; inset: 0; padding: 6% 6% 0; border-radius: calc(var(--p)*.05); background: linear-gradient(170deg,#fffefa,#f6efe0);
+    box-shadow: 0 2px 5px #3c230a59; rotate: var(--tilt); transition: rotate .3s, translate .18s, scale .18s, box-shadow .18s;
+  }
+  .paper canvas { display: block; width: 100%; aspect-ratio: 1; border-radius: 3%; background: linear-gradient(165deg,#eef6f7,#dfeae8); }
+  .paper b {
+    position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--p)*.25); display: flex; align-items: center; justify-content: center;
+    font-weight: 900; white-space: nowrap; text-transform: uppercase; opacity: 0; transition: opacity .3s;
+  }
+  .paper i { font-style: normal; color: #d3341f; }
+  .told .paper b { opacity: 1; }
+  .hung .paper { rotate: 0deg; }
+  .loose .hung:not(.told) .paper { rotate: var(--tilt); }
+  /* Kreska to słowo, a czerwona kropka pokazuje, gdzie nasłuchiwać: na początku czy na końcu. Tam potem zaczerwieni się litera. */
+  [data-by="rhyme"] { --strip: none; }
+  [data-by="start"] { --strip: block; --dot: left; }
+  [data-by="end"] { --strip: block; --dot: right; }
+  .paper::before, #lvlLabel::after, .chapter::after {
+    content: ""; display: var(--strip); position: absolute; --h: 7px; height: var(--h); pointer-events: none;
+    background: radial-gradient(closest-side,#d3341f 92%,#0000) var(--dot) center/var(--h) 100% no-repeat, linear-gradient(#a8997c,#a8997c) center/100% 2px no-repeat;
+  }
+  .paper::before { --h: calc(var(--p)*.085); left: 17%; right: 17%; bottom: calc(var(--p)*.085); transition: opacity .3s; }
+  .told .paper::before { opacity: 0; }
+  #lvlLabel { position: relative; }
+  #lvlLabel::after { left: 10px; right: 10px; bottom: 3px; }
+  .photo:active .paper { scale: .97; }
+  .held .paper, .drag .paper { translate: 0 -7%; scale: 1.07; box-shadow: 0 0 0 4px #ffc53a, 0 14px 18px #3c230a66; }
+  .paper::after { content: ""; position: absolute; inset: -3px; border-radius: inherit; pointer-events: none; opacity: 0; box-shadow: 0 0 0 5px #ffc53a; }
+  /* Przekreślona miniatura: z tym zdjęciem już się nie udało. */
+  .trace {
+    position: absolute; right: -5%; top: -5%; width: 38%; aspect-ratio: 1; border-radius: 22%; overflow: hidden; background: #fff;
+    box-shadow: 0 0 0 2px #d3341f, 0 2px 4px #0005;
+  }
+  .trace canvas { background: #fff; opacity: .75; }
+  .trace::after { content: ""; position: absolute; inset: 0; background: linear-gradient(135deg,#0000 46%,#d3341f 46% 54%,#0000 54%); }
+  .fan { width: var(--p); height: calc(var(--p)*1.2); z-index: 3; }
+  .fan svg { width: 100%; height: 100%; overflow: visible; }
+  .blades { transform-origin: 50px 45px; }
+  .lamp { fill: #7c2414; stroke: #243846; stroke-width: 1.5; }
+  .ready .lamp { fill: #8dff7a; }
+  .fan::before { content: ""; position: absolute; inset: -4% -4% 8%; border-radius: 30%; opacity: 0; box-shadow: 0 0 0 5px #fff, 0 0 16px 8px #fff; }
 
+  .picker {
+    position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center;
+    padding: 62px 12px 12px; background: rgba(255,246,224,.97);
+  }
+  #tabs { position: absolute; left: 76px; right: 68px; top: 8px; display: flex; justify-content: center; gap: 8px; }
+  #tabs button {
+    flex: 0 1 130px; min-width: 44px; height: 46px; padding: 0; display: flex; align-items: center; justify-content: center; gap: 4px;
+    border: 0; border-radius: 13px; background: #F1E3C4;
+  }
+  #tabs .now { background: #fff; outline: 4px solid #49A867; outline-offset: -4px; }
+  #tabs canvas { width: 36px; height: 36px; }
+  #levels { display: flex; flex-direction: column; gap: 12px; width: min(430px,100%); max-height: 100%; overflow-y: auto; }
+  #levels section { padding: 6px 12px 12px; border: 3px solid #E5CFA2; border-radius: 20px; background: #fff; }
+  .chapter { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .chapter canvas { width: 46px; height: 46px; }
+  .numbers { display: grid; grid-template-columns: repeat(5,1fr); gap: 7px; }
+  .numbers button, #closePicker {
+    min-width: 44px; min-height: 46px; border: 0; border-radius: 13px; font-size: 19px; font-weight: 900; color: #3E2A14; background: #F1E3C4;
+  }
+  .numbers .solved { background: #49A867; color: #fff; }
+  .numbers .now { outline: 4px solid #2D88D8; outline-offset: -4px; }
+  #closePicker { position: absolute; right: 12px; top: 8px; }
+  /* Głosek jest pięć krótkich rozdziałów, więc wszystko jest tu drobniejsze i mieści się bez przewijania. */
+  #levels.sound { gap: 8px; }
+  #levels.sound section { padding: 3px 8px 8px; border-radius: 16px; }
+  #levels.sound .chapter { width: 92px; height: 38px; margin: 0 auto 4px; align-items: flex-start; }
+  #levels.sound .chapter canvas { width: 28px; height: 28px; }
+  #levels.sound .chapter::after { left: 0; right: 0; bottom: 0; }
+  #levels.sound .numbers { grid-template-columns: repeat(6,1fr); gap: 5px; }
+  #levels.sound .numbers button { min-height: 44px; }
+  @media (orientation: landscape) {
+    .rhyming .rail { justify-content: flex-start; padding-top: 52px; width: 62px; gap: 6px; }
+    .rhyming .pills { gap: 6px; }
+    .rhyming .rail .pill { padding: 4px 2px; min-height: 44px; }
+    .picker { padding: 62px 70px 10px 74px; }
+    #levels { flex-direction: row; width: min(760px,100%); }
+    #levels section { flex: 1; }
+    #levels.sound { display: grid; grid-template-columns: repeat(12,1fr); }
+    #levels.sound section { --wide: 6; grid-column: span var(--wide); }
+    #levels.sound section:nth-child(1) { --wide: 3; }
+    #levels.sound section:nth-child(2) { --wide: 5; }
+    #levels.sound section:nth-child(3) { --wide: 4; }
+    #levels.sound .numbers { grid-template-columns: repeat(var(--wide),1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) { .photo, .paper, .paper b { transition: none; } }
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes spin { to { rotate: 360deg; } }
+    @keyframes call { 50% { scale: 1.16; box-shadow: 0 0 0 5px #ffc53a; } }
+    @keyframes glow { 50% { opacity: .95; } }
+    @keyframes pop { 40% { scale: 1.13; } }
+    @keyframes sway { from { rotate: -5deg; } to { rotate: 6deg; } }
+    @keyframes gale { 25% { opacity: .85; } to { opacity: 0; stroke-dashoffset: -520; } }
+    @keyframes shake { 20%, 60% { translate: -4px 0; } 40%, 80% { translate: 4px 0; } }
+    @keyframes appear { from { opacity: 0; } }
+    .photo { animation: appear .3s; }
+    .shake { animation: shake .4s; }
+    .invite .photo .paper::after { animation: glow 1.6s ease-in-out infinite; }
+    .hop canvas { animation: pop .5s; }
+    .hop::after { animation: glow .9s; }
+    .ready .blades, .puff .blades { animation: spin 2.6s linear infinite; }
+    .ready::before { animation: glow 1.2s ease-in-out infinite; }
+    .puff .blades { animation: spin .8s ease-out; }
+    .windy .blades { animation: spin .4s linear infinite; }
+    .windy .hung .paper { animation: sway .32s ease-in-out infinite alternate; transform-origin: 50% 0; }
+    .windy .gale { opacity: 1; }
+    .windy .gale path { animation: gale 1.1s ease-in infinite; }
+    .windy .gale path:nth-child(2n) { animation-delay: .35s; }
+  }
 </style>
 <link rel="stylesheet" href="/_shared/kids-studio.css">
 <script src="/_shared/kids-start.js" data-pictures="🎴 🎴"></script>
@@ -170,15 +339,49 @@
 <div class="app">
   <div class="rail">
     <div class="pills">
-      <div class="pill" id="skillBadge" style="background:#fff;border:2px solid #E5CFA2;cursor:default">🐶 6</div>
+      <div class="pill cards-only" id="skillBadge" style="background:#fff;border:2px solid #E5CFA2;cursor:default">🐶 6</div>
+      <button class="pill rhyme-only" id="lvlLabel" aria-label="Lista plansz"></button>
+      <button class="pill cards-only" id="rhymeBtn" aria-label="Rymy i głoski">👂</button>
+      <button class="pill rhyme-only" id="memoryBtn" aria-label="Odkrywanie kart">🎴</button>
     </div>
     <div class="pills">
+      <button class="pill rhyme-only" id="hintBtn" aria-label="Podpowiedź">💡</button>
+      <button class="pill rhyme-only" id="resetBtn" aria-label="Od nowa">↺</button>
       <button class="pill btn-help" id="helpBtn" aria-label="Jak grać?">?</button>
     </div>
   </div>
-  <div class="stage">
+  <div class="stage cards-only">
     <div class="grid" id="grid"></div>
   </div>
+  <div class="rhymes rhyme-only" id="rhymes">
+    <div class="wall" id="wall"><svg id="string" preserveAspectRatio="none"></svg></div>
+    <div class="desk" id="desk"></div>
+    <svg class="gale" id="gale" viewBox="0 0 100 100" preserveAspectRatio="none">
+      <path d="M92 90C80 62 62 54 40 58S6 34-4 16"/><path d="M88 96C66 74 58 40 30 38S8 10 2-4"/><path d="M98 84C88 44 70 36 60 22S42 4 40-4"/><path d="M96 88C96 58 82 44 84 24S72 2 74-4"/>
+    </svg>
+    <button class="fan" id="fan" aria-label="Wiatrak sprawdza zdjęcia">
+      <svg viewBox="0 0 100 120">
+        <ellipse cx="50" cy="112" rx="30" ry="5" fill="#0002"/>
+        <path d="M46 82H54L56 102H44Z" fill="#b9c8d1" stroke="#243846" stroke-width="2"/>
+        <path d="M22 110Q24 98 50 98Q76 98 78 110Z" fill="#eb4e32" stroke="#243846" stroke-width="2"/>
+        <circle class="lamp" cx="50" cy="105" r="4"/>
+        <circle cx="50" cy="45" r="40" fill="#eaf6fb" stroke="#243846" stroke-width="2"/>
+        <g class="blades"><path id="blade" d="M50 45C40 34 38 14 50 11C64 12 64 32 50 45Z" fill="#35b0a0" stroke="#243846" stroke-width="2"/><use href="#blade" transform="rotate(120 50 45)"/><use href="#blade" transform="rotate(240 50 45)"/></g>
+        <circle cx="50" cy="45" r="27" fill="none" stroke="#24384688" stroke-width="1.6"/>
+        <path d="M50 5V85M10 45H90M22 17L78 73M78 17L22 73" stroke="#24384666" stroke-width="1.6"/>
+        <circle cx="50" cy="45" r="40" fill="none" stroke="#5c7180" stroke-width="5"/>
+        <circle cx="50" cy="45" r="7" fill="#ffbc35" stroke="#243846" stroke-width="2"/>
+      </svg>
+    </button>
+  </div>
+</div>
+<div class="picker" id="picker" hidden>
+  <div id="tabs">
+    <button data-list="rhyme" aria-label="Rymy"></button>
+    <button data-list="sound" aria-label="Pierwsza i ostatnia głoska"></button>
+  </div>
+  <div id="levels"></div>
+  <button id="closePicker" aria-label="Zamknij">✕</button>
 </div>
 <div class="win" id="win">
   <div style="font-size:96px">🃏🏆</div>
@@ -224,6 +427,57 @@ const KB = {
   }
 };
 
+// Wszystko, co mówi lektor. Rymy i głoski są tylko po polsku, bo nie dają się przetłumaczyć.
+// Klucz słowa to samo słowo; nowe słowo z boards.js trzeba dopisać także tutaj, żeby dostało nagranie.
+const LINES = { pl: {
+  cards: "Odkryj dwie karty. Jeśli są różne, zapamiętaj ich miejsca i spróbuj ponownie.",
+  cards_tap: "Dotknij dwóch kart.",
+  cards_numbers: "Potem połączysz też liczby z kropkami.",
+  back: "Strzałka w lewym górnym rogu wraca do wszystkich gier.",
+  ear: "Ucho prowadzi do zabawy w słuchanie.",
+  goal: "Połącz słowa, które się rymują.",
+  third: "Dołóż trzecie słowo do rymu.",
+  gust: "Wiatr narozrabiał! Znajdź nowe rymy.",
+  rhymes: "Rymy mają taką samą końcówkę: kura, chmura.",
+  start: "Połącz słowa, które zaczynają się tak samo.",
+  end: "Połącz słowa, które kończą się tak samo.",
+  odd: "Zdejmij słowa, które zaczynają się inaczej.",
+  starts: "Auto i arbuz zaczynają się tak samo.",
+  listen: "Dotknij obrazka, żeby usłyszeć słowo.",
+  pair: "Dotknij dwóch po kolei albo przeciągnij jedno na drugie.",
+  fan: "Wiatrak sprawdza, czy zdjęcia do siebie pasują.",
+  boards: "Dotknij numeru, żeby wybrać planszę.",
+  memory: "Tu wrócisz do odkrywania kart.",
+  hint: "Żarówka czyta słowa do porównania.",
+  hints: "Masz dwie podpowiedzi na poziom.",
+  reset: "Ustaw planszę od początku.",
+  autobus: "autobus", balerina: "balerina", banany: "banany", biedronka: "biedronka", błyskawica: "błyskawica",
+  bombka: "bombka", broda: "broda", but: "but", buty: "buty", cebula: "cebula", chleb: "chleb", chmura: "chmura",
+  choinka: "choinka", ciężarówka: "ciężarówka", czapka: "czapka", dłoń: "dłoń", dom: "dom", fontanna: "fontanna",
+  galaretka: "galaretka", gąbka: "gąbka", globus: "globus", głowa: "głowa", góra: "góra", gruszka: "gruszka",
+  huśtawka: "huśtawka", jagoda: "jagoda", kaczuszka: "kaczuszka", kanapa: "kanapa", kanapka: "kanapka",
+  kanarek: "kanarek", kapelusz: "kapelusz", kareta: "kareta", karetka: "karetka", koc: "koc", komputer: "komputer",
+  konewka: "konewka", koń: "koń", korona: "korona", korony: "korony", kot: "kot", koty: "koty", koza: "koza",
+  krokodyl: "krokodyl", krowa: "krowa", kubek: "kubek", kula: "kula", kura: "kura", lama: "lama", lampa: "lampa",
+  lew: "lew", lina: "lina", lis: "lis", lody: "lody", lód: "lód", łapa: "łapa", łopata: "łopata", mak: "mak",
+  malina: "malina", mama: "mama", mapa: "mapa", marchewka: "marchewka", miód: "miód", młot: "młot", motyl: "motyl",
+  mrówka: "mrówka", mysz: "mysz", noc: "noc", okulary: "okulary", ośmiornica: "ośmiornica", papuga: "papuga",
+  parasol: "parasol", pies: "pies", piłka: "piłka", piżama: "piżama", planeta: "planeta", płot: "płot",
+  pomidor: "pomidor", pszczoła: "pszczoła", ptak: "ptak", rak: "rak", rakieta: "rakieta", rower: "rower",
+  rura: "rura", ryba: "ryba", ryż: "ryż", sałata: "sałata", samoloty: "samoloty", schody: "schody", ser: "ser",
+  skarbonka: "skarbonka", skarpetka: "skarpetka", sklep: "sklep", skuter: "skuter", słoń: "słoń", smok: "smok",
+  sok: "sok", sowa: "sowa", szafa: "szafa", szkoła: "szkoła", świnka: "świnka", tata: "tata", telefon: "telefon",
+  telefony: "telefony", trąbka: "trąbka", truskawka: "truskawka", tulipany: "tulipany", wagon: "wagon",
+  wanna: "wanna", winogrona: "winogrona", woda: "woda", wrona: "wrona", wróżka: "wróżka", zegar: "zegar",
+  zegarek: "zegarek", zegary: "zegary", zlew: "zlew", żaba: "żaba", żaglówka: "żaglówka", żyrafa: "żyrafa",
+  // Słowa, które są tylko na planszach z głoskami.
+  ananas: "ananas", arbuz: "arbuz", auto: "auto", balon: "balon", buda: "buda", deszcz: "deszcz", dym: "dym",
+  flet: "flet", foka: "foka", fotel: "fotel", igloo: "igloo", igła: "igła", indyk: "indyk", las: "las",
+  namiot: "namiot", nos: "nos", nuta: "nuta", ogień: "ogień", okno: "okno", oko: "oko", ołówek: "ołówek",
+  pająk: "pająk", pudełko: "pudełko", robot: "robot", rzeka: "rzeka", samolot: "samolot", szal: "szal",
+  tulipan: "tulipan", ucho: "ucho", ul: "ul", usta: "usta", zamek: "zamek", zebra: "zebra", żółw: "żółw"
+} };
+
 const EMOJIS = ["🐶","🐱","🦊","🦁","🐸","🐙","🦋","🚀","🚂","🍎","🌻","⭐"];
 // Automatyczna drabinka pamięciowa: 6 emo -> 6 cyfry/kropki -> 8 emo -> 8 cyfry -> 12 -> 16!
 const LADDER = [
@@ -250,7 +504,7 @@ let matchedPairs = 0;
 let misses = 0;
 let flips = 0;
 let startedAt = Date.now();
-let lock = false;
+let rounds = 0; // ukończone kolejno na bieżącym stopniu, bez powtórek
 let mismatchTimer = null;
 let winTimer = null;
 let seenIds = new Set();
@@ -309,6 +563,13 @@ function adaptSkill(memMisses, sec) {
     skill = Math.max(1, skill - 1);
     reason = "step_down";
   }
+  // Trzecia runda na stopniu też prowadzi dalej, jeśli żadna nie skończyła się cofnięciem.
+  if (skill !== prev || reason === "step_down") rounds = 0;
+  else if (!isReviewRound && ++rounds === 3) {
+    skill = Math.min(LADDER.length, skill + 1);
+    reason = "third_round";
+    rounds = 0;
+  }
   saveProgress();
   KB.logAction("adapt", { from: prev, to: skill, effSkill, size, mode, reason, misses: memMisses, sec: Math.round(sec), review: isReviewRound });
 }
@@ -316,7 +577,6 @@ function adaptSkill(memMisses, sec) {
 function start() {
   if (mismatchTimer) { clearTimeout(mismatchTimer); mismatchTimer = null; }
   if (winTimer) { clearTimeout(winTimer); winTimer = null; }
-  lock = false;
   flipped = [];
   matchedPairs = 0;
   misses = 0;
@@ -397,17 +657,24 @@ function render() {
   });
 }
 
+// Różne karty widać 1,3 s albo do odkrycia następnej, więc szybkie dziecko nie czeka.
+function coverPair() {
+  clearTimeout(mismatchTimer);
+  mismatchTimer = null;
+  for (const i of flipped) cards[i].open = false;
+  flipped = [];
+}
+
 function tap(idx) {
-  if (lock) return;
   const c = cards[idx];
   if (c.open || c.matched) return;
+  if (flipped.length === 2) coverPair();
   c.open = true;
   flipped.push(idx);
   beep([500], 0.06);
   render();
 
   if (flipped.length === 2) {
-    lock = true;
     flips++;
     const [a, b] = flipped;
     if (cards[a].id === cards[b].id) {
@@ -416,7 +683,6 @@ function tap(idx) {
       matchedPairs++;
       KB.logAction("match", { level: effSkill, skill, mode, a, b, pairId: cards[a].id, flips });
       flipped = [];
-      lock = false;
       beep([523, 659, 784], 0.1);
       render();
       if (matchedPairs === size / 2) {
@@ -441,16 +707,7 @@ function tap(idx) {
       }
       cards[a].seen = true; cards[b].seen = true;
       seenIds.add(cards[a].id); seenIds.add(cards[b].id);
-      const genCards = cards;
-      mismatchTimer = setTimeout(() => {
-        mismatchTimer = null;
-        if (cards !== genCards) return;
-        cards[a].open = false;
-        cards[b].open = false;
-        flipped = [];
-        lock = false;
-        render();
-      }, 480);
+      mismatchTimer = setTimeout(() => { coverPair(); render(); }, 1300);
     }
   }
 }
@@ -467,29 +724,64 @@ function showIntro() {
 }
 
 document.getElementById("helpBtn").onclick = showIntro;
-document.getElementById("againBtn").onclick = start;
+const rhymeBtn = document.getElementById("rhymeBtn");
+// Kto nie zna rymów, po pierwszej wygranej w kartach sam do nich trafia: ucho na pasku łatwo przeoczyć.
+document.getElementById("againBtn").onclick = () => Rhymes.active() ? Rhymes.next() : state.rhymes ? start() : Rhymes.open();
+rhymeBtn.onclick = () => Rhymes.open();
+document.getElementById("memoryBtn").onclick = () => { Rhymes.close(); start(); };
 window.addEventListener("resize", render);
 
-start();
-
-
+// Kto zna już rymy, zaczyna od nich: gra stoi na półce w dniu czytania, a karty są pod 🎴.
+const inRhymes = !!state.rhymes;
+if (!inRhymes) start();
 
 // === UNIFIED_VOICE_JS_START ===
 
 (function() {
   const FIRST_GOAL = "Znajdź wszystkie pary kart.";
-  const CFG = {"title": "Znajdź pary", "demo": "🐶 = 🐶 · 3 = ●●●", "speech": "Odkryj dwie karty. Jeśli są różne, zapamiętaj ich miejsca i spróbuj ponownie.", "legend": [{"icon": "⭐", "bg": "#4A8FE7", "fg": "#FFFFFF", "label": "Odkrywaj", "say": "Dotknij dwóch kart."}, {"icon": "🐶 6…16", "bg": "#DDF3E4", "fg": "#1E6B38", "label": "Auto-poziom", "say": "Potem połączysz też liczby z kropkami."}, {"icon": "?", "bg": "#2D88D8", "fg": "#FFFFFF", "label": "Pomoc", "say": KidsStart.pl.help}, {"icon": "⬅", "bg": "#EAD9B7", "fg": "#3E2A14", "label": "Wróć", "say": "Strzałka w lewym górnym rogu wraca do wszystkich gier."}]};
-  function kbSpeak(txt) {
+  const T = LINES.pl, BLUE = "#2D88D8", SAND = "#EAD9B7", WHITE = "#FFFFFF";
+  const COMMON = [
+    {icon: "?", bg: BLUE, fg: WHITE, label: "Pomoc", say: [KidsStart.pl.help]},
+    {icon: "⬅", bg: SAND, fg: "#3E2A14", label: "Wróć", say: [T.back]}
+  ];
+  // Rymy, początki i końce słów mają te same przyciski, inny jest tylko przykład.
+  const listening = (title, pair, ...speech) => ({title, demo: pair, speech, legend: [
+    {icon: pair.slice(0, 1), bg: WHITE, label: "Posłuchaj", say: [T.listen]},
+    {icon: pair, bg: WHITE, label: "Połącz", say: [T.pair]},
+    {icon: "fan", bg: WHITE, label: "Sprawdź", say: [T.fan]},
+    {icon: "👂 1", bg: "#49A867", fg: WHITE, label: "Plansze", say: [T.boards]},
+    {icon: "🎴", bg: WHITE, label: "Karty", say: [T.memory]},
+    {icon: "💡", bg: "#FFD75E", label: "Podpowiedź", say: [T.hint, T.hints]},
+    {icon: "↺", bg: SAND, label: "Od nowa", say: [T.reset]},
+    ...COMMON
+  ]});
+  const HELP = {
+    cards: {title: "Znajdź pary", demo: "🐶 = 🐶 · 3 = ●●●", speech: [T.cards], legend: [
+      {icon: "⭐", bg: "#4A8FE7", fg: WHITE, label: "Odkrywaj", say: [T.cards_tap]},
+      {icon: "🐶 6…16", bg: "#DDF3E4", fg: "#1E6B38", label: "Auto-poziom", say: [T.cards_numbers]},
+      {icon: "👂", bg: WHITE, label: "Słuchanie", say: [T.ear]},
+      ...COMMON
+    ]},
+    rhyme: listening("Rymy", ["kura", "chmura"], T.rhymes),
+    start: listening("Początki słów", ["auto", "arbuz"], T.starts),
+    end: listening("Końce słów", ["kot", "but"], T.end, "kot", "but")
+  };
+  let CFG = HELP.cards;
+  function kbSpeak(...texts) {
     try {
+      if (texts.length > 1 && window.KidsBridge && window.KidsBridge.speakSeq) {
+        window.KidsBridge.speakSeq(JSON.stringify(texts.map(text => ({text, lang: "pl-PL"}))));
+        return;
+      }
       if (window.KidsBridge && window.KidsBridge.speak) {
-        window.KidsBridge.speak(String(txt || ""));
+        window.KidsBridge.speak(texts.join(" "));
         return;
       }
     } catch (e) {}
     try {
       if (window.speechSynthesis) {
         window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(String(txt || ""));
+        const u = new SpeechSynthesisUtterance(texts.join(" "));
         u.lang = "pl-PL"; u.rate = 0.92;
         window.speechSynthesis.speak(u);
       }
@@ -518,19 +810,10 @@ start();
   const overlay = document.createElement("div");
   overlay.id = "voiceIntro";
   overlay.className = "v-intro";
-  const legendHtml = CFG.legend.map((it, idx) =>
-    '<button class="v-item" data-lidx="' + idx + '">' +
-      '<span class="v-chip" style="background:' + it.bg + ';color:' + it.fg + '">' + it.icon + '</span>' +
-      '<span class="v-lbl">' + it.label + '</span>' +
-    '</button>'
-  ).join("");
   overlay.innerHTML =
     '<div class="v-card">' +
-      '<div class="v-head">' +
-        '<div class="v-demo">' + CFG.demo + '</div>' +
-        '<div class="v-title">' + CFG.title + '</div>' +
-      '</div>' +
-      '<div class="v-legend">' + legendHtml + '</div>' +
+      '<div class="v-head"><div class="v-demo"></div><div class="v-title"></div></div>' +
+      '<div class="v-legend"></div>' +
       '<div class="v-actions">' +
         '<button class="v-speak" id="vSpeakBtn">🔊 Posłuchaj</button>' +
         '<button class="v-play" id="vPlayBtn">▶ GRAJ!</button>' +
@@ -539,23 +822,43 @@ start();
   document.body.appendChild(overlay);
 
   let activeTimer = null;
-  overlay.querySelectorAll(".v-item").forEach((btn) => {
-    btn.onclick = () => {
-      const it = CFG.legend[Number(btn.dataset.lidx)];
-      if (!it) return;
-      overlay.querySelectorAll(".v-item").forEach((x) => x.classList.remove("speaking"));
-      btn.classList.add("speaking");
-      clearTimeout(activeTimer);
-      activeTimer = setTimeout(() => btn.classList.remove("speaking"), 2600);
-      logAct("help_item", { item: it.label });
-      kbSpeak(it.say);
-    };
-  });
+  // Zdjęcia i wiatrak w pomocy to te same rysunki co na planszy.
+  function sign(icon) {
+    if (icon === "fan") return [document.querySelector("#fan svg").cloneNode(true)];
+    return Array.isArray(icon) ? icon.map(word => PICTURES.draw(word, 150)) : [icon];
+  }
+  function fill() {
+    CFG = HELP[Rhymes.by() || "cards"];
+    overlay.querySelector(".v-demo").replaceChildren(...sign(CFG.demo));
+    overlay.querySelector(".v-title").textContent = CFG.title;
+    overlay.querySelector(".v-legend").replaceChildren(...CFG.legend.map((it) => {
+      const btn = document.createElement("button"), chip = document.createElement("span"), label = document.createElement("span");
+      btn.className = "v-item";
+      chip.className = "v-chip";
+      chip.style.background = it.bg;
+      chip.style.color = it.fg || "#3E2A14";
+      chip.append(...sign(it.icon));
+      label.className = "v-lbl";
+      label.textContent = it.label;
+      btn.append(chip, label);
+      btn.onclick = () => {
+        overlay.querySelectorAll(".v-item").forEach((x) => x.classList.remove("speaking"));
+        btn.classList.add("speaking");
+        clearTimeout(activeTimer);
+        activeTimer = setTimeout(() => btn.classList.remove("speaking"), 2600);
+        logAct("help_item", { item: it.label });
+        kbSpeak(...it.say);
+      };
+      return btn;
+    }));
+  }
 
   function openHelp() {
+    fill();
     overlay.classList.add("show");
     logAct("help_open", {});
-    kbSpeak(CFG.speech);
+    Rhymes.rest();
+    setTimeout(() => kbSpeak(...CFG.speech)); // dopiero po dokończonym pokazie, bo wygrana też ma swoje zdanie
   }
   function closeHelp() {
     kbStop();
@@ -565,7 +868,7 @@ start();
 
   document.getElementById("vSpeakBtn").onclick = () => {
     logAct("help_replay", {});
-    kbSpeak(CFG.speech);
+    kbSpeak(...CFG.speech);
   };
   document.getElementById("vPlayBtn").onclick = closeHelp;
 
@@ -575,7 +878,8 @@ start();
     helpBtn.onclick = openHelp;
   }
 
-  KidsStart.goal(FIRST_GOAL);
+  if (inRhymes) return;
+  KidsStart.goal(FIRST_GOAL, "pl", () => { if (!state.rhymes) rhymeBtn.classList.add("fresh"); });
   kbSpeak(FIRST_GOAL);
 })();
 
@@ -585,5 +889,10 @@ window.KIDS_STUDIO_CFG = {"gameId": "znajdz-pary", "quickRound": false, "lang": 
 
 </script>
 <script src="/_shared/kids-studio.js"></script>
+<script src="pictures.js"></script>
+<script src="boards.js"></script>
+<script src="sounds.js"></script>
+<script src="rhymes.js"></script>
+<script>if (inRhymes) Rhymes.open({card: true});</script>
 </body>
 </html>

@@ -27,8 +27,8 @@ const WORKSHOP=17;
 function layout(n) {
   switch(n) {
     case 1:return [part("wood",108,62),tool("ramp",360,190,292,200,210,20),{...bell(470,373),wide:true}];
-    case 2:return [part("wood",90,42),part("wall",162,202,0,124),bell(76,412),
-      tool("ramp",425,86,230,155,134,25),tool("ramp",453,385,260,325,301,-30)];
+    case 2:return [part("wood",90,42),part("wall",162,202,0,124),{...bell(76,412),wide:true},
+      tool("ramp",425,86,230,155,134,25),ramp(325,301,-30,260)];
     case 3:return [part("rubber",102,65),wall(265,374,204),bell(534,185),
       tool("spring",413,412,130,110,340,15)];
     case 4:return [part("wood",50,90),ramp(106,276,25,167),ramp(330,350,0,378),wall(235,318,41),
@@ -964,7 +964,7 @@ canvas.onpointerdown=e=>{
     } else place(p,x+d.dx/scale,y+d.dy/scale);
   }
   drag=KidsSafeDrag.begin(e,{
-    slop:3,onMove:move,
+    slop:rotate?3:12,onMove:move, // stuknięcie nazywa część i nie może jej przestawić
     onEnd(ev,d){
       move(ev,d);drag=turning=null;
       if(rotate&&!d.moved)turn(p,a+5);

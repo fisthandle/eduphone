@@ -33,13 +33,15 @@ h2 { font-size:20px; margin:0 0 10px }
 .grid b { display:block; font-size:21px }
 .grid button.active { background:#ffde72 }
 #pickerGrid button { font-size:17px }
-#tracks { display:flex; gap:6px; justify-content:center; margin-bottom:12px }
-#tracks button { flex:1; padding:2px; font-size:12px }
+#tracks { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-bottom:12px }
+#tracks button { padding:2px; font-size:12px }
 #tracks button b { display:block; font-size:16px }
 #tracks button.active { background:#10746c; color:white }
 #pickerGrid { grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px }
 #pickerGrid span { grid-column:1/-1; font-size:14px; margin-top:3px; color:#704729 }
-#pickerOverlay { padding:8px; overflow:auto }
+#pickerGrid .silent { box-shadow:inset 0 0 0 3px #5f93b6,0 3px #bfaa87 }
+#pickerOverlay { padding:8px 8px 0; overflow:auto }
+#pickerOverlay nav { position:sticky; bottom:0; margin-top:4px; padding:10px 0 12px; background:#fff6dd }
 
 .done { color:#14794e; background:#d8f6df }
 nav { display:flex; gap:10px; margin-top:14px; justify-content:center }
@@ -52,8 +54,8 @@ nav button { flex:1 }
 @media(orientation:landscape) {
   #action { left:82% }
   #pickerGrid { grid-template-columns:repeat(12,minmax(0,1fr)); gap:4px }
-  #tracks { margin-bottom:5px }
-  #pickerGrid span { margin-top:1px }
+  #tracks { grid-template-columns:repeat(6,minmax(0,1fr)); margin-bottom:5px }
+  #pickerGrid span { display:none }
   dialog { width:min(82%,720px); margin-left:max(77px,calc(50% - 360px)); padding:9px 14px }
   .grid { grid-template-columns:repeat(5,minmax(0,1fr)) }
   .grid button { min-height:44px; padding:2px }
@@ -65,7 +67,7 @@ nav button { flex:1 }
 </head>
 <body>
 <header>
-  <button class="pill" id="btnLevels">1/24</button>
+  <button class="pill" id="btnLevels">1/38</button>
   <span id="name"></span>
   <button class="pill" id="btnLang" data-tool="lang">PL</button>
   <button class="pill" id="btnHint" data-tool="hint">💡2</button>
@@ -117,6 +119,8 @@ const KB = {
 </script>
 <script src="/_shared/kids-studio.js"></script>
 <script src="audio-sprites.js"></script>
+<script src="bilety.js"></script>
+<script src="rodziny.js"></script>
 <script>
 "use strict";
 // STEM Objective Tag: Literacy · phonemic awareness, syllable blending and minimal pairs · 5–7
@@ -153,8 +157,26 @@ const LINES = {
     go: "Naciśnij Jedź, żeby usłyszeć swoje słowo.",
     next: "Jedź do następnej stacji.",
     swap: "Zmień jeden wagonik, żeby usłyszeć…",
+    silent: "Te wagony milczą. Przeczytaj je.",
+    pick: "Przeczytaj słowo i wskaż obrazek.",
     play: "Zamknij pomoc i baw się dalej.",
     again: "Posłuchaj instrukcji jeszcze raz.",
+    detach: "Odczep zbędny wagon.",
+    detach2: "Zbędne są dwa wagony.",
+    tickets: "Przeczytaj bilety i wsadź obrazki do wagonów.",
+    uncouple: "Dotknij wagonu, żeby go odczepić albo przyczepić.",
+    ticket: "Dotknij biletu, żeby go powiększyć.",
+    flip: "Odwróć mały bilet na wielkie litery.",
+    lever: "Pociągnij dźwignię, a pociąg ruszy.",
+    turn: "Zmień pociąg: mówiący albo milczący.",
+    bulb: "Żarówka daje dwie wskazówki do każdego zadania.",
+    restart: "Zacznij od początku.",
+    family: "Zawieź ptaszka do jego napisu.",
+    birds: "Który ptak śpiewa ten napis?",
+    bird: "Dotknij ptaka, a zaśpiewa.",
+    board: "Tablica milczy, dopóki nie przyjedzie wagon.",
+    whole: "Znajdź wagon z tym słowem.",
+    keep: "Zostaw tylko wagony tego słowa.",
     w_mom: "mama",
     w_dad: "tata",
     w_summer: "lato",
@@ -249,8 +271,26 @@ const LINES = {
     go: "Tap Go to hear your word.",
     next: "Go to the next station.",
     swap: "Change one car to make…",
+    silent: "These cars are quiet. Read them.",
+    pick: "Read the word and tap its picture.",
     play: "Close help and keep playing.",
     again: "Listen to the instructions again.",
+    detach: "Uncouple the extra car.",
+    detach2: "Two cars are extra.",
+    tickets: "Read the tickets and seat the pictures.",
+    uncouple: "Tap a car to uncouple it or hook it back on.",
+    ticket: "Tap a ticket to make it bigger.",
+    flip: "Flip a small ticket to see capital letters.",
+    lever: "Pull the lever and the train will go.",
+    turn: "Switch trains: the talking one or the quiet one.",
+    bulb: "The light bulb gives you two clues per challenge.",
+    restart: "Start again.",
+    family: "Take the bird to its sign.",
+    birds: "Which bird sings this sign?",
+    bird: "Tap a bird and it will sing.",
+    board: "The sign stays quiet until a car arrives.",
+    whole: "Find the car with this word.",
+    keep: "Keep only the cars for this word.",
     w_mom: "mom",
     w_dad: "dad",
     w_summer: "summer",
@@ -366,23 +406,159 @@ const SYLLABLE_STATIONS = [
   "HU-LAJ-NO-GA PA-RA-SOL-KA BU-TE-LECZ-KA WA-LI-ZECZ-KA"
 ];
 LEVELS[FREE] = null;
-for (const row of SYLLABLE_STATIONS) {
-  LEVELS.push(row.split(" ").map(text=>{
-    const parts=text.split("-");
-    return {word:parts.join(""),parts,lang:"pl"};
-  }));
-}
+const talking=text=>{
+  const [goal,others]=text.split("/"), parts=goal.split("-");
+  return {word:parts.join(""),parts,lang:"pl",...(others && {foils:others.split("-")})};
+};
+for (const row of SYLLABLE_STATIONS) LEVELS.push(row.split(" ").map(talking));
+// Ciche stacje 35–48. Wielkie litery stoją na torze i mówią, małe trzeba przeczytać, a po ukośniku są pozostałe wagony.
+// Po znaku zapytania są obrazki do wyboru: wtedy pociąg wiezie cały napis. Słowa pochodzą ze stacji wcześniejszych na trasie,
+// a złe wagony mają tyle samo liter i nie składają się w nazwę innego obrazka.
+const SILENT_STATIONS = [
+  "SO-wa/TA-KA KO-za/ZE-TE KU-ra/RI-DA LI-sy/LY-WY",
+  "RY-ba/BU-LA NU-ta/PA-SA LO-dy/DO-FO MA-pa/PE-PI",
+  "ku-LA/TU-RU la-TO/LI-SA bu-DA/TU-TE ra-KI/DA-ZA",
+  "DO-mek/BEK-LEK WA-gon/LON-FON rze-KA/KIE-PLE pił-KA/BAŁ-DEŁ",
+  "bu-ty/GU-LY ko-za/FO-ZE ku-ra/MU-RI wo-da/FO-ŻA",
+  "ża-ba/WA-FA ko-ło/FO-WO so-wy/ZO-LY li-sy/RI-LY",
+  "so-wa/PO-ŻA ru-ra/RE-RI gó-ra/GO-RI ko-ty/WO-LY",
+  "mo-tyl/FO-DYL ba-lon/WA-FON ku-bek/MU-NEK ro-wer/RY-FER",
+  "ry-ba?ŻABA-RURA so-wy?SOWA-LISY bu-da?BUTY-WODA ko-ło?KOZA-KOTY",
+  "la-ma?LALA-MAPA ku-ra?KULA-RURA lo-dy?LISY-BUTY nu-ta?TATA-RURA",
+  "lam-pa?LAMA-MAPA łód-ka?ŁÓŻKO-PIŁKA do-mek?KUBEK-DRZEWO sza-fa?ŻABA-SZKOŁA",
+  "chmu-ra?KURA-CZAPKA łóż-ko?ŁÓDKA-KOŁO ko-ta-ra?KAMERA-KARETA ma-li-ny?MALINA-BANANY",
+  "KO-ro-NA/RA-DO ka-ME-ra/TA-MA ka-na-pa?KANAREK-MAPA SA-ła-ta/ŁO-TO",
+  "ja-GO-da/FA-MA ko-ro-ny?KORONA-KOŁO SA-mo-LOT/MU-LO ma-LI-na/BA-ŁA"
+];
+const quiet=text=>{
+  const [goal,others]=text.split(/[/?]/), rest=others.split("-");
+  const parts=goal.toUpperCase().split("-"), word=parts.join("");
+  const given=goal.split("-").map((part,i)=>part===parts[i]?part:"");
+  return {word,parts,given,lang:"pl",...(text.includes("?")?{cards:[word,...rest]}:{foils:rest})};
+};
+for (const row of SILENT_STATIONS) LEVELS.push(row.split(" ").map(quiet));
+// Stacje 281–288 mają numery po rodzinach sylab, a na trasie stoją zaraz za nimi: pierwsze słowa z poznanych sylab.
+// Po ukośniku są zbędne wagony. Każde słowo ma już obrazek i nagranie.
+const WORD_STATIONS = [
+  "MA-MA/LA-MO LA-LA/MU-LO LA-MA/LE-MI",
+  "TA-TA/LA-TU LA-TO/TE-MO MA-PA/PO-TA LA-LA/PA-LU",
+  "RY-BA/DA-RU KU-RA/KO-BA BU-DA/BO-TA KU-LA/TU-LO",
+  "KOT/KOC-LOT KOC/KOT-LOT LAS/LIS-LAM LIS/LAS-PIŁ",
+  "DOM/DYM-NOS DYM/DOM-SOK NOS/SOL-LAS SOK/SOL-KOC RAK/MAK-CAK",
+  "MAK/RAK-MEK SER/WER-SOK SZAL/LAS-TYL MYSZ/LUSZ-DYM PIES/LIS-NOS",
+  "STOP/SOK-LOT DŁOŃ/SŁOŃ-DZWON DZWON/DŁOŃ-DOM GWIAZ-DA/GNIAZ-DO GNIAZ-DO/GWIAZ-DA"
+].map(row=>row.split(" ").map(talking)).concat([
+  "MA-ma/LA-PO la-MA/TA-MO TA-ta/PA-TO ma-PA/LA-MU"
+].map(row=>row.split(" ").map(quiet)));
+const range=(first,count)=>Array.from({length:count},(_,i)=>first+i);
+const FAMILY=LEVELS.length+DETACH_BOARDS.length+TICKET_BOARDS.length;
+const family=f=>range(FAMILY,FAMILY_BOARDS.length).filter(i=>FAMILY_BOARDS[i-FAMILY][0].family===f);
+// Kolejność nauki: r3 to wszystkie plansze rodziny nr 3, a liczba to jedna plansza albo stacja. Słowo jedzie, gdy tylko znane są
+// jego sylaby, najpierw na stacji mówiącej, a potem na cichej. Nigdzie nie stoi z rzędu więcej niż pięć plansz rodzin.
+// Rozdziały są tylko na liście stacji.
+const CHAPTERS=[
+  ["MA LA TA PA","213 214 215 216 220 281 217 221 218 223 226 282 219 222 224 227 225 288 228"],
+  ["KO RY BU ŻA","r5 232 0 233 234 r7 283 r8 19 1 r9 18 35 2 36 r10 17 39 40"],
+  ["ma la ko","r11 43 44 r12 27 r13 37 28 r14 29"],
+  ["KOT DOM LIS","r15 260 20 261 262 r17 265 284 8 21 266 267 22 9 r19 285 r20 42"],
+  ["CHMU SZAL ŚWIN","r21 10 38 24 41 45 46 25 26 47 r22 r23 279 286 23 280 287 48"],
+  ["PO-MI-DO-RY","30 31 32 33 34"]
+].map(([title,keys])=>({title,list:keys.split(" ").flatMap(key=>key[0]==="r"?family(+key.slice(1)):+key)}));
 const routes = {
-  syllables:[0,1,2,17,18,19,20,21,22,23,10,24,8,9,25,26,27,28,29,30,31,32,33,34],
+  syllables:CHAPTERS.flatMap(({list})=>list),
   sounds:[3,4,5,6,7,11],
   english:[12,13,14,15],
-  free:[FREE]
+  free:[FREE],
+  detach:range(LEVELS.length,DETACH_BOARDS.length),
+  tickets:range(LEVELS.length+DETACH_BOARDS.length,TICKET_BOARDS.length)
 };
 const routeOf = i => Object.keys(routes).find(key=>routes[key].includes(i));
 const routeFor = i => routes[routeOf(i)];
+const JOURNEY=["syllables","detach","tickets"];
+const solved=key=>routes[key].filter(i=>saved.completed.includes(i)).length;
+
+// Po cichu czyta się tylko sylaby, które były ćwiczone na zaliczonych planszach co najmniej cztery razy.
+// Krótkie słowa z biletów to jedna sylaba, choć stacje głosek dzielą je na litery.
+const PRACTICE=4, cuts=new Map(), practised=new Map();
+let unlocked;
+const split=word=>cuts.get(word) || [word];
+const syllablesOf=t=>t.asks ? t.asks.map(a=>a.goal.toUpperCase()) : t.tickets ? t.tickets.flat().flatMap(split) : t.parts;
+const toRead=t=>t.given ? t.parts.filter((_,k)=>!t.given[k]) : syllablesOf(t);
+const drills=i=>LEVELS[i].flatMap(toRead);
+const unread=i=>LEVELS[i][0].given || LEVELS[i][0].mode && !LEVELS[i][0].asks ? drills(i) : [];
+// Dług (`saved.weak`): sylaby, których dziecko nie przeczytało od razu i zdradził je głos. Dopóki są w długu, ciche plansze z nimi czekają,
+// a karta rodzica podaje je do przeczytania z kartki (`Library.weakParts`).
+// Sylaba wychodzi z długu, gdy dziecko przeczyta ją od razu tam, gdzie jej napis się jeszcze nie odezwał. Zapamiętana sprzed chwili się nie liczy.
+const owes=part=>!!saved.weak?.includes(part);
+const hear=(...parts)=>{ stats.heard=[...new Set([...(stats.heard || []),...parts])]; };
+function owe(parts,wrong) {
+  const read=part=>parts.includes(part) && !stats.heard?.includes(part);
+  saved.weak=[...(saved.weak || []).filter(part=>!wrong.includes(part) && !read(part)),...new Set(wrong)];
+  hear(...parts);
+}
+const ready=i=>unread(i).every(part=>practised.get(part)>=PRACTICE && !owes(part));
+function tally() {
+  practised.clear();
+  for(const i of saved.completed) if(JOURNEY.includes(routeOf(i)))
+    for(const part of drills(i)) practised.set(part,(practised.get(part) || 0)+1);
+  unlocked=routes.tickets.some(i=>saved.completed.includes(i) || ready(i));
+}
+// Na koniec trasy czeka to, co dziecko już umie: reszta rodziny po dwóch czystych planszach
+// i łatwe bilety z kropkami, gdy trzy pierwsze były przeczytane bez błędu i bez żarówki.
+function postponed(i) {
+  const clean=b=>saved.clean?.includes(b), {mode,family:group}=LEVELS[i][0];
+  if(mode==="tickets") return routes.tickets.indexOf(i)<12 && routes.tickets.slice(0,3).every(clean);
+  return group!=null && family(group).filter(clean).length>1;
+}
+// `saved.back`: nieudane plansze. Numer, ile innych ma je poprzedzić, czego brakowało i ile krótkich wersji też się nie udało.
+const parked=i=>saved.back?.find(([board])=>board===i);
+// Najniższa niezaliczona plansza pierwszej z podanych tras, na której dziecko ma coś do zrobienia. To, co już umie, czeka na koniec.
+function waiting(keys) {
+  for(const key of keys) {
+    const open=routes[key].filter(b=>!saved.completed.includes(b) && !parked(b) && ready(b));
+    if(open.length) return open.find(b=>!postponed(b)) ?? open[0];
+  }
+}
 function nextIndex(i) {
-  const route=routeFor(i);
+  const here=routeOf(i), route=routeFor(i), done=b=>saved.completed.includes(b);
+  if(JOURNEY.includes(here)) {
+    const [due]=(saved.back || []).toSorted((a,b)=>a[1]-b[1]);
+    if(due?.[1]<1) return due[0];
+    const spelling=solved("tickets")%2?["syllables","detach"]:["detach","syllables"];
+    // Przed pierwszym biletem są dwie stacje ze zbędnym wagonem i co najmniej jedna cicha.
+    const keys=here==="tickets" ? [...spelling,here]
+      : solved("detach")<2 ? (here==="detach" ? ["syllables","detach"] : ["detach","syllables"])
+      : routes.syllables.some(b=>LEVELS[b][0].given && done(b)) ? ["tickets",...spelling] : ["syllables","detach"];
+    // Gdy wszystko inne czeka, jedzie najniższa plansza z długiem, a na końcu to, co miało wrócić później.
+    const next=waiting(keys) ?? waiting(JOURNEY) ?? JOURNEY.flatMap(key=>routes[key]).find(b=>!done(b) && !parked(b)) ?? due?.[0];
+    if(next!=null) return next;
+  }
   return KidsCourse.nextUnsolved(route,route.indexOf(i),saved.completed);
+}
+
+// Słowo, przy którym odpowiedź zdradził głos, wraca w innym ustawieniu: milczy całe i ma więcej zbędnych wagonów albo obrazków.
+// Zmyłki są podobne do sylab tego słowa, a dziecko już je zna.
+function similar(parts,count) {
+  const pool=[...new Set([...LEVELS[level].flatMap(t=>[...t.parts,...(t.cars || t.foils || [])]),...practised.keys()])];
+  const near=s=>parts.some(p=>p.length===s.length && (p[0]===s[0] || p.at(-1)===s.at(-1)));
+  const other=s=>parts.some((_,k)=>pictures.pl.has(parts.with(k,s).join("")));
+  return shuffle(pool.filter(s=>!parts.includes(s) && parts.some(p=>p.length===s.length) && !other(s)))
+    .sort((a,b)=>near(b)-near(a)).slice(0,count);
+}
+function retry(old) {
+  const {word,parts,cars,given,chapter}=old;
+  if(old.tickets) {
+    const words=old.tickets.flat(), letters=new Set(words.map(w=>w[0]));
+    const others=routes.tickets.flatMap(i=>LEVELS[i][0].chapter===chapter ? LEVELS[i][0].cards : []).filter(w=>!old.cards.includes(w));
+    const more=shuffle([...new Set(others)]).sort((a,b)=>letters.has(b[0])-letters.has(a[0]));
+    return {...old,tickets:shuffle(old.tickets.slice()),cards:[...old.cards,...more.slice(0,Math.max(5,words.length+2)-old.cards.length)]};
+  }
+  if(cars) {
+    const train=parts.slice();
+    for(const car of similar(parts,Math.min(6-parts.length,cars.length-parts.length+2))) train.splice(Math.floor(Math.random()*(train.length+1)),0,car);
+    return {...old,cars:train};
+  }
+  return {word,parts,lang:"pl",foils:similar(parts,3),given:parts.map((part,k)=>given[k] && !(practised.get(part)>=PRACTICE) ? part : "")};
 }
 
 const pictures = { pl:new Map(), en:new Map() };
@@ -402,6 +578,9 @@ const dictionary = {
   pl:new Set("ALA AS BAR BUT DOMKI DOMY ILE JA KASA KAWA KOS KOSA KOTA KOTKA KOTKI KOTY KOZY KOŁO KULA KURY LALA LALKA LAMY LASY LATA LISY LOS LOT MA MAKI MAM MAMO MAMY MASKA MATA MAŁA MIASTO MISKA MLEKO MY NOSY OKNA OKNO OKO ON ONA ONI ONO OSA PARA PARY PAS PASY POLA RAKI RAMA RANA ROMA RYBY RYMY RYTM SALA SOKI SOWY SÓL TAK TAM TAMA TATO TATY TEN TO TOLA TU TY WATA WOLA ŁAPA".split(" ")),
   en:new Set("AM AN AND ANT AS AT BAD BAG BAT BE BEST BIG BIN BIT BUG BUN CAN CATS COP COT CUT DAM DIG DIP DO DOGS DOT DUG FAN FAST FAT FIN FIT FOG FUN GAS GET GO GOT GUN HE HI HIT HOP HOT HUG HUT IF IN IS IT MAN MAT ME MEN MET MUD MY NET NO NOT NUT OF ON PAN PAT PEN PEST PET PIN PIT POND POT PUP PUT RUN SAD SAND SAT SET SHIP SHOP SHUT SING SIP SIT SO SON SUM TEN TEST TIP TO TOP TUB UP US".split(" "))
 };
+// Dopiero tutaj, żeby w wolnej zabawie nie przybyło wagonów.
+LEVELS.push(...DETACH_BOARDS,...TICKET_BOARDS,...FAMILY_BOARDS,...WORD_STATIONS);
+for(const {word,parts,lang} of LEVELS.flat().filter(Boolean)) if(lang==="pl" && parts?.every(part=>part.length>1)) cuts.set(word,parts);
 for (const lang of ["pl","en"]) BANK[lang] = [...new Set(BANK[lang])].sort((a,b) => a.length-b.length || a.localeCompare(b,lang));
 
 // Ilustracje na tablicy stacyjnej. Współrzędne w kwadracie 100 × 100.
@@ -1123,35 +1302,58 @@ function engine(a) {
   for(const dx of [0,29,58]) dot(x+dx,y,3,gold,ink,1.3);
 }
 function letters(text,x,y,size,limit) {
-  c.font="900 "+size+"px system-ui, sans-serif";
+  // Małe litery mają pismo biletów: w piśmie telefonu „l” wygląda jak „I”.
+  const small=text!==text.toUpperCase(), font=px=>{ c.font=small?"700 "+px+"px Bilet, sans-serif":"900 "+px+"px system-ui, sans-serif"; };
+  font(size);
   const widths=[...text].map(t=>c.measureText(t).width);
   const total=widths.reduce((a,b)=>a+b,0);
   const s=Math.min(1,limit/total);
+  font(size*s);
+  c.textAlign="left";c.textBaseline=small?"alphabetic":"middle";
   let left=x-total*s/2;
   for(let i=0;i<text.length;i++) {
     // W KIE (rakieta) i CIĄG litera I zmiękcza, nie tworzy osobnej sylaby.
-    const softener=language()==="pl" && text[i]==="I" && i>0 && /[AĄEĘOÓUY]/.test(text[i+1]);
-    label(text[i],left+widths[i]*s/2,y,size*s,!softener && "AĄEĘIOÓUY".includes(text[i])?"#1166bf":"#cc372e");
+    const softener=language()==="pl" && /i/i.test(text[i]) && i>0 && /[aąeęoóuy]/i.test(text[i+1] || "");
+    c.fillStyle=!softener && /[aąeęioóuy]/i.test(text[i])?"#1166bf":"#cc372e";
+    c.fillText(text[i],left,small?y+size*s*.3:y);
     left+=widths[i]*s;
   }
 }
-function wagon(b,text,lit=false,distance=0) {
+function speaker(x,y,s,loud) {
+  dot(x,y,19*s,loud?"#197cb4":"#294a63","white",3*s);
+  at(x,y,s,()=>{
+    path("M-12-4H-7L-2-9V9L-7 4H-12Z","white");
+    path(loud?"M3-5Q9 0 3 5M7-9Q17 0 7 9":"M4-5L13 5M13-5L4 5",null,"white",2.4);
+  });
+}
+// Wagony, które mówią, są drewniane. Ciche są stalowe i różnią je tylko litery.
+const WOOD=["#ffd280","#db853d","#a84f29","#6e3f27","#bc713e","#b36b34","#ffca6c","#88502b"];
+const STEEL=["#b5d3e6","#6b9dbf","#3c6b8c","#294a63","#517f9f","#3d6d8f","#d5e8f3","#3a6583"];
+function wagon(b,text,lit=false,distance=0,steel=false) {
   const {x,y,w,h}=b;
+  const [top,middle,bottom,edge,plank,frame,roof,rim]=steel?STEEL:WOOD;
   const r=Math.min(w*.114,h*.136), foot=y+h-r*1.52;
   if(lit) rect(x-3,y-4,w+6,h+7,15,"#ffeb64","#ffac16",3);
   line(x-4,foot-4,x+w+4,foot-4,ink,6);
   for(const dx of [.22,.78]) wheel(x+w*dx,y+h-r,r,distance/r);
   rect(x,foot-9,w,10,4,ink);
-  rect(x+1,y+2,w-2,foot-y-7,8,gradient(y,h,"#ffd280","#db853d","#a84f29"),"#6e3f27",2);
-  for(const f of [.18,.47,.74]) line(x+4,y+h*f,x+w-4,y+h*f,"#bc713e",1);
-  rect(x+5,y+6,w-10,foot-y-16,6,lit?"#fff4a8":"#fffbee","#b36b34",1.5);
-  rect(x-1,y,w+2,6,3,"#ffca6c","#88502b",1.5);
-  letters(text,x+w/2,(y+foot)/2-1,h*.49,w-14);
+  rect(x+1,y+2,w-2,foot-y-7,8,gradient(y,h,top,middle,bottom),edge,2);
+  for(const f of [.18,.47,.74]) line(x+4,y+h*f,x+w-4,y+h*f,plank,1);
+  rect(x+5,y+6,w-10,foot-y-16,6,lit?"#fff4a8":"#fffbee",frame,1.5);
+  rect(x-1,y,w+2,6,3,roof,rim,1.5);
+  // Pismo cichych wagonów zależy od liczby liter, nie od ich szerokości: MEK nie jest mniejsze niż LEK.
+  letters(text,x+w/2,(y+foot)/2-1,steel?Math.min(h*.49,(w-14)*1.16/text.length):h*.49,w-14);
+  if(steel) speaker(x+w-9,y+7,.55,lit && phase==="listen");
+}
+function card(b,word,lit=false) {
+  const size=Math.min(b.w,b.h)-14;
+  rect(b.x,b.y,b.w,b.h,14,cream,lit?gold:"#d3914a",lit?5:3);
+  at(b.x+b.w/2,b.y+b.h/2,size/100,()=>at(-50,-50,1,ART[wordKey(word)]));
 }
 function scenery(w,h,rail,t,rolling) {
   rect(0,0,w,h,0,gradient(0,h,"#68ccef","#dcf8ef","#ffe5ae"));
-  const sun=Math.min(w*.075,h*.068);
-  dot(w*.13,h*.145,sun*1.38,"#fffaaf73");dot(w*.13,h*.145,sun,"#ffdf55");
+  const sun=Math.min(w*.075,h*.068), [sunX,sunY]=turnout()?[w*.88,h*.27]:[w*.13,h*.145];
+  dot(sunX,sunY,sun*1.38,"#fffaaf73");dot(sunX,sunY,sun,"#ffdf55");
   for(let i=0;i<4;i++) cloud(((i*.29+t*.006)%1.25-.12)*w,h*(.12+i%2*.18),.8+i*.18,"#ffffffbc");
   for(const [x,y,r,color] of [[.16,.65,.56,"#7dc1b0"],[.93,.7,.53,"#62ae9d"],[.33,.79,.7,"#a4cf60"],[.86,.85,.66,"#65b36b"]])
     oval(w*x,h*y,w*r,h*.29,color);
@@ -1177,11 +1379,33 @@ function scenery(w,h,rail,t,rolling) {
     rect(x-13,h-8,26,9,3,"#e38d55",ink,1);
   }
   rect(0,rail+5,w,13,0,"#e79b59","#834930");
-  for(let x=0;x<w;x+=23) rect(x,rail+2,15,7,2,"#724135");
-  rect(0,rail,w,5,0,"#526373",ink);
-  line(0,rail,w,rail,"#d1e4e6",2);
+  drawRail(rail,w);
 }
-function station(box,key,pop,word) {
+function drawRail(y,w) {
+  for(let x=0;x<w;x+=23) rect(x,y+2,15,7,2,"#724135");
+  rect(0,y,w,5,0,"#526373",ink);
+  line(0,y,w,y,"#d1e4e6",2);
+}
+function smoke(x,rail,scale,rolling) {
+  for(let i=0;i<6;i++) {
+    const f=(gameTime/1000*(rolling?1.5:.68)+i/6)%1;
+    c.globalAlpha=(1-f)*.88;
+    cloud(x+(78-f*(rolling?110:25)+4*Math.sin(f*7))*scale,rail-(74+f*62)*scale,scale*(.07+.38*f),"#fff");
+  }
+  c.globalAlpha=1;
+}
+// Lampki: ile słów tej stacji już pojechało. Pusta w środku to słowo, które jeszcze wróci.
+function lamps(right,y) {
+  const n=LEVELS[level].length, left=right-16*n-14, order=trips();
+  rect(left,y-13,right-left,26,13,"#13556fc9");
+  for(let i=0;i<n;i++) {
+    const px=left+15+16*i, now=i===order[step], came=order.indexOf(i)<=step;
+    if(came && order.includes(i,step+1) || now && showWord && stats.voiced) dot(px,y,4.4,null,gold,2);
+    else dot(px,y,5.4,now && !showWord?"white":came?gold:"#77b1bc");
+    if(now) dot(px,y,7.5,null,cream,1.3);
+  }
+}
+function station(box,key,pop,word,trace) {
   const {x,y,w,h}=box;
   const mid=x+w/2;
   for(const f of [.09,.91]) rect(x+f*w-5,y+14,10,h,2,"#a76132","#6c3e2e");
@@ -1195,26 +1419,28 @@ function station(box,key,pop,word) {
   const size=Math.min(w*.76,h*(word?.55:.72));
   const cy=y+h*(word?.43:.52);
   if(key) at(mid,cy,size/100*pop,()=>at(-50,-50,1,ART[key]));
-  else if(!word) label("?",mid,cy,size*.77,"#d49850");
+  else if(!word) {
+    if(trace) {
+      c.globalAlpha=.3;
+      at(mid,cy,size/100,()=>at(-50,-50,1,ART[trace]));
+      c.globalAlpha=1;
+    }
+    label("?",mid,cy,size*.77,"#d49850");
+  }
   if(word) letters(word,mid,y+h*.803,h*.2,w*.78);
-  const sx=x+w-4,sy=y+h-14;
-  dot(sx,sy,19,"#197cb4","white",3);
-  at(sx,sy,1,()=>{
-    path("M-12-4H-7L-2-9V9L-7 4H-12Z","white");
-    path("M3-5Q9 0 3 5M7-9Q17 0 7 9",null,"white",2.4);
-  });
+  speaker(x+w-4,y+h-14,1,true);
 }
 
 // Próbki eSpeak NG +f3, 22,05 kHz. Krótkie głoski zamiast nazw liter z TTS.
-const SOUNDS = {"plA": [0.05011, 0.36503], "plAU": [0.50585, 0.39442], "plBA": [0.99098, 0.42789], "plBU": [1.50957, 0.41678], "plC": [2.01705, 0.24653], "plCH": [2.35429, 0.15052], "plCIĄG": [2.59551, 0.54739], "plCZ": [3.23361, 0.22785], "plD": [3.55215, 0.13605], "plDA": [3.77891, 0.39052], "plDY": [4.26014, 0.3863], "plDZ": [4.73714, 0.13605], "plE": [4.9639, 0.35052], "plF": [5.40512, 0.14404], "plFA": [5.63986, 0.46966], "plI": [6.20023, 0.34499], "plK": [6.63592, 0.14535], "plKA": [6.87197, 0.42254], "plKIE": [7.38522, 0.44385], "plKO": [7.91977, 0.4132], "plKU": [8.42367, 0.41143], "plL": [8.9258, 0.17828], "plLA": [9.19478, 0.44122], "plLEK": [9.72671, 0.41678], "plLI": [10.2342, 0.42236], "plLO": [10.74726, 0.46086], "plLOT": [11.29882, 0.38136], "plM": [11.77088, 0.14975], "plMA": [12.01134, 0.46032], "plMO": [12.56236, 0.44095], "plN": [13.09401, 0.14975], "plNA": [13.33447, 0.46531], "plNY": [13.89048, 0.44866], "plO": [14.42984, 0.35524], "plON": [14.87578, 0.42195], "plPA": [15.38844, 0.4063], "plPO": [16.55211, 0.39696], "plR": [17.03977, 0.18685], "plRA": [17.31732, 0.48054], "plRO": [17.88857, 0.46417], "plRY": [18.44345, 0.4639], "plRZ": [18.99805, 0.22871], "plS": [19.31746, 0.2585], "plSA": [19.66667, 0.46608], "plSO": [20.22345, 0.45678], "plSOL": [20.77093, 0.5185], "plSZ": [21.38014, 0.26027], "plT": [21.73111, 0.14957], "plTA": [21.97138, 0.4141], "plTO": [22.47619, 0.40145], "plTY": [22.96834, 0.40299], "plU": [23.46204, 0.35891], "plW": [24.53102, 0.18109], "plWA": [24.80281, 0.48975], "plWO": [25.38327, 0.48009], "plY": [25.95406, 0.35497], "plZ": [26.39973, 0.21805], "plZA": [26.70848, 0.47506], "plÓ": [27.27424, 0.35891], "plŻA": [27.72385, 0.47601], "enA": [28.29057, 0.48707], "enAR": [28.86834, 0.55066], "enB": [29.50971, 0.13605], "enC": [29.73646, 0.14535], "enD": [29.97252, 0.13605], "enE": [30.19927, 0.4581], "enF": [30.74807, 0.14404], "enG": [30.98281, 0.13605], "enH": [31.20957, 0.09574], "enI": [31.39601, 0.42331], "enM": [31.91002, 0.14975], "enN": [32.15048, 0.14975], "enO": [32.39093, 0.49746], "enP": [32.97909, 0.11243], "enS": [33.18222, 0.2585], "enSH": [33.53143, 0.26027], "enST": [33.8824, 0.25401], "enT": [34.22712, 0.17007], "enU": [34.48789, 0.42857], "enX": [35.00717, 0.31324], "plG": [30.98281, 0.13605], "plP": [32.97909, 0.11243], "plBO": [35.56286, 0.30023], "plCHMU": [35.95379, 0.42032], "plCHRU": [36.46481, 0.42032], "plCZAK": [36.97583, 0.42032], "plCZAP": [37.48685, 0.42032], "plDO": [37.99787, 0.24018], "plFO": [38.32875, 0.30023], "plGA": [38.71968, 0.30023], "plGO": [39.11061, 0.24018], "plGU": [39.4415, 0.24018], "plKI": [39.77238, 0.30023], "plLE": [40.16331, 0.30023], "plLOK": [40.55424, 0.36027], "plLY": [41.00522, 0.30023], "plMU": [41.39615, 0.30023], "plNI": [41.78707, 0.30023], "plNO": [42.178, 0.30023], "plPU": [42.56893, 0.30023], "plRE": [42.95986, 0.30023], "plROT": [43.35079, 0.36027], "plRZE": [43.80177, 0.30023], "plSKO": [44.1927, 0.36027], "plSOK": [44.64367, 0.36027], "plSZA": [45.09465, 0.36027], "plSZAP": [45.54562, 0.42032], "plSZE": [46.05664, 0.36027], "plSZKA": [46.50762, 0.42032], "plSZKO": [47.01864, 0.36027], "plZO": [47.46961, 0.36027], "plŁA": [47.92059, 0.36027], "plBAŁ": [0.05011, 0.42989, 1], "plBEK": [0.5707, 0.38549, 1], "plBUS": [1.04689, 0.33991, 1], "plCAK": [1.47751, 0.40934, 1], "plCE": [1.97755, 0.44971, 1], "plCZE": [2.51796, 0.40535, 1], "plDEŁ": [3.01401, 0.40363, 1], "plDOR": [3.50834, 0.41451, 1], "plDRZE": [4.01356, 0.458, 1], "plDYL": [4.56227, 0.4327, 1], "plFER": [5.08567, 0.47909, 1], "plFON": [5.65546, 0.50059, 1], "plGAR": [6.24676, 0.42626, 1], "plGI": [6.76372, 0.37374, 1], "plGON": [7.22816, 0.43565, 1], "plGÓ": [7.75451, 0.36776, 1], "plHU": [8.21297, 0.44608, 1], "plJA": [8.74975, 0.42698, 1], "plJĄK": [9.26744, 0.49973, 1], "plKRO": [9.85787, 0.51787, 1], "plKSIĄŻ": [10.46644, 0.60812, 1], "plLAJ": [11.16526, 0.44168, 1], "plLAM": [11.69764, 0.4707, 1], "plLECZ": [12.25905, 0.44195, 1], "plLON": [12.7917, 0.48839, 1], "plLU": [13.37079, 0.40522, 1], "plLUSZ": [13.86671, 0.44961, 1], "plME": [14.40703, 0.41583, 1], "plMEK": [14.91356, 0.40694, 1], "plMI": [15.4112, 0.40848, 1], "plMIOT": [15.91039, 0.37959, 1], "plNECZ": [16.38068, 0.45138, 1], "plNEK": [16.92277, 0.40585, 1], "plNU": [17.41932, 0.41574, 1], "plPAN": [17.92576, 0.4527, 1], "plPE": [18.46916, 0.37506, 1], "plPI": [18.93492, 0.36975, 1], "plPIŁ": [19.39537, 0.41887, 1], "plPLE": [19.90494, 0.43211, 1], "plREK": [20.42776, 0.37079, 1], "plRET": [20.88925, 0.3707, 1], "plRI": [21.35066, 0.43034, 1], "plRIA": [21.8717, 0.48866, 1], "plRU": [22.45107, 0.43542, 1], "plSY": [22.97719, 0.43043, 1], "plSŁO": [23.49832, 0.52603, 1], "plSŁOŃ": [24.11506, 0.64444, 1], "plTE": [24.8502, 0.38172, 1], "plTEL": [25.32263, 0.45959, 1], "plTU": [25.87293, 0.38077, 1], "plTYL": [26.3444, 0.45678, 1], "plWER": [26.89188, 0.49424, 1], "plWY": [27.47683, 0.45501, 1], "plZE": [28.02254, 0.43841, 1], "plZECZ": [28.55166, 0.4732, 1], "plŁO": [29.11556, 0.43107, 1], "plŁÓD": [29.63732, 0.36041, 1], "plŁÓŻ": [30.08844, 0.46327, 1], "plŚWIN": [30.6424, 0.60118, 1], "plŻY": [31.33429, 0.43977, 1]};
+const SOUNDS = {"plA": [32.25909, 0.46, 2], "plAU": [0.50585, 0.39442], "plBA": [0.99098, 0.42789], "plBU": [1.50957, 0.41678], "plC": [2.01705, 0.24653], "plCH": [31.72195, 0.42, 2], "plCIĄG": [2.59551, 0.54739], "plCZ": [3.23361, 0.22785], "plD": [9.92984, 0.13605, 2], "plDA": [3.77891, 0.39052], "plDY": [4.26014, 0.3863], "plDZ": [10.32195, 0.13605, 2], "plE": [32.77909, 0.46, 2], "plF": [31.24195, 0.42, 2], "plFA": [5.63986, 0.46966], "plI": [33.29909, 0.46, 2], "plK": [6.63592, 0.14535], "plKA": [6.87197, 0.42254], "plKIE": [7.38522, 0.44385], "plKO": [7.91977, 0.4132], "plKU": [8.42367, 0.41143], "plL": [27.88195, 0.42, 2], "plLA": [9.19478, 0.44122], "plLEK": [9.72671, 0.41678], "plLI": [10.2342, 0.42236], "plLO": [10.74726, 0.46086], "plLOT": [11.29882, 0.38136], "plM": [26.92195, 0.42, 2], "plMA": [12.01134, 0.46032], "plMO": [12.56236, 0.44095], "plN": [27.40195, 0.42, 2], "plNA": [13.33447, 0.46531], "plNY": [13.89048, 0.44866], "plO": [33.81909, 0.46, 2], "plON": [14.87578, 0.42195], "plPA": [15.38844, 0.4063], "plPO": [16.55211, 0.39696], "plR": [28.36195, 0.42, 2], "plRA": [17.31732, 0.48054], "plRO": [17.88857, 0.46417], "plRY": [18.44345, 0.4639], "plRZ": [30.76195, 0.42, 2], "plS": [29.32195, 0.42, 2], "plSA": [19.66667, 0.46608], "plSO": [20.22345, 0.45678], "plSOL": [20.77093, 0.5185], "plSZ": [29.80195, 0.42, 2], "plT": [21.73111, 0.14957], "plTA": [21.97138, 0.4141], "plTO": [22.47619, 0.40145], "plTY": [22.96834, 0.40299], "plU": [34.33909, 0.46, 2], "plW": [28.84195, 0.42, 2], "plWA": [24.80281, 0.48975], "plWO": [25.38327, 0.48009], "plY": [34.85909, 0.46, 2], "plZ": [30.28195, 0.42, 2], "plZA": [26.70848, 0.47506], "plÓ": [35.37909, 0.46, 2], "plŻA": [27.72385, 0.47601], "enA": [28.29057, 0.48707], "enAR": [28.86834, 0.55066], "enB": [11.10503, 0.13605, 2], "enC": [29.73646, 0.14535], "enD": [11.30109, 0.13601, 2], "enE": [30.19927, 0.4581], "enF": [12.02136, 0.14408, 2], "enG": [11.4971, 0.13605, 2], "enH": [11.69315, 0.09574, 2], "enI": [31.39601, 0.42331], "enM": [31.91002, 0.14975], "enN": [32.15048, 0.14975], "enO": [32.39093, 0.49746], "enP": [11.84889, 0.11247, 2], "enS": [33.18222, 0.2585], "enSH": [33.53143, 0.26027], "enST": [33.8824, 0.25401], "enT": [34.22712, 0.17007], "enU": [34.48789, 0.42857], "enX": [35.00717, 0.31324], "plG": [10.1259, 0.13605, 2], "plP": [10.518, 0.11247, 2], "plBO": [7.80798, 0.42, 2], "plCHMU": [35.95379, 0.42032], "plCHRU": [36.46481, 0.42032], "plCZAK": [36.97583, 0.42032], "plCZAP": [37.48685, 0.42032], "plDO": [2.72522, 0.39093, 2], "plFO": [1.76336, 0.46, 2], "plGA": [7.34798, 0.4, 2], "plGO": [2.28336, 0.38186, 2], "plGU": [15.1185, 0.36558, 2], "plKI": [13.81619, 0.3693, 2], "plLE": [14.24549, 0.38744, 2], "plLOK": [40.55424, 0.36027], "plLY": [4.50195, 0.39279, 2], "plMU": [6.49497, 0.40372, 2], "plNI": [0.52476, 0.39651, 2], "plNO": [4.00009, 0.44186, 2], "plPU": [14.69293, 0.36558, 2], "plRE": [3.17615, 0.3693, 2], "plROT": [43.35079, 0.36027], "plRZE": [0.05011, 0.41465, 2], "plSKO": [9.36984, 0.5, 2], "plSOK": [44.64367, 0.36027], "plSZA": [5.94404, 0.49093, 2], "plSZAP": [45.54562, 0.42032], "plSZE": [5.48567, 0.39837, 2], "plSZKA": [46.50762, 0.42032], "plSZKO": [8.80984, 0.5, 2], "plZO": [4.95474, 0.47093, 2], "plŁA": [8.28798, 0.46186, 2], "plBAŁ": [0.05011, 0.42989, 1], "plBEK": [0.5707, 0.38549, 1], "plBUS": [22.55592, 0.4, 2], "plCAK": [1.47751, 0.40934, 1], "plCE": [1.97755, 0.44971, 1], "plCZE": [2.51796, 0.40535, 1], "plDEŁ": [3.01401, 0.40363, 1], "plDOR": [3.50834, 0.41451, 1], "plDRZE": [4.01356, 0.458, 1], "plDYL": [4.56227, 0.4327, 1], "plFER": [5.08567, 0.47909, 1], "plFON": [5.65546, 0.50059, 1], "plGAR": [6.24676, 0.42626, 1], "plGI": [6.76372, 0.37374, 1], "plGON": [7.22816, 0.43565, 1], "plGÓ": [7.75451, 0.36776, 1], "plHU": [8.21297, 0.44608, 1], "plJA": [8.74975, 0.42698, 1], "plJĄK": [9.26744, 0.49973, 1], "plKRO": [9.85787, 0.51787, 1], "plKSIĄŻ": [10.46644, 0.60812, 1], "plLAJ": [11.16526, 0.44168, 1], "plLAM": [11.69764, 0.4707, 1], "plLECZ": [12.25905, 0.44195, 1], "plLON": [12.7917, 0.48839, 1], "plLU": [13.37079, 0.40522, 1], "plLUSZ": [13.86671, 0.44961, 1], "plME": [14.40703, 0.41583, 1], "plMEK": [14.91356, 0.40694, 1], "plMI": [15.4112, 0.40848, 1], "plMIOT": [26.38195, 0.48, 2], "plNECZ": [16.38068, 0.45138, 1], "plNEK": [16.92277, 0.40585, 1], "plNU": [17.41932, 0.41574, 1], "plPAN": [17.92576, 0.4527, 1], "plPE": [18.46916, 0.37506, 1], "plPI": [18.93492, 0.36975, 1], "plPIŁ": [19.39537, 0.41887, 1], "plPLE": [19.90494, 0.43211, 1], "plREK": [20.42776, 0.37079, 1], "plRET": [20.88925, 0.3707, 1], "plRI": [21.35066, 0.43034, 1], "plRIA": [21.8717, 0.48866, 1], "plRU": [22.45107, 0.43542, 1], "plSY": [22.97719, 0.43043, 1], "plSŁO": [23.49832, 0.52603, 1], "plSŁOŃ": [24.11506, 0.64444, 1], "plTE": [24.8502, 0.38172, 1], "plTEL": [25.32263, 0.45959, 1], "plTU": [25.87293, 0.38077, 1], "plTYL": [26.3444, 0.45678, 1], "plWER": [26.89188, 0.49424, 1], "plWY": [27.47683, 0.45501, 1], "plZE": [28.02254, 0.43841, 1], "plZECZ": [28.55166, 0.4732, 1], "plŁO": [29.11556, 0.43107, 1], "plŁÓD": [29.63732, 0.36041, 1], "plŁÓŻ": [30.08844, 0.46327, 1], "plŚWIN": [30.6424, 0.60118, 1], "plŻY": [31.33429, 0.43977, 1], "plMY": [12.30154, 0.41279, 2], "plJO": [12.77433, 0.46186, 2], "plCO": [13.29619, 0.46, 2], "plAM": [15.54408, 0.40744, 2], "plAL": [16.01152, 0.41651, 2], "plAT": [16.48803, 0.4, 2], "plDOM": [16.94803, 0.40744, 2], "plDYM": [17.41546, 0.41837, 2], "plKOC": [17.89383, 0.41093, 2], "plKOT": [18.36476, 0.4, 2], "plLAS": [18.82476, 0.41093, 2], "plLIS": [19.29569, 0.4, 2], "plMAK": [19.75569, 0.4, 2], "plNOS": [20.21569, 0.4, 2], "plRAK": [20.67569, 0.4, 2], "plSER": [21.13569, 0.40372, 2], "plSZAL": [21.59941, 0.43651, 2], "plMYSZ": [22.09592, 0.4, 2], "plDŁOŃ": [23.01592, 0.49837, 2], "plPIES": [23.57429, 0.49093, 2], "plSTOP": [24.12522, 0.48186, 2], "plDZWON": [24.66707, 0.48209, 2], "plGNIAZ": [25.20916, 0.55093, 2], "plGWIAZ": [25.82009, 0.50186, 2]};
 
-// Oba strumienie MP3 są w audio-sprites.js. Trzecia wartość przy próbce oznacza drugi bank.
-const { MP3 = "", SYLLABLE_MP3 = "" } = window.POCIAG_AUDIO || {};
+// Strumienie MP3 są w audio-sprites.js. Trzecia wartość przy próbce to numer strumienia.
+const { MP3 = "", SYLLABLE_MP3 = "", WHOLE_MP3 = "" } = window.POCIAG_AUDIO || {};
 
 const audio = window.AudioContext ? new AudioContext() : null;
 const samples=[];
 let voice;
-[MP3,SYLLABLE_MP3].forEach((data,i)=>{
+[MP3,SYLLABLE_MP3,WHOLE_MP3].forEach((data,i)=>{
   const fallback=()=>KB.logAction("audio_fallback",{bank:i});
   if(!data) return fallback();
   audio?.decodeAudioData(Uint8Array.from(atob(data),ch=>ch.charCodeAt(0)).buffer)
@@ -1224,6 +1450,16 @@ window.addEventListener("pointerdown",()=>audio?.resume(),true);
 function stopVoice() {
   KB.stopSpeak();
   voice?.stop(); voice=null;
+}
+// Wycinki mają różną głośność: ciche K ginęło obok LU. Wzmocnienie liczy się raz, z samego dźwięku, i nie przesterowuje głośnika.
+const gains=new Map();
+function gainOf(clip,buffer) {
+  if(!gains.has(clip)) {
+    const rate=buffer.sampleRate, wave=buffer.getChannelData(0).subarray(clip[0]*rate,(clip[0]+clip[1])*rate);
+    const power=wave.reduce((sum,v)=>sum+v*v,0)/wave.length, peak=wave.reduce((top,v)=>Math.max(top,Math.abs(v)),0);
+    gains.set(clip,Math.min(.11/Math.sqrt(power),.97/peak));
+  }
+  return gains.get(clip);
 }
 function soundPart(part,word="") {
   stopVoice();
@@ -1235,7 +1471,11 @@ function soundPart(part,word="") {
   if(!buffer) return speakWord(part);
   voice=audio.createBufferSource();
   voice.buffer=buffer;
-  voice.connect(audio.destination);
+  // 10 ms narastania i opadania, żeby wycinek nie strzelał na brzegach.
+  const ramp=audio.createGain(), t=audio.currentTime, end=t+clip[1], gain=gainOf(clip,buffer);
+  ramp.gain.setValueAtTime(0,t);ramp.gain.linearRampToValueAtTime(gain,t+.01);
+  ramp.gain.setValueAtTime(gain,end-.01);ramp.gain.linearRampToValueAtTime(0,end);
+  voice.connect(ramp).connect(audio.destination);
   voice.start(0,clip[0],clip[1]);
 }
 function tone(hz,end,length,volume,delay=0,wave="sine") {
@@ -1257,34 +1497,39 @@ function whistle() {
 function bell() {
   tone(988,988,.73,.067);tone(1480,1480,.6,.038,.06);
 }
-function chuff() {
+function noise(length,volume,frequency,type="lowpass",delay=0) {
   if(!audio) return;
-  const buf=audio.createBuffer(1,Math.floor(audio.sampleRate*.2),audio.sampleRate);
+  const buf=audio.createBuffer(1,Math.floor(audio.sampleRate*length),audio.sampleRate);
   const a=buf.getChannelData(0);
-  for(let i=0;i<a.length;i++) a[i]=(Math.random()-.5)*.24*Math.sin(Math.PI*i/a.length)**2;
-  const noise=audio.createBufferSource(),filter=audio.createBiquadFilter();
-  noise.buffer=buf;filter.type="lowpass"; filter.frequency.value=1300;
-  noise.connect(filter).connect(audio.destination);noise.start();
-  tone(128,64,.18,.07);
+  for(let i=0;i<a.length;i++) a[i]=(Math.random()*2-1)*volume*Math.sin(Math.PI*i/a.length)**2;
+  const source=audio.createBufferSource(),filter=audio.createBiquadFilter();
+  source.buffer=buf;filter.type=type;filter.frequency.value=frequency;
+  source.connect(filter).connect(audio.destination);source.start(audio.currentTime+delay);
 }
+function chuff() { noise(.2,.12,1300);tone(128,64,.18,.07); }
 
-const COURSE_SIG=KidsCourse.signature(routes.syllables);
+const COURSE=JOURNEY.flatMap(key=>routes[key]), COURSE_SIG=KidsCourse.signature(COURSE);
 const saved=KB.load();
 // Gdy zmienia się trasa, zachowujemy osiągnięcia i przerwane kursy,
-// ale wracamy na pierwszą niezaliczoną stację sylab.
+// ale wracamy na pierwszą niezaliczoną stację sylab, a gdy takich nie ma, do nowych zadań.
 const legacy=!Array.isArray(saved.completed);
 if(legacy) {
   saved.completed=Array.from({length:FREE},(_,i)=>i).filter(i=>saved.done & (1<<i));
   delete saved.done;
 }
+tally();
 if((legacy || (saved.courseSig && saved.courseSig!==COURSE_SIG)) && saved.level!==FREE) {
-  saved.level=KidsCourse.firstUnsolved(routes.syllables,saved.completed);
+  saved.level=waiting(JOURNEY) ?? KidsCourse.firstUnsolved(COURSE,saved.completed);
 }
 saved.courseSig=COURSE_SIG;
+KidsCourse.follow(COURSE,()=>saved.completed,COURSE.filter(i=>unread(i).length));
 const guard=KidsAdaptive.createConfidenceGuard({threshold:3});
-let ui=saved.lang==="en"?"en":"pl";
+// Angielskie polecenia obowiązują do wyjścia z gry: dziecko, które dopiero uczy się czytać, samo by ich nie wyłączyło.
+let ui="pl";
 let level=0, step=0, task, slots, choices, page, phase, showWord, hint, lit, drag, gesture;
-let stats, rideAt, bumpAt, popAt, message;
+let stats, rideAt, bumpAt, popAt, message, ended;
+// Ciche stacje: wskazany obrazek, blady ślad poprzedniej próby i wagon, który podskakuje po dotknięciu.
+let picked, trace, hopCar, hopAt;
 let W,H,layout;
 // Jeden zegar rozgrywki. Dialog i ukrycie aplikacji wstrzymują całą sekwencję.
 const timers=[];
@@ -1297,6 +1542,9 @@ const sandbox=()=>level===FREE;
 const language=()=>sandbox()?ui:task.lang;
 const locale=lang=>lang==="en"?"en-US":"pl-PL";
 const tr=(pl,en)=>ui==="pl"?pl:en;
+// Wagon z tacy ma numer -1. Napisu do przeczytania i podstawionego wagonu nie da się zdjąć.
+const silent=i=>!!task?.given && !task.given[i];
+const fixed=i=>i>=0 && !!(task?.cards || task?.given?.[i]);
 const wordKey=word=>pictures[language()].get(word);
 const say=(key,append=false)=>KB.speak(LINES[ui][key],locale(ui),append);
 function speakWord(word,append=false) {
@@ -1305,24 +1553,39 @@ function speakWord(word,append=false) {
 }
 function openingCue() {
   if(sandbox()) return "free";
+  if(task.mode) return MODES[task.mode].cue();
   if(task.from) return "swap";
-  if(level===0 || level>FREE) return ({2:"m2_intro",3:"m9_intro",4:"m10_intro"})[task.parts.length];
+  if(task.given) return task.cards ? "pick" : "silent";
+  if(level===0 || level>FREE) return ({1:"whole",2:"m2_intro",3:"m9_intro",4:"m10_intro"})[task.parts.length];
   return "m"+(level+1)+"_intro";
 }
 function readTask() {
-  if(!task) return;
+  if(!task || task.cards || task.asks) return;
   if(task.from) {
     speakWord(task.from.join(""));
     say("swap",true);
   }
   speakWord(task.word,!!task.from);
 }
-function announce(intro) {
+function announce(intro,again=false) {
   stopVoice();
-  if(intro) {
-    const cue=openingCue();
-    // Najpierw zasada w języku gry. Zapis szukanego słowa pozostaje ukryty.
-    if(KidsStart.goal(LINES[ui][cue],ui,readTask)) return say(cue);
+  const cue=openingCue();
+  // Najpierw zasada w języku gry. Zapis szukanego słowa pozostaje ukryty.
+  if(intro && KidsStart.goal(LINES[ui][cue],ui,readTask)) {
+    if(task?.mode) $("kidsStartPictures").textContent=MODES[task.mode].pictures;
+    KidsVoice.introduce(cue,level);
+    return say(cue);
+  }
+  if(task?.given || task?.mode) {
+    const told=KidsVoice.introduce(cue,level) || again;
+    if(told) say(cue);
+    if(task.asks) {
+      if(!told) MODES.family.repeat();
+      return told;
+    }
+    // Napisu pociąg nie zdradza, dopóki dziecko nie wskaże obrazka. Bilety milczą aż do odjazdu.
+    if(!task.cards) speakWord(task.word,told);
+    return;
   }
   if(sandbox()) return say("free");
   if(!intro || level>FREE) return speakWord(task.word);
@@ -1340,17 +1603,15 @@ function cancel() {
   timers.length=0;stopVoice();
 }
 function persist() {
-  saved.lang=ui;
   saved.level=level;
   saved.progress ??= {};
-  if(task) {
+  if(task && !aside) {
     saved.hints[level]=stats.hints;
-    const resumeAt=phase==="done"?step+1:step;
-    if(resumeAt===LEVELS[level].length) {
+    if(ended) {
       delete saved.progress[level];
       saved.level=nextIndex(level);
     }
-    else saved.progress[level]={step:resumeAt,stats};
+    else saved.progress[level]={step:phase==="done"?step+1:step,stats};
   }
   KB.save(saved);
 }
@@ -1361,15 +1622,41 @@ function shuffle(items) {
   }
   return items;
 }
+// Rozgrzewka przed pierwszą planszą nowego dnia: cztery napisy do przeczytania, najpierw z długu, a potem z ostatnio zaliczonych rodzin.
+// Na ten czas plansza leży obok w `aside`, więc rozgrzewka nie rusza jej wyniku ani żarówek.
+let aside;
+const today=()=>Math.floor(Date.now()/864e5);        // zmienia się w środku nocy: o pierwszej albo drugiej
+function morning() {
+  const boards=saved.completed.filter(i=>LEVELS[i]?.[0].asks);
+  if(!(saved.day<today()) || !JOURNEY.includes(routeOf(level)) || boards.length<2) return;
+  const parts=[...new Set([...(saved.weak || []),...boards.toReversed().flatMap(drills)])].slice(0,4);
+  aside={step,stats};
+  step=0;stats={moves:0,hints:0,mistakes:0,seconds:0,lead:questions(parts,[true])};
+}
+function warmed() {
+  const {heard,mistakes,lead}=stats;
+  saved.day=today();
+  KB.logAction("warmup",{level:level+1,asked:lead.map(a=>a.goal),mistakes,practice:true});
+  ({step,stats}=aside);aside=null;
+  hear(...heard);
+  loadWord(true);
+}
 function begin(index) {
-  level=index;
-  const progress=saved.progress?.[level];
+  level=index;aside=null;
+  const progress=saved.progress?.[level], lost=parked(level)?.[2];
   step=progress?.step || 0;
   stats=progress?.stats || {moves:0,hints:0,mistakes:0,seconds:0};
+  // Nieudana plansza wraca krótka: najpierw pytania o najwyżej trzy brakujące sylaby, a potem tylko nieprzeczytane słowa.
+  if(lost && !progress) {
+    const parts=[...new Set(lost.flatMap(split))], owed=parts.filter(owes);
+    stats.lost=lost;
+    stats.lead=questions((LEVELS[level][0].asks || !owed.length ? parts : owed).slice(0,3),[false,true]);
+  }
   saved.hints ??= {};
   stats.hints=Math.min(MAX_HINTS,Math.max(stats.hints,saved.hints[level] || 0));
-  // Ostatnie słowo powtarzanej stacji pochodzi z tego samego pasma.
-  const route=routeFor(level), previous=route[route.indexOf(level)-1];
+  // Ostatnie słowo powtarzanej stacji pochodzi z tego samego pasma. Ciche stacje mają stałe zadania.
+  const route=routeFor(level), plain=route.filter(i=>!LEVELS[i]?.[0].given && !LEVELS[i]?.[0].mode);
+  const previous=plain[plain.indexOf(level)-1];
   if(previous!=null && LEVELS[previous][0].parts.length===LEVELS[level][0].parts.length
       && !!LEVELS[previous][0].from===!!LEVELS[level][0].from) {
     if(!progress && saved.completed.includes(level)) stats.review=Math.floor(Math.random()*LEVELS[previous].length);
@@ -1377,28 +1664,43 @@ function begin(index) {
   }
   guard.reset();
   const lesson=routeOf(level);
-  const track={syllables:"Sylaby",sounds:"Głoski",english:"English"}[lesson];
+  const track={syllables:"Sylaby",sounds:"Głoski",english:"English",detach:"Odczepianie",tickets:"Bilety"}[lesson];
   KB.logAction("level_start",{level:level+1,step:route.indexOf(level)+1,word:step+1,lesson,track,scored:!sandbox()});
+  morning();
   loadWord(true);
 }
 let started;
+// Co jedzie na tej planszy: pytania wstawione na początek (numer -1), słowa, a na końcu te, które wracają (`stats.again`).
+// W krótkiej wersji zostają tylko nieprzeczytane słowa. Zapis z poprzedniej wersji gry trzyma zamiast nich sylaby.
+const isLost=(word,parts)=>!stats.lost || stats.lost.includes(word) || parts.every(part=>stats.lost.includes(part));
+const trips=()=>[...(stats.lead?[-1]:[]),...LEVELS[level].flatMap((t,i)=>t.asks?(stats.lost?[]:i):t.tickets || isLost(t.word,t.parts)?i:[]),...(stats.again || [])];
 function loadWord(intro=false) {
   cancel();
-  task=(step===3 && LEVELS[stats.reviewLevel]?.[stats.review]) || LEVELS[level]?.[step];
-  slots=task?.from?.slice() || Array(task?.parts.length || 3).fill("");
+  const words=LEVELS[level], order=words?trips():[], n=order[step], word=words?.[n];
+  if(n<0) task={mode:"family",lead:true,lang:"pl",word:"",asks:stats.lead};
+  else task=(step===words?.length-1 && LEVELS[stats.reviewLevel]?.[stats.review]) || (word && order.indexOf(n)<step ? retry(word) : word);
+  if(task?.tickets) task={...task,tickets:task.tickets.map(list=>list.filter(w=>isLost(w,split(w)))).filter(list=>list.length)};
+  slots=(task?.mode ? [] : task?.cards ? task.parts : task?.given || task?.from || Array(task?.parts.length || 3).fill("")).slice();
   page=0; lit=-1; hint=-1;
-  phase="build"; showWord=""; message="";
+  phase="build"; showWord=""; message=""; ended=false;
+  picked=""; trace=[]; hopCar=-1;
   rideAt=bumpAt=popAt=-Infinity;
   started=gameTime;
   if(sandbox()) choices=BANK[ui];
-  else {
+  else if(task.mode) MODES[task.mode].load();
+  else if(task.given) {
+    hear(...task.given.filter(Boolean));       // mówiący wagon zdradza swój napis, zanim dziecko ruszy milczące
+    choices=shuffle(task.cards?.slice() || [...new Set(task.parts.filter((_,i)=>silent(i))),...task.foils]);
+  } else {
     const fast=guard.getWinStreak()>=2 && stats.seconds<15*step;
     const syllables=routeOf(level)==="syllables";
     const count=syllables ? Math.min(fast?4:3,6-task.parts.length) : level>=8 || fast ? 4 : 3;
     const foils=task.foils || shuffle(["MA","RA","PA","KA","WA","TA","LO","TO","SO","LA","DA","KI"]);
     choices=shuffle([...new Set(task.parts), ...foils.filter(x=>!task.parts.includes(x)).slice(0,count)]);
   }
-  sync();persist();announce(intro);
+  sync();persist();
+  const told=announce(intro);
+  if(task?.asks) MODES.family.start(told);
 }
 function sync() {
   document.documentElement.lang=ui;
@@ -1407,12 +1709,13 @@ function sync() {
   const route=routeFor(level);
   $("btnLevels").textContent=sandbox()?"🛠️":(route.indexOf(level)+1)+"/"+route.length;
   $("btnLang").textContent=ui.toUpperCase();
-  $("btnHint").hidden=sandbox();
+  $("btnHint").hidden=sandbox() || !!aside;
   $("btnLang").disabled=phase==="ride" || phase==="listen";
   $("btnHint").disabled=phase!=="build";
   $("btnHint").classList.toggle("exhausted",stats.hints>=MAX_HINTS);
   $("btnHint").textContent="💡"+(MAX_HINTS-stats.hints);
-  for(const [id,key] of Object.entries({btnHint:"hint",btnLevels:"levels",btnReset:"reset",btnLang:"language",btnHelp:"help"}))
+  const mode=task?.mode;
+  for(const [id,key] of Object.entries({btnHint:mode?"bulb":"hint",btnLevels:"levels",btnReset:mode?"restart":"reset",btnLang:"language",btnHelp:"help"}))
     $(id).setAttribute("aria-label",LINES[ui][key]);
   $("action").hidden=phase!=="done" && !sandbox();
   $("action").disabled=sandbox() && (phase!=="build" || slots.filter(Boolean).length<2);
@@ -1425,37 +1728,69 @@ function clue() {
     KB.logAction("hint_blocked",{level:level+1,step});
     return;
   }
+  if(task.mode) {
+    MODES[task.mode].clue();
+    stats.hints++;
+    KB.logAction("hint",{level:level+1,step});
+    sync();persist();
+    return;
+  }
+  if(task.given) {
+    // Ciche wagony mówią po kolei, co wiozą. Żaden nie jest pokazany jako właściwy.
+    stats.hints++;stats.voiced=true;
+    owe(toRead(task),toRead(task));
+    KB.logAction("hint",{level:level+1,step});
+    phase="listen";sync();persist();stopVoice();
+    const end=task.cards ? readCars(slots,250) : readCars(choices,250,slots.length);
+    later(end,()=>{ phase="build";sync(); });
+    return;
+  }
   const i=task.parts.findIndex((part,i)=>part!==slots[i]);
   if(i<0) return;
   hint=i;stats.hints++;
   KB.logAction("hint",{level:level+1,step,i});
   sync();persist();say("hint");
 }
+// Wagony mówią jeden po drugim: tor od numeru 0, taca za nim. Zwraca chwilę, w której milknie ostatni.
+function readCars(cars,time,first=0,word="") {
+  hear(...cars);
+  cars.forEach((part,i)=>{
+    later(time,()=>{ lit=first+i; soundPart(part,word); });
+    time+=Math.max(470,(SOUNDS[language()+part]?.[1] || .55)*1000+120);
+  });
+  later(time,()=>{ lit=-1;stopVoice(); });
+  return time;
+}
+function pick(card) {
+  picked=card;message="";
+  stats.moves++;
+  KB.logAction("pick",{level:level+1,step,card});
+  speakWord(card);
+  checkTrain();
+}
 function checkTrain() {
   const word=slots.join("");
   phase="listen";hint=-1;sync();
   KB.logAction("blend",{level:level+1,step,word});
   // Odsłuch przebiega tak samo dla wszystkich wagonów, także po pomyłce.
-  const wrong=task && !task.parts.every((p,i)=>p===slots[i]);
+  const wrong=task && (picked ? picked!==task.word : !task.parts.every((p,i)=>p===slots[i]));
+  if(task?.given) owe(toRead(task),task.parts.filter((p,i)=>silent(i) && (picked ? wrong : p!==slots[i])));
   if(wrong) {
     stats.mistakes++;
-    KB.logAction("mistake",{level:level+1,step,word});
+    // Po cichej stacji pociąg czyta wagony na głos, więc odpowiedź już słychać.
+    if(task.given) stats.voiced=true;
+    KB.logAction("mistake",{level:level+1,step,word:picked || word});
     persist();
   } else if(task) guard.recordWin();
-  let time=420;
-  slots.forEach((part,i)=>{
-    later(time,()=>{ lit=i; soundPart(part,word); });
-    time+=Math.max(470,(SOUNDS[language()+part]?.[1] || .55)*1000+120);
-  });
+  // Nazwa wskazanego obrazka wybrzmiewa przed pierwszym wagonem.
+  const time=readCars(slots,picked?1600:420,0,word);
   later(time,()=>{
-    lit=-1;
-    stopVoice();
     if(wrong) {
       bumpAt=gameTime;
-      const compare=guard.recordMiss().bounceBack;
+      const compare=guard.recordMiss().bounceBack && !task.given;
       if(compare) say("compare");
       speakWord(task.word,compare);
-      message=tr("Popraw swój pociąg","Change your train");
+      message=picked?tr("Przeczytaj jeszcze raz","Read it again"):tr("Popraw swój pociąg","Change your train");
       return;
     }
     showWord=word;popAt=gameTime;
@@ -1469,7 +1804,14 @@ function checkTrain() {
     }
   });
   if(wrong) {
-    later(time+750,()=>{ phase="build";sync(); });
+    later(time+750,()=>{
+      if(task.given) {
+        trace=picked?[picked]:slots;
+        picked="";
+        if(!task.cards) slots=task.given.slice();
+      }
+      phase="build";sync();
+    });
     return;
   }
   later(time+850,()=>{
@@ -1478,20 +1820,52 @@ function checkTrain() {
   });
   later(time+2900,()=>{
     bell();
-    if(task) {
-      phase="done";stats.seconds+=(gameTime-started)/1000;
-      if(step===LEVELS[level].length-1) {
-        if(!saved.completed.includes(level)) saved.completed.push(level);
-        const hints=KidsHints.finish(saved,level,stats.hints,true);
-        KB.logLevel(level+1,true,stats.mistakes,hints,stats.moves,stats.seconds);
-        KB.report(saved.completed.length,saved.completed.length===LEVELS.length-1);
-      }
-    } else {
-      while(slots.length<3) slots.push("");
-      phase="build";
-    }
-    sync();persist();
+    if(task) return arrive();
+    while(slots.length<3) slots.push("");
+    phase="build";sync();persist();
   });
+}
+// Pociąg dojechał. Słowo, przy którym odpowiedź zdradził głos, wraca na końcu planszy, najwyżej dwa razy.
+// Plansza jest zaliczona, gdy każde słowo choć raz udało się przeczytać bez głosu. `missing` to to, czego się nie udało: sylaby albo słowa.
+function arrive(missing=[]) {
+  phase="done";stats.seconds+=(gameTime-started)/1000;
+  if(stats.voiced) {
+    const order=trips(), word=order[step], again=stats.again ??= [], count=n=>order.filter(k=>k===n).length;
+    if(again.filter(n=>n===word).length>1) missing=task.tickets ? task.tickets.flat().filter(w=>split(w).some(owes)) : [...new Set(order.slice(step))].map(n=>LEVELS[level][n].word);
+    else {
+      // Zapamiętane sprzed chwili to nie przeczytane: gdy słowo wróciłoby od razu, przed nim jedzie jeszcze raz inne.
+      const others=[...LEVELS[level].keys()].filter(n=>n!==word).sort((a,b)=>count(a)-count(b));
+      if(order[step+1]==null && others.length) again.push(others[0]);
+      again.push(word);
+    }
+    stats.aided=true;
+    delete stats.voiced;
+  }
+  ended=missing.length>0 || step+1===trips().length;
+  if(ended) finish(missing);
+  sync();persist();
+}
+function finish(missing) {
+  const won=!missing.length, first=!saved.completed.includes(level), old=parked(level);
+  // Po porażce i po powrocie jedzie najpierw coś innego, więc zaległe plansze nigdy nie stoją jedna za drugą.
+  const least=!won || old?1:0;
+  if(saved.back) saved.back=saved.back.filter(b=>b!==old).map(([board,wait,...rest])=>[board,Math.max(wait-1,least),...rest]);
+  if(!won) {
+    // Najpierw od razu ta sama plansza w krótkiej wersji, a gdy i ona się nie uda, po trzech innych, po sześciu i co dziesięć.
+    // Lista braków zostaje ta sama, żeby zgadywanie nie zjadało jej po kawałku.
+    const tries=old?(old[3] ?? 0)+1:0;
+    (saved.back ??= []).push([level,[0,3,6][tries] ?? 10,old?.[2] ?? missing,tries]);
+  } else {
+    if(first) saved.completed.push(level);
+    const counts=task.asks ? !saved.clean?.includes(level) : first && routes.tickets.slice(0,3).includes(level);
+    if(counts && !stats.lead && !stats.mistakes && !stats.hints) (saved.clean ??= []).push(level);
+    tally();
+  }
+  if(JOURNEY.includes(routeOf(level))) saved.day=today();
+  // Odpowiedź przeczytana przez pociąg to pomoc, tak jak żarówka.
+  const hints=KidsHints.finish(saved,level,stats.hints,won);
+  KB.logLevel(level+1,won,stats.mistakes,stats.aided?Math.max(1,hints):hints,stats.moves,stats.seconds);
+  if(won) KB.report(saved.completed.length,saved.completed.length===LEVELS.length-1);
 }
 function next() {
   if(sandbox()) {
@@ -1500,7 +1874,7 @@ function next() {
       checkTrain();
     }
   } else if(phase==="done") {
-    if(step+1===LEVELS[level].length) begin(nextIndex(level));
+    if(ended) begin(nextIndex(level));
     else { step++;loadWord(); }
   }
 }
@@ -1517,8 +1891,19 @@ function edit(from,to,text) {
   if(task && slots.every(Boolean)) checkTrain();
   else sync();
 }
+// Znak z drugim pociągiem stoi na planszy, gdy bilety są już na trasie.
+const onTickets=()=>routeOf(level)==="tickets";
+const turnout=()=>JOURNEY.includes(routeOf(level)) && (unlocked || onTickets());
+const turnBox=wide=>wide?{x:8,y:6,w:66,h:66}:{x:10,y:10,w:Math.min(78,W*.19),h:Math.min(78,W*.19)};
+function changeTrain() {
+  const keys=onTickets()?["syllables","detach"]:["tickets"];
+  KB.logAction("turnout",{level:level+1});
+  begin(waiting(keys) ?? routes[keys[0]][0]);
+}
 function arrange() {
-  const wide=innerWidth>innerHeight, w=wide?W*.64:W, h=wide?H:H*.64;
+  const wide=innerWidth>innerHeight;
+  if(task?.mode) return MODES[task.mode].arrange(wide);
+  const w=wide?W*.64:W, h=wide?H:H*.64;
   const rail=h*.813;
   const unit=Math.min(w/(slots.length+1.47),h*.312);
   const x0=(w-unit*(slots.length+1.24))/2;
@@ -1528,7 +1913,7 @@ function arrange() {
   const sign={x:(w-stationSize)/2,y:Math.max(9,(rail-wh-stationSize)*.4),w:stationSize,h:stationSize};
   const left=wide?w:0, top=wide?0:h, width=W-left, height=H-top;
   const count=sandbox()?6:choices.length;
-  const cols=Math.ceil(count/2);
+  const cols=count===3 && !wide?3:Math.ceil(count/2);
   const rows=Math.ceil(count/cols);
   const foot=sandbox() || phase==="done"?65:12;
   const available=height-foot-50;
@@ -1540,7 +1925,7 @@ function arrange() {
     return {text,x:left+width/2+(col-(rowSize-1)/2)*(cell+10)-cell/2,
       y:top+50+available*(row+.5)/rows-bh/2,w:cell,h:bh};
   });
-  layout={w,h,rail,unit,x0,track,sign,left,top,width,height,tray};
+  layout={w,h,rail,unit,x0,track,sign,left,top,width,height,tray,turn:turnBox(wide)};
 }
 function resize() {
   gesture?.cancel();
@@ -1558,15 +1943,17 @@ function point(e) {
   return {x:e.clientX-b.left,y:e.clientY-b.top};
 }
 function target(p) {
-  return layout.track.findIndex(b=>hit(b,p,4));
+  return layout.track.findIndex((b,i)=>!fixed(i) && hit(b,p,4));
 }
 canvas.addEventListener("pointerdown",e=>{
   if(!e.isPrimary || gesture?.isActive() || phase==="listen" || phase==="ride") return;
   const start=point(e);
+  if(turnout() && hit(layout.turn,start,4)) return changeTrain();
+  if(task?.mode) return MODES[task.mode].down(e,start);
   const {sign,top,left,width,tray,track}=layout;
   if(hit(sign,start,15)) {
     if(showWord) speakWord(showWord);
-    else announce(sandbox());
+    else announce(sandbox(),!!task?.cards);
     return;
   }
   if(phase!=="build") return;
@@ -1579,8 +1966,13 @@ canvas.addEventListener("pointerdown",e=>{
   const from=track.findIndex((b,i)=>slots[i] && hit(b,start,4));
   const text=car?.text || slots[from];
   if(!text) return;
-  soundPart(text,task?.word || slots.join(""));
+  if(silent(from)) stopVoice();
+  else soundPart(text,task?.word || slots.join(""));
   tone(560,230,.12,.09,0,"triangle");
+  if(fixed(from)) {
+    hopCar=from;hopAt=gameTime;
+    return;
+  }
   const source=car || track[from];
   gesture=KidsSafeDrag.begin(e,{
     onMove(event,{moved}) {
@@ -1591,13 +1983,15 @@ canvas.addEventListener("pointerdown",e=>{
     onCancel() { drag=null; },
     onEnd(event,{moved}) {
       drag=null;
-      const end=point(event);
-      if(!moved && Math.hypot(end.x-start.x,end.y-start.y)<10) {
+      const end=point(event), onTray=end.x>=left && end.y>=top;
+      if(task?.cards) {
+        if(!moved || !onTray) pick(text);
+      } else if(!moved) {
         const to=from>=0?-1:slots.indexOf("");
         if(from>=0 || to>=0) edit(from,to,text);
       } else {
         const to=target(end);
-        if(to>=0 || (from>=0 && end.x>=left && end.y>=top)) edit(from,to,text);
+        if(to>=0 || (from>=0 && onTray)) edit(from,to,text);
       }
     }
   });
@@ -1608,6 +2002,12 @@ function draw(timestamp) {
     advance(Math.min(100,timestamp-previous));
   }
   previous=timestamp;
+  if(task?.mode) MODES[task.mode].draw();
+  else drawStation();
+  if(turnout()) turnSign(layout.turn,onTickets());
+  requestAnimationFrame(draw);
+}
+function drawStation() {
   const now=gameTime;
   const {w,h,unit,x0,rail,track,sign,top,left,width,height,tray}=layout;
   const t=now/1000;
@@ -1618,39 +2018,27 @@ function draw(timestamp) {
   c.save();
   c.beginPath();c.rect(0,0,w,h);c.clip();
   scenery(w,h,rail,t,phase==="ride" || phase==="done");
-  const shown=showWord || task?.word;
+  const shown=showWord || picked || (task?.cards?"":task?.word);
   const picture=wordKey(shown) || (showWord && (dictionary[ui].has(showWord)?"book":"star"));
-  station(sign,picture,pop,showWord);
-  if(task) {
-    const sx=w-46,sy=Math.min(32,h*.074);
-    rect(sx-39,sy-13,78,26,13,"#13556fc9");
-    for(let i=0;i<4;i++) {
-      const px=sx+(i-1.5)*16;
-      dot(px,sy,5.4,i<step || i===step && showWord?gold:i===step?"white":"#77b1bc");
-      if(i===step) dot(px,sy,7.5,null,cream,1.3);
-    }
-  }
+  station(sign,picture,pop,showWord,task?.cards && wordKey(trace[0]));
+  if(task) lamps(w-7,Math.min(32,h*.074));
   c.save();
   c.translate(distance>w?distance-2*w:distance,0);
   for(let i=0;i<track.length;i++) {
     const b=track[i], selected=drag?.to===i || i===hint;
     if(selected) rect(b.x-4,b.y-5,b.w+8,b.h+6,15,"#ffdf55",cream,1+pulse*3);
     if(slots[i] && drag?.from!==i) {
-      wagon(b,slots[i],lit===i || selected,distance);
+      const hop=i===hopCar?8*Math.sin(Math.min(1,(now-hopAt)/300)*Math.PI):0;
+      wagon({...b,y:b.y-hop},slots[i],lit===i || selected,distance,silent(i));
     } else {
       c.setLineDash([7,5]);
       rect(b.x,b.y,b.w,b.h-3,12,"#fffde4c9",selected?"#da7420":"#35645c",2.5);
       c.setLineDash([]);
-      label(String(i+1),b.x+b.w/2,b.y+b.h*.49,b.h*.4,"#42786e");
+      label(trace[i] || String(i+1),b.x+b.w/2,b.y+b.h*.49,b.h*.4,trace[i]?"#42786e80":"#42786e",b.w-12);
     }
   }
   const ex=x0+unit*slots.length, scale=unit*.012;
-  for(let i=0;i<6;i++) {
-    const f=(t*(ride?1.5:.68)+i/6)%1;
-    c.globalAlpha=(1-f)*.88;
-    cloud(ex+(78-f*(ride?110:25)+4*Math.sin(f*7))*scale,rail-(74+f*62)*scale,scale*(.07+.38*f),"#fff");
-  }
-  c.globalAlpha=1;
+  smoke(ex,rail,scale,ride);
   const bump=10*Math.sin(Math.min(1,(now-bumpAt)/430)*Math.PI);
   at(ex,rail-bump,scale,()=>engine(distance/(13*scale)));
   c.restore();c.restore();
@@ -1667,7 +2055,7 @@ function draw(timestamp) {
     label(message || (page+1)+" / "+Math.ceil(choices.length/6),mid,top+27,17,cream,width-122);
   } else {
     const prompt=phase==="done"?tr("Brawo!","Well done!"):message ||
-      (task.from?tr("Wymień wagonik","Swap one car"):tr("Ułóż słowo","Build the word"));
+      (task.from?tr("Wymień wagonik","Swap one car"):task.cards?tr("Wskaż obrazek","Find the picture"):tr("Ułóż słowo","Build the word"));
     label(prompt,mid,top+28,20,cream,width-24);
   }
   if(phase==="done") {
@@ -1676,30 +2064,41 @@ function draw(timestamp) {
     const answer=routeOf(level)==="syllables" ? task.parts.join("·") : task.word;
     letters(answer,mid,top+(height-22)/2,Math.min(58,height*.29),width-40);
   } else {
-    for(const b of tray) {
+    tray.forEach((b,i)=>{
       const active=hint>=0 && task.parts[hint]===b.text;
       if(active) rect(b.x-5,b.y-6,b.w+10,b.h+12,13,null,"#ffef7a",3+pulse*3);
       if(level<2 && !slots.some(Boolean) && phase==="build" && hint<0)
         rect(b.x-3,b.y-3,b.w+6,b.h+6,12,null,"rgba(255,235,140,"+(.2+.65*pulse)+")",2);
-      wagon(b,b.text,active);
-    }
+      if(task?.cards) card(b,b.text,b.text===picked);
+      else wagon(b,b.text,active || lit===track.length+i,0,silent(-1));
+    });
   }
-  if(drag) wagon(drag,drag.text,true);
-  requestAnimationFrame(draw);
+  if(drag) {
+    if(task?.cards) card(drag,drag.text,true);
+    else wagon(drag,drag.text,true,0,silent(drag.from));
+  }
 }
 
 const legend=[
   ["1/"+routes.syllables.length,"levels","Stacje","Stations"],["PL","language","Język","Language"],
   ["💡","hint","Podpowiedź","Hint"],["↺","reset","Od nowa","Reset"],["?","help","Pomoc","Help"],
-  ["☀️","picture","Obrazek","Picture"],["MA","car","Wagonik","Car"],["↔","remove","Przesuń","Move"],
+  ["☀️","picture","Obrazek","Picture"],["MA","car","Wagonik","Car"],["🔇","silent","Cichy wagon","Quiet car"],["↔","remove","Przesuń","Move"],
   ["◀ ▶","pages","Wagony","More cars"],["🚂","go","Jedź","Go"],["▶","next","Dalej","Next"],
   ["🛠️","free","Wolna Stacja","Free play"],["🔊","again","Posłuchaj","Listen"],["▶","play","Graj","Play"]
 ];
+const turnTile=["🚂💬","turn","Drugi pociąg","Other train"];
+// Na nowych trasach są inne wagony i żarówka, która nie pokazuje złotego miejsca.
+const modeLegend=()=>[
+  [$("btnLevels").textContent,"levels","Stacje","Stations"],["PL","language","Język","Language"],["💡","bulb","Podpowiedź","Hint"],
+  ["↺","restart","Od nowa","Reset"],["?","help","Pomoc","Help"],...MODES[task.mode].legend,
+  ["▶","next","Dalej","Next"],["🔊","again","Posłuchaj","Listen"],["▶","play","Graj","Play"]
+];
+const rules=()=>say(task?.mode?openingCue():"intro");
 function showHelp() {
   gesture?.cancel();stopVoice();
   $("helpTitle").textContent=LINES[ui].title;
   $("legend").replaceChildren();
-  for(const [icon,key,pl,en] of legend) {
+  for(const [icon,key,pl,en] of [...(task?.mode?modeLegend():legend),...(turnout()?[turnTile]:[])]) {
     const button=document.createElement("button");
     const symbol=document.createElement("b");
     symbol.textContent=icon;
@@ -1712,7 +2111,7 @@ function showHelp() {
   }
   $("listen").textContent=tr("🔊 Posłuchaj","🔊 Listen");
   $("play").textContent=tr("▶ GRAJ!","▶ PLAY!");
-  $("helpOverlay").showModal();say("intro");
+  $("helpOverlay").showModal();rules();
   KB.logAction("help",{level:level+1});
 }
 function showStations(key) {
@@ -1723,19 +2122,22 @@ function showStations(key) {
     tab.classList.toggle("active",active);
     tab.setAttribute("aria-pressed",active);
   }
-  let length=0;
+  let heading="";
   routes[key].forEach((i,n)=>{
-    const count=LEVELS[i][0].parts.length;
-    if(key==="syllables" && count!==length) {
+    const {parts,given,cars,chapter}=LEVELS[i][0];
+    const title=key==="syllables" ? CHAPTERS.find(({list})=>list.includes(i)).title
+      : key==="detach" ? tr("Zbędne wagony: ","Extra cars: ")+(cars.length-parts.length)
+      : key==="tickets" ? ["MA·MA","DOM DYM","dom dym","kot koc","lis lisy","sz cz rz ch","krokodyl","lis i mak"][chapter] : heading;
+    if(title!==heading) {
       const group=document.createElement("span");
-      group.textContent=count+tr(" sylaby"," syllables");
+      group.textContent=heading=title;
       grid.append(group);
-      length=count;
     }
     const b=document.createElement("button");
     b.dataset.station=i;
     b.textContent=n+1;
     b.classList.toggle("done",saved.completed.includes(i));
+    b.classList.toggle("silent",!!given);
     b.classList.toggle("active",i===level);
     b.onclick=()=>chooseStation(i);
     grid.append(b);
@@ -1744,7 +2146,7 @@ function showStations(key) {
 function chooseStation(i) {
   $("pickerOverlay").close();
   if(level!==i) begin(i);
-  else announce(false);
+  else announce(false,!!task?.cards);
 }
 function picker() {
   gesture?.cancel();stopVoice();
@@ -1753,6 +2155,8 @@ function picker() {
   for(const [key,sample,title] of [
     ["syllables","MA · MA",tr("Sylaby","Syllables")],
     ["sounds","K · O · T",tr("Głoski","Sounds")],
+    ["detach","RY·X·BA",tr("Odczep","Uncouple")],
+    ["tickets","🎫 LIS",tr("Bilety","Tickets")],
     ["english","C · A · T","English"],
     ["free","🛠️",tr("Wolna gra","Free play")]
   ]) {
@@ -1773,18 +2177,18 @@ $("action").onclick=next;
 $("btnHint").onclick=clue;
 $("btnReset").onclick=()=>{
   KB.logAction("reset",{level:level+1,step});
-  if(phase==="done" && step===LEVELS[level].length-1) begin(level);
+  if(ended) begin(level);
   else loadWord();
 };
 $("btnLang").onclick=()=>{
   ui=ui==="pl"?"en":"pl";
   KB.logAction("lang_toggle",{lang:ui});
   if(sandbox()) loadWord(true);
-  else { message="";sync();persist();announce(true); }
+  else { message="";sync();persist();announce(true,true); }
 };
 $("btnLevels").onclick=picker;
 $("btnHelp").onclick=showHelp;
-$("listen").onclick=()=>say("intro");
+$("listen").onclick=rules;
 $("play").onclick=()=>$("helpOverlay").close();
 $("helpOverlay").onclose=()=>{
   KB.logAction("intro_close",{level:level+1});

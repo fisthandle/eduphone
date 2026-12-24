@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420">
+  <!-- Ulica w naturalnych kolorach; noc i światło latarni dokłada gra. Rysunek własny. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4a5a96"/><stop offset=".6" stop-color="#7f83bd"/><stop offset="1" stop-color="#c9a3b4"/>
+    </linearGradient>
+    <linearGradient id="a" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f2b866"/><stop offset="1" stop-color="#d9924a"/></linearGradient>
+    <linearGradient id="b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e07a62"/><stop offset="1" stop-color="#bf5548"/></linearGradient>
+    <linearGradient id="c" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8ec9b4"/><stop offset="1" stop-color="#5fa594"/></linearGradient>
+    <linearGradient id="d" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f3e3bd"/><stop offset="1" stop-color="#d6bd8c"/></linearGradient>
+    <linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b5523d"/><stop offset="1" stop-color="#8a3a2d"/></linearGradient>
+    <linearGradient id="slab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9d2c6"/><stop offset=".3" stop-color="#b7aea0"/><stop offset="1" stop-color="#867c6e"/></linearGradient>
+    <radialGradient id="leaf" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#a9d36c"/><stop offset=".6" stop-color="#6fa94a"/><stop offset="1" stop-color="#477a35"/></radialGradient>
+    <symbol id="w" viewBox="0 0 34 46" overflow="visible">
+      <rect x="-3" y="-3" width="40" height="52" rx="4" fill="#fff8ea"/><rect width="34" height="46" rx="2" fill="#7f9cc4"/>
+      <path d="M0 30L22 0H34L4 46H0Z" fill="#fff" opacity=".22"/><path d="M17 0V46M0 19H34" stroke="#fff8ea" stroke-width="3.4"/>
+      <rect x="-6" y="48" width="46" height="6" rx="2" fill="#e9dcc2"/>
+    </symbol>
+    <symbol id="lit" viewBox="0 0 34 46" overflow="visible">
+      <rect x="-3" y="-3" width="40" height="52" rx="4" fill="#fff8ea"/><rect width="34" height="46" rx="2" fill="#ffd977"/>
+      <path d="M0 0H13Q12 18 0 26ZM34 0H21Q22 18 34 26Z" fill="#fff2c4"/><path d="M17 0V46M0 19H34" stroke="#c98a3a" stroke-width="2.6"/>
+      <rect x="-6" y="48" width="46" height="6" rx="2" fill="#e9dcc2"/>
+    </symbol>
+    <symbol id="tree" viewBox="0 0 120 170" overflow="visible">
+      <path d="M53 170Q58 130 55 95H67Q64 130 70 170Z" fill="#8a5a36"/><path d="M60 120L42 98M62 112L82 92" stroke="#8a5a36" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="33" cy="82" r="30" fill="url(#leaf)"/><circle cx="87" cy="80" r="31" fill="url(#leaf)"/><circle cx="60" cy="98" r="28" fill="url(#leaf)"/><circle cx="60" cy="50" r="38" fill="url(#leaf)"/>
+      <path d="M38 40q8 -14 22 -14M20 74q6 -10 16 -11M78 72q8 -10 19 -8M50 92q8 -7 17 -5" fill="none" stroke="#c6e58c" stroke-width="4" stroke-linecap="round" opacity=".75"/>
+    </symbol>
+  </defs>
+  <rect width="1200" height="420" fill="url(#sky)"/>
+  <!-- Księżyc i gwiazdy -->
+  <path d="M803 62a27 27 0 1 0 26 38 22 22 0 1 1 -26 -38Z" fill="#fffbe6"/>
+  <g fill="#fff"><circle cx="70" cy="50" r="2.6"/><circle cx="160" cy="110" r="2"/><circle cx="262" cy="38" r="2.6"/><circle cx="352" cy="84" r="2"/><circle cx="440" cy="46" r="2.8"/><circle cx="518" cy="96" r="2"/><circle cx="560" cy="34" r="2.2"/><circle cx="668" cy="52" r="2.8"/><circle cx="716" cy="104" r="2"/><circle cx="900" cy="44" r="2.6"/><circle cx="962" cy="96" r="2"/><circle cx="1052" cy="40" r="2.6"/><circle cx="1140" cy="86" r="2.2"/></g>
+  <!-- Dalekie dachy -->
+  <path d="M0 262l40-36 40 36v-26h40v26l46-44 46 44v-34h34l30-28 30 28v40l52-40 52 40v-52h22v52l44-34 40 34v-40h50v40l42-38 46 38v-30h36l32-30 32 30v36l44-36 44 36v-50h24v50l40-32 40 32v-28h44v28l44-38 44 38V400H0Z" fill="#6f73a8"/>
+  <!-- Kamienice -->
+  <g>
+    <path d="M-10 400V228H150V400Z" fill="url(#c)"/><path d="M-20 230L70 150L160 230Z" fill="url(#roof)"/><circle cx="70" cy="203" r="12" fill="#ffd977" stroke="#fff8ea" stroke-width="4"/>
+    <use href="#w" x="18" y="252" width="34" height="46"/><use href="#lit" x="86" y="252" width="34" height="46"/><use href="#w" x="18" y="332" width="34" height="46"/><use href="#w" x="86" y="332" width="34" height="46"/>
+    <path d="M160 400V206H310V400Z" fill="url(#d)"/><path d="M160 206V178H188V156H214V136H256V156H282V178H310V206Z" fill="url(#d)" stroke="#b99c67" stroke-width="3"/><path d="M160 206H310" stroke="#b99c67" stroke-width="4"/>
+    <use href="#lit" x="180" y="226" width="34" height="46"/><use href="#w" x="254" y="226" width="34" height="46"/><use href="#w" x="180" y="308" width="34" height="46"/><use href="#lit" x="254" y="308" width="34" height="46"/><rect x="224" y="158" width="22" height="30" rx="11" fill="#7f9cc4" stroke="#fff8ea" stroke-width="4"/>
+    <path d="M318 400V240H452V400Z" fill="url(#b)"/><path d="M308 242L385 168L462 242Z" fill="url(#roof)"/><path d="M420 214V176H440V232Z" fill="#a8604c"/>
+    <use href="#w" x="336" y="262" width="34" height="46"/><use href="#w" x="400" y="262" width="34" height="46"/><path d="M356 400V348Q356 326 385 326Q414 326 414 348V400Z" fill="#6a4128" stroke="#fff1d6" stroke-width="5"/><circle cx="404" cy="366" r="3.4" fill="#f5c53f"/>
+    <path d="M742 400V246H884V400Z" fill="url(#a)"/><path d="M732 248L813 172L894 248Z" fill="url(#roof)"/>
+    <use href="#lit" x="762" y="266" width="34" height="46"/><use href="#w" x="830" y="266" width="34" height="46"/><path d="M784 400V350Q784 330 811 330Q838 330 838 350V400Z" fill="#35675d" stroke="#fff1d6" stroke-width="5"/><circle cx="829" cy="368" r="3.4" fill="#f5c53f"/>
+    <path d="M892 400V200H1046V400Z" fill="url(#c)"/><path d="M892 200V174H920V152H948V132H990V152H1018V174H1046V200Z" fill="url(#c)" stroke="#438374" stroke-width="3"/><path d="M892 200H1046" stroke="#438374" stroke-width="4"/>
+    <use href="#w" x="914" y="222" width="34" height="46"/><use href="#lit" x="990" y="222" width="34" height="46"/><use href="#w" x="914" y="304" width="34" height="46"/><use href="#w" x="990" y="304" width="34" height="46"/>
+    <path d="M1054 400V236H1210V400Z" fill="url(#b)"/><path d="M1044 238L1132 158L1220 238Z" fill="url(#roof)"/>
+    <use href="#lit" x="1076" y="258" width="34" height="46"/><use href="#w" x="1146" y="258" width="34" height="46"/><use href="#w" x="1076" y="332" width="34" height="46"/><use href="#lit" x="1146" y="332" width="34" height="46"/>
+  </g>
+  <!-- Park między domami -->
+  <path d="M446 400Q470 352 520 358Q560 338 604 350Q650 336 690 354Q732 348 752 400Z" fill="#7fb257"/>
+  <path d="M446 400Q480 372 540 378Q600 362 660 376Q716 368 752 400Z" fill="#95c667"/>
+  <use href="#tree" x="452" y="222" width="126" height="178"/><use href="#tree" x="640" y="236" width="112" height="164"/>
+  <!-- Ławka i krzak -->
+  <g stroke-linecap="round"><path d="M660 398V366M724 398V366M664 366L658 334M720 366L726 334" stroke="#3f4d55" stroke-width="6" fill="none"/><path d="M648 366H736" stroke="#c98a4c" stroke-width="10"/><path d="M651 350H733M653 336H731" stroke="#dba163" stroke-width="8"/></g>
+  <g><circle cx="464" cy="384" r="20" fill="url(#leaf)"/><circle cx="488" cy="378" r="24" fill="url(#leaf)"/><circle cx="512" cy="386" r="18" fill="url(#leaf)"/></g>
+  <!-- Chodnik w przekroju -->
+  <rect y="398" width="1200" height="22" fill="url(#slab)"/><path d="M0 399.500H1200" stroke="#efe9dd" stroke-width="3"/>
+  <path d="M60 402V420M180 402V420M300 402V420M420 402V420M540 402V420M660 402V420M780 402V420M900 402V420M1020 402V420M1140 402V420" stroke="#6f6557" stroke-width="2.500"/>
+</svg>

@@ -94,7 +94,8 @@
     background: #FFF2C9; border-color: #D98218;
     box-shadow: 0 0 0 3px rgba(217,130,24,0.32), 0 4px 0 #A55D0A;
   }
-  .g-art { height: 36px; font-size: 28px; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  .g-art { height: 36px; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  .g-art canvas, .v-chip canvas { max-width: 100%; height: 100%; object-fit: contain; }
   .g-lbl { font-size: 11px; font-weight: 900; color: #3A2E1E; text-align: center; line-height: 1.1; }
 
   .foot { display: flex; align-items: center; gap: 8px; }
@@ -223,7 +224,7 @@
   }
   @media (orientation: landscape) {
     .tool-btn { min-height: 47px; height: 50px; }
-    .g-art { height: 25px; font-size: 21px; }
+    .g-art { height: 25px; }
     .foot button { height: 42px; }
     .v-legend { grid-template-columns: repeat(6,minmax(0,1fr)); }
     .modal-head { padding: 3px; }
@@ -718,9 +719,9 @@ const names = [
   ["Wolna budowa","Free build"]
 ];
 const tools = {
-  road:["🛣️","Jezdnia","Road","legRoad"], wood:["🪵","Drewno","Wood","legWood"],
-  steel:["🔩","Stal","Steel","legSteel"], cable:["🧵","Lina","Cable","legCable"],
-  remove:["🖐️","Usuń","Remove","legRemove"]
+  road:["Jezdnia","Road","legRoad"], wood:["Drewno","Wood","legWood"],
+  steel:["Stal","Steel","legSteel"], cable:["Lina","Cable","legCable"],
+  remove:["Usuń","Remove","legRemove"]
 };
 const done = new Set(Array.isArray(saved.done) ? saved.done : []);
 const stars = new Set(Array.isArray(saved.stars) ? saved.stars : []);
@@ -788,7 +789,7 @@ function button(parent,cls,icon,label,action) {
     const art = document.createElement("span"), text = document.createElement("span");
     art.className = cls==="v-item" ? "v-chip" : "g-art";
     text.className = cls==="v-item" ? "v-lbl" : "g-lbl";
-    art.textContent = icon;
+    art.append(icon);
     text.textContent = label;
     b.append(art,text);
   } else b.textContent = icon;
@@ -856,8 +857,8 @@ function sync() {
   const unlocked = Object.keys(tools).filter(available);
   $("tools").style.setProperty("--count",unlocked.length);
   for (const type of unlocked) {
-    const [icon,pl,en] = tools[type];
-    const b = button($("tools"),"tool-btn",icon,tr(pl,en)+(isFinite(mission.budget) && rates[type] ? " · "+rates[type] : ""),() => {
+    const [pl,en] = tools[type];
+    const b = button($("tools"),"tool-btn",swatch(type),tr(pl,en)+(isFinite(mission.budget) && rates[type] ? " · "+rates[type] : ""),() => {
       cancelGesture(); tool = type; sync(); log("tool",{type});
     });
     b.classList.toggle("sel",tool===type);
@@ -899,7 +900,7 @@ function help() {
   $("btnHelpPlay").textContent = tr("▶ GRAJ!","▶ PLAY!");
   const host = $("helpLegend");
   host.replaceChildren();
-  const items = [...Object.values(tools),["1/17","Poziomy","Levels","legLevels"],["🛠️","Warsztat","Workshop","legFree"],
+  const items = [...Object.entries(tools).map(([type,labels]) => [swatch(type),...labels]),["1/17","Poziomy","Levels","legLevels"],["🛠️","Warsztat","Workshop","legFree"],
     ["PL","Język","Language","legLang"],["💡","Podpowiedź","Hint","legHint"],["↺","Od nowa","Reset","legReset"],
     ["?","Pomoc","Help","legHelp"],["🔈","Powtórz","Replay","legSay"],["🚂","Jedź","Go","legDrive"],
     ["🔧","Popraw","Edit","legEdit"],["▶","Dalej","Next","legNext"],["🚗 🚚","Pojazd","Vehicle","legVehicle"],
@@ -1035,7 +1036,7 @@ function beginDrag(ev) {
   const clear = () => { drag=preview=null; };
   const begin = window.KidsSafeDrag?.begin || localDrag;
   drag = begin(ev,{
-    captureEl:canvas, slop:10,
+    captureEl:canvas, slop:12,
     onMove(e,{moved}) {
       if (moved && start!==null) {
         const pos=point(e), end=nearest(pos);
@@ -1346,8 +1347,8 @@ function drawVehicle(cx,cy,angle,time,kind) {
 function forceColor(ratio) {
   return ratio<.5 ? "#23B86A" : ratio<=.8 ? "#FFAD14" : "#F43C35";
 }
-function beam(a,b,type,stress,broken) {
-  const g=ctx, d=Math.hypot(b.x-a.x,b.y-a.y), road=type==="road", rope=type==="cable";
+function beam(g,a,b,type,stress,broken) {
+  const d=Math.hypot(b.x-a.x,b.y-a.y), road=type==="road", rope=type==="cable";
   const w=road ? 12 : rope ? 4 : type==="steel" ? 9 : 8;
   const color=stress ? forceColor(stress.ratio) : {road:"#535E70",wood:"#E99949",steel:"#82B6D7",cable:"#45628A"}[type];
   const rim=stress ? "#253F47" : type==="wood" ? "#86411E" : "#2C405B";
@@ -1387,6 +1388,25 @@ function beam(a,b,type,stress,broken) {
     }
   }
   g.restore();
+}
+function joint(g,x,y,r,pin) {
+  dot(g,x,y+1.5,r+1,"#213E5850");
+  dot(g,x,y,r,pin ? "#FFC54B" : "#FFFEF3",pin ? "#793F20" : "#225575",r*.2+.5);
+  dot(g,x,y,r*.45,pin ? "#9B571D" : "#569ECD");
+  if (pin) line(g,x-r*.28,y+r*.28,x+r*.28,y-r*.28,"#FFDC75",1.5);
+}
+// Przycisk pokazuje tę samą część co most, bo malują ją te same funkcje. „Usuń” to belka przekreślona na czerwono.
+function swatch(type) {
+  const icon=document.createElement("canvas"), g=icon.getContext("2d"), slope=type==="road" ? 0 : 9;
+  icon.width=192; icon.height=108; g.scale(3,3);
+  const a={x:9,y:18+slope}, b={x:55,y:18-slope};
+  g.globalAlpha=type==="remove" ? .5 : 1;
+  beam(g,a,b,type==="remove" ? "wood" : type);
+  joint(g,a.x,a.y,6); joint(g,b.x,b.y,6);
+  g.globalAlpha=1;
+  if (type==="remove") for (const [color,width] of [["#FFFFFF",9],["#D8352A",5]])
+    for (const side of [-1,1]) line(g,23,18-9*side,41,18+9*side,color,width);
+  return icon;
 }
 function drawBoat(time) {
   const g=ctx, height=H-47-Y-21;
@@ -1442,7 +1462,7 @@ function draw(time) {
   });
   for (let i=0;i<edges.length;i++) {
     const e=edges[i];
-    beam(points[e.a],points[e.b],e.type,result?.forces?.[i],i===failed);
+    beam(ctx,points[e.a],points[e.b],e.type,result?.forces?.[i],i===failed);
   }
   const pulse=2*Math.sin(time*4);
   if (hint || preview) {
@@ -1465,11 +1485,7 @@ function draw(time) {
     if (highlight) dot(ctx,x,y,17+pulse,"#FFFF9090","#E49008",3);
     if (selected===i || preview?.start===i || preview?.end===i)
       dot(ctx,x,y,17,"#BBE4FFB5","#1564C0",3);
-    const r=build ? 10 : 5;
-    dot(ctx,x,y+1.5,r+1,"#213E5850");
-    dot(ctx,x,y,r,pin ? "#FFC54B" : "#FFFEF3",pin ? "#793F20" : "#225575",build ? 2.5 : 1.5);
-    dot(ctx,x,y,r*.45,pin ? "#9B571D" : "#569ECD");
-    if (pin) line(ctx,x-r*.28,y+r*.28,x+r*.28,y-r*.28,"#FFDC75",1.5);
+    joint(ctx,x,y,build ? 10 : 5,pin);
   });
   for (const {kind,row,offset} of build ? convoy(mission,vehicle) : cars) {
     if (build || wobble) {

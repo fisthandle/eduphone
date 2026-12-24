@@ -1,4 +1,8 @@
 /* Wspólna warstwa wizualna 3D dla wszystkich gier i laboratoriów HTML5 (serwowana z /_shared/). */
+/* Głośnik mówi bez słów, że dotknięcie polecenia powtarza zadanie: content:var(--hear). */
+:root {
+  --hear: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' width='28' height='28'><circle cx='24' cy='24' r='24' fill='%232d88d8'/><path fill='white' d='M10 19h6l10-8v26l-10-8h-6z'/><path d='M31 18q5 6 0 12M35.5 12.5q10 11.5 0 23' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round'/></svg>");
+}
 body {
   background: radial-gradient(circle at 50% 18%, #FFFDF5 0%, #FCEFCC 62%, #F1DCAB 100%) !important;
 }
@@ -142,9 +146,8 @@ section#win.overlay.kids-toast-win:not([hidden]) {
 .kids-toast-win #winHero,
 .kids-toast-win #winIcon,
 .kids-toast-win .win-hero {
-  transform: scale(0.72);
-  transform-origin: center;
-  margin: -10px -4px !important;
+  zoom: 0.72;
+  margin: 0 !important;
 }
 .kids-toast-win #trophy,
 .kids-toast-win .win-flask-wrap {
@@ -218,6 +221,11 @@ section#win.overlay.kids-toast-win:not([hidden]) {
   from { width: 0%; }
   to { width: 100%; }
 }
+/* Wyjście z planszy, na której dziecko utknęło: łatwiejsze ćwiczenie albo lista plansz. */
+[data-kids-exit] { outline: 4px solid #FF9F1C; outline-offset: -4px; animation: kidsExit 1.1s ease-in-out infinite; }
+@keyframes kidsExit { 50% { scale: 1.12; outline-color: #FFD166; } }
+/* Lista plansz ze stronami trzyma się góry ekranu: strzałka zostaje pod palcem, choć strony mają różną wysokość. */
+#picker:has(#more) { align-items: start; }
 @media (max-height: 450px) {
   .kids-toast-win {
     inset: auto 8px 8px auto !important;

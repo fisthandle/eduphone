@@ -14,7 +14,7 @@ export async function mathFlow(browser, {attachKidsEnv, startGame, goNext, asser
     }
 
     // L8, wariant 4. Podstawka waży 5. Na tacy są 1, 2, 3, 4 i 5.
-    const scale = await open("waga-z-klockami", {manualLevel:8, variants:{8:3}});
+    const scale = await open("waga-z-klockami", {manualLevel:8, skill:8, variants:{8:3}});
     await scale.page.tap("#hintBtn");
     for (const n of [1,2,3,5,4]) await scale.page.getByLabel("Dołóż "+n).tap();
     await scale.page.tap("#weighBtn");
@@ -84,7 +84,8 @@ export async function mathFlow(browser, {attachKidsEnv, startGame, goNext, asser
       assert(clock.events.levels.some(e=>e.level===1 && e.success && e.hints===expectedHints),
         "Zegar powinien policzyć wskazówki tylko od ostatniego rozwiązania");
     }
-    const clock = await open("zegar-i-dzien", {seenHelp:true});
+    // Koło kalendarza (id 30–159) jest przed zegarem, więc zapis ma je już zaliczone.
+    const clock = await open("zegar-i-dzien", {seenHelp:true,done:Array.from({length:130},(_,i) => 30+i)});
     await clock.page.tap("#hintBtn");
     await threeOClock(clock,1);
     const clockReplay = await open("zegar-i-dzien", JSON.parse(clock.stateBox.raw));
@@ -106,7 +107,7 @@ export async function mathFlow(browser, {attachKidsEnv, startGame, goNext, asser
     assert(resume.events.levels.some(e=>e.level===1 && e.success && e.hints===1),
       "Po wznowieniu wzoru zniknęła użyta podpowiedź");
 
-    const first = await open("przeprawa-rzeka", {curLevel:5, maxUnlocked:13, solved:[0,1,2,3,4]});
+    const first = await open("przeprawa-rzeka", {curLevel:5, maxUnlocked:13, solved:[...Array(44).keys()].filter(i => ![5,6].includes(i))});
     await first.page.tap("#hintBtn");
     await first.page.tap("#resetBtn");
     assert(await first.page.textContent("#hintBtn")==="💡1", "Reset odnowił podpowiedź");
@@ -147,7 +148,7 @@ export async function mathFlow(browser, {attachKidsEnv, startGame, goNext, asser
     await cross(0,1);
     await goNext(boat,"#nextBtn");
     await boat.tap("#lvlLabel");
-    await boat.locator("#lvlPickerGrid button").nth(5).tap();
+    await boat.locator("#lvlPickerGrid button").nth(27).tap();
     assert(await boat.textContent("#hintBtn")==="💡0", "Wygrana odnowiła limit podpowiedzi");
     await boat.tap("#hintBtn");
     await cross(0,2);
@@ -158,7 +159,7 @@ export async function mathFlow(browser, {attachKidsEnv, startGame, goNext, asser
     assert(wins.length===2 && wins[0].hints===2 && wins[1].hints===0,
       "Podpowiedzi sprzed resetu należą do pierwszej próby, a nie do samodzielnej powtórki");
     await boat.tap("#lvlLabel");
-    await boat.locator("#lvlPickerGrid button").nth(13).tap();
+    await boat.locator("#lvlPickerGrid button").nth(41).tap();
     assert((await boat.textContent("#rules")).includes("13 min"), "Na moście nadal liczymy czas");
     for (const {events} of [scale,replay,farm,share,clock,clockReplay,pattern,resume,first,river]) assert(!events.pageErrors.length, events.pageErrors.join(" "));
     return "równowaga, grupowanie, równe porcje i granica udźwigu";

@@ -8,10 +8,13 @@ export async function syllablesFlow(browser,{attachKidsEnv,startGame,goNext,asse
       const {events,persistedState}=await attachKidsEnv(page,{stateBox});
       await page.goto(url);
       await startGame(page);
-      await page.waitForFunction(()=>samples[0] && samples[1]);
+      await page.waitForFunction(()=>samples[0] && samples[1] && samples[2]);
       return {page,events,persistedState};
     };
-    const {page,events,persistedState}=await open();
+    // Ciche stacje (silent_flow.mjs), zbędne wagony i bilety (tickets_flow.mjs) oraz rodziny sylab (families_flow.mjs) mają numery 35–288.
+    // Tu są zaliczone, więc trasa je omija.
+    const others=Array.from({length:254},(_,i)=>35+i);
+    const {page,events,persistedState}=await open({raw:JSON.stringify({completed:others})});
     const choose=async (p,track,index)=>{
       await p.tap("#btnLevels");
       await p.tap(`[data-track="${track}"]`);
@@ -51,9 +54,11 @@ export async function syllablesFlow(browser,{attachKidsEnv,startGame,goNext,asse
       for(const [key,[start,duration,bank=0]] of Object.entries(SOUNDS)) {
         const track=samples[bank],rate=track.sampleRate;
         const wave=track.getChannelData(0).subarray(start*rate,(start+duration)*rate);
+        const loud=part=>Math.sqrt(part.reduce((sum,v)=>sum+v*v,0)/part.length);
         if(start+duration>track.duration || !wave.some(v=>Math.abs(v)>.02)) bad.push(key);
+        else if(loud(wave.subarray(-.015*rate))>.3*loud(wave)) bad.push(key+" urywa się w pół dźwięku");
       }
-      for(const id of routes.syllables) for(const {parts,lang} of LEVELS[id]) {
+      for(const id of routes.syllables) for(const {parts,lang} of LEVELS[id][0].asks ? [] : LEVELS[id]) {
         if(lang!=="pl") bad.push(lang);
         for(const text of parts) {
           const nuclei=text.replace(/I(?=[AĄEĘOÓUY])/g,"").replace("AU","A").match(/[AĄEĘIOÓUY]/g);
@@ -72,12 +77,12 @@ export async function syllablesFlow(browser,{attachKidsEnv,startGame,goNext,asse
         await page.waitForFunction(()=>W===innerWidth);
       }
       const {word,parts}=await play(page,"syllables");
-      const size=i<48?2:i<80?3:4;
-      assert(parts.length===size && !unique.has(word),"Powtórka lub skok trudności: "+word);
+      // O kolejności decydują poznane sylaby (sprawdza to families_flow.mjs), a nie sama długość słowa. Cztery sylaby są na końcu.
+      assert((parts.length===4)===(i>79) && !unique.has(word),"Powtórka lub skok trudności: "+word);
       assert(events.speaks.some(s=>s.lang==="pl-PL" && s.text===word.toLowerCase()),"Nie przeczytano słowa "+word);
       unique.add(word);
     }
-    assert(await page.evaluate(()=>task.word==="MAMA" && saved.completed.length===24),"Koniec trasy przeniósł do głosek");
+    assert(await page.evaluate(()=>level===routes.syllables[0] && saved.completed.length===278),"Koniec trasy przeniósł do głosek");
     assert(events.levels.length===24 && events.levels.every(l=>l.success),"Zaliczenia stacji sylab");
     // Powtarzanie tej samej pozycji nie rozwiąże SŁOŃ-CE. Sprawdzamy nową próbkę w czasie rzeczywistym.
     await choose(page,"syllables",24);
@@ -101,7 +106,7 @@ export async function syllablesFlow(browser,{attachKidsEnv,startGame,goNext,asse
       for(let i=0;i<count;i++) await play(page,key);
       assert(await page.evaluate(index=>level===index,index),"Pętla ćwiczeń zmieniła język lub trasę");
     }
-    assert(events.progress.at(-1)?.done && events.progress.at(-1).score===34,"Błędna liczba ukończonych stacji");
+    assert(events.progress.at(-1)?.done && events.progress.at(-1).score===288,"Błędna liczba ukończonych stacji");
     await choose(page,"free");
     assert(JSON.parse(persistedState.raw).level===16,"Wolna zabawa utraciła swój identyfikator");
     assert(!events.pageErrors.length,events.pageErrors.join(" "));
@@ -110,8 +115,9 @@ export async function syllablesFlow(browser,{attachKidsEnv,startGame,goNext,asse
     const legacy={level:3,done:7,lang:"en",progress:{3:{step:1,stats:{moves:3,hints:1,mistakes:1,seconds:4}}}};
     const old=await open({raw:JSON.stringify(legacy)});
     const p=old.page;
-    assert(await p.evaluate(()=>task.word==="MAPA" && ui==="en" && saved.completed.join()==="0,1,2"),
-      "Stary zapis po BU-TY powinien dać MA-PA niezależnie od języka");
+    assert(await p.evaluate(()=>level===routes.syllables[0] && ui==="pl" && saved.completed.join()==="0,1,2"),
+      "Stary zapis po BU-TY powinien otworzyć po polsku pierwszą rodzinę sylab");
+    await choose(p,"syllables",17);
     await p.tap("#btnHint");await p.tap("#btnHint");await p.tap("#btnReset");
     await choose(p,"sounds",3);
     assert(await p.evaluate(()=>task.word==="DOM" && stats.hints===1 && stats.mistakes===1),
@@ -125,7 +131,7 @@ export async function syllablesFlow(browser,{attachKidsEnv,startGame,goNext,asse
       "Podpowiedź przesunęła wagon albo zmieniła zadanie");
     await resumed.page.close();
     const skipped=await open({raw:JSON.stringify({level:8,done:7,lang:"pl"})});
-    assert(await skipped.page.evaluate(()=>level===17 && task.word==="MAPA"),
+    assert(await skipped.page.evaluate(()=>level===routes.syllables[0]),
       "Zapis z dawnej stacji sylab nie wrócił na pierwszą niezaliczoną");
     await skipped.page.close();
     assert(!old.events.pageErrors.length && !resumed.events.pageErrors.length && !skipped.events.pageErrors.length,"Błąd wznowienia");

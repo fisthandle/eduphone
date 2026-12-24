@@ -24,6 +24,7 @@ javac --release 17 -d "$OUT"/test-classes \
     src/pl/devices/kids/ProfileRules.java \
     src/pl/devices/kids/PolicyRules.java \
     src/pl/devices/kids/ScreenBlocks.java \
+    src/pl/devices/kids/DayCard.java \
     ../tests/KidsLogicTest.java
 java -cp "$OUT"/test-classes pl.devices.kids.KidsLogicTest
 

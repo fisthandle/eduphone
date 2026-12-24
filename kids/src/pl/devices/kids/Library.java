@@ -9,14 +9,18 @@ import android.util.LruCache;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
@@ -26,6 +30,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -147,7 +152,7 @@ final class Library {
         final String tier;
         final String unlockDate;
         final String learningDomain;
-        final String learningStage;
+        final int learningStage;
         final boolean listening;
         final String goal;
         final String home;
@@ -167,9 +172,8 @@ final class Library {
             this.tier = tier;
             this.unlockDate = unlockDate;
             Object domain = learning != null ? learning.opt("domain") : null;
-            Object stage = learning != null ? learning.opt("stage") : null;
             learningDomain = domain instanceof String ? ((String) domain).trim() : null;
-            learningStage = stage instanceof String || stage instanceof Number ? stage.toString().trim() : null;
+            learningStage = learning != null ? learning.optInt("stage") : 0;
             listening = learning != null && learning.optBoolean("listening", false);
             goal = learning != null ? optNonEmpty(learning, "goal") : null;
             home = learning != null ? optNonEmpty(learning, "home") : null;
@@ -195,8 +199,18 @@ final class Library {
         return values;
     }
 
-    static boolean isGameUnlocked(GameItem g, String today, Set<String> masteredSkills) {
-        return g != null && RotationRules.isUnlocked(g.unlockDate, today, g.requiresAny, masteredSkills);
+    static RotationRules.Entry entryOf(GameItem g) {
+        return new RotationRules.Entry(g.id, g.group, g.tier, g.unlockDate, g.requiresAny, g.learningDomain, g.learningStage);
+    }
+
+    /** Dział gry do nauki na karcie rodzica, a dla pozostałych gier null. */
+    static String lessonOf(GameItem g) {
+        RotationRules.Entry e = g != null ? entryOf(g) : null;
+        return e == null || !e.isLesson() ? null : e.reading ? "Czytanie" : "Liczby";
+    }
+
+    static boolean isGameUnlocked(GameItem g, String today, RotationRules.State state, Set<String> masteredSkills) {
+        return g != null && RotationRules.isUnlocked(entryOf(g), state, today, masteredSkills);
     }
 
     static final class ShelfResult {
@@ -243,14 +257,16 @@ final class Library {
         final int color;
         final String icon;
         final String hash;
+        final String tag;
 
-        Adventure(String gameId, String title, String subtitle, int color, String icon, String hash) {
+        Adventure(String gameId, String title, String subtitle, int color, String icon, String hash, String tag) {
             this.gameId = gameId;
             this.title = title;
             this.subtitle = subtitle;
             this.color = color;
             this.icon = icon;
             this.hash = hash;
+            this.tag = tag;
         }
     }
 
@@ -261,12 +277,17 @@ final class Library {
         final List<VideoSeries> videos;
         final List<AudioStory> audio;
         final List<GameItem> games;
+        /** Pytanie z wyprawy dla gry, np. „Którędy przejdzie robot?”. */
+        final Map<String, String> questions;
+        /** Nagranie z wyprawy dla gry, do posłuchania w przerwie od ekranu. */
+        final Map<String, String> stories;
         final List<String> music;
         final Map<String, String> musicTitles;
         final List<ExternalApp> externalApps;
 
         Catalog(String loadError, int maxVisibleGames, Adventure adventure, List<VideoSeries> videos,
-                List<AudioStory> audio, List<GameItem> games, List<String> music,
+                List<AudioStory> audio, List<GameItem> games, Map<String, String> questions,
+                Map<String, String> stories, List<String> music,
                 Map<String, String> musicTitles, List<ExternalApp> externalApps) {
             this.loadError = loadError;
             this.maxVisibleGames = maxVisibleGames > 0 ? maxVisibleGames : RotationRules.DEFAULT_MAX_VISIBLE;
@@ -274,6 +295,8 @@ final class Library {
             this.videos = videos;
             this.audio = audio;
             this.games = games;
+            this.questions = questions;
+            this.stories = stories;
             this.music = music;
             this.musicTitles = musicTitles != null ? musicTitles : new HashMap<>();
             this.externalApps = externalApps;
@@ -321,6 +344,8 @@ final class Library {
         final RotationRules.State audioRotation = new RotationRules.State();
         String lastPlayedGameId;
         JSONObject masteryV2 = new JSONObject();
+        /** Zaliczone plansze i długość trasy, tak jak podała je gra. W nauce czytania trzecia liczba to plansze przeczytane bez głosu. */
+        final Map<String, int[]> course = new HashMap<>();
 
         MasteryRules.State attemptsFor(String gameId) {
             return readMastery(masteryV2.optJSONObject(gameId));
@@ -328,11 +353,9 @@ final class Library {
 
         Set<String> masteredSkills() {
             Set<String> skills = new HashSet<>();
-            for (Iterator<String> it = masteryV2.keys(); it.hasNext(); ) {
-                String id = it.next();
-                JSONObject skill = masteryV2.optJSONObject(id);
-                if (skill != null && Boolean.TRUE.equals(skill.opt("mastered"))) skills.add(id);
-            }
+            course.forEach((id, c) -> {
+                if (MasteryRules.mastered(c[0], c[1])) skills.add(id);
+            });
             return skills;
         }
     }
@@ -348,7 +371,7 @@ final class Library {
         return d;
     }
 
-    static final String APP_VERSION = "0.13.1";
+    static final String APP_VERSION = "0.14.0";
 
     static File stateDir(Context c) {
         return stateDir(c, Policy.activeProfileId(c));
@@ -407,6 +430,18 @@ final class Library {
         }
     }
 
+    /** Sylaby, których dziecko nie przeczytało w grze od razu (`weak` w zapisie „Pociągu”), od ostatniej. */
+    static List<String> weakParts(Context c, String profileId, String gameId) {
+        List<String> out = new ArrayList<>();
+        try {
+            JSONArray weak = new JSONObject(loadGameState(c, profileId, gameId)).optJSONArray("weak");
+            for (int i = weak != null ? weak.length() : 0; i > 0; i--) out.add(weak.optString(i - 1));
+        } catch (org.json.JSONException ignored) {
+            // loadGameState zawsze oddaje poprawny zapis.
+        }
+        return out;
+    }
+
     static synchronized void saveGameState(Context c, String gameId, String json) {
         saveGameState(c, Policy.activeProfileId(c), gameId, json);
     }
@@ -448,7 +483,8 @@ final class Library {
             if (hadManifestBefore) {
                 // Fail-closed: wcześniej istniał manifest, więc błąd FUSE / usunięcie nie może otworzyć YouTube Kids.
                 return new Catalog("missing_manifest", RotationRules.DEFAULT_MAX_VISIBLE, null, new ArrayList<>(),
-                    new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new HashMap<>(), new ArrayList<>());
+                    new ArrayList<>(), new ArrayList<>(), new HashMap<>(), new HashMap<>(), new ArrayList<>(),
+                    new HashMap<>(), new ArrayList<>());
             }
             return initialFallbackCatalog();
         }
@@ -460,6 +496,8 @@ final class Library {
             List<VideoSeries> videos = parseVideos(root.optJSONArray("videos"));
             List<AudioStory> audio = parseAudio(root.optJSONArray("audio"));
             List<GameItem> games = parseGames(root.optJSONArray("games"));
+            Map<String, String> questions = parseExpeditions(root.optJSONArray("expeditions"), "title");
+            Map<String, String> stories = parseExpeditions(root.optJSONArray("expeditions"), "trackId");
             JSONArray musicArr = root.optJSONArray("music");
             List<String> music = parseMusic(musicArr);
             Map<String, String> musicTitles = parseMusicTitles(musicArr);
@@ -467,11 +505,13 @@ final class Library {
             if (!hadManifestBefore) {
                 Policy.prefs(c).edit().putBoolean("hadManifest", true).apply();
             }
-            return new Catalog(null, maxVisible, adventure, videos, audio, games, music, musicTitles, apps);
+            return new Catalog(null, maxVisible, adventure, videos, audio, games, questions, stories, music, musicTitles,
+                apps);
         } catch (Exception e) {
             // Fail-closed przy uszkodzonym lub nieczytelnym library.json.
             return new Catalog("invalid_manifest", RotationRules.DEFAULT_MAX_VISIBLE, null, new ArrayList<>(),
-                new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new HashMap<>(), new ArrayList<>());
+                new ArrayList<>(), new ArrayList<>(), new HashMap<>(), new HashMap<>(), new ArrayList<>(),
+                new HashMap<>(), new ArrayList<>());
         }
     }
 
@@ -506,6 +546,17 @@ final class Library {
         return out;
     }
 
+    /** Gra z wyprawy i wybrane pole tej wyprawy. */
+    private static Map<String, String> parseExpeditions(JSONArray expeditions, String key) {
+        Map<String, String> out = new HashMap<>();
+        for (int i = 0; expeditions != null && i < expeditions.length(); i++) {
+            JSONObject o = expeditions.optJSONObject(i);
+            String value = o != null ? optNonEmpty(o, key) : null;
+            if (value != null) out.put(o.optString("gameId", ""), value);
+        }
+        return out;
+    }
+
     private static Adventure parseAdventure(JSONObject o) {
         if (o == null) return null;
         String id = o.optString("id", "");
@@ -513,7 +564,8 @@ final class Library {
         if (id.isEmpty() || title.isEmpty()) return null;
         String subtitle = o.optString("subtitle", "");
         int color = parseColor(o.optString("color", "#167369"), 0xFF167369);
-        return new Adventure(id, title, subtitle, color, optNonEmpty(o, "icon"), optNonEmpty(o, "hash"));
+        return new Adventure(id, title, subtitle, color, optNonEmpty(o, "icon"), optNonEmpty(o, "hash"),
+            "✨ WSPÓLNA PRZYGODA");
     }
 
     private static Catalog initialFallbackCatalog() {
@@ -521,7 +573,7 @@ final class Library {
         // Domyślnie YouTube Kids wyłączony do czasu jawnego włączenia w library.json.
         apps.add(new ExternalApp(Policy.YT, "YouTube Kids", "video", false, false));
         return new Catalog(null, RotationRules.DEFAULT_MAX_VISIBLE, null, new ArrayList<>(), new ArrayList<>(),
-            new ArrayList<>(), new ArrayList<>(), new HashMap<>(), apps);
+            new ArrayList<>(), new HashMap<>(), new HashMap<>(), new ArrayList<>(), new HashMap<>(), apps);
     }
 
     private static List<VideoSeries> parseVideos(JSONArray arr) {
@@ -682,6 +734,17 @@ final class Library {
             p.lastPlayedGameId = optNonEmpty(root, "lastPlayedGame");
             JSONObject mastery = root.optJSONObject("masteryV2");
             if (mastery != null) p.masteryV2 = mastery;
+            JSONObject course = root.optJSONObject("course");
+            if (course != null) {
+                for (Iterator<String> it = course.keys(); it.hasNext(); ) {
+                    String k = it.next();
+                    JSONArray place = course.optJSONArray(k);
+                    if (place == null) continue;
+                    int[] numbers = new int[Math.max(2, place.length())];
+                    for (int i = 0; i < numbers.length; i++) numbers[i] = place.optInt(i);
+                    p.course.put(k, numbers);
+                }
+            }
             JSONObject ca = root.optJSONObject("completedAudio");
             if (ca != null) {
                 for (Iterator<String> it = ca.keys(); it.hasNext(); ) {
@@ -700,6 +763,9 @@ final class Library {
     private static void readRotation(JSONObject rot, RotationRules.State state) {
         if (rot == null) return;
         state.lastRotationDay = optNonEmpty(rot, "day");
+        state.favourite = optNonEmpty(rot, "favourite");
+        JSONArray days = rot.optJSONArray("days");
+        for (int i = 0; days != null && i < days.length(); i++) state.activeDays.add(days.optString(i));
         JSONArray shelf = rot.optJSONArray("shelf");
         if (shelf != null) {
             for (int i = 0; i < shelf.length(); i++) {
@@ -726,6 +792,12 @@ final class Library {
                 m.lastPlayed = optNonEmpty(go, "lastPlayed");
                 m.restUntil = optNonEmpty(go, "restUntil");
                 m.sessions = Math.max(0, go.optInt("sessions", 0));
+                m.daySessions = go.optInt("daySessions", m.sessions);
+                m.days = go.optInt("days", m.sessions);
+                m.turns = go.optInt("turns", 0);
+                m.turnDay = optNonEmpty(go, "turnDay");
+                m.turnDays = go.optInt("turnDays", 0);
+                m.turnWins = go.optInt("turnWins", 0);
             }
         }
     }
@@ -733,6 +805,8 @@ final class Library {
     private static JSONObject writeRotation(RotationRules.State state) throws org.json.JSONException {
         JSONObject rot = new JSONObject();
         if (state.lastRotationDay != null) rot.put("day", state.lastRotationDay);
+        if (state.favourite != null) rot.put("favourite", state.favourite);
+        rot.put("days", new JSONArray(state.activeDays));
         JSONArray shelf = new JSONArray();
         for (String id : state.shelfIds) shelf.put(id);
         rot.put("shelf", shelf);
@@ -748,7 +822,9 @@ final class Library {
             if (m.firstShown != null) go.put("firstShown", m.firstShown);
             if (m.lastPlayed != null) go.put("lastPlayed", m.lastPlayed);
             if (m.restUntil != null) go.put("restUntil", m.restUntil);
-            if (m.sessions > 0) go.put("sessions", m.sessions);
+            if (m.sessions > 0) go.put("sessions", m.sessions).put("daySessions", m.daySessions).put("days", m.days);
+            if (m.turns + m.turnDays + m.turnWins > 0) go.put("turns", m.turns).put("turnDays", m.turnDays).put("turnWins", m.turnWins);
+            if (m.turnDay != null) go.put("turnDay", m.turnDay);
             gamesObj.put(e.getKey(), go);
         }
         rot.put("games", gamesObj);
@@ -779,6 +855,9 @@ final class Library {
                 root.put("audioRotation", writeRotation(p.audioRotation));
             }
             if (p.masteryV2.length() > 0) root.put("masteryV2", p.masteryV2);
+            JSONObject course = new JSONObject();
+            for (Map.Entry<String, int[]> e : p.course.entrySet()) course.put(e.getKey(), new JSONArray(e.getValue()));
+            if (course.length() > 0) root.put("course", course);
             writeAtomic(new File(stateDir(c, profileId), "progress.json"), root.toString(2) + "\n");
         } catch (Exception ignored) {
         }
@@ -793,35 +872,27 @@ final class Library {
                 recent.add(Math.max(0, attempts.optInt(i, 0)));
             }
         }
-        Set<Integer> levels = new HashSet<>();
-        JSONArray ids = skill.optJSONArray("levels");
-        if (ids != null) {
-            for (int i = 0; i < ids.length() && levels.size() < 3; i++) {
-                int level = ids.optInt(i, 0);
-                if (level > 0) levels.add(level);
-            }
-        }
-        return new MasteryRules.State(recent, levels, stringSet(skill.optJSONArray("days")),
-            Boolean.TRUE.equals(skill.opt("mastered")));
+        return new MasteryRules.State(recent);
     }
 
     // Identyfikator gry z game_level jest kluczem umiejętności także dla starszych katalogów.
     static synchronized void recordMastery(Context c, String profileId, String gameId, int level,
                                            boolean success, int mistakes, int hints) {
         Progress p = loadProgress(c, profileId);
-        MasteryRules.State previous = p.attemptsFor(gameId);
-        MasteryRules.State next = MasteryRules.record(previous, level, success, mistakes, hints, todayKey());
+        MasteryRules.State next = MasteryRules.record(p.attemptsFor(gameId), level, success, mistakes, hints);
+        if (MasteryRules.independent(level, success, mistakes, hints)) p.rotation.metaOf(gameId).turnWins++;
         try {
-            JSONObject skill = new JSONObject();
-            skill.put("recent", new JSONArray(next.recent));
-            skill.put("levels", new JSONArray(next.levels));
-            skill.put("days", new JSONArray(next.days));
-            skill.put("ready", next.ready());
-            skill.put("mastered", next.mastered());
-            p.masteryV2.put(gameId, skill);
+            p.masteryV2.put(gameId, new JSONObject().put("recent", new JSONArray(next.recent)));
             saveProgress(c, profileId, p);
         } catch (org.json.JSONException ignored) {
         }
+    }
+
+    static synchronized void recordCourse(Context c, String profileId, String gameId, int done, int total, int read) {
+        Progress p = loadProgress(c, profileId);
+        int[] now = read < 0 ? new int[] {done, total} : new int[] {done, total, read};
+        if (Arrays.equals(now, p.course.put(gameId, now))) return;
+        saveProgress(c, profileId, p);
     }
 
     static synchronized void recordGamePlayed(Context c, String gameId) {
@@ -836,18 +907,43 @@ final class Library {
         saveProgress(c, profileId, p);
     }
 
-    /** Ostatnio grana (lub najpopularniejsza) gra do szybkiego 1-dotykowego skrótu na ekranie głównym. */
+    /**
+     * Duży kafel na ekranie głównym. Przygoda z katalogu czeka, aż dziecko do niej zajrzy. Potem kafel sam podpowiada
+     * grę z dzisiejszej półki. Rodzic i gość ({@code shelf == null}) widzą zawsze przygodę z katalogu.
+     */
+    static Adventure adventureFor(Catalog cat, Progress p, ShelfResult shelf, String today) {
+        GameItem chosen = cat.adventure != null ? cat.findGame(cat.adventure.gameId) : null;
+        if (shelf == null) return chosen != null ? cat.adventure : null;
+        if (chosen != null && isGameUnlocked(chosen, today, shelf.state, shelf.masteredSkills)) {
+            RotationRules.GameMeta m = shelf.state.games.get(chosen.id);
+            if (m == null || m.lastPlayed == null) return cat.adventure;
+        }
+        List<String> ids = new ArrayList<>();
+        for (GameItem g : shelf.visible) ids.add(g.id);
+        String id = RotationRules.spotlight(ids, shelf.state, p.lastPlayedGameId);
+        if (id == null) return null;
+        GameItem g = cat.findGame(id);
+        String tag = RotationRules.BADGE_NEW.equals(shelf.badges.get(id)) ? "🆕 NOWA GRA" : "✨ NA DZIŚ";
+        return new Adventure(id, g.title, cat.questions.get(id), g.color, g.icon, null, tag);
+    }
+
+    /**
+     * Gra do skrótu na ekranie głównym. Na małej półce to przez cały dzień wczorajszy przebój, więc dziecko ma pod ręką
+     * czwartą grę. Ostatnio grana po pierwszej zabawie powtarzałaby kafel z półki.
+     */
     static GameItem getQuickFavoriteGame(Progress p, Catalog cat, String excludeGameId, String today,
-                                         Set<String> masteredSkills) {
+                                         Set<String> masteredSkills, ShelfResult shelf) {
+        GameItem hit = shelf == null || shelf.state.favourite == null ? null : cat.findGame(shelf.state.favourite);
+        if (hit != null && !hit.id.equals(excludeGameId) && isGameUnlocked(hit, today, p.rotation, masteredSkills)) return hit;
         if (p.lastPlayedGameId != null && !p.lastPlayedGameId.equals(excludeGameId)) {
             GameItem g = cat.findGame(p.lastPlayedGameId);
-            if (g != null && isGameUnlocked(g, today, masteredSkills)) return g;
+            if (g != null && isGameUnlocked(g, today, p.rotation, masteredSkills)) return g;
         }
         GameItem best = null;
         String bestDay = "";
         int bestSessions = -1;
         for (GameItem g : cat.games) {
-            if (g.id.equals(excludeGameId) || !isGameUnlocked(g, today, masteredSkills)) continue;
+            if (g.id.equals(excludeGameId) || !isGameUnlocked(g, today, p.rotation, masteredSkills)) continue;
             RotationRules.GameMeta m = p.rotation.games.get(g.id);
             if (m == null || m.lastPlayed == null) continue;
             int cmp = m.lastPlayed.compareTo(bestDay);
@@ -860,9 +956,9 @@ final class Library {
         if (best != null) return best;
         // Fallback: ulubione „Wyjedź autkiem” lub pierwsza odblokowana gra.
         GameItem cars = cat.findGame("wyjedz-autkiem");
-        if (cars != null && !cars.id.equals(excludeGameId) && isGameUnlocked(cars, today, masteredSkills)) return cars;
+        if (cars != null && !cars.id.equals(excludeGameId) && isGameUnlocked(cars, today, p.rotation, masteredSkills)) return cars;
         for (GameItem g : cat.games) {
-            if (!g.id.equals(excludeGameId) && isGameUnlocked(g, today, masteredSkills)) return g;
+            if (!g.id.equals(excludeGameId) && isGameUnlocked(g, today, p.rotation, masteredSkills)) return g;
         }
         return null;
     }
@@ -889,7 +985,7 @@ final class Library {
                     RotationRules.GameMeta m = p.rotation.metaOf(gid);
                     long lm = f.lastModified();
                     m.lastPlayed = lm > 0 ? df.format(new Date(lm)) : today;
-                    m.sessions = 1;
+                    m.sessions = m.days = 1;
                     seeded = true;
                 }
             }
@@ -897,7 +993,7 @@ final class Library {
         List<RotationRules.Entry> entries = new ArrayList<>(cat.games.size());
         Map<String, GameItem> byId = new HashMap<>();
         for (GameItem g : cat.games) {
-            entries.add(new RotationRules.Entry(g.id, g.group, g.tier, g.unlockDate, g.requiresAny, g.learningDomain));
+            entries.add(entryOf(g));
             byId.put(g.id, g);
         }
         Set<String> masteredSkills = p.masteredSkills();
@@ -948,11 +1044,7 @@ final class Library {
         // najświeższe), żeby dziecko mogło dokończyć albo posłuchać ulubionej jeszcze raz.
         List<AudioStory> recent = new ArrayList<>();
         for (AudioStory s : byId.values()) {
-            RotationRules.GameMeta m = p.audioRotation.games.get(s.id);
-            if (m != null && m.lastPlayed != null
-                    && RotationRules.daysBetween(m.lastPlayed, today) <= RotationRules.ACTIVE_FAV_DAYS) {
-                recent.add(s);
-            }
+            if (RotationRules.playedLately(p.audioRotation, s.id, today)) recent.add(s);
         }
         recent.sort((a, b) -> {
             boolean ua = nextAudioIndex(a, p) >= 0;
@@ -1087,6 +1179,7 @@ final class Library {
     // --- log aktywności ---
 
     private static final long MAX_EVENTS_BYTES = 16L * 1024L * 1024L;
+    private static final long WEEK_LOG_BYTES = 8L * 1024L * 1024L;
     private static final ExecutorService LOG_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "kids-event-log");
         t.setDaemon(true);
@@ -1158,6 +1251,54 @@ final class Library {
                 fos.write(line.getBytes(StandardCharsets.UTF_8));
             }
         } catch (Exception ignored) {
+        }
+    }
+
+    /** Zdarzenia dziecka z ostatnich siedmiu dni, po dacie. Tydzień z zapasem mieści się w końcówce logu. */
+    static TreeMap<String, DayCard> loadWeek(Context c) {
+        TreeMap<String, DayCard> week = new TreeMap<>();
+        String from = RotationRules.addDays(todayKey(), 1 - DayCard.WEEK_DAYS);
+        File f = new File(stateDir(c, Policy.childProfileId(c)), "events.jsonl");
+        try (FileInputStream in = new FileInputStream(f)) {
+            in.getChannel().position(Math.max(0, f.length() - WEEK_LOG_BYTES));
+            BufferedReader lines = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+            for (String line; (line = lines.readLine()) != null; ) {
+                // Dotknięć jest najwięcej, a karta ich nie potrzebuje.
+                if (!line.contains("\"type\":\"game_tap\"") && !line.contains("\"type\":\"ui_")) addToWeek(week, from, line);
+            }
+        } catch (IOException ignored) {
+            // Bez logu karta pokazuje sam czas ekranu.
+        }
+        return week;
+    }
+
+    private static void addToWeek(Map<String, DayCard> week, String from, String line) {
+        JSONObject ev;
+        try {
+            ev = new JSONObject(line);
+        } catch (org.json.JSONException ignored) {
+            return;
+        }
+        String ts = ev.optString("ts");
+        if (ts.length() < 10 || ts.compareTo(from) < 0) return;
+        DayCard card = week.computeIfAbsent(ts.substring(0, 10), k -> new DayCard());
+        String id = ev.optString("id");
+        String title = ev.optString("title");
+        switch (ev.optString("type")) {
+            case "game":
+                card.played(id, title, ev.optInt("durationSec"));
+                break;
+            case "game_level":
+                if (ev.has("reason")) card.left(id, title, ev.optInt("level"), ev.optInt("timeSec"));
+                else card.board(id, title, ev.optInt("level"), ev.optBoolean("success"), ev.optBoolean("scored", true));
+                break;
+            case "game_action":
+                if ("level_start".equals(ev.optString("action"))) card.opened(id);
+                break;
+            case "audio":
+                card.listened(ev.optInt("listenedSec"));
+                break;
+            default:
         }
     }
 

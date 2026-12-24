@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="pl.devices.kids"
-    android:versionCode="18"
-    android:versionName="0.13.1">
+    android:versionCode="19"
+    android:versionName="0.14.0">
 
     <uses-sdk android:minSdkVersion="34" android:targetSdkVersion="37" />
 
@@ -30,6 +30,7 @@
 
     <!-- testOnly: pozwala zdjąć Device Ownera przez `dpm remove-active-admin`. -->
     <application
+        android:name=".KidsApp"
         android:label="Misiofon"
         android:allowBackup="false"
         android:testOnly="true"
@@ -67,6 +68,11 @@
             android:name=".GameActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden" />
+
+        <activity
+            android:name=".BatteryActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
 
         <service
             android:name=".AudioService"

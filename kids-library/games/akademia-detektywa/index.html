@@ -41,7 +41,30 @@ svg{display:block;width:100%;height:100%;pointer-events:none}
 .error{outline-color:#ff8069}
 .stamp use{transform:rotate(-13deg);transform-origin:center}
 [hidden]{display:none!important}
-.invite .photo:after{content:"";position:absolute;inset:0;border-radius:inherit;border:3px solid #ffc338;pointer-events:none;animation:pulse 1.4s ease-in-out infinite alternate}
+.sign{flex:1;position:relative;flex-direction:column;gap:3px;padding:20px 5px 5px;border-radius:22px;background:linear-gradient(165deg,#fff,#c8e8f4);box-shadow:0 4px 5px #061a2273}
+.sign:before{content:"";position:absolute;top:-11px;left:22%;width:24px;height:13px;background:#fff;clip-path:path("M2 13Q6 6 0 0Q17 3 24 13Z")}
+.sign .num{left:0;right:0;top:2px;text-align:center;color:#1d6d95;font-size:18px}
+.sign>svg{flex:1}
+.heads{width:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:1px 2px;color:#d9822b}
+.heads svg{width:15px;height:15px}
+.heads .gone{color:#7fa0ad4d}
+.asleep~#clues .sign{filter:saturate(.35);opacity:.72}
+#owl{--tall:76px;grid-area:owl;gap:4px;background:none;box-shadow:none}
+#owl>svg{width:var(--tall);flex:none}
+#owl .lids{opacity:0;animation:blink 5s infinite}
+#owl.asleep .lids{opacity:1;animation:doze .6s 1.8s backwards}
+@keyframes blink{0%,94%,100%{opacity:0}95%,98%{opacity:1}}
+@keyframes doze{from{opacity:0}}
+#asks{display:grid;gap:2px}
+#asks svg{width:calc(5px + var(--tall)/3.6);height:auto}
+#asks .used{opacity:.22}
+.turn{animation:turn .34s ease-out}
+@keyframes turn{from{transform:rotateY(88deg)}}
+.hop{animation:hop .55s ease-out}
+@keyframes hop{25%{transform:translateY(-9px)}50%{transform:none}72%{transform:translateY(-5px)}}
+.shake{animation:shake .36s}
+@keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+#desk:not(.tour) .invite>:is(.photo,.sign):after,.photo.last:after{content:"";position:absolute;inset:0;border-radius:inherit;border:3px solid #ffc338;pointer-events:none;animation:pulse 1.4s ease-in-out infinite alternate}
 @keyframes pulse{from{opacity:0}to{opacity:1}}
 #board.treasure{grid-template-columns:repeat(var(--count),minmax(0,1fr));grid-template-rows:1.35fr 1fr;gap:8px;touch-action:none}
 .slot{position:relative;min-width:52px;min-height:52px;background:linear-gradient(#fff5d5,#eec388);border:2px solid #ffe6aa}
@@ -65,10 +88,14 @@ h2{text-align:center;font-size:20px;margin:0 0 10px}
 .play{width:100%;font-size:20px;min-height:48px;margin-top:12px}
 #legend,#levels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 #legend button{font-size:14px}
+#legend svg{width:26px;height:26px;flex:none}
 #levels button{font-size:20px;min-height:52px}
 #levels button.done{background:#a9e3b2}
 #levels button.current{outline:3px solid #3095d5}
-#levels{grid-template-columns:repeat(3,1fr);padding:0}
+#levels{grid-template-columns:repeat(6,1fr);padding:0}
+#levels button{position:relative}
+#levels button:has(svg){padding:0 15px 0 0}
+#levels svg{position:absolute;right:1px;bottom:0;width:21px;height:21px}
 #folder[open]{background:linear-gradient(#f6ba50 9px,#ffe9aa 10px,#fff6db);animation:open .38s ease-out;transform-origin:bottom}
 @keyframes open{from{opacity:0;transform:perspective(500px) rotateX(60deg)}}
 #folder h2{color:#1e7249;font-size:19px}
@@ -78,19 +105,33 @@ h2{text-align:center;font-size:20px;margin:0 0 10px}
 #proof b{flex:none;color:#006143;margin-left:auto;white-space:nowrap}
 #answer{display:flex;justify-content:center;height:min(19dvh,150px);margin:0 auto 6px}
 .example{position:relative;flex:1}.example~svg{flex:1}
+#board:is(.n5,.n8){grid-template-columns:repeat(6,minmax(0,1fr))}
+#board:is(.n5,.n8) .photo{grid-column:span 2}
+#board.n5 .photo:nth-child(4),#board.n8 .photo:nth-child(7){grid-column:2/span 2}
 @media (orientation:portrait){
- #board.three .photo:last-child{grid-column:span 2;width:calc(50% - 4.5px);justify-self:center}
+ #desk.witness{grid-template-areas:"hud hud" "owl title" "clues clues" "board board" "note note" "tools tools";grid-template-columns:auto minmax(0,1fr);grid-template-rows:46px auto clamp(90px,15dvh,145px) minmax(0,1fr) 42px 54px}
+ .witness #question{justify-content:flex-start;text-align:left}
+ #desk:has(.n2){grid-template-rows:46px auto minmax(0,1fr) minmax(0,2.4fr) 42px 54px}
+ #desk:has(.n2) #owl{--tall:136px}
+ #board.n3 .photo:last-child{grid-column:span 2;width:calc(50% - 4.5px);justify-self:center}
 }
 @media (orientation:landscape){
  #desk{grid-template-areas:"hud title title" "hud clues board" "hud note tools";grid-template-columns:61px minmax(180px,28%) minmax(0,1fr);grid-template-rows:44px minmax(0,1fr) 49px}
+ #desk.witness{grid-template-areas:"hud title title" "hud owl board" "hud clues board" "hud note tools";grid-template-rows:44px 72px minmax(0,1fr) 49px}
  #hud{flex-direction:column;margin:52px 0 0;gap:6px}
  #hud button{flex:1;max-height:58px;padding:0 2px;font-size:16px}
  #question{font-size:21px}
  #clues{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:10px}
  #clues .clue:nth-child(3):last-child{grid-column:span 2}
  #clues .clue:first-child:nth-last-child(2),#clues .clue:first-child:nth-last-child(2)+button{grid-column:span 2}
- #board:is(.three,.six){grid-template-columns:repeat(3,minmax(0,1fr))}
- #levels{grid-template-columns:repeat(6,1fr)}
+ #owl{--tall:70px}
+ .sign{padding:6px 8px 4px}
+ .sign .num{left:10px;text-align:left}
+ .heads{flex-wrap:nowrap;gap:1px}
+ #board:is(.n3,.n6){grid-template-columns:repeat(3,minmax(0,1fr))}
+ #board.n8{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #board.n8 .photo:nth-child(n){grid-column:auto}
+ #levels{grid-template-columns:repeat(11,1fr)}
  #note{font-size:12px}
  #proof b{font-size:12px}
  #legend{grid-template-columns:repeat(5,minmax(0,1fr))}
@@ -183,6 +224,24 @@ h2{text-align:center;font-size:20px;margin:0 0 10px}
   <path fill="url(#metal)" d="M22 44Q14 15 32 2Q50 15 42 44Z"/><path d="M22 15Q25 7 32 2Q39 7 42 15Z" fill="#ef614b"/>
   <circle cx="32" cy="26" r="7" fill="#309ed6"/><path fill="url(#gold)" d="M25 45L32 62L39 45Z"/>
  </g>
+ <g id="bird" stroke="#4a2d24" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M5 113Q58 106 115 112" stroke="#6d4527" stroke-width="11" fill="none"/><path d="M8 110Q58 103 112 109" stroke="#a8754a" fill="none"/>
+  <path d="M18 6Q34 19 60 17Q86 19 102 6Q107 24 102 38Q113 58 107 82Q99 109 60 109Q21 109 13 82Q7 58 18 38Q13 24 18 6Z" fill="#b9773f"/>
+  <path d="M18 6Q34 19 60 17Q86 19 102 6Q107 24 102 38Q113 58 107 82Q99 109 60 109Q21 109 13 82Q7 58 18 38Q13 24 18 6Z" fill="url(#fur)" stroke="none"/>
+  <path d="M60 60Q89 60 87 84Q83 108 60 108Q37 108 33 84Q31 60 60 60Z" fill="#ffe8c2" stroke="none"/>
+  <path d="M42 78q5 7 10 0M68 78q5 7 10 0M55 88q5 7 10 0M41 94q5 6 9 0M70 94q5 6 9 0" stroke="#c98a4e" fill="none"/>
+  <path d="M15 51Q4 71 13 93Q21 101 28 90Q32 70 22 49Q17 44 15 51ZM105 51Q116 71 107 93Q99 101 92 90Q88 70 98 49Q103 44 105 51Z" fill="#8a5630"/>
+  <path d="M44 107v6M52 108v6M68 108v6M76 107v6" stroke="#e08a25" stroke-width="5"/>
+  <g fill="#fff4da"><circle cx="39" cy="41" r="21"/><circle cx="81" cy="41" r="21"/></g>
+  <g fill="url(#gold)"><circle cx="41" cy="42" r="13"/><circle cx="79" cy="42" r="13"/></g>
+  <g stroke="none" fill="#241a22"><circle cx="42" cy="42" r="8.5"/><circle cx="78" cy="42" r="8.5"/><g fill="#fff"><circle cx="38.5" cy="38" r="3.4"/><circle cx="74.5" cy="38" r="3.4"/></g></g>
+  <path d="M60 47L69 56Q63 70 60 71Q57 70 51 56Z" fill="#f39a2d"/>
+ </g>
+ <g id="ask" stroke="#2a7196" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M12 3H38Q46 3 46 11V25Q46 33 38 33H23L5 41L11 33Q4 32 4 25V11Q4 3 12 3Z" fill="#fff"/>
+  <path d="M15 18h.1M25 18h.1M35 18h.1" stroke-width="7"/>
+ </g>
+ <path id="head" d="M5 9L4 2L10 5Q12 4.5 14 5L20 2L19 9Q23 13 20 18Q17 22 12 22Q7 22 4 18Q1 13 5 9Z" fill="currentColor"/>
 </defs>
 </svg>
 <main id="desk">
@@ -191,6 +250,7 @@ h2{text-align:center;font-size:20px;margin:0 0 10px}
   <button id="resetBtn">↺</button><button id="helpBtn" aria-label="Jak grać?">?</button>
  </nav>
  <button id="question"></button>
+ <button id="owl" hidden></button>
  <section id="clues"></section>
  <section id="board"></section>
  <div id="note" role="status"></div>
@@ -282,10 +342,15 @@ const LINES = {
     try: "Sprawdź tę poszlakę.",
     start: "Posłuchaj poszlak i skreśl, co nie pasuje.",
     pick: "Dotknij rozwiązania.",
+    witness: "Zapytaj sowę i skreśl, kto nie pasuje.",
+    also: "Ten też pasuje! Zapytaj o coś innego.",
+    interview: "Sowa jest świadkiem, widziała sprawcę. Dotknij szalika, czapki, okularów albo gwiazdki, a sowa odpowie. Ile dymków, tyle pytań. Wskaż sprawcę, gdy pasuje już tylko jedna osoba.",
+    owl: "Świadek",
     hHelp: KidsStart.pl.help,
     hLevels: "Wybierz sprawę. Zielone są już rozwiązane.",
     hLanguage: "Zmień język między polskim a angielskim.",
     hHint: "Żarówka pokazuje poszlakę i obrazek do porównania. Masz dwie podpowiedzi na sprawę.",
+    hPair: "Żarówka pokazuje dwa obrazki do porównania. Masz dwie podpowiedzi na sprawę.",
     hReset: "Zacznij sprawę od początku. Liczba podpowiedzi się nie zmieni.",
     hAsk: "Dotknij pytania nad planszą, żeby usłyszeć je jeszcze raz.",
     hClue: "Dotknij poszlaki, żeby jej posłuchać. Po rozwiązaniu sprawy dotknij kroku, żeby zobaczyć, co odpada.",
@@ -353,10 +418,15 @@ const LINES = {
     try: "Check this clue.",
     start: "Listen to the clues and cross out what does not fit.",
     pick: "Tap the answer.",
+    witness: "Ask the owl and cross out who does not fit.",
+    also: "This one fits too! Ask about something else.",
+    interview: "The owl is a witness, she saw who did it. Tap the scarf, the hat, the glasses or the star and the owl will answer. You get one question for each bubble. Point to the culprit when only one of them fits.",
+    owl: "Witness",
     hHelp: KidsStart.en.help,
     hLevels: "Pick a case. Green ones are solved.",
     hLanguage: "Switch between Polish and English.",
     hHint: "The light bulb shows a clue and a picture to compare. You have two hints per case.",
+    hPair: "The light bulb shows two pictures to compare. You have two hints per case.",
     hReset: "Start this case again. The number of hints stays the same.",
     hAsk: "Tap the question above the board to hear it again.",
     hClue: "Tap a clue to hear it. After solving the case tap a step to see what it rules out.",
@@ -416,11 +486,17 @@ function permutations(items) {
   return [...items].flatMap(id => permutations(items.replace(id,"")).map(rest => id+rest));
 }
 function mission(theme, clues, candidates) {
-  return {theme, clues:clues.split(" "), candidates};
+  return {theme, clues:clues.split(" "), candidates, rule:"start", manual:"intro"};
 }
 function treasure(items, clues) {
   // Pełna lista układów służy wyłącznie do wyjaśnienia dedukcji po wygranej.
-  return {...mission("treasure",clues,permutations(items)),items};
+  return {...mission("treasure",clues,permutations(items)),items,rule:"fill",manual:"rows"};
+}
+// Zamiast gotowych poszlak są pytania o szalik (w), czapkę, okulary i gwiazdkę, w kolejności na ekranie.
+// Świadek opisuje zawsze pierwszą osobę z listy. Sprawy są tak dobrane, że każda jego odpowiedź, w każdej
+// kolejności, zostawia najwięcej podejrzanych i wystarcza tylko jeden zestaw pytań: pomaga namysł, nie szczęście.
+function witness(theme, questions, signs, candidates) {
+  return {...mission(theme,"",candidates),questions,signs:[...signs],culprit:candidates[0],rule:"witness",manual:"interview"};
 }
 function shuffle(items) {
   const result = [...items];
@@ -451,8 +527,45 @@ const LEVELS = [
   treasure("KDC", "leftKG crownBlue nearCK"),
   treasure("KDCP", "eitherP edgeC nearCK nearPK"),
   treasure("KDCP", "betweenK leftKG nearCG nearCK"),
-  treasure("KDCP", "eitherKC edgeD betweenK leftCG")
+  treasure("KDCP", "eitherKC edgeD betweenK leftCG"),
+
+  // Jedno pytanie: bliźniaków różni jedna rzecz, potem troje różni szalik.
+  witness("cookie", 1, "hwso", ["gho","go"]),
+  witness("letter", 1, "hswo", ["ro","ros"]),
+  witness("letter", 1, "show", ["rho","rh"]),
+
+  witness("rocket", 1, "shwo", ["rh","gh","yho"]),
+  witness("cookie", 1, "owhs", ["ghos","rhos","y"]),
+
+  // Dwa pytania. W czterech sprawach z siedmiu szalik nic nie daje.
+  witness("cookie", 2, "wohs", ["ghs","gs","gos","ghos"]),
+  witness("letter", 2, "hsow", ["yos","ros","g","yo"]),
+  witness("cookie", 2, "ohws", ["go","rs","g","gos"]),
+  witness("letter", 2, "swho", ["gs","rs","ghs","y"]),
+  witness("rocket", 2, "whos", ["ghos","g","gos","gho"]),
+  witness("rocket", 2, "sohw", ["yh","ros","gh","yho"]),
+  witness("cookie", 2, "hows", ["gh","ros","ghs","gho"]),
+
+  witness("letter", 2, "hwos", ["gos","r","ros","gs","yos"]),
+  witness("rocket", 2, "whso", ["yo","rh","go","gos","yos"]),
+  witness("cookie", 2, "ohsw", ["gs","rs","rho","ghs","yo"]),
+
+  // Trzy pytania. Zbędne jest za każdym razem inne.
+  witness("letter", 3, "oswh", ["rhs","rs","rhos","go","ys","yhs"]),
+  witness("cookie", 3, "wsho", ["ghs","rhs","go","gh","ghos","yhos"]),
+  witness("letter", 3, "owsh", ["gh","g","ghs","gho","ys","yhos"]),
+  witness("cookie", 3, "hosw", ["yh","ros","rho","gh","y","yhs"]),
+
+  witness("rocket", 3, "shwo", ["go","r","ro","ros","rhs","g","gs","gos"]),
+  witness("letter", 3, "sowh", ["rho","rs","ro","ros","rh","rhos","ghs","y"]),
+  witness("cookie", 3, "wosh", ["ys","rs","rhos","g","go","gh","yos","yhs"]),
+  witness("rocket", 3, "swoh", ["yo","rs","rhs","gh","y","yos","yho","yhos"]),
+  witness("cookie", 3, "wsoh", ["rh","r","ros","rhs","gs","gh","ghos","yho"])
 ];
+// Sprawy ze świadkiem mają nowe numery na końcu listy, a na trasie przeplatają dawne. Zapis i dziennik
+// używają numeru sprawy, a dziecko widzi miejsce na trasie.
+const ROUTE = [1,2,19,20,3,21,4,22,23,5,24,25,6,26,27,7,28,8,29,30,9,31,10,32,11,33,34,12,35,13,36,14,37,38,15,39,16,40,17,41,18,42];
+const stepOf = id => ROUTE.indexOf(id)+1;
 
 const svg = (box, content, cls="") => `<svg class="${cls}" viewBox="${box}" aria-hidden="true">${content}</svg>`;
 const use = (id,x=0,y=0,scale=1,color="") =>
@@ -460,6 +573,15 @@ const use = (id,x=0,y=0,scale=1,color="") =>
 const icon = id => svg("0 0 48 48",use(id),"icon");
 const wool = {r:"#ed3340",g:"#11ac65",y:"#ffcf1e"};
 const boxes = ["#ed4e4b","#318efa","#46ad60","#e7a41d"];
+const signOf = clue => wool[traits[clue]] ? "w" : traits[clue].at(-1);
+// Co świadek powie o tej osobie, zapytany o ten znak.
+const about = (person,sign) => Object.keys(traits).find(clue => signOf(clue) === sign && fits(person,clue));
+
+function signArt(sign) {
+  return svg("0 0 110 74",sign === "w"
+    ? use("scarf",50,0,.55,wool.r)+use("scarf",26,20,.55,wool.g)+use("scarf",2,40,.55,wool.y)
+    : sign === "s" ? use("s",20,2,1.45) : use(sign,2,sign === "h" ? 7 : 16,.96));
+}
 
 function clueArt(clue) {
   const trait = traits[clue];
@@ -525,7 +647,8 @@ function portrait(person,i) {
     const row = Array.from(person,(id,j) => use(id,8+80*j,0) + use("chest",3+80*j,67,1,boxes[j]));
     return svg(`0 -2 ${person.length*80} 126`,row.join(""));
   }
-  const kind = (level+i-1)%6;
+  // Bliźniaków różni tylko jedna rzecz. Siódma i ósma osoba mają kolor pierwszych dwóch, ale inną głowę.
+  const kind = (level+(current.candidates.length === 2 ? 0 : i)-1)%6, head = kind+(i > 5 ? 1 : 0);
   const paint = ["#ee984b","#ae7054","#b5b4b1","#e7ad6d","#fff2cb","#cf9575"][kind];
   const eye = '<ellipse cx="53" cy="91" rx="8" ry="11" fill="#292530"/><circle cx="50" cy="87" r="3" fill="white"/><ellipse cx="43" cy="107" rx="9" ry="4" fill="#e86464" opacity=".55"/>';
   const isRobot = current.theme === "rocket";
@@ -533,7 +656,7 @@ function portrait(person,i) {
     <ellipse cx="80" cy="185" rx="64" ry="7" fill="#674320" opacity=".22"/>
     <path d="M18 185Q23 125 80 127Q137 125 142 185Q80 194 18 185" fill="${isRobot ? "url(#metal)" : "#315c70"}" stroke="#263445" stroke-width="3"/>
     <path d="M35 183L40 168M125 183L120 168" stroke="#183640" stroke-width="3"/>
-    ${isRobot ? robot(kind,["#88bddd","#c3a6e8","#7bccc3","#839bc0","#e7a975","#b1c6d6"][kind]) : animal(kind,paint)}
+    ${isRobot ? robot(head,["#88bddd","#c3a6e8","#7bccc3","#839bc0","#e7a975","#b1c6d6"][kind]) : animal(head,paint)}
     ${eye}<g transform="translate(160) scale(-1 1)">${eye}</g>
     ${person.includes("o") ? use("o",25,69) : ""}
     ${person.includes("h") ? use("h",25,4) : ""}
@@ -544,12 +667,15 @@ function portrait(person,i) {
 const $ = selector => document.querySelector(selector);
 const MAX_HINTS = 2;
 const state = {level:1,lang:"pl",solved:[],hints:{},...KB.load()};
-const flow = KidsFlow.create({kind:"mission",max:LEVELS.length,state:state.flow});
-const course = KidsCourse.track(state,LEVELS.length,state.solved);
+const flow = KidsFlow.create({kind:"mission",max:ROUTE.length,state:state.flow});
+const course = KidsCourse.track(state,ROUTE,state.solved);
 const t = key => LINES[state.lang][key];
 let level, current, mode, mistakes, moves, started, used, nextLevel;
 const crossed = new Set();
 let slots, selected, drag;
+let tour, lastStamp = {};
+// Świadek: miejsca osób i ślad poprzednich podejść do tej samej sprawy oraz chwila wskazania przed czasem.
+let trail = {}, doubted = 0;
 const guard = KidsAdaptive.createConfidenceGuard({
   onBounceBack() {
     KB.logAction("adapt",{level,reason:"repeat_instructions"});
@@ -567,11 +693,17 @@ function button(parent, html, label, action) {
   $(parent).append(b);
   return b;
 }
-function say(...keys) { KB.speak(...keys.map(t)); }
+// Każde nowe zdanie przerywa oprowadzanie po poszlakach.
+function say(...keys) {
+  stopTour();
+  KB.speak(...keys.map(t));
+}
 function ask(automatic=false) {
   KB.logAction("question",{level});
   const key=current.items ? "fill" : current.theme;
-  if (!automatic || KidsVoice.introduce(key,level)) say(key);
+  if (automatic && !KidsVoice.introduce(key,level)) return false;
+  say(key);
+  return true;
 }
 function syncHints() {
   $("#hintBtn").textContent = "💡" + (MAX_HINTS-used);
@@ -588,19 +720,38 @@ function spotlight(clueIndex, personIndex, error=false, repeat=false) {
     el.classList.add("lit");
     if (error) el.classList.add("error");
   };
-  mark($("#clues").children[clueIndex]);
+  mark($(`#clues [data-clue="${clue}"]`));
   if (personIndex !== undefined) mark($("#board").children[personIndex]);
   $("#note").textContent = (clueIndex+1) + ". " + t(clue);
-  if (repeat) say(current.items ? "fill" : "start",clue);
+  if (repeat) say(current.rule,clue);
   else if (error) say("try",clue);
   else if (personIndex === undefined) say(clue);
   else say("tip",clue);
 }
+// Pierwsze dwie sprawy: lektor mówi, co robić, i czyta poszlaki, każdą z podświetloną kartką.
+// Obrazki zapraszają do skreślania dopiero po ostatniej z nich.
+function guide(step=-1) {
+  stopTour();
+  if (step === current.clues.length) return clearFocus();
+  if (step < 0) say(current.rule); else spotlight(step);
+  guideAfter(current.clues[step] ?? current.rule,step+1);
+}
+// Most nie zgłasza końca zdania, więc następne czeka tyle, ile trwa poprzednie, i chwilę dłużej.
+function guideAfter(key,step) {
+  $("#desk").classList.add("tour");
+  tour = setTimeout(guide,850+90*t(key).length,step);
+}
+function stopTour() {
+  clearTimeout(tour);
+  $("#desk").classList.remove("tour");
+}
 function choose(tool) {
   clearFocus();
   mode = tool;
+  Array.from($("#board").children).forEach((el,i) =>
+    el.classList.toggle("last",tool === "point" && !crossed.has(i) && crossed.size === current.candidates.length-1));
   for (const id of ["cross","point"]) $("#"+id).setAttribute("aria-pressed",String(id === tool));
-  $("#note").textContent = t(tool === "cross" ? "start" : "pick");
+  $("#note").textContent = t(tool === "cross" ? current.rule : "pick");
 }
 function drawStamps() {
   Array.from($("#board").children).forEach((el,i) => {
@@ -694,12 +845,49 @@ function renderTreasures() {
 }
 new ResizeObserver(() => drag?.cancel()).observe($("#board"));
 
+function card(clue,i) {
+  const b = button("#clues",`<span class="num">${i+1}</span>`+icon("sound")+clueArt(clue),t(clue),() => {
+    KB.logAction("clue",{level,clue:i+1});
+    spotlight(i);
+  });
+  b.className = "clue";
+  b.dataset.clue = clue;
+}
+// Znak do zapytania. Główki to ślad poprzedniego podejścia: ile osób zostało wtedy po tym pytaniu.
+function bubble(sign) {
+  const heads = trail.left[sign] ? current.candidates.map((_,i) =>
+    svg("0 0 24 24",use("head"),i < trail.left[sign] ? "" : "gone")).join("") : "";
+  const label = Object.keys(traits).filter(clue => signOf(clue) === sign).map(t).join(" / ");
+  const b = button("#clues",`<span class="num">?</span>${signArt(sign)}<span class="heads">${heads}</span>`,
+    t("ask")+": "+label,() => interview(sign));
+  b.className = "sign";
+  b.dataset.sign = sign;
+}
+// Po odpowiedzi znak zamienia się w kartkę na tym samym miejscu. Dymki przy sowie to pytania, które zostały.
+function drawClues() {
+  const {signs,clues,questions} = current, owl = $("#owl");
+  $("#clues").replaceChildren();
+  owl.hidden = !signs;
+  $("#desk").classList.toggle("witness",!!signs);
+  if (!signs) return clues.forEach(card);
+  for (const sign of signs) {
+    const i = clues.findIndex(clue => signOf(clue) === sign);
+    if (i < 0) bubble(sign); else card(clues[i],i);
+  }
+  const spare = questions-clues.length;
+  owl.classList.toggle("asleep",!spare);
+  owl.setAttribute("aria-label",t("owl")+" "+spare);
+  owl.innerHTML = svg("0 0 120 122",use("bird")+`<g class="lids" stroke="#4a2d24" stroke-width="3" fill="#d39a5f">
+    <circle cx="41" cy="42" r="14"/><circle cx="79" cy="42" r="14"/><path d="M30 45Q41 54 52 45M68 45Q79 54 90 45" fill="none"/></g>`)+
+    `<span id="asks">${Array.from({length:questions},(_,i) => svg("0 0 50 44",use("ask"),i < spare ? "" : "used")).join("")}</span>`;
+}
+
 function render() {
   drag?.cancel();
   document.documentElement.lang = state.lang;
   KIDS_STUDIO_CFG.lang = state.lang === "en" ? "en-US" : "pl-PL";
   document.title = t("title");
-  $("#lvlLabel").innerHTML = icon("grid")+level;
+  $("#lvlLabel").innerHTML = icon("grid")+stepOf(level);
   $("#langBtn").textContent = state.lang.toUpperCase();
   for (const [id,label] of [["lvlLabel","levels"],["langBtn","language"],["resetBtn","reset"],["helpBtn","help"]])
     $("#"+id).setAttribute("aria-label",t(label));
@@ -710,18 +898,14 @@ function render() {
   $("#check").innerHTML = icon("yes")+t("check");
   $("#check").hidden = !current.items;
   $("#point").hidden = $("#cross").hidden = !!current.items;
-  $("#clues").replaceChildren();
-  current.clues.forEach((clue,i) => {
-    button("#clues",`<span class="num">${i+1}</span>`+icon("sound")+clueArt(clue),t(clue),() => {
-      KB.logAction("clue",{level,clue:i+1});
-      spotlight(i);
-    }).className = "clue";
-  });
+  drawClues();
   const board = $("#board");
   board.replaceChildren();
-  board.className = current.items ? "treasure" : level <= 4 ? "three" : level <= 8 ? "four" : "six";
+  board.className = current.items ? "treasure" : "n"+current.candidates.length;
+  const invite = stepOf(level) <= 4 && !moves;
+  $("#clues").classList.toggle("invite",invite && !!current.signs);
   if (current.items) return renderTreasures();
-  board.classList.toggle("invite",level <= 2 && !moves);
+  board.classList.toggle("invite",invite && !current.signs);
   current.candidates.forEach((person,i) => {
     const label = String.fromCharCode(65+i);
     button("#board",portrait(person,i)+`<span class="num">${label}</span>`,label,() => select(i)).className = "photo";
@@ -733,48 +917,141 @@ function report(success) {
   const timeSec = (Date.now()-started)/1000;
   const hints = KidsHints.finish(state,level,used,success);
   KB.logLevel(level,success,mistakes,hints,moves,timeSec);
-  const result = flow.record({level,success,mistakes,hints,timeSec});
+  const result = flow.record({level:stepOf(level),success,mistakes,hints,timeSec});
   state.flow = result.state;
   return result.level;
 }
 function start(n) {
+  stopTour();
   KB.stopSpeak();
   for (const dlg of document.querySelectorAll("dialog[open]")) dlg.close();
   level = state.level = n;
   current = {...LEVELS[level-1]};
+  if (trail.level !== level) trail = {level,tries:0,left:{}};
   if (current.items) {
     selected = null;
     slots = [...Array(current.items.length).fill(null),...shuffle(current.items)];
+  } else if (current.signs) {
+    current.candidates = trail.seats ??= shuffle(current.candidates);
+    current.clues = [];
   } else current.candidates = shuffle(current.candidates);
   crossed.clear();
   guard.reset();
   mode = "cross";
-  mistakes = moves = 0;
+  mistakes = trail.tries;
+  moves = doubted = 0;
   used = state.hints[level] || 0;
   started = Date.now();
   render();
   KB.save(state);
   KB.logAction("level_start",{level});
-  ask(true);
+  if (trail.pair) showPair(trail.pair);
+  trail.pair = null;
+  // Sprawy ze świadkiem przeplatają dawne, więc przy każdej wizycie lektor przypomina, jak się w nie gra.
+  const guided = (current.signs || level <= 2) && KidsVoice.introduce(current.rule,level);
+  const covered = guided && KidsStart.goal(t(current.theme),KIDS_STUDIO_CFG.lang,guide);
+  const asked = ask(true);
+  if (!guided || covered) return;
+  if (asked) guideAfter(current.theme); else guide();
 }
 
+// Kto pasuje do pierwszych `count` odpowiedzi świadka.
+const matching = (count=current.clues.length) => current.candidates.flatMap((person,i) =>
+  current.clues.slice(0,count).every(clue => fits(person,clue)) ? [i] : []);
+// Rysunek ma się poruszyć także przy powtórzonym dotknięciu.
+function nudge(el,how) {
+  el.classList.remove(how);
+  void el.offsetWidth;
+  el.classList.add(how);
+}
+function showPair(pair) {
+  clearFocus();
+  for (const i of pair) $("#board").children[i].classList.add("lit");
+  nudge($("#board").children[pair[1]],"hop");
+}
+function snore() {
+  play([116,92],.46,.42,"sawtooth");
+  $("#board").classList.add("invite");
+}
+function interview(sign) {
+  if (current.clues.length === current.questions) {
+    KB.logAction("asleep",{level,sign});
+    nudge($(`#clues [data-sign="${sign}"]`),"shake");
+    return snore();
+  }
+  const clue = about(current.culprit,sign);
+  current.clues.push(clue);
+  moves++;
+  KB.logAction("witness",{level,sign,clue,left:matching().length,moves});
+  drawClues();
+  $(`#clues [data-clue="${clue}"]`).classList.add("turn");
+  $("#clues").classList.remove("invite");
+  $("#board").classList.toggle("invite",stepOf(level) <= 4);
+  spotlight(current.clues.length-1);
+}
+// Pasuje ktoś jeszcze, więc to było zgadywanie. Kartki i para zostają na chwilę, żeby było widać dlaczego,
+// a potem sprawa zaczyna się od nowa. Dotknięcie planszy skraca czekanie.
+function doubt(index,other) {
+  mistakes++;
+  KB.logAction("guess",{level,candidate:index,other,mistakes});
+  crossed.delete(index);
+  crossed.delete(other);
+  drawStamps();
+  choose("cross");
+  trail.pair = [index,other];
+  showPair(trail.pair);
+  $("#note").textContent = t("also");
+  play([349,349]);
+  if (KidsVoice.remind("also")) say("also");
+  doubted = performance.now();
+  tour = setTimeout(again,850+90*t("also").length);
+}
+// Ta sama sprawa jeszcze raz: po ↺ albo po wskazaniu przed czasem. Kolejne podejścia liczą się jak pomyłki.
+function again() {
+  if (!$("#folder").open && moves) {
+    report(false);
+    if (current.signs) {
+      trail.tries++;
+      if (current.clues.length) trail.left = Object.fromEntries(current.clues.map((clue,i) => [signOf(clue),matching(i+1).length]));
+    }
+  }
+  start(level);
+}
+// Dwie osoby, które wciąż pasują, a różni je jeden znak. Druga podpowiedź woli inny znak niż pierwsza.
+function pairToCompare(nr) {
+  const left = matching(), apart = {};
+  for (const a of left) for (const b of left.filter(b => b > a)) {
+    const [sign,...more] = current.signs.filter(s => about(current.candidates[a],s) !== about(current.candidates[b],s));
+    if (!more.length) apart[sign] ??= [a,b];
+  }
+  const pairs = Object.values(apart);
+  return pairs[nr%pairs.length] ?? (left.length > 1 && left.slice(0,2));
+}
 function hint() {
   if (used >= MAX_HINTS) {
     KB.logAction("hint_blocked",{level,max:MAX_HINTS});
     syncHints();
     return;
   }
-  const j = used;
-  // Porównanie jest niezależne od notatek i aktualnego rozmieszczenia skarbów.
-  const i = current.items ? undefined : current.candidates.findIndex(person => !fits(person,current.clues[j]));
+  const j = used%current.clues.length, pair = current.signs && pairToCompare(used);
   state.hints[level] = ++used;
   KB.save(state);
   syncHints();
+  if (pair) {
+    KB.logAction("hint",{level,used,candidate:pair[0],other:pair[1]});
+    showPair(pair);
+    $("#note").textContent = t("tip");
+    return say("tip");
+  }
+  // Porównanie jest niezależne od notatek i aktualnego rozmieszczenia skarbów.
+  const i = current.items ? undefined : current.candidates.findIndex(person => !fits(person,current.clues[j]));
   KB.logAction("hint",{level,used,candidate:i,clue:j+1});
   spotlight(j,i);
 }
 function select(i) {
   if ($("#folder").open) return;
+  // Drugie z szybkich stuknięć w tę samą osobę nie jest jeszcze wskazaniem.
+  if (i === lastStamp.i && performance.now() < lastStamp.until) return;
   $("#board").classList.remove("invite");
   moves++;
   if (mode === "point") return submit(current.candidates[i],i);
@@ -782,40 +1059,53 @@ function select(i) {
   const undo = crossed.delete(i);
   if (!undo) crossed.add(i);
   KB.logAction(undo ? "undo" : "eliminate",{level,candidate:i,moves});
-  $("#note").textContent = t("start");
+  $("#note").textContent = t(current.rule);
   drawStamps();
+  play([undo ? 440 : 330]);
+  // Została jedna osoba, dobra czy zła. Gra podaje lupę, a wskazuje dziecko.
+  if (crossed.size === current.candidates.length-1) {
+    lastStamp = {i,until:performance.now()+500};
+    choose("point");
+    if (KidsVoice.introduce("pick",level)) say("pick");
+  }
 }
 function submit(answer,index) {
   const broken = current.clues.findIndex(key => !fits(answer,key));
-  if (broken < 0) return win(answer,index);
+  if (broken < 0) {
+    const other = current.signs && matching().find(i => i !== index);
+    return other >= 0 ? doubt(index,other) : win(answer,index);
+  }
   mistakes++;
   if (!current.items) choose("cross");
-  KB.logAction("mistake",{level,candidate:index,clue:broken+1,mistakes});
+  KB.logAction("mistake",{level,candidate:index,clue:broken+1,mistakes,failed:true});
   spotlight(broken,index,true,guard.recordMiss().bounceBack);
 }
 
 let audio;
-function fanfare() {
+function play(notes,step=.105,hold=.32,wave="sine") {
   if (!window.AudioContext) return;
   audio ??= new AudioContext();
   audio.resume();
-  [523.25,659.25,783.99,1046.5].forEach((hz,i) => {
-    const at = audio.currentTime+.105*i;
+  notes.forEach((hz,i) => {
+    const at = audio.currentTime+step*i;
     const oscillator = audio.createOscillator(), volume = audio.createGain();
+    oscillator.type = wave;
     oscillator.frequency.value = hz;
     volume.gain.setValueAtTime(0,at);
     volume.gain.linearRampToValueAtTime(.09,at+.018);
-    volume.gain.exponentialRampToValueAtTime(.001,at+.32);
+    volume.gain.exponentialRampToValueAtTime(.001,at+hold);
     oscillator.connect(volume).connect(audio.destination);
     oscillator.start(at);
-    oscillator.stop(at+.34);
+    oscillator.stop(at+hold+.02);
   });
 }
 function win(solution,index) {
+  stopTour();
   KB.logAction("solve",{level,candidate:index,moves});
   if (!state.solved.includes(level)) state.solved.push(level);
-  const flowLevel = report(true);
-  nextLevel = course.next(level) ?? (level === LEVELS.length ? 0 : flowLevel);
+  trail = {};
+  const flowStep = report(true);
+  nextLevel = course.next(level) ?? (stepOf(level) === ROUTE.length ? 0 : ROUTE[flowStep-1]);
   state.level = nextLevel || 1;
   KB.save(state);
   KB.report(state.solved.length,state.solved.length === LEVELS.length);
@@ -840,16 +1130,16 @@ function win(solution,index) {
   });
   $("#folder .play").textContent = nextLevel ? t("next")+" →" : t("levels");
   $("#folder").showModal();
-  fanfare();
+  play([523.25,659.25,783.99,1046.5]);
   if (KidsVoice.introduce("proof",level)) say("proof");
 }
 function levels() {
+  stopTour();
   KB.stopSpeak();
   $("#picker h2").textContent = t("levels")+" · "+state.solved.length+"/"+LEVELS.length;
   $("#levels").replaceChildren();
-  LEVELS.forEach((_,i) => {
-    const n = i+1;
-    const b = button("#levels",n,n,() => {
+  ROUTE.forEach((n,i) => {
+    const b = button("#levels",(LEVELS[n-1].signs ? svg("0 0 120 122",use("bird")) : "")+(i+1),i+1,() => {
       KB.logAction("level_pick",{level:n});
       start(n);
     });
@@ -864,13 +1154,14 @@ function help() {
   KB.logAction("help",{level});
   $("#help h2").textContent = t("help");
   $("#legend").replaceChildren();
-  KidsStart.replay($("#legend"), state.lang, () => say(current.items ? "rows" : "intro"));
+  KidsStart.replay($("#legend"), state.lang, () => say(current.manual));
   const entries = [
-    [icon("grid"),"levels","hLevels"],["PL/EN","language","hLanguage"],["💡","hint",current.items ? "hTreasureHint" : "hHint"],
+    [icon("grid"),"levels","hLevels"],["PL/EN","language","hLanguage"],["💡","hint",current.items ? "hTreasureHint" : current.signs ? "hPair" : "hHint"],
     ["↺","reset","hReset"],["?","help","hHelp"],[themeIcon(),"ask","hAsk"],
     [icon("sound"),"clue","hClue"],[icon("x"),"cross","hCross"],[icon("lens"),"point","hPoint"],
     [icon("yes"),"check","hCheck"],
-    ["→","next","hNext"],["▶","play","hPlay"],[svg("0 0 64 64",use("K"),"icon"),"treasure","rows"]
+    ["→","next","hNext"],["▶","play","hPlay"],[svg("0 0 64 64",use("K"),"icon"),"treasure","rows"],
+    [svg("0 0 120 122",use("bird"),"icon"),"owl","interview"]
   ];
   for (const [symbol,label,key] of entries)
     button("#legend",symbol+" "+t(label),t(label),() => {
@@ -879,7 +1170,7 @@ function help() {
     });
   $("#help .play").textContent = "▶ "+t("play");
   $("#help").showModal();
-  say(current.items ? "rows" : "intro");
+  say(current.manual);
 }
 $("#lvlLabel").onclick = levels;
 $("#langBtn").onclick = () => {
@@ -890,11 +1181,25 @@ $("#langBtn").onclick = () => {
   ask();
 };
 $("#question").onclick = () => ask();
+// Sowa powtarza zasadę i wszystko, co już powiedziała.
+$("#owl").onclick = () => {
+  KB.logAction("owl",{level});
+  if ($("#owl").matches(".asleep")) return snore();
+  nudge($("#owl"),"hop");
+  play([349,277],.3,.4);
+  $("#clues").classList.add("invite");
+  stopTour();
+  tour = setTimeout(guide,700);
+};
+$("#desk").addEventListener("click",event => {
+  if (!doubted || event.target.closest("#hud button:not(#hintBtn)")) return;
+  event.stopPropagation();
+  if (performance.now()-doubted > 700) again();
+},true);
 $("#hintBtn").onclick = hint;
 $("#resetBtn").onclick = () => {
   KB.logAction("reset",{level});
-  if (!$("#folder").open && moves) report(false);
-  start(level);
+  again();
 };
 $("#helpBtn").onclick = help;
 for (const dlg of [$("#help"),$("#picker")]) {
@@ -905,6 +1210,8 @@ for (const dlg of [$("#help"),$("#picker")]) {
     if ($("#folder").open) start(1);
   };
 }
+// Pomoc otwarta z karty startowej: oprowadzanie rusza dopiero po odsłonięciu planszy.
+$("#help").onclose = () => KidsStart.resume();
 $("#cross").onclick = () => choose("cross");
 $("#point").onclick = () => choose("point");
 $("#check").onclick = () => {

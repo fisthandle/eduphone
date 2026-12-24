@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="330" viewBox="0 0 200 330">
+  <!-- Latarnia: stoi na dolnej krawędzi, środek w połowie szerokości. Żarówkę rysuje gra. Rysunek własny. -->
+  <defs>
+    <linearGradient id="iron" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3d6462"/><stop offset=".3" stop-color="#a9cdc6"/><stop offset=".55" stop-color="#668f8b"/><stop offset="1" stop-color="#2b4a4a"/></linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eaf6f8"/><stop offset=".5" stop-color="#b9d3da"/><stop offset="1" stop-color="#d8e9ec"/></linearGradient>
+  </defs>
+  <g stroke="#132526" stroke-width="3" stroke-linejoin="round">
+    <path d="M94 118H106L108 272H92Z" fill="url(#iron)"/>
+    <path d="M89 272H111L116 292H84Z" fill="url(#iron)"/><path d="M80 292H120L128 318H72Z" fill="url(#iron)"/><rect x="66" y="317" width="68" height="13" rx="3" fill="url(#iron)"/>
+    <rect x="87" y="170" width="26" height="9" rx="4" fill="url(#iron)"/><rect x="87" y="258" width="26" height="10" rx="4" fill="url(#iron)"/>
+    <path d="M64 142Q82 126 94 142M136 142Q118 126 106 142" fill="none" stroke="#132526" stroke-width="8" stroke-linecap="round"/><path d="M64 142Q82 126 94 142M136 142Q118 126 106 142" fill="none" stroke="#5d8582" stroke-width="3.500" stroke-linecap="round"/>
+    <path d="M82 104H118L112 120H88Z" fill="url(#iron)"/>
+    <path d="M66 42H134L120 104H80Z" fill="url(#glass)"/><path d="M88 42L92 104M112 42L108 104" stroke="#2f4f50" stroke-width="3"/>
+    <path d="M58 42Q84 32 90 16H110Q116 32 142 42Z" fill="url(#iron)"/><rect x="54" y="39" width="92" height="9" rx="4" fill="url(#iron)"/><rect x="91" y="9" width="18" height="9" rx="3" fill="url(#iron)"/><circle cx="100" cy="6" r="5" fill="#86aaa6"/>
+  </g>
+</svg>

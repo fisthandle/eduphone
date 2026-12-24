@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Budowle i Cienie</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🧱 🔦"></script>
+<style>
+* { box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent }
+[hidden] { display:none !important }
+body { margin:0; color:#2b1b3d; font:800 17px/1.2 system-ui,sans-serif; touch-action:none; overflow:hidden; background:#2a1c3c }
+button {
+  background:linear-gradient(#fff,#fff3dc); border:0; border-radius:15px; color:inherit; font:inherit;
+  font-size:22px; min-width:44px; min-height:44px; padding:0 6px; cursor:pointer;
+  box-shadow:inset 0 2px 1px #fff8,0 3px #150b2499,0 5px 12px #150b2466;
+}
+button:active:not(:disabled) { transform:translateY(2px) }
+button:focus-visible { outline:4px solid #ffd34d; outline-offset:2px }
+button:disabled { opacity:.45; cursor:default }
+canvas { display:block }
+
+/* ---------- pasek ---------- */
+.hud { position:fixed; z-index:20; top:8px; left:68px; right:6px; height:46px; display:flex; gap:clamp(4px,1.8vw,10px) }
+.hud button { flex:1; max-width:90px }
+#btnLang { color:#fff; font-size:18px; background:linear-gradient(#198682,#11605f) }
+#hintBtn { background:linear-gradient(#ffe785,#ffca42); flex:1.2; font-size:19px; padding:0 2px }
+#hintBtn.asleep { background:#d9cbbb; color:#6d6073 }
+#resetBtn { background:linear-gradient(#ffefce,#f0d7ab); font-size:29px }
+
+/* ---------- scena ---------- */
+#scene { position:fixed; inset:0; overflow:hidden; touch-action:none }
+#scene canvas { position:absolute; left:0; top:0; width:100%; height:100%; cursor:grab }
+#dim { transition:opacity .28s }
+#dim.off { opacity:0 }
+#lampBtn { position:fixed; z-index:5; padding:0; border-radius:50%; background:none; box-shadow:none }
+#lampBtn canvas { pointer-events:none }
+
+/* ---------- okna ---------- */
+.overlay { position:fixed; inset:0; background:#1a1030a6; z-index:100; display:grid; place-items:center; padding:59px 6px 7px }
+.sheet {
+  width:min(520px,100%); background:#fff4dc; border-radius:23px; padding:13px; max-height:100%;
+  display:flex; flex-direction:column; gap:12px; text-align:center; overflow:auto; touch-action:pan-y;
+}
+.tools { display:flex; align-items:center; justify-content:center; gap:10px }
+.tools button { min-width:48px; padding:0 10px }
+.green { color:#fff; background:linear-gradient(#36b37a,#11744e); box-shadow:inset 0 2px 1px #fff5,0 4px #115139 }
+#vPlayBtn { flex:1 }
+#legend { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; padding:2px 0 6px }
+#legend button { width:calc(25% - 7px); min-height:56px; display:grid; place-items:center; overflow:hidden }
+#chapters { display:grid; grid-template-columns:repeat(4,1fr); gap:9px }
+#chapters button { display:grid; place-items:center; min-height:52px }
+#chapters .here { background:linear-gradient(#5d4a8a,#3b2a63); outline:4px solid #e0620d; outline-offset:1px }
+#levels { display:grid; grid-template-columns:repeat(5,1fr); gap:9px; padding:4px 0 8px }
+#levels button { font-size:20px; min-height:52px; border-radius:10px; background:linear-gradient(#f2cf98,#dba662); box-shadow:inset 0 2px 1px #fff9,inset 0 -2px 2px #7a43224d,0 3px #8d5a31 }
+#levels .won { background:linear-gradient(#ffe27a,#f5b52e) }
+#levels .here { outline:4px solid #e0620d; outline-offset:1px }
+#win { display:flex }
+#prize { display:flex; align-items:center; justify-content:center; gap:4px }
+#levels .torch { background:linear-gradient(#5d4a8a,#3b2a63); font-size:24px }
+#homePic { margin:0 auto; border-radius:16px; touch-action:none }
+#homeGo { flex:1; max-width:220px }
+
+@media (orientation:landscape) {
+  .hud { top:56px; left:6px; right:auto; width:52px; height:auto; bottom:6px; flex-direction:column; gap:6px }
+  .hud button,#hintBtn { flex:0 1 58px; max-width:none }
+  .overlay { padding:6px 7px 8px 68px }
+  .sheet { width:min(620px,100%); gap:9px; padding:10px }
+  #legend button { min-height:48px; width:calc(100%/6 - 7px) }
+  #chapters { grid-template-columns:repeat(8,1fr); gap:7px }
+  #chapters button { min-height:48px; padding:0 }
+  #levels { grid-template-columns:repeat(8,1fr); gap:7px }
+  #levels button { min-height:46px }
+}
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes nope { 20%,60% { translate:-5px } 40%,80% { translate:5px } }
+  @keyframes hop { 40% { scale:1.12 } }
+  @keyframes call { 50% { scale:1.09; filter:brightness(1.15) } }
+  .nope { animation:nope .4s }
+  .hop { animation:hop .25s }
+  #lampBtn.call { animation:call 1.1s ease-in-out infinite }
+}
+</style>
+</head>
+<body>
+<main id="scene"><canvas id="back"></canvas><canvas id="dim" class="off"></canvas><canvas id="front"></canvas></main>
+<button id="lampBtn"><canvas></canvas></button>
+<div class="hud">
+  <button id="lvlLabel"></button><button id="btnLang"></button><button id="hintBtn"></button>
+  <button id="resetBtn">↺</button><button id="helpBtn">?</button>
+</div>
+<div id="win" hidden><div id="prize"></div><button id="nextBtn">▶</button></div>
+<div class="overlay" id="picker" hidden>
+  <div class="sheet">
+    <div id="chapters"><button id="closeBtn">✕</button></div>
+    <div id="levels"></div>
+  </div>
+</div>
+<div class="overlay" id="homeCard" hidden>
+  <div class="sheet">
+    <canvas id="homePic"></canvas>
+    <div class="tools"><button id="homeSay">🔊</button><button id="homeGo" class="green">▶</button></div>
+  </div>
+</div>
+<div class="overlay" id="helpOverlay" hidden>
+  <div class="sheet">
+    <div id="intro"></div><div id="legend"></div>
+    <div class="tools"><button id="vSpeakBtn">🔊</button><button id="vPlayBtn" class="green"></button></div>
+  </div>
+</div>
+<script src="rules.js"></script>
+<script src="boards.js"></script>
+<script src="art.js"></script>
+<script src="room.js"></script>
+<script src="/_shared/kids-lab-kit.js"></script>
+<script>
+window.KIDS_STUDIO_CFG = { gameId:"budowle-i-cienie", quickRound:false, lang:"pl-PL", quietWinCheer:false };
+const KB = KidsLab.bridge("budowle-i-cienie");
+const LINES = {
+  pl: {
+    goal:"Ułóż klocki, żeby cień wypełnił obrys.",
+    spin:"Ten stół się obraca.",
+    counted:"Teraz masz tylko te klocki.",
+    two:"Teraz świecą dwie lampy.",
+    thrift:"Klocków ledwo wystarczy.",
+    above:"Trzecia lampa świeci z góry.",
+    dark:"Najpierw zbuduj, potem zapal lampy.",
+    take:"Zabierz klocki, ale nie zmień cieni.",
+    home:"Zbuduj to z prawdziwych klocków i poświeć latarką.",
+    gap:"Tu brakuje cienia.",
+    extra:"Tu cień wystaje.",
+    more:"Cienie pasują. Zabierz jeszcze klocki.",
+    tower:"Popatrz na tę wieżę.",
+    press:"Cień pasuje. Zapal dużą lampę.",
+    empty:"Pudełko jest puste. Możesz przestawić klocek ze stołu.",
+    intro:"Dotknij pola na stole albo przeciągnij tam klocek. Gdy cień wypełni obrys, zapal dużą lampę.",
+    introTake:"Dotknij wieży, żeby zabrać klocek. Zapełnij wszystkie dołki, ale nie zmień cieni.",
+    cube:"Klocek możesz przestawić albo odłożyć do pudełka.",
+    table:"Pociągnij za brzeg stołu, a budowla się obróci.",
+    screens:"Każda lampa świeci na ekran w swoim kolorze.",
+    hidden:"Klocek schowany za innym nie daje nowego cienia.",
+    lamp:"Duża lampa sprawdza, czy cienie pasują.",
+    level:"Tu wybierasz planszę. Krzyżyk zamyka wybór.",
+    lang:"Tu zmieniasz język.",
+    hint:"Żarówka pokazuje, gdzie popatrzeć. Masz dwie podpowiedzi. Ruch wykonujesz sam!",
+    reset:"Ustaw planszę od początku.",
+    next:"Po sukcesie strzałka prowadzi dalej.",
+    help:KidsStart.pl.help
+  },
+  en: {
+    goal:"Build so the shadow fills the outline.",
+    spin:"This table can turn.",
+    counted:"Now you have only these blocks.",
+    two:"Now two lamps are shining.",
+    thrift:"There are barely enough blocks.",
+    above:"The third lamp shines from above.",
+    dark:"Build first, then switch on the lamps.",
+    take:"Take blocks away, but keep the shadows.",
+    home:"Build it with real blocks and shine a torch on it.",
+    gap:"The shadow is missing here.",
+    extra:"The shadow sticks out here.",
+    more:"The shadows fit. Take away more blocks.",
+    tower:"Look at this tower.",
+    press:"The shadow fits. Turn on the big lamp.",
+    empty:"The box is empty. You can move a block that is on the table.",
+    intro:"Tap a square on the table or drag a block there. When the shadow fills the outline, turn on the big lamp.",
+    introTake:"Tap a tower to take a block. Fill every hole, but keep the shadows the same.",
+    cube:"You can move a block or put it back in the box.",
+    table:"Pull the edge of the table and the building turns.",
+    screens:"Each lamp shines on the screen of its own colour.",
+    hidden:"A block hidden behind another one makes no new shadow.",
+    lamp:"The big lamp checks if the shadows fit.",
+    level:"Choose a board here. The cross closes the menu.",
+    lang:"Change the language here.",
+    hint:"The light bulb shows where to look. You have two hints. You make the move yourself!",
+    reset:"Start this board over.",
+    next:"After you finish, tap the arrow to move on.",
+    help:KidsStart.en.help
+  }
+};
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script src="game.js"></script>
+</body></html>

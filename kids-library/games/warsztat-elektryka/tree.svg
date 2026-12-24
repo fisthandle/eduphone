@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="330" viewBox="0 0 200 330">
+  <!-- Choinka: stoi na dolnej krawędzi, środek w połowie szerokości. Światełka i kabel rysuje gra. Rysunek własny. -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7cc46a"/><stop offset=".5" stop-color="#3f9350"/><stop offset="1" stop-color="#1f6440"/></linearGradient>
+    <linearGradient id="bark" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a8713f"/><stop offset="1" stop-color="#6e4323"/></linearGradient>
+    <radialGradient id="r" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffb3a4"/><stop offset=".45" stop-color="#e2352c"/><stop offset="1" stop-color="#8f1717"/></radialGradient>
+    <radialGradient id="y" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff6c8"/><stop offset=".5" stop-color="#f5bf34"/><stop offset="1" stop-color="#a86f0c"/></radialGradient>
+    <radialGradient id="b" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#cdeaff"/><stop offset=".5" stop-color="#3f94e0"/><stop offset="1" stop-color="#1b4f8d"/></radialGradient>
+  </defs>
+  <g stroke="#143823" stroke-width="2.800" stroke-linejoin="round">
+    <path d="M91 270H109V318H91Z" fill="url(#bark)" stroke="#3b2210"/><path d="M58 330L66 309H134L142 330Z" fill="#c8453a" stroke="#5e1712"/><path d="M63 316H137" stroke="#ffd98a" stroke-width="4"/>
+    <path d="M100 176Q82 228 12 280Q22 290 34 283Q42 295 54 287Q64 298 76 289Q88 300 100 291Q112 300 124 289Q136 298 146 287Q158 295 166 283Q178 290 188 280Q118 228 100 176Z" fill="url(#g)"/>
+    <path d="M100 124Q84 172 27 218Q36 228 47 222Q56 233 67 226Q78 236 89 228Q100 236 111 228Q122 236 133 226Q144 233 153 222Q164 228 173 218Q116 172 100 124Z" fill="url(#g)"/>
+    <path d="M100 74Q88 118 43 156Q51 166 61 160Q70 170 80 164Q90 173 100 166Q110 173 120 164Q130 170 139 160Q149 166 157 156Q112 118 100 74Z" fill="url(#g)"/>
+    <path d="M100 30Q92 66 60 96Q67 105 76 101Q84 109 92 104Q100 111 108 104Q116 109 124 101Q133 105 140 96Q108 66 100 30Z" fill="url(#g)"/>
+  </g>
+  <g stroke="#a6e08a" stroke-width="3" stroke-linecap="round" fill="none" opacity=".75"><path d="M92 62Q84 80 72 92M90 110Q78 132 60 148M86 166Q70 192 44 211M84 222Q64 250 32 273"/></g>
+  <g stroke="#143823" stroke-width="3" stroke-linecap="round" fill="none" opacity=".4"><path d="M112 78q8 12 16 18M116 130q12 16 24 25M120 186q14 20 32 32M122 244q18 20 42 34M100 178v44M100 232v50M100 128v32"/></g>
+  <!-- Bombki, piernik i cukrowa laska w środku drzewka -->
+  <g stroke="#3b1a12" stroke-width="2"><circle cx="100" cy="146" r="9" fill="url(#r)"/><circle cx="84" cy="204" r="9.500" fill="url(#y)"/><circle cx="118" cy="208" r="9.500" fill="url(#b)"/><circle cx="100" cy="262" r="10.500" fill="url(#r)"/><circle cx="62" cy="266" r="9" fill="url(#b)"/><circle cx="140" cy="264" r="9" fill="url(#y)"/></g>
+  <g stroke="#e8e2d2" stroke-width="2.600" fill="none"><path d="M96 137h8M80 194h8M114 198h8M96 251h8M58 256h8M136 254h8"/></g>
+  <!-- Prezenty -->
+  <g stroke="#33241c" stroke-width="2.400" stroke-linejoin="round"><path d="M6 296H50V330H6Z" fill="#5aa9e6"/><path d="M3 288H53V299H3Z" fill="#7cc0f2"/><path d="M23 288H33V330H23Z" fill="#fff2c4"/><path d="M28 288Q12 270 14 284Q18 290 28 288Q38 290 42 284Q44 270 28 288Z" fill="#fff2c4"/><path d="M152 302H194V330H152Z" fill="#f2a63a"/><path d="M149 294H197V305H149Z" fill="#ffc062"/><path d="M168 294H178V330H168Z" fill="#c8453a"/><path d="M173 294Q157 276 159 290Q163 296 173 294Q183 296 187 290Q189 276 173 294Z" fill="#c8453a"/></g>
+</svg>

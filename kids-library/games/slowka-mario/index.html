@@ -16,6 +16,10 @@ button { min-width:44px; min-height:44px; border:0; border-radius:15px; padding:
   box-shadow:0 3px 0 #28384430 }
 button:active { filter:brightness(.93) }
 button.active, .green { background:#188356; color:white }
+/* Wejście do misji: złota gwiazdka, która woła po kilku posłuchanych fiszkach. */
+[data-mode="quiz"]:not(.active) { background:linear-gradient(#ffe884,#ffbe2e); color:#7a3d00; font-size:25px; box-shadow:0 3px 0 #b97a12 }
+@keyframes call { 50% { scale:1.1 } }
+.call:not(.active) { animation:call 1.8s ease-in-out infinite }
 .app { height:100dvh; display:grid; grid-template-rows:auto minmax(0,1fr); gap:9px; padding:7px 8px 11px }
 .hud, #decks, .prompt, .actions { display:flex; align-items:center; gap:5px }
 .hud { margin-left:62px }
@@ -56,7 +60,7 @@ button.active, .green { background:#188356; color:white }
   padding:6px; touch-action:none }
 #room { display:grid; grid-template-columns:1fr 1fr; gap:6px; align-items:center; min-height:0 }
 .prop { position:relative; height:100%; min-width:0; max-height:340px; container-type:size }
-.prop:has(.dragging) { z-index:6 }
+.prop:has(.dragging), .bears :is(.prop,#tray):has(.flying) { z-index:6 }
 .prop.truck, .prop.bin { max-height:min(100%,52vw,280px) }
 .prop > svg { width:100%; height:100%; pointer-events:none; position:absolute }
 .zone { position:absolute; width:100%; height:49%; display:flex; justify-content:center; align-items:end }
@@ -72,6 +76,53 @@ button.active, .green { background:#188356; color:white }
 .zone .toy { width:clamp(52px,min(36cqw,42cqh),96px); height:auto; aspect-ratio:1 }
 .truck .toy { width:clamp(52px,min(33cqw,34cqh),84px) }
 .toy.dragging { position:relative; z-index:5; pointer-events:none; will-change:transform }
+/* Misje z misiem. Miejsca, kukiełka i rzeczy mają wspólną skalę --k, więc miś zawsze trafia głową w poduszkę. */
+.puppet { display:block; width:100%; height:100%; overflow:visible; pointer-events:none }
+.puppet:not(.back) .rear, .puppet.back .front { display:none }
+#scene.bears { background:#b9773f; padding:5px; gap:5px }
+.bears #room { grid-template:minmax(0,1fr)/minmax(0,1fr) }
+.bears .prop { max-height:none }
+.bears .prop > svg, .home #tray > svg { position:absolute; width:100%; height:100%; border-radius:19px; pointer-events:none }
+.host, .home .toy { --k:min(100cqw/var(--wide,260),100cqh/310); position:absolute; bottom:calc(6*var(--k));
+  left:calc(50% + (var(--x,0) - 100*var(--z,1))*var(--k)); width:calc(200*var(--z,1)*var(--k)); height:calc(280*var(--z,1)*var(--k)) }
+.bears .zone { inset:0; width:auto; height:auto; padding:0 }
+.bears .zone.over::after { content:""; position:absolute; inset:0; z-index:3; border-radius:19px; box-shadow:inset 0 0 0 5px #fff36b; pointer-events:none }
+.bears .toy.picked { border-radius:22px; box-shadow:0 0 0 4px #2485b4; background:#ffffff8c }
+.host .zone[style], .host .toy { position:absolute; inset:auto; left:calc((var(--x,0) + 100)*.5%); top:calc((var(--y,92) + 96)/2.8*1%);
+  width:max(calc(var(--s,62)*.5%),44px); height:auto; aspect-ratio:1; min-width:0; min-height:0; translate:-50% -50% }
+.host .zone[style] .toy { left:50%; top:50%; width:100% }
+.host .zone[style].over::after { border-radius:50% }
+/* Rzecz, którą miś dostał, rysuje kukiełka. Tu zostaje sam uchwyt do zabrania jej z powrotem. */
+.host .toy:not(.dragging, .flying) svg { opacity:0 }
+#scene.home { grid-template:repeat(3,minmax(0,1fr))/repeat(2,minmax(0,1fr)) }
+.home #room { display:contents }
+.home #tray { position:relative; padding:0; gap:0; flex-direction:row; background:none }
+.home .fore { z-index:2 }
+.bears .toy.flying { z-index:5 }
+/* Odcisk łapy pokazuje, gdzie miś pójdzie najpierw, a gdzie potem. */
+.home .prop[data-step]:not([data-step=""])::after { content:attr(data-step); position:absolute; z-index:4; left:7px; top:7px; width:38px; height:38px;
+  background:radial-gradient(circle at 50% 64%,#fff 0 12px,#0000 12.5px),radial-gradient(circle at 18% 36%,#fff 0 4.4px,#0000 5px),radial-gradient(circle at 40% 17%,#fff 0 4.8px,#0000 5.4px),radial-gradient(circle at 62% 17%,#fff 0 4.8px,#0000 5.4px),radial-gradient(circle at 83% 36%,#fff 0 4.4px,#0000 5px),#2478ba;
+  border:3px solid #fff; border-radius:50%; font-size:17px; line-height:47px; text-align:center; pointer-events:none }
+.home .slot { flex:1; width:auto; height:100%; aspect-ratio:auto; container-type:size; position:relative; background:none }
+.home.two #tray { grid-column:1/-1 }
+.home .toy { aspect-ratio:auto; min-width:0; min-height:0 }
+/* Dopóki w misji nic nie ruszono, miś albo rzeczy na tacce co jakiś czas podskakują. */
+@keyframes nudge { 0%,78%,100% { translate:0 } 86% { translate:0 -9px } 92% { translate:0 } 96% { translate:0 -4px } }
+.fresh .slot .toy { animation:nudge 3.2s 2s infinite }
+.crate { position:absolute; inset:auto 3% 2%; height:38% }
+.crate > svg { position:absolute; width:100%; height:100%; pointer-events:none }
+.crate .zone { inset:26% 7% 24%; flex-wrap:wrap; align-items:center; align-content:center; gap:2px }
+.crate .toy { width:clamp(44px,15cqw,64px); min-width:0; min-height:0 }
+.prize { opacity:0 }
+.event { position:relative; overflow:hidden }
+.event > svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+.event .fore { z-index:2 }
+#cards:has(.correct) .event:not(.correct) { opacity:.4 }
+.taken .spare, .prop:not(.acting) .water, :is(.butterfly,.bolt):not([transform]) { display:none }
+@keyframes breathe { 50% { transform:translateY(-3px) } }
+.acting .quilt { animation:breathe 1.2s ease-in-out infinite }
+@keyframes pour { from { stroke-dashoffset:26 } }
+.water { stroke-dasharray:18 8; animation:pour .3s linear infinite }
 .overlay { position:fixed; inset:0; z-index:20; background:#fff7eaf7; display:none; align-items:center; justify-content:center;
   flex-direction:column; padding:56px 10px 10px; gap:14px }
 .overlay.show { display:flex }
@@ -98,6 +149,11 @@ h2 { margin:0; font-size:22px }
   #scene { grid-template-columns:minmax(0,1fr) 78px; grid-template-rows:minmax(0,1fr) }
   #tray { flex-direction:column; align-items:center; padding:1px; gap:2px }
   .slot { width:clamp(52px,13.4vh,68px) }
+  #scene.home { grid-template:repeat(2,minmax(0,1fr))/repeat(3,minmax(0,1fr)) }
+  .home.two #tray { grid-area:1/3/3/4 }
+  .picker-grid { grid-template-columns:repeat(7,1fr) }
+  .attic .host { --x:-200!important }
+  .crate { inset:auto 3% 3% 33%; height:66% }
   .overlay { gap:10px }
   .v-legend { grid-template-columns:repeat(6,1fr); width:min(100%,710px) }
 }
@@ -197,6 +253,9 @@ const KB = {
 window.KIDS_STUDIO_CFG = { gameId:"slowka-mario", lang:"en-US", quietPerTap:true };
 </script>
 <script src="/_shared/kids-studio.js"></script>
+<script src="bear.js"></script>
+<script src="things.js"></script>
+<script src="stage.js"></script>
 <script>
 // Lektor offline odczytuje tę tabelę bez uruchamiania gry.
 const LINES = {
@@ -373,6 +432,47 @@ const LINES = {
     m12c: "Połóż zielone jabłko na krześle i dwie niebieskie piłki pod stołem!",
     m12d: "Połóż jedno czerwone jabłko pod stołem i dwie niebieskie piłki na krześle!",
     m12e: "Połóż dwie niebieskie piłki na stole i jedno czerwone jabłko pod krzesłem!",
+    m13a: "Idź spać!",
+    m13b: "Usiądź sobie!",
+    m13c: "Wdrap się na górę!",
+    m13d: "Umyj buzię!",
+    m13e: "Poczytaj bajkę!",
+    m14a: "Zjedz jabłko!",
+    m14b: "Wypij mleko!",
+    m14c: "Rzuć piłkę!",
+    m14d: "Załóż czapkę!",
+    m14e: "Otwórz pudełko!",
+    m15a: "Naklej misiowi plaster na kolano!",
+    m15b: "Naklej misiowi plaster na ucho!",
+    m15c: "Załóż misiowi but na stopę!",
+    m15d: "Załóż misiowi rękawiczkę na rękę!",
+    m15e: "Załóż misiowi czapkę na nos!",
+    m16a: "Najpierw się napij, a potem idź spać!",
+    m16b: "Najpierw się prześpij, a potem zjedz!",
+    m16c: "Najpierw poczytaj, a potem się napij!",
+    m16d: "Idź spać, ale najpierw umyj buzię!",
+    m16e: "Zjedz jabłko, ale najpierw poczytaj bajkę!",
+    m17a: "Miś śpi, a kot je!",
+    m17b: "Kot śpi, a miś je!",
+    m17c: "Kot czyta, a miś się myje!",
+    m17d: "Miś czyta, a kot się myje!",
+    m17e: "Kot je, a miś czyta!",
+    m18a: "Miś się cieszy!",
+    m18b: "Misiowi jest smutno.",
+    m18c: "Miś jest zły!",
+    m18d: "Miś się boi!",
+    m18e: "Miś jest zmęczony.",
+    m18f: "Miś jest zaskoczony!",
+    m19a: "Włóż wszystko do pudełka, tylko nie piłkę!",
+    m19b: "Włóż wszystko do pudełka, tylko nie samochód!",
+    m19c: "Nie gwiazdkę! Włóż do pudełka kubek!",
+    m19d: "Włóż do pudełka czerwone rzeczy, ale nie samochód!",
+    m19e: "Włóż do pudełka wszystko, tylko nie czerwone rzeczy!",
+    m20a: "Daj małemu misiowi dużą piłkę!",
+    m20b: "Daj dużemu misiowi małą piłkę!",
+    m20c: "Daj małemu misiowi małą czapkę!",
+    m20d: "Daj dużemu misiowi dużą czapkę!",
+    m20e: "Daj dużemu misiowi wszystko, co małe!",
     intro: "W fiszkach posłuchasz słówek. Gwiazdka otwiera misje. Posłuchaj, wybierz obrazek albo przeciągnij zabawki. Sprawdź zielonym przyciskiem. Cztery samodzielne odpowiedzi z rzędu dają puchar!",
     flash: "Dotknij obrazka i posłuchaj angielskiej nazwy.",
     mission: "Misje. Posłuchaj polecenia i wybierz obrazek. Później będziesz ustawiać zabawki.",
@@ -399,7 +499,8 @@ const LINES = {
     place: "Zwróć uwagę na miejsce. Co ma być na górze, a co pod spodem?",
     pair: "Są dwie części. Zapamiętaj pierwszą, a potem posłuchaj drugiej.",
     ready: "Posłuchaj, wybierz obrazek i sprawdź.",
-    double: "Posłuchaj obu części i sprawdź dopiero cały układ."
+    double: "Posłuchaj obu części i sprawdź dopiero cały układ.",
+    helpBear: "Posłuchaj i pomóż misiowi!"
   },
   en: {
     rocket: "rocket",
@@ -574,6 +675,47 @@ const LINES = {
     m12c: "Put the green apple on the chair and two blue balls under the table!",
     m12d: "Put one red apple under the table and two blue balls on the chair!",
     m12e: "Put two blue balls on the table and one red apple under the chair!",
+    m13a: "Go to sleep!",
+    m13b: "Sit down!",
+    m13c: "Climb up!",
+    m13d: "Wash your face!",
+    m13e: "Read a story!",
+    m14a: "Eat the apple!",
+    m14b: "Drink the milk!",
+    m14c: "Throw the ball!",
+    m14d: "Put on the hat!",
+    m14e: "Open the box!",
+    m15a: "Put the bandage on his knee!",
+    m15b: "Put the bandage on his ear!",
+    m15c: "Put the shoe on his foot!",
+    m15d: "Put the glove on his hand!",
+    m15e: "Put the hat on his nose!",
+    m16a: "First drink, then sleep!",
+    m16b: "First sleep, then eat!",
+    m16c: "First read, then drink!",
+    m16d: "Go to sleep, but first wash your face!",
+    m16e: "Eat the apple, but first read a story!",
+    m17a: "The bear sleeps and the cat eats!",
+    m17b: "The cat sleeps and the bear eats!",
+    m17c: "The cat reads and the bear washes!",
+    m17d: "The bear reads and the cat washes!",
+    m17e: "The cat eats and the bear reads!",
+    m18a: "He is happy!",
+    m18b: "He is sad.",
+    m18c: "He is angry!",
+    m18d: "He is scared!",
+    m18e: "He is tired.",
+    m18f: "He is surprised!",
+    m19a: "Put everything in the box, but not the ball!",
+    m19b: "Put everything in the box, but not the car!",
+    m19c: "Not the star! Put the cup in the box!",
+    m19d: "Put the red things in the box, but not the car!",
+    m19e: "Put everything in the box, but no red things!",
+    m20a: "Give the small bear the big ball!",
+    m20b: "Give the big bear the small ball!",
+    m20c: "Give the small bear the small hat!",
+    m20d: "Give the big bear the big hat!",
+    m20e: "Give the big bear everything small!",
     intro: "Explore the cards or choose a star for missions. Listen, choose a picture or move the toys. Check your answer. Four in a row earn a cup!",
     flash: "Touch a picture!",
     mission: "Listen and solve the mission.",
@@ -600,7 +742,8 @@ const LINES = {
     place: "On means on top. Under means below.",
     pair: "Listen for two parts joined by and.",
     ready: "Listen. Choose a picture and check.",
-    double: "Listen to both parts before you check."
+    double: "Listen to both parts before you check.",
+    helpBear: "Listen and help the bear!"
   }
 };
 
@@ -684,8 +827,85 @@ const ROOMS = {
       m12d: {"under table":["red apple"],"on chair":["blue ball","blue ball"]},
       m12e: {"on table":["blue ball","blue ball"],"under chair":["red apple"]}
     }
+  },
+  // Od trzynastej misji polecenie wykonuje miś.
+  13: {
+    scene: "home", props: ["bed","chair","tree","sink","books"], toys: ["bear"],
+    orders: {
+      m13a: {bed:["bear"]},
+      m13b: {chair:["bear"]},
+      m13c: {tree:["bear"]},
+      m13d: {sink:["bear"]},
+      m13e: {books:["bear"]}
+    }
+  },
+  14: {
+    scene: "play", toys: ["apple","milk","ball","hat","box"],
+    orders: {
+      m14a: {bear:["apple"]},
+      m14b: {bear:["milk"]},
+      m14c: {bear:["ball"]},
+      m14d: {bear:["hat"]},
+      m14e: {bear:["box"]}
+    }
+  },
+  15: {
+    scene: "stool", toys: ["bandage","shoe","glove","hat"],
+    orders: {
+      m15a: {knee:["bandage"]},
+      m15b: {ear:["bandage"]},
+      m15c: {foot:["shoe"]},
+      m15d: {hand:["glove"]},
+      m15e: {nose:["hat"]}
+    }
+  },
+  // Tu liczy się kolejność: miś odwiedza dwa miejsca, jedno po drugim.
+  16: {
+    scene: "home", steps: true, props: ["milk","apple","bed","sink","books"], toys: ["bear"],
+    orders: {
+      m16a: ["milk","bed"],
+      m16b: ["bed","apple"],
+      m16c: ["books","milk"],
+      m16d: ["sink","bed"],
+      m16e: ["books","apple"]
+    }
+  },
+  17: {
+    scene: "home", props: ["bed","apple","books","sink"], toys: ["bear","cat"],
+    orders: {
+      m17a: {bed:["bear"],apple:["cat"]},
+      m17b: {bed:["cat"],apple:["bear"]},
+      m17c: {books:["cat"],sink:["bear"]},
+      m17d: {books:["bear"],sink:["cat"]},
+      m17e: {apple:["cat"],books:["bear"]}
+    }
+  },
+  19: {
+    scene: "attic", toys: ["red ball","red car","red apple","blue cup","yellow star"],
+    orders: {
+      m19a: {box:["red car","red apple","blue cup","yellow star"]},
+      m19b: {box:["red ball","red apple","blue cup","yellow star"]},
+      m19c: {box:["blue cup"]},
+      m19d: {box:["red ball","red apple"]},
+      m19e: {box:["blue cup","yellow star"]}
+    },
+    // Tę rzecz miś chciał mieć dla siebie.
+    wants: {m19a:"red ball", m19b:"red car", m19c:"yellow star", m19d:"red car", m19e:"red apple"}
+  },
+  20: {
+    scene: "yard", toys: ["big ball","small ball","big hat","small hat"],
+    orders: {
+      m20a: {"small bear":["big ball"]},
+      m20b: {"big bear":["small ball"]},
+      m20c: {"small bear":["small hat"]},
+      m20d: {"big bear":["big hat"]},
+      m20e: {"big bear":["small ball","small hat"]}
+    }
   }
 };
+// W osiemnastej misji miś niczego nie robi: dziecko wskazuje, któremu z czterech misiów tak jest.
+const FEELINGS = {m18a:"happy", m18b:"sad", m18c:"angry", m18d:"scared", m18e:"tired", m18f:"surprised"};
+const MISSIONS = 20;
 
 const $ = id => document.getElementById(id);
 const COLORS = {red:"#ec4243", blue:"#2680ef", green:"#35b961", yellow:"#ffcf26"};
@@ -756,6 +976,16 @@ function beginDrag(ev) {
 
 function renderScene() {
   const room = ROOMS[level];
+  $("scene").className = room.scene ? ["bears",room.scene,run.attempts ? "" : "fresh",room.scene==="home" && room.toys.length>1 ? "two" : ""].join(" ") : "";
+  if (room.scene) return Stage.show(room,{
+    touched:hurry,
+    moved(toy,to) {
+      changed = true;
+      $("scene").classList.remove("wrong","fresh");
+      KB.logAction("move",{level,toy,to});
+      updateCheck();
+    }
+  });
   $("room").replaceChildren();
   for (const prop of shuffle([...room.props])) {
     const kind = prop === "in box" ? "bin" : prop.split(" ").pop();
@@ -787,12 +1017,14 @@ function renderScene() {
   });
 }
 
-function matchesOrder() {
-  const order = ROOMS[level].orders[task];
-  return [...document.querySelectorAll(".zone")].every(area => {
-    const actual = [...area.children].map(toy => toy.dataset.name).sort();
-    const expected = [...(order[area.dataset.zone] || [])].sort();
-    return actual.length === expected.length && actual.every((name,i) => name === expected[i]);
+function matchesOrder(id = task) {
+  const order = ROOMS[level].orders[id];
+  if (Array.isArray(order)) return String(order) === String(Stage.route);
+  // Lewe i prawe kolano to dwie strefy o tej samej nazwie.
+  const places = new Set([...document.querySelectorAll(".zone")].map(area => area.dataset.zone));
+  return [...places].every(place => {
+    const actual = [...document.querySelectorAll(`.zone[data-zone="${place}"] .toy`)].map(toy => toy.dataset.name).sort();
+    return String(actual) === String([...(order[place] || [])].sort());
   });
 }
 
@@ -817,27 +1049,45 @@ const state = KB.load();
 state.missions ||= {};
 state.completed ||= [];
 state.hintsByLevel ||= {};
-const flow = KidsFlow.create({kind:"mission", max:12, state:state.flow});
-const course = KidsCourse.track(state,12,state.completed);
+const flow = KidsFlow.create({kind:"mission", max:MISSIONS, state:state.flow});
+const course = KidsCourse.track(state,MISSIONS,state.completed,{review:true});
 const confidence = KidsAdaptive.createConfidenceGuard({threshold:3});
 // Brakująca misja otwiera się od razu jako zadanie, nie jako fiszki.
 let mode = state.mode === "quiz" || (course.gap && state.completed.length) ? "quiz" : "learn";
 let level = course.gap ?? (state.mission || 1);
 let deck = topics.includes(state.deck) ? state.deck : "machines";
-let page = 0, flash = null, task, run, practice = false;
-let locked = false, timer, started;
-const inScene = () => mode === "quiz" && level >= 7 && !practice;
+let page = 0, flash = null, heard = 0, task, run, practice = false;
+let locked = false, changed = false, timer, after, started;
+const inScene = () => mode === "quiz" && !!ROOMS[level] && !practice;
+const withBear = () => mode === "quiz" && level >= 13;
 const hints = () => state.hintsByLevel[level] || 0;
+const rule = () => !inScene() ? "ready" : withBear() ? "helpBear" : "drag";
 const save = () => {
   Object.assign(state,{mode,deck,mission:level});
   KB.save(state);
 };
 
+// Dalszy ciąg czeka, aż miś skończy. Kto dotknie planszy, pomocy albo wyboru misji, czekać nie musi.
+function wait(ms,then) {
+  after = then;
+  timer = setTimeout(hurry,ms);
+}
+function hurry() {
+  const then = after;
+  clearTimeout(timer);
+  after = null;
+  then?.();
+}
+function letGo() {
+  drag?.cancel();
+  Stage.cancel();
+}
+
 function chooseTask() {
   const due = Object.keys(run.due).find(id => run.due[id] === 0);
   if (due) return due;
   let pool;
-  if (level >= 7) pool = Object.keys(ROOMS[level].orders);
+  if (level >= 7) pool = Object.keys(ROOMS[level]?.orders || FEELINGS);
   else if (level >= 4) pool = pairs[level];
   else if (level === 1) pool = beginner;
   else if (level === 2) pool = Math.random()<.2 ? beginner : everyday;
@@ -855,6 +1105,7 @@ const alsoFits = {
   door: ["house"], window: ["house"]
 };
 function choices() {
+  if (level === 18) return shuffle([task,...shuffle(Object.keys(FEELINGS).filter(id => id !== task)).slice(0,3)]);
   if (!practice && level === 3 && topicOf(task) === "nums") {
     return KidsAdaptive.spreadNumberChoices(Number(ICONS[task]),{min:1,max:20,count:8})
       .map(n => TOPICS.nums.words[n-1]);
@@ -886,8 +1137,10 @@ function repeat(guide) {
   } else KB.speak(LINES.en[task],"en-US");
 }
 
+// Po pudle miś czeka na nową próbę: ten sam wybór można sprawdzić dopiero po kolejnym dotknięciu.
 function updateCheck() {
-  $("checkBtn").disabled = locked || !(inScene() ? document.querySelector(".zone .toy") : $("cards").querySelector(".selected"));
+  const ready = inScene() ? document.querySelector(".zone .toy") : $("cards").querySelector(".selected");
+  $("checkBtn").disabled = locked || !ready || (withBear() && !changed);
 }
 
 function renderCards() {
@@ -895,22 +1148,27 @@ function renderCards() {
   const list = learn ? TOPICS[deck].words.slice(page*6,page*6+6) : choices();
   const cards = $("cards");
   cards.replaceChildren();
-  cards.className = "cards" + (list.length>6 ? " eight" : "") + (!learn && (practice || level<=2) ? " invite" : "");
+  cards.className = "cards" + (list.length>6 || (!learn && level===18) ? " eight" : "") + (!learn && (practice || level<=2) ? " invite" : "");
   for (const [i,id] of list.entries()) {
     const btn = document.createElement("button");
     btn.className = "card";
     btn.dataset.word = id;
     const name = !learn && !practice && level>=4 ? id.replace("_"," ") : id;
-    btn.innerHTML = '<div class="art">'+picture(name)+'</div>';
+    if (id in FEELINGS) Stage.event(btn,FEELINGS[id]);
+    else btn.innerHTML = '<div class="art">'+picture(name)+'</div>';
     if (learn) btn.innerHTML += `<b>${LINES.en[id]}</b><small>${LINES.pl[id]}</small>`;
-    btn.onclick = () => {
+    // Po misjach z przeciąganiem dziecko może kartę pociągnąć, więc przy misiu wystarczy jej dotknąć.
+    btn[withBear() ? "onpointerdown" : "onclick"] = () => {
+      if (withBear()) Bear.sound("pop");
       if (locked) return;
       cards.querySelector(".selected")?.classList.remove("selected");
       btn.classList.add("selected");
+      changed = true;
       if (learn) {
         flash = DECKS[deck][page*6+i];
         $("promptTxt").textContent = flash[1]+" · "+flash[2];
         repeat();
+        if (++heard === 3) document.querySelector('[data-mode="quiz"]').classList.add("call");
         KB.logAction("learn_word",{deck,en:flash[1]});
       } else updateCheck();
     };
@@ -927,11 +1185,10 @@ function updateMeter() {
 }
 
 function display(guide) {
-  locked = false;
+  locked = changed = false;
   const learn = mode === "learn";
   $("cards").hidden = inScene();
   $("scene").hidden = !inScene();
-  $("scene").className = "";
   $("lvlLabel").textContent = "L"+level;
   for (const id of ["decks","nextPageBtn"]) $(id).hidden = !learn;
   for (const id of ["lvlLabel","meter","checkBtn"]) $(id).hidden = learn;
@@ -950,19 +1207,21 @@ function display(guide) {
     save();
     KB.logAction("question",{level,task,practice,review:!practice && run.due[task]===0});
   }
+  if (!(withBear() && inScene())) Stage.leave();
   if (inScene()) renderScene();
   else renderCards();
   updateCheck();
   if (!learn) {
-    const goal = inScene() ? LINES.pl.drag : LINES.pl.ready;
+    const goal = LINES.pl[rule()];
     if (KidsStart.goal(goal, "pl", () => repeat())) KB.speak(goal);
     else repeat(guide);
   }
 }
 
 function start() {
-  drag?.cancel();
+  letGo();
   clearTimeout(timer);
+  after = null;
   practice = false;
   confidence.reset();
   started = Date.now();
@@ -971,7 +1230,7 @@ function start() {
   run = state.missions[level] ||= {due:{},recent:[],streak:0,mistakes:0,hints:0,attempts:0};
   save();
   KB.logAction("level_start",{level:mode==="quiz" ? level : 0,mode,deck});
-  display(level<=3 ? "ready" : null);
+  display(level<=3 || (withBear() && KidsVoice.introduce(rule(),level)) ? rule() : null);
 }
 
 // Wpis znika dopiero po samodzielnej odpowiedzi. Dwa inne zadania oddzielają próby.
@@ -983,23 +1242,26 @@ function markForReview() {
   save();
 }
 
-function finish() {
+function finish(showtime = 0) {
   const seconds = (Date.now()-started)/1000;
   const flowed = flow.record({level,success:true,mistakes:run.mistakes,hints:run.hints,timeSec:seconds});
   state.flow = flowed.state;
   if (!state.completed.includes(level)) state.completed.push(level);
   delete state.missions[level];
-  state.mission = course.next(level) ?? (level===12 ? 1 : flowed.level);
+  state.mission = course.next(level) ?? (level===MISSIONS ? 1 : flowed.level);
   KB.save(state);
   KB.logLevel(level,true,run.mistakes,run.hints,run.attempts,seconds);
-  KB.report(state.completed.length,state.completed.length===12);
+  KB.report(state.completed.length,state.completed.length===MISSIONS);
   $("result").textContent = "Misja "+level+" · 4/4";
   $("againBtn").textContent = (state.mission===1 && state.completed.includes(1) ? "↺ " : "▶ ")+state.mission;
-  $("win").classList.add("show");
+  const cheer = () => $("win").classList.add("show");
+  if (showtime) wait(showtime,cheer);
+  else cheer();
 }
 
 $("checkBtn").onclick = () => {
-  if (locked || drag || mode !== "quiz") return;
+  if (locked || drag || Stage.dragging || mode !== "quiz") return;
+  hurry();
   const selected = $("cards").querySelector(".selected");
   const ok = inScene() ? matchesOrder() : selected?.dataset.word === task;
   const mark = inScene() ? $("scene") : selected;
@@ -1012,6 +1274,7 @@ $("checkBtn").onclick = () => {
     }
     mark.parentElement.querySelector(".wrong")?.classList.remove("wrong");
     mark.classList.add("wrong");
+    if (withBear()) return tryOut(selected?.dataset.word);
     if (!practice && confidence.recordMiss().bounceBack) {
       practice = true;
       display("ready");
@@ -1022,10 +1285,7 @@ $("checkBtn").onclick = () => {
   locked = true;
   mark.classList.add("correct");
   updateCheck();
-  if (practice) {
-    timer = setTimeout(() => { practice = false; display(); },380);
-    return;
-  }
+  if (practice) return wait(380,() => { practice = false; display(); });
   for (const id of Object.keys(run.due)) {
     if (id !== task) run.due[id] = Math.max(0,run.due[id]-1);
   }
@@ -1037,19 +1297,35 @@ $("checkBtn").onclick = () => {
   run.assisted = false;
   run.task = null;
   updateMeter();
-  if (run.streak>=4 && !Object.keys(run.due).length) return finish();
+  const showtime = inScene() && withBear() ? Stage.perform(true,ROOMS[level].wants?.[task]) : withBear() ? 1800 : 0;
+  if (showtime) repeat();
+  if (run.streak>=4 && !Object.keys(run.due).length) return finish(showtime);
   save();
-  timer = setTimeout(() => display(),380);
+  wait(showtime || 380,display);
 };
 
+// Po pudle miś robi to, co ustawiło dziecko, a lektor nazywa tę czynność. Trzecie pudło z rzędu dodaje polecenie po polsku.
+function tryOut(card) {
+  const made = card || Object.keys(ROOMS[level].orders).find(id => matchesOrder(id));
+  const lost = confidence.recordMiss().bounceBack;
+  changed = false;
+  updateCheck();
+  if (made) KB.speak(LINES.en[made],"en-US");
+  wait(card ? 1800 : Stage.perform(false),() => {
+    if (!card) Stage.refuse();
+    repeat(lost ? task : !made && KidsVoice.remind(LINES.pl.again) ? "again" : null);
+  });
+}
+
 $("hintBtn").onclick = () => {
-  if (locked || drag || mode !== "quiz" || practice) return;
+  if (locked || drag || Stage.dragging || mode !== "quiz" || practice) return;
+  hurry();
   if (hints() >= 2) return KB.logAction("hint_blocked",{level,hintsUsed:hints()});
   state.hintsByLevel[level] = hints()+1;
   run.hints++;
   markForReview();
   KB.logAction("hint",{level,task,hintsUsed:hints()});
-  const clue = level<=3 ? topicOf(task) : level<=6 || level===8 ? "features" : level===7 ? "howMany" : level===9 ? "place" : "pair";
+  const clue = withBear() ? task : level<=3 ? topicOf(task) : level<=6 || level===8 ? "features" : level===7 ? "howMany" : level===9 ? "place" : "pair";
   repeat(clue);
 };
 
@@ -1077,7 +1353,7 @@ $("nextPageBtn").onclick = () => {
   KB.logAction("learn_page",{deck,page:page+1});
   display();
 };
-$("sayEnBtn").onclick = () => repeat();
+$("sayEnBtn").onclick = () => after ? hurry() : repeat();
 $("resetBtn").onclick = () => {
   KB.logAction("reset",{level,mode});
   if (mode === "quiz") run.streak = 0;
@@ -1088,12 +1364,13 @@ $("againBtn").onclick = () => {
   start();
 };
 $("lvlLabel").onclick = () => {
+  hurry();
   if (locked) return;
-  drag?.cancel();
+  letGo();
   KB.stopSpeak();
   const grid = $("lvlPickerGrid");
   grid.replaceChildren();
-  for (let n=1;n<=12;n++) {
+  for (let n=1;n<=MISSIONS;n++) {
     const b = document.createElement("button");
     const done = state.completed.includes(n);
     b.className = "p-btn"+(done?" done":"")+(level===n?" cur":"");
@@ -1124,8 +1401,9 @@ for (const [icon,label,key] of legend) {
   document.querySelector(".v-legend").append(button);
 }
 function help() {
+  hurry();
   if (locked) return;
-  drag?.cancel();
+  letGo();
   $("voiceIntro").classList.add("show");
   KB.logAction("help_open",{});
   KB.speak(LINES.pl.intro);
@@ -1138,7 +1416,7 @@ $("vPlayBtn").onclick = () => {
   KB.logAction("intro_close",{});
   KidsStart.resume();
 };
-new ResizeObserver(() => drag?.cancel()).observe(document.documentElement);
+new ResizeObserver(letGo).observe(document.documentElement);
 start();
 if (mode === "learn") {
   KidsStart.goal(LINES.pl.flash);

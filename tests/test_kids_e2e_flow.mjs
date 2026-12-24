@@ -42,6 +42,63 @@ import { mirrorAndPacksFlow } from "./mirror_and_packs_flow.mjs";
 import { fractionsVoiceFlow } from "./fractions_voice_flow.mjs";
 import { gapsFlow } from "./gaps_flow.mjs";
 import { fractionsCutFlow } from "./fractions_cut_flow.mjs";
+import { atomsFlow } from "./atoms_flow.mjs";
+import { touchFlow } from "./touch_flow.mjs";
+import { exitFlow } from "./exit_flow.mjs";
+import { wiringFlow } from "./wiring_flow.mjs";
+import { windFlow } from "./wind_flow.mjs";
+import { voicesFlow } from "./voices_flow.mjs";
+import { gateFlow } from "./gate_flow.mjs";
+import { turnsFlow } from "./turns_flow.mjs";
+import { clockFlow } from "./clock_flow.mjs";
+import { repliesFlow } from "./replies_flow.mjs";
+import { crossingFlow } from "./crossing_flow.mjs";
+import { scalesFlow } from "./scales_flow.mjs";
+import { piecesFlow } from "./pieces_flow.mjs";
+import { tensFlow } from "./tens_flow.mjs";
+import { repairFlow } from "./repair_flow.mjs";
+import { cluesFlow } from "./clues_flow.mjs";
+import { mapFlow } from "./map_flow.mjs";
+import { silentFlow } from "./silent_flow.mjs";
+import { machinesFlow } from "./machines_flow.mjs";
+import { liftFlow } from "./lift_flow.mjs";
+import { pickupFlow } from "./pickup_flow.mjs";
+import { crankFlow } from "./crank_flow.mjs";
+import { foodFlow } from "./food_flow.mjs";
+import { launchFlow } from "./launch_flow.mjs";
+import { bodyFlow } from "./body_flow.mjs";
+import { pipesFlow } from "./pipes_flow.mjs";
+import { bridgeFlow } from "./bridge_flow.mjs";
+import { tableFlow } from "./table_flow.mjs";
+import { handsFlow } from "./hands_flow.mjs";
+import { repairsFlow } from "./repairs_flow.mjs";
+import { filmFlow } from "./film_flow.mjs";
+import { witnessFlow } from "./witness_flow.mjs";
+import { mirrorsFlow } from "./mirrors_flow.mjs";
+import { gearsFlow } from "./gears_flow.mjs";
+import { calendarFlow } from "./calendar_flow.mjs";
+import { stageFlow } from "./stage_flow.mjs";
+import { chessCourseFlow } from "./chess_course_flow.mjs";
+import { islandsFlow } from "./islands_flow.mjs";
+import { bearFlow } from "./bear_flow.mjs";
+import { surpriseFlow } from "./surprise_flow.mjs";
+import { queueFlow } from "./queue_flow.mjs";
+import { tenframeFlow } from "./tenframe_flow.mjs";
+import { scrollsFlow } from "./scrolls_flow.mjs";
+import { ticketsFlow } from "./tickets_flow.mjs";
+import { rhymesFlow } from "./rhymes_flow.mjs";
+import { colormapFlow } from "./colormap_flow.mjs";
+import { builderFlow } from "./builder_flow.mjs";
+import { musiciansFlow } from "./musicians_flow.mjs";
+import { bonesFlow } from "./bones_flow.mjs";
+import { onsetsFlow } from "./onsets_flow.mjs";
+import { familiesFlow } from "./families_flow.mjs";
+import { bulbFlow } from "./bulb_flow.mjs";
+import { harborFlow } from "./harbor_flow.mjs";
+import { diggingFlow } from "./digging_flow.mjs";
+import { sandboxFlow } from "./sandbox_flow.mjs";
+import { booksFlow } from "./books_flow.mjs";
+import { fillBooklets } from "./booklets.mjs";
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -90,6 +147,7 @@ const MIME = {
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
   ".svg": "image/svg+xml",
   ".json": "application/json; charset=utf-8",
   ".m4a": "audio/mp4",
@@ -124,7 +182,8 @@ async function attachKidsEnv(page, opts = {}) {
 
   page.on("pageerror", (e) => events.pageErrors.push(String(e)));
   page.on("console", (m) => {
-    if (m.type() === "error") events.consoleErrors.push(m.text());
+    // Testy grają bez karty dźwiękowej. Gdy strona otwiera się zaraz po zamknięciu poprzedniej, jej udawane wyjście bywa jeszcze zajęte.
+    if (m.type() === "error" && !m.text().includes("error from the audio device")) events.consoleErrors.push(m.text());
   });
 
   await page.route("https://kids.local/**", async (route) => {
@@ -151,6 +210,7 @@ async function attachKidsEnv(page, opts = {}) {
     else if (kind === "logAction") events.actions.push(payload);
     else if (kind === "logLevel") events.levels.push(payload);
     else if (kind === "reportProgress") events.progress.push(payload);
+    else if (kind === "reportCourse") events.course = payload;
     else if (kind === "saveState") {
       persistedState.raw = String(payload || "");
       events.saves.push(persistedState.raw);
@@ -159,12 +219,22 @@ async function attachKidsEnv(page, opts = {}) {
   });
 
   // 100% zgodne sygnatury z GameActivity.java (@JavascriptInterface)
-  await page.addInitScript(({ initialRaw, clipKeys }) => {
+  await page.addInitScript(({ initialRaw, clipKeys, echo }) => {
     let memState = initialRaw || "";
     const clipSet = new Set(clipKeys);
+    // Na telefonie WebView ma wyłączone DOM storage: gra pamięta tylko to, co zapisze przez most.
+    Object.defineProperty(window, "localStorage", { value: null });
+    // Angielskie echo pochwały jest losowe, a scenariusze liczą wypowiedzi. Sprawdza je Flow 5.
+    let bilingual;
+    if (!echo) Object.defineProperty(window, "KidsBilingual", {
+      get: () => bilingual, set: v => { bilingual = Object.assign(v, { maybeEcho: () => null }); }
+    });
     window.KidsBridge = {
       reportProgress(score, done) {
         window.__e2eBridge("reportProgress", { score: Number(score) || 0, done: !!done });
+      },
+      reportCourse(done, total, read) {
+        window.__e2eBridge("reportCourse", read < 0 ? [done, total] : [done, total, read]);
       },
       loadState() {
         return memState;
@@ -217,7 +287,7 @@ async function attachKidsEnv(page, opts = {}) {
       },
       finishGame() {},
     };
-  }, { initialRaw: persistedState.raw, clipKeys: voiceLines });
+  }, { initialRaw: persistedState.raw, clipKeys: voiceLines, echo: opts.echo });
 
   return { events, persistedState };
 }
@@ -272,9 +342,13 @@ async function main() {
   const tAll = Date.now();
   const lib = JSON.parse(fs.readFileSync(LIB_PATH, "utf8"));
   const games = lib.games.map((g) => g.id);
+  // Praca nad jedną grą: E2E_GAMES=id,id zawęża scenariusze, które przechodzą cały katalog.
+  const only = process.env.E2E_GAMES?.split(",");
+  const chosen = only ? games.filter((id) => only.includes(id)) : games;
   const { chromium } = loadPlaywright();
   const executablePath = findChromiumExecutable();
-  const browser = await chromium.launch({ headless: true, ...(executablePath ? { executablePath } : {}) });
+  // Dźwięk liczy się normalnie, ale nie idzie do karty dźwiękowej: przy kilku przeglądarkach naraz urządzenie gubiło strumienie i psuło wyniki.
+  const browser = await chromium.launch({ headless: true, args: ["--disable-audio-output"], ...(executablePath ? { executablePath } : {}) });
 
   try {
     console.log(`=== Misiofon E2E Flow Suite (${games.length} gier, prawdziwy Chromium + JVM + Python) ===`);
@@ -283,14 +357,14 @@ async function main() {
     // FLOW 1: Cała biblioteka, pierwszy cel oraz układ planszy w trzech rozdzielczościach
     // -------------------------------------------------------------------------
     const switchedGames = new Set();
-    await runCheck(`Flow 1: Wszystkie ${games.length} gier × 3 rozdzielczości (CSP, 0 overflow, 0 kolizji Wstecz, HUD ≥44px)`, async () => {
+    await runCheck(`Flow 1: Wszystkie ${chosen.length} gier × 3 rozdzielczości (CSP, 0 overflow, 0 kolizji Wstecz, HUD ≥44px)`, async () => {
       const viewports = [
         { name: "portrait", width: 411, height: 840 },
         { name: "landscape", width: 840, height: 385 },
         { name: "narrow", width: 360, height: 740 },
       ];
       const jobs = [];
-      for (const id of games) {
+      for (const id of chosen) {
         for (const vp of viewports) jobs.push({ id, vp });
       }
       const errs = [];
@@ -307,6 +381,8 @@ async function main() {
         )) {
           errs.push(id + ": brakuje nagrania pierwszego celu " + spoken[0].text);
         }
+        // Rodzic widzi w telefonie „Waga: 0 z 80”. Długość trasy zna tylko gra.
+        if (events.course?.[0] !== 0 || !(events.course[1] >= 10)) errs.push(id + ": nie podaje, ile ma plansz: " + events.course);
         if (await page.locator("#vPlayBtn:visible, #btnHelpPlay:visible, #helpOverlay:visible, dialog[open]:not(#kidsStart)").count()) {
           errs.push(id + ": automatyczna pomoc zasłania planszę");
         }
@@ -329,7 +405,7 @@ async function main() {
           }),
           crowded: el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1,
           modal: el.matches(":modal"),
-        }), null, {timeout: 4000});
+        }), null, {timeout: 10000});
         if (!initial.modal || !initial.reachable || initial.buttons !== 2 || initial.help !== "?" || !initial.main.includes(label)
           || initial.goal !== voice?.text || initial.crowded || await page.isVisible(helpButton)) {
           errs.push(id + ": na wejściu tylko przeczytany cel, Graj i ? " + JSON.stringify(initial));
@@ -341,26 +417,30 @@ async function main() {
           const before = speech().length;
           await page.click("#kidsStartHelp");
           const replay = page.locator(replayGuide);
-          await replay.waitFor({timeout: 3500});
+          await replay.waitFor({timeout: 10000});
+          // Na zajętym komputerze głos rusza chwilę po obrazie.
+          const spoken = async count => { for (let i=0; i<100 && speech().length<count; i++) await page.waitForTimeout(50); };
+          await spoken(before + 1);
           const intro = speech().slice(before);
           const tiles = await page.locator(guideTiles).all();
           if (!intro.length || intro.some(line => line.lang !== lang) || tiles.length < 2) {
             errs.push(id + ": ? nie otworzył głosowej instrukcji i legendy w " + lang);
           }
-          await replay.click({timeout: 3500});
+          await replay.click({timeout: 10000});
+          await spoken(before + 2 * intro.length);
           if (JSON.stringify(speech().slice(before + intro.length)) !== JSON.stringify(intro)) {
             errs.push(id + ": głośnik nie powtórzył instrukcji w " + lang);
           }
           const state = await page.evaluate(() => KidsBridge.loadState());
           for (const tile of tiles) {
             const from = speech().length;
-            await tile.click({timeout: 3500});
+            await tile.click({timeout: 10000});
             const words = speech().slice(from);
             if (!words.length || words.some(line => !line.text || line.lang !== lang)) {
               errs.push(id + ": brak objaśnienia w " + lang + " dla " + await tile.innerText());
             }
           }
-          await page.locator(closeGuide).click({timeout: 3500});
+          await page.locator(closeGuide).click({timeout: 10000});
           if (state !== await page.evaluate(() => KidsBridge.loadState())) {
             errs.push(id + ": sprawdzanie przycisków zmieniło stan gry");
           }
@@ -368,9 +448,43 @@ async function main() {
           await startGame(page);
         }
         const hud = page.locator(helpButton);
-        await hud.waitFor({timeout: 3000});
+        await hud.waitFor({timeout: 10000});
         if (await card.count() || (await hud.innerText()).trim() !== "?" || events.stopSpeaks <= stops || events.levels.length) {
           errs.push(id + ": Graj powinno zatrzymać lektora i pokazać planszę z ? bez oceniania");
+        }
+      }
+
+      // Dziecko nie czyta: na pierwszej planszy żaden przycisk nie składa się z samego słowa, a wolty, waty i stopnie
+      // czekają na planszę, na której są potrzebne. Znakiem jest rysunek (też z CSS) albo symbol; „+”, „×” i „°” nim nie są.
+      const WORDS_OK = {
+        "warsztat-elektryka": /^3V$/ // napis na baterii, jak na prawdziwej
+      };
+      async function checkPictures(page, id, vp) {
+        const { words, readouts } = await page.evaluate(() => {
+          const sign = text => /[\p{So}\p{Sm}\p{Extended_Pictographic}]/u.test(text.replace(/[°+−×=<>|~]/g, ""));
+          const seen = el => el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+          const painted = el => !el.matches("canvas") // puste płótno to jeszcze nie rysunek
+            || new Uint32Array(el.getContext("2d").getImageData(0, 0, el.width, el.height).data.buffer).some(Boolean);
+          const drawn = el => {
+            const size = el.getBoundingClientRect();
+            return el.matches("svg, canvas, img") && Math.min(size.width, size.height) >= 12 && painted(el)
+              || ["", "::before", "::after"].some(part => {
+                const css = getComputedStyle(el, part);
+                return css.backgroundImage.includes("url(") || part && (css.content.startsWith("url(") || sign(css.content));
+              });
+          };
+          const words = [...document.querySelectorAll("button, [role=button]")].filter(el => {
+            const box = el.getBoundingClientRect(), text = el.innerText;
+            return seen(el) && box.width && box.right > 0 && box.bottom > 0 && box.left < innerWidth && box.top < innerHeight
+              && /\p{L}{3}/u.test(text) && !sign(text) && ![el, ...el.querySelectorAll("*")].filter(seen).some(drawn);
+          }).map(el => `${el.id || el.className || el.tagName} „${el.innerText.trim().replace(/\s+/g, " ").slice(0, 40)}”`);
+          const readouts = [document.body.innerText, ...window.__painted].flatMap(text =>
+            text.match(/[\d.,]*\d ?(V|A|W|°|\/ ?min)(?!\p{L})/gu) || []);
+          return { words, readouts };
+        });
+        for (const [what, found] of [["przycisk z samego słowa", words], ["odczyt z jednostką", readouts]]) {
+          const wrong = found.filter(text => !WORDS_OK[id]?.test(text));
+          if (wrong.length) errs.push(`${id}(${vp.name}): ${what}: ${wrong.slice(0, 5).join(", ")}`);
         }
       }
 
@@ -383,6 +497,14 @@ async function main() {
           });
           const page = await ctx.newPage();
           const { events, persistedState } = await attachKidsEnv(page);
+          await page.addInitScript(() => {
+            const { fillText } = CanvasRenderingContext2D.prototype;
+            window.__painted = new Set();
+            CanvasRenderingContext2D.prototype.fillText = function (text, ...at) {
+              window.__painted.add(String(text));
+              return fillText.call(this, text, ...at);
+            };
+          });
           await page.goto(`https://kids.local/${id}/index.html`, { waitUntil: "load", timeout: 15000 });
           await page.waitForTimeout(vp.name === "portrait" ? 750 : 180);
 
@@ -431,8 +553,9 @@ async function main() {
           if (id !== "misje-poza-ekranem") {
             const start = events.actions.find((a) => a.action === "level_start");
             const detail = start && JSON.parse(start.detail);
-            const exploration = ["geografia-mario", "slowka-mario"].includes(id);
-            const warmup = ["waga-z-klockami", "kolorowe-szybki"].includes(id);
+            const exploration = id === "slowka-mario";
+            const warmup = ["budowle-i-cienie", "cztery-w-rzedzie", "geografia-mario", "waga-z-klockami", "kolorowe-szybki", "atomy-na-lodzie", "przelewanie-butelek", "przeprawa-rzeka", "winda-i-pietra", "kto-kogo-karmi", "wieza-muzykantow",
+              "niespodzianka"].includes(id);
             if (!detail || (exploration ? detail.level !== 0 : !(detail.level > 0) || (detail.scored === false) !== warmup)) {
               errs.push(`${id}(${vp.name}): brak właściwego level_start dla Androida: ${start?.detail}`);
             }
@@ -441,6 +564,7 @@ async function main() {
           if (res.backOverlaps.length) errs.push(`${id}(${vp.name}): backOverlap=${res.backOverlaps.join(",")}`);
           if (res.tinyBtns.length) errs.push(`${id}(${vp.name}): tinyBtn=${res.tinyBtns.join(",")}`);
           if (!res.hasStage) errs.push(`${id}(${vp.name}): missing visible playfield/canvas`);
+          await checkPictures(page, id, vp);
           if (vp.name === "portrait") {
             // Reset może zmienić zadanie (np. godzinę) albo odtworzyć słowo do ułożenia.
             // Nie powinien od nowa czytać identycznej instrukcji z karty startowej.
@@ -448,7 +572,7 @@ async function main() {
             if (await reset.count()) {
               const goal = (events.speaks[0] || events.speakSeqs[0]?.[0]).text;
               const before = events.speaks.length, seqs = events.speakSeqs.length;
-              await reset.click({timeout:3000});
+              await reset.click({timeout:10000});
               const spoken = events.speaks.slice(before).concat(events.speakSeqs.slice(seqs).flat());
               if (spoken.some(s => s.text === goal)) errs.push(id + ": reset powtórzył cel " + goal);
             }
@@ -462,10 +586,12 @@ async function main() {
               const saved = await attachKidsEnv(next, { stateBox: persistedState });
               await next.goto(page.url(), { waitUntil: "load" });
               await next.waitForTimeout(750);
-              await checkOpening(next, saved.events, id, "en-US");
-              await enter(next, saved.events, id, "en-US", true);
+              // Kto dopiero uczy się czytać, sam nie wyłączy angielskiego, więc nauka czytania otwiera się po polsku.
+              const again = ["pociag-glosek", "czytanie-przygoda"].includes(id) ? "pl-PL" : "en-US";
+              await checkOpening(next, saved.events, id, again);
+              await enter(next, saved.events, id, again, true);
               errs.push(...saved.events.pageErrors.concat(saved.events.consoleErrors, saved.events.missingAssets)
-                .map(e => id + " (EN): " + e));
+                .map(e => id + " (ponownie): " + e));
               switchedGames.add(id);
             }
           }
@@ -475,7 +601,7 @@ async function main() {
 
       await Promise.all(Array.from({ length: WORKERS }, () => worker()));
       assert(errs.length === 0, `${errs.length} błędów:\n  ${errs.slice(0, 12).join("\n  ")}`);
-      return `${jobs.length}/${jobs.length} OK` + ", ponowne otwarcie po angielsku " + switchedGames.size;
+      return `${jobs.length}/${jobs.length} OK` + ", ponowne otwarcie po zmianie języka " + switchedGames.size;
     });
 
     // -------------------------------------------------------------------------
@@ -552,7 +678,8 @@ async function main() {
     await runCheck("Flow 2c: przelewanie-butelek — realne kliknięcia w butelki na Canvasie (5L -> przelej 2L -> 3L cel)", async () => {
       const ctx = await browser.newContext({ viewport: { width: 411, height: 840 }, deviceScaleFactor: 2 });
       const page = await ctx.newPage();
-      const { events } = await attachKidsEnv(page);
+      // Plansza z butelkami 5 i 2 stoi na trasie po czterech planszach oswajających.
+      const { events } = await attachKidsEnv(page, { stateBox: { raw: JSON.stringify({ solved: [20, 21, 22, 23] }) } });
       await page.goto("https://kids.local/przelewanie-butelek/index.html", { waitUntil: "load" });
       await startGame(page);
 
@@ -666,10 +793,10 @@ async function main() {
           "cialo-i-roslina"].map(id => ({ id, hint: "#btnHint", reset: "#btnReset" })),
         ...["wahadlo-przesylka", "piaskownica-materialow", "elektromagnes-zlomowisko", "kosmodrom-orbity",
           "wynalazki-misia"].map(id => ({ id, hint: "#hint", reset: "#reset" })),
-        { id: "wyjedz-autkiem", hint: "#hintBtn", reset: "#resetBtn", wakeMs: 20_000 },
+        ...["wyjedz-autkiem", "atomy-na-lodzie", "winda-i-pietra", "kto-kogo-karmi", "wieza-muzykantow", "szkielet-pod-ziemia", "niespodzianka", "budowle-i-cienie"].map(id => ({ id, hint: "#hintBtn", reset: "#resetBtn", wakeMs: 20_000 })),
         ...["klocki-mario", "sudoku-mario"].map(id => ({ id, hint: "#hintBtn", reset: "#resetBtn" })),
         { id: "doprowadz-wode", hint: "#hintBtn", reset: "#resetBtn", singleTileL1: true },
-      ];
+      ].filter(t => chosen.includes(t.id));
       for (const t of targets) {
         const ctx = await browser.newContext({ viewport: { width: 411, height: 840 }, deviceScaleFactor: 2 });
         const stateBox = { raw: "" };
@@ -678,7 +805,7 @@ async function main() {
         if (t.wakeMs) await page.clock.install();
         await page.goto(`https://kids.local/${t.id}/index.html`, { waitUntil: "load" });
         await startGame(page);
-        if (t.wakeMs) await page.clock.fastForward(t.wakeMs); // Żarówka w autkach czeka na własną próbę.
+        if (t.wakeMs) await page.clock.fastForward(t.wakeMs); // Ta żarówka czeka na własną próbę.
 
         // Zużyj dostępne podpowiedzi (maks. 2; w L1 z jednym obróconym kafelkiem 1 podpowiedź blokuje powtórkę)
         await page.click(t.hint, { timeout: 4000 });
@@ -730,16 +857,15 @@ async function main() {
             || hintState.text.endsWith("0");
           assert(blockedState, `${t.id}: limit podpowiedzi NIE przetrwał resetu+reloadu! stan=${JSON.stringify(hintState)} raw=${stateBox.raw}`);
 
-          const actionsBefore = ev2.actions.length;
-          const speechBefore = ev2.speaks.length + ev2.speakSeqs.length;
+          const actionsBefore = ev2.actions.length, spokenBefore = ev2.speaks.length;
           if (!hintState.disabled) {
             await page2.click(t.hint, { timeout: 4000, force: true });
             await page2.click(t.hint, { timeout: 4000, force: true });
             await page2.waitForTimeout(120);
           }
-          const reactions = ev2.speaks.length + ev2.speakSeqs.length - speechBefore;
-          assert(reactions <= 1, t.id + ": lektor dwa razy ogłasza koniec podpowiedzi");
-          if (t.id === "tangram-ksztalty") assert(reactions === 1, "Brak odpowiedzi na dotknięcie 💡0 w Tangramie");
+          const said = [...ev2.speaks, ...ev2.speakSeqs].map(e => JSON.stringify(e));
+          assert(new Set(said).size === said.length, t.id + ": lektor dwa razy ogłasza koniec podpowiedzi: " + said);
+          if (t.id === "tangram-ksztalty") assert(ev2.speaks.length > spokenBefore, "Brak odpowiedzi na dotknięcie 💡0 w Tangramie");
           const badHint = ev2.actions.slice(actionsBefore).some((a) => a.action === "hint" || a.action === "hint_used");
           assert(!badHint, `${t.id}: 3. kliknięcie wykonało legalną podpowiedź mimo wyczerpania limitu!`);
         }
@@ -798,20 +924,18 @@ async function main() {
     // -------------------------------------------------------------------------
     // FLOW 5: Mikro-immersja angielska (KidsBilingual) + bezpieczny dotyk (KidsSafeDrag)
     // -------------------------------------------------------------------------
-    await runCheck("Flow 5: KidsBilingual (PL->PL->PL+EN echo + cooldown) i KidsSafeDrag (pointercancel->onCancel)", async () => {
+    await runCheck("Flow 5: KidsBilingual (angielskie echo pochwały) i KidsSafeDrag (pointercancel->onCancel)", async () => {
       const ctx = await browser.newContext({ viewport: { width: 411, height: 840 }, deviceScaleFactor: 2 });
       const page = await ctx.newPage();
-      const { events } = await attachKidsEnv(page);
+      const { events } = await attachKidsEnv(page, { echo: true });
       await page.goto("https://kids.local/wyjedz-autkiem/index.html", { waitUntil: "load" });
       await startGame(page);
 
       const res = await page.evaluate(() => {
         if (!window.KidsBilingual || !window.KidsSafeDrag) return { ok: false, reason: "missing globals" };
         window.KidsBilingual.reset();
-        const r1 = window.KidsBilingual.maybeEcho("Brawo!", { chance: 1 });
-        const r2 = window.KidsBilingual.maybeEcho("Brawo!", { chance: 1 });
-        const r3 = window.KidsBilingual.maybeEcho("Brawo!", { chance: 1 });
-        const r4 = window.KidsBilingual.maybeEcho("Brawo!", { chance: 1 }); // cooldown
+        const echo = window.KidsBilingual.maybeEcho("Brawo!", { chance: 1 });
+        const tooSoon = window.KidsBilingual.maybeEcho("Brawo!", { chance: 1 });
 
         const box = document.createElement("div");
         box.style.cssText = "position:fixed;left:10px;top:10px;width:60px;height:60px;";
@@ -839,19 +963,17 @@ async function main() {
         window.dispatchEvent(new FocusEvent("blur"));
         window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 3, isPrimary: true }));
         box.remove();
-        return { ok: true, r1, r2, r3, r4, pointerCanceled, movedAfterSelection, canceled, dropped };
+        return { ok: true, echo, tooSoon, pointerCanceled, movedAfterSelection, canceled, dropped };
       });
 
       assert(res.ok, `KidsBilingual/KidsSafeDrag nie załadowane: ${JSON.stringify(res)}`);
-      assert(res.r1 === null && res.r2 === null && typeof res.r3 === "string" && res.r3.length > 0 && res.r4 === null, `zła kadencja KidsBilingual: ${JSON.stringify(res)}`);
+      assert(res.echo === "Well done!" && res.tooSoon === null, `zła kadencja KidsBilingual: ${JSON.stringify(res)}`);
       assert(res.pointerCanceled && res.movedAfterSelection && res.canceled === 2 && res.dropped === 1,
         `KidsSafeDrag nie rozróżnia anulowania gestu, zmiany fokusu i wyjścia z okna: ${JSON.stringify(res)}`);
-      // W pierwszym ogródku wystarczy obrócić kolanko. Wymuś losowanie znanej już pochwały.
+      // W pierwszym ogródku wystarczy obrócić kolanko. Pierwsza pochwała w wizycie może już mieć echo.
       await page.goto("https://kids.local/doprowadz-wode/index.html", { waitUntil: "load" });
       await startGame(page);
       await page.evaluate(() => {
-        KidsBilingual.reset();
-        for (let i=0; i<2; i++) KidsBilingual.maybeEcho("Brawo! Poziom zaliczony!");
         Math.random = () => 0;
       });
       await page.click('#tiles button[aria-label*="kolanko"]');
@@ -861,7 +983,7 @@ async function main() {
       assert(echo?.length === 2 && echo[0].lang === "pl-PL" && echo[1].lang === "en-US"
         && echo[1].text === "Great job! Level complete!", "Brak nagranej pary PL/EN po wygranej");
       await ctx.close();
-      return `3. powtórzenie -> "${res.r3}" + bezpieczny cancel`;
+      return "echo po pierwszej wygranej i bezpieczny cancel";
     });
 
     // -------------------------------------------------------------------------
@@ -886,7 +1008,7 @@ async function main() {
         for (const key of ["goal", "home", "observe", "challenge"]) {
           assert(g.learning?.[key]?.trim(), `${g.id} bez pola ${key} w karcie dla rodzica`);
         }
-        return [g.id, g.group || "", g.tier || "", g.unlockDate || "", req, g.learning.domain].join("|");
+        return [g.id, g.group || "", g.tier || "", g.unlockDate || "", req, g.learning.domain, g.learning.stage].join("|");
       }).join("\n") + "\n";
 
       const javaOut = execFileSync("java", ["-cp", outDir, "pl.devices.kids.KidsE2eFlow"], {
@@ -921,9 +1043,10 @@ async function main() {
         fs.writeFileSync(path.join(repDir, "events.jsonl"), ndjson, "utf8");
         fs.writeFileSync(path.join(repDir, "progress.json"), JSON.stringify({
           masteryV2: {
-            "port-i-dzwig": { recent: [1, 2, 3], levels: [1, 2, 3], days: [today], ready: true, mastered: false },
-            "waga-z-klockami": { recent: [1, 2, 1, 2], levels: [1, 2], days: [today], ready: true, mastered: true },
+            "port-i-dzwig": { recent: [1, 2, 3] },
+            "waga-z-klockami": { recent: [1, 2, 1, 2] },
           },
+          course: { "port-i-dzwig": [3, 16], "waga-z-klockami": [45, 80] },
         }), "utf8");
         fs.writeFileSync(path.join(repDir, "usage.json"), JSON.stringify({
           days: { [today]: { screenSec: 160, games: { "port-i-dzwig": 160 } } },
@@ -948,7 +1071,7 @@ async function main() {
         const brief = fs.readFileSync(path.join(repDir, "coach-brief.md"), "utf8");
         assert(brief.includes("**Gry** — 4.7 min (2 sesje)") && !brief.includes("pokaz gościa"), "Czas wizyty gościa wszedł do bilansu dziecka");
         assert(brief.includes("Próby i powroty") && brief.includes("ukończono 3/3") && brief.includes("1, 2, 3 |"), "Raport zawyża liczbę ukończonych prób");
-        assert(brief.includes("Opanowane podstawy w grze** — Waga z klockami\n"), "Raport pomylił trzy próby z jednego dnia z opanowaniem lub pominął zapis telefonu");
+        assert(brief.includes("Za półmetkiem** — Waga z klockami (45 z 80)\n- **W drodze** — Port i Dźwig (3 z 16)\n"), "Raport nie mówi, gdzie dziecko stoi według telefonu");
         const latest = lib.games.find(g => g.id === "koparka-hydrauliczna").learning;
         assert([latest.home, latest.observe, latest.challenge].every(s => brief.includes(s)), "Nie ma zadania poza ekranem z ostatniej gry dziecka");
         const trip = lib.expeditions.find(e => e.gameId === "port-i-dzwig");
@@ -1025,10 +1148,40 @@ async function main() {
         const allCount = await page.locator("#gamesGrid .game-card").count();
         assert(allCount === games.length, `strona pokazała ${allCount} kart zamiast ${games.length}`);
 
+        // Zeszyt i książeczki do druku: każda strona mieści się na kartce, rysunki i czcionka są na miejscu.
+        const booklet = await ctx.newPage();
+        booklet.on("pageerror", (e) => errs.push(String(e)));
+        const cards = [];
+        for (const href of await page.locator(".pillars a").evaluateAll(links => links.map(a => a.getAttribute("href")))) {
+          await booklet.goto(new URL(href, baseUrl).href, { waitUntil: "load" });
+          const paper = await booklet.evaluate(async () => {
+            await document.fonts.ready;
+            return {
+              sheets: document.querySelectorAll(".sheet").length,
+              tooLong: [...document.querySelectorAll(".sheet, .page")].filter(s => s.scrollHeight > s.clientHeight + 1).map(s => s.dataset.page || s.dataset.foot),
+              lost: [...document.querySelectorAll("use")].filter(u => !document.querySelector(u.getAttribute("href"))).length,
+              fonts: [...document.fonts].filter(f => f.status === "loaded").length,
+              cards: [...document.querySelectorAll(".train .word")].map(w => w.textContent),
+            };
+          });
+          assert(paper.sheets === 16 && !paper.tooLong.length && !paper.lost && paper.fonts === 2, `Do druku, ${href}: ${JSON.stringify(paper)}`);
+          cards.push(...paper.cards);
+        }
+        // Karty do czytania idą trasą „Pociągu”: każde słowo z mówiącej stacji raz, w kolejności nauki.
+        await booklet.goto(new URL("games/pociag-glosek/index.html", baseUrl).href, { waitUntil: "load" });
+        const taught = await booklet.evaluate(() => [...new Set(routes.syllables.flatMap(i => LEVELS[i]).filter(t => t.parts && !t.given).map(t => t.word))]);
+        assert(taught.length > 100 && cards.join() === taught.join(), `Karty w zeszycie: ${cards.length}, słowa na trasie „Pociągu”: ${taught.length}`);
+        // Książeczki mają te same zdania i rysunki co gra.
+        await booklet.goto(new URL("games/czytanie-przygoda/index.html", baseUrl).href, { waitUntil: "load" });
+        const printed = path.join(ROOT, "web/druk/ksiazeczki.html"), saved = fs.readFileSync(printed, "utf8"), fresh = await fillBooklets(booklet, saved);
+        if (process.env.UPDATE_BOOKLETS) fs.writeFileSync(printed, fresh);
+        else assert(fresh === saved, "Książeczki do druku są inne niż w grze: UPDATE_BOOKLETS=1 E2E_FILTER='Flow 7:' node tests/test_kids_e2e_flow.mjs");
+        await booklet.close();
+
         await page.click("#modeShelfBtn");
         const shelfCount = await page.locator("#gamesGrid .game-card").count();
-        assert(shelfCount === 7, `półka pokazała ${shelfCount} gier zamiast 7`);
-        assert(!await page.isVisible(".hero") && !await page.isVisible(".expeditions-section"), "Półka pokazuje dodatkowe gry nad siedmioma kafelkami");
+        assert(shelfCount === 3, `półka pokazała ${shelfCount} gier zamiast 3`);
+        assert(!await page.isVisible(".hero") && !await page.isVisible(".expeditions-section"), "Półka pokazuje dodatkowe gry nad kafelkami");
 
         await page.click("#modeAllBtn");
         const catalog = JSON.parse(fs.readFileSync(path.join(webRoot, "data/catalog.json"), "utf8"));
@@ -1215,23 +1368,26 @@ async function main() {
         const [start, three, corrected, older] = ledger;
         const craneSkill = record => record.skills["port-i-dzwig"];
         assert((await page.textContent("#eventLog")).includes("Poziom 127 zaliczony")
-          && craneSkill(three).levels.includes(3) && !craneSkill(three).levels.includes(127),
+          && craneSkill(three).recent.includes(3) && !craneSkill(three).recent.includes(127),
           "Numer kroku na ekranie pomylony z identyfikatorem postępu");
         assert(start.wins === 1 && start.cleanWins === 1, "Wolna zabawa dodała wygrane");
-        assert(craneSkill(three).ready && !craneSkill(three).mastered && three.wins === 3, "Trzy próby z jednego dnia to tylko gotowość");
-        assert(craneSkill(corrected).mastered && corrected.wins === 4 && corrected.cleanWins === 4, "Wynik po poprawie lub duplikacie jest niespójny z Androidem");
-        assert(craneSkill(older).mastered && !craneSkill(older).ready && craneSkill(older).recent.length === 6, "Opanowane podstawy nie mogą się cofać, a okno musi liczyć ostatnie sześć prób");
-        assert(await page.textContent("#statMastered") === "1", "Po trudniejszych próbach zniknęło opanowanie podstaw");
+        assert(three.wins === 3 && corrected.wins === 4 && corrected.cleanWins === 4, "Wynik po poprawie lub duplikacie jest niespójny z Androidem");
+        assert(craneSkill(older).recent.length === 6, "Okno musi liczyć ostatnie sześć prób");
         assert(await page.inputValue("#lessonGame") === "teatr-cieni" && await page.isVisible('[data-lesson="challenge"]'), "Telemetria przełączyła kartę rodzica");
         await page.selectOption("#lessonGame", "port-i-dzwig");
         assert((await page.innerText("#lessonRecent")).includes("2 z 6"), "Karta pomija nieudane próby albo zawiera stare wyniki");
-        await page.clock.setFixedTime(new Date(Date.now() + 86400000));
-        await page.evaluate(() => {
+        // Miarą postępu są zaliczone plansze z całej trasy. Podaje je gra, a połowa trasy daje puchar.
+        const [cleared, boards] = craneSkill(older).course;
+        const place = () => page.locator(".m-row").filter({has: page.locator("strong", {hasText: "Port i Dźwig"})}).locator(".m-badge").textContent();
+        assert(cleared === 1 && boards >= 16 && await place() === `1 z ${boards}` && await page.textContent("#statMastered") === "0",
+          `Po jednej wygranej rodzic widzi „${await place()}”, a gra podała ${cleared} z ${boards}`);
+        await page.evaluate(([done, total]) => {
           const kb = document.getElementById("gameFrame").contentWindow.KidsBridge;
           kb.logAction("level_start", JSON.stringify({level: 2}));
           kb.logLevel(2, true, 0, 0, 4, 20);
-        });
-        assert(await page.textContent("#statMastered") === "1", "Powrót następnego dnia nie uwzględnił różnych zaliczonych poziomów");
+          kb.reportCourse(done, total);
+        }, [Math.ceil(boards / 2), boards]);
+        assert(await place() === `🏆 ${Math.ceil(boards / 2)} z ${boards}` && await page.textContent("#statMastered") === "1", "Połowa trasy nie dała pucharu");
         await page.evaluate(() => {
           const kb = document.getElementById("gameFrame").contentWindow.KidsBridge;
           kb.logAction("level_start", JSON.stringify({level: 3}));
@@ -1247,7 +1403,7 @@ async function main() {
         });
         await page.reload({waitUntil:"networkidle"});
         await page.click("#parentBtn");
-        assert(await page.inputValue("#lessonGame") === "port-i-dzwig" && await page.textContent("#statMastered") === "1", "Po otwarciu nie ma ostatniej gry, zniknęły zapisane podstawy albo stary zapis bez days utrwalił fałszywe opanowanie");
+        assert(await page.inputValue("#lessonGame") === "port-i-dzwig" && await page.textContent("#statMastered") === "1", "Po otwarciu nie ma ostatniej gry, zniknął puchar albo dostała go gra bez policzonej trasy");
         for (const [width, height] of [[360,740], [411,840], [840,385]]) {
           await page.setViewportSize({width,height});
           await page.click('#lessonChallenge summary');
@@ -1267,14 +1423,19 @@ async function main() {
           const g = lib.games.find(g => g.id === id);
           return g.unlockDate <= "2026-12-19" || g.learning.requiresAny.includes("port-i-dzwig");
         }), "Półka ujawniła niedostępną grę");
-        await page.clock.setFixedTime(new Date("2027-02-08T11:00:00Z"));
-        await page.click("#modeShelfBtn");
-        const laterShelf = await shelf();
-        const groups = new Set(laterShelf.map(id => {
-          const g = catalog.games.find(g => g.id === id);
-          return ["jezyk","tworczosc"].includes(g.category) ? g.category : g.group;
-        }));
-        assert(groups.size === 5 && laterShelf.length === 7, "Półka nie obejmuje języka, tworzenia i trzech podstawowych dziedzin");
+        // Trzy kafle nie zmieszczą pięciu dziedzin naraz, więc każda ma swoją kolej w ciągu paru dni.
+        const groups = new Set();
+        for (let day = 10; day < 15; day++) {
+          await page.clock.setFixedTime(new Date(`2027-02-${day}T11:00:00Z`));
+          await page.click("#modeShelfBtn");
+          const laterShelf = await shelf();
+          assert(laterShelf.length === 3, `Półka ma ${laterShelf.length} gry zamiast 3`);
+          for (const id of laterShelf) {
+            const g = catalog.games.find(g => g.id === id);
+            groups.add(["jezyk","tworczosc"].includes(g.category) ? g.category : g.group);
+          }
+        }
+        assert(groups.size === 5, "Półka przez pięć dni nie pokazała wszystkich dziedzin: " + [...groups]);
 
         // Własne dźwięki gry mają być słyszalne przy włączonej muzyce.
         // Obserwuj realny element audio, bez podmiany odtwarzacza.
@@ -1320,11 +1481,14 @@ async function main() {
         assert(!/mama/i.test(goal), "Karta pociągu zdradza odpowiedź");
         assert(await page.evaluate(() => {
           const a = document.getElementById("gameFrame").contentWindow.POCIAG_AUDIO;
-          return Boolean(a && a.MP3 && a.MP3.length > 100000 && a.SYLLABLE_MP3 && a.SYLLABLE_MP3.length > 100000);
+          return Boolean(a && a.MP3 && a.MP3.length > 100000 && a.SYLLABLE_MP3 && a.SYLLABLE_MP3.length > 100000 && a.WHOLE_MP3);
         }), "Pociąg Głosek nie załadował wydzielonego audio-sprites.js w ramce WWW");
         await expectVoice("pl-PL", goal);
         await startGame(train);
-        await expectVoice("pl-PL", "mama");
+        // Pusty zapis zaczyna od rodzin sylab, które śpiewa sam pociąg. Lektora słychać dopiero na stacji ze słowem.
+        await train.locator("#btnLevels").click();
+        await train.locator('[data-station="0"]').click();
+        await expectVoice("pl-PL", "Ułóż z wagoników słowo mama.");
         await train.locator("#btnLang").click();
         await expectVoice("en-US", "Build the Polish word mama.");
         await page.click("#nativeBackBtn");
@@ -1337,6 +1501,10 @@ async function main() {
         await gameHint.click();
         assert((await gameHint.textContent()).includes("1"), "Nie zapisano podpowiedzi przed resetem");
         await page.click("#playerTelemetryBtn");
+        page.once("dialog", dialog => dialog.dismiss());
+        await page.click("#resetDemoBtn");
+        assert(await page.isVisible("#playerOverlay") && await page.textContent("#kpiWins") !== "0", "Reset skasował wyniki mimo odmowy");
+        page.once("dialog", dialog => dialog.accept());
         await page.click("#resetDemoBtn");
         assert(!await page.isVisible("#playerOverlay"), "Po resecie nadal działa gra ze starym zapisem");
         assert(await page.textContent("#kpiWins") === "0" && !await page.isVisible("#lessonRecent"), "Reset pominął wyniki rodzica");
@@ -1349,6 +1517,15 @@ async function main() {
         assert((await gameHint.textContent()).includes("2"), "Po resecie gra wciąż ma wcześniejszą podpowiedź");
         await page.click("#nativeBackBtn");
 
+        // „Wstecz” w przeglądarce zamyka grę. „Dalej” ją przywraca, także po kilku grach zamkniętych przyciskiem.
+        await page.click(craneCard);
+        await page.goBack();
+        assert(!await page.isVisible("#playerOverlay") && page.url() === baseUrl, "Wstecz nie wrócił z gry do listy: " + page.url());
+        await page.goForward();
+        assert(await page.isVisible("#playerOverlay") && page.url().endsWith("#game=port-i-dzwig"), "Dalej nie przywrócił gry");
+        await page.click("#nativeBackBtn");
+        assert(page.url() === baseUrl, "Po zamknięciu gry adres nadal na nią wskazuje");
+
         // Tytuł i gra są publiczne. Prywatne filmy i słuchowiska zostają w bibliotece domowej.
         assert(catalog.expeditions.length === lib.expeditions.length
           && catalog.expeditions.every(ex => !("trackId" in ex || "episodeId" in ex)), "Błędny katalog wypraw WWW");
@@ -1360,15 +1537,15 @@ async function main() {
           await page.click("#nativeBackBtn");
         }
 
-        // Regresja: częściowo uszkodzony zapis localStorage nie może wyzerować wins ani mastered.
+        // Regresja: częściowo uszkodzony zapis localStorage nie może wyzerować wygranych ani postępu.
         await page.evaluate(() => {
           localStorage.setItem("misiofon_web_progress_v1", JSON.stringify({
             wins: 5,
-            skills: { "port-i-dzwig": { mastered: true } }
+            skills: { "port-i-dzwig": { recent: "zepsute", course: [12, 16] } }
           }));
         });
         await page.reload({ waitUntil: "networkidle", timeout: 15000 });
-        assert(await page.textContent("#statMastered") === "1", "Uszkodzony wpis skills wyzerował opanowane gry po przeładowaniu");
+        assert(await page.textContent("#statMastered") === "1", "Uszkodzony wpis skills wyzerował postęp po przeładowaniu");
         await page.click("#modeAllBtn");
         if (hasPack) {
           // Uszkodzone nagranie może wywołać zarówno error, jak i odrzucenie play().
@@ -1397,8 +1574,8 @@ async function main() {
           kb.logLevel(1, true, 0, 0, 4, 20);
           return JSON.parse(localStorage.getItem("misiofon_web_progress_v1"));
         });
-        assert(afterCorrupt.wins === 6 && afterCorrupt.skills["port-i-dzwig"].mastered === true
-          && Array.isArray(afterCorrupt.skills["port-i-dzwig"].recent),
+        assert(afterCorrupt.wins === 6 && String(afterCorrupt.skills["port-i-dzwig"].recent) === "1"
+          && afterCorrupt.skills["port-i-dzwig"].course.length === 2,
           `Po naprawie uszkodzonego zapisu stan jest nieprawidłowy: ${JSON.stringify(afterCorrupt)}`);
         await page.click("#nativeBackBtn");
 
@@ -1409,7 +1586,7 @@ async function main() {
         assert(failedReqs.length === 0, `błędy HTTP (404/500) na stronie WWW: ${JSON.stringify(failedReqs)}`);
         await ctx.close();
         const voice = hasPack ? `lektor neuralny (${voiceM4aRequests.length}× .m4a)` : "Web Speech PL/EN";
-        return `${allCount} kart, ${lib.expeditions.length} wypraw, półka 7, myszka drag OK, ${voice} + live Panel Rodzica OK`;
+        return `${allCount} kart, ${lib.expeditions.length} wypraw, półka 3, myszka drag OK, ${voice} + live Panel Rodzica OK`;
       } finally {
         await new Promise((resolve) => server.close(resolve));
       }
@@ -1449,10 +1626,6 @@ async function main() {
         const cards = page.locator("#board button.photo");
         const cnt = await cards.count();
         assert(cnt === 3, `akademia-detektywa L1 powinna mieć 3 karty kandydatów, ma: ${cnt}`);
-        // Cichy stempel: wszystkie 3 karty da się skreślić bez zdradzania sprawcy
-        for (let i = 0; i < cnt; i++) await cards.nth(i).click({ timeout: 4000 });
-        const stampedCount = await page.locator("#board button.photo.out").count();
-        assert(stampedCount === 3, `stempel zdradził sprawcę zamiast skreślić dowolne karty (${stampedCount}/3)`);
         // Odczytaj wizualnie cechy portretu dla L1 ("red noHat": czerwony szalik #ed3340 i brak kapelusza #h)
         const targetIdx = await page.evaluate(() => {
           const btns = Array.from(document.querySelectorAll("#board button.photo"));
@@ -1462,7 +1635,11 @@ async function main() {
           });
         });
         assert(targetIdx >= 0, "nie znaleziono portretu z czerwonym szalikiem i bez kapelusza w L1");
-        await page.click("#point", { timeout: 4000 });
+        // Cichy stempel: sprawcę też da się skreślić i nic go nie zdradza. Przy ostatniej osobie gra sama podaje lupę.
+        for (const i of [targetIdx, (targetIdx + 1) % cnt]) await cards.nth(i).click({ timeout: 4000 });
+        const stampedCount = await page.locator("#board button.photo.out").count();
+        assert(stampedCount === 2 && !events.levels.length, `stempel zdradził sprawcę zamiast skreślić dowolne karty (${stampedCount}/2)`);
+        assert(await page.getAttribute("#point", "aria-pressed") === "true", "przy ostatniej osobie lupa nie włączyła się sama");
         await cards.nth(targetIdx).click({ timeout: 4000 });
         const deadline = Date.now() + 4000;
         while (Date.now() < deadline && !events.levels.some((l) => l.level === 1 && l.success === true)) {
@@ -1497,6 +1674,7 @@ async function main() {
           }
         }
         assert(!events.levels.length, "Samo przeglądanie misji dało wynik");
+        await page.evaluate(() => { state.started -= 60000; }); // dziecko robi misję przez minutę
         await page.click("#done", { timeout: 4000 });
         await page.click("#effort", { timeout: 4000 });
         const deadline = Date.now() + 4000;
@@ -1557,7 +1735,7 @@ async function main() {
         await page.goto("https://kids.local/port-i-dzwig/index.html", { waitUntil: "load" });
         await startGame(page);
         await page.click("#btnLevels", { timeout: 4000 });
-        await page.locator("#pickerGrid button").nth(4).click({ timeout: 4000 });
+        await page.click('#pickerGrid [data-level="5"]', { timeout: 4000 });
         await page.waitForTimeout(120);
         // Próba rozstawienia nóg na maks przy murze (L5) musi zostać zablokowana
         await page.click("#btnLegs", { timeout: 4000 });
@@ -1592,7 +1770,8 @@ async function main() {
         await page.goto("https://kids.local/zegar-i-dzien/index.html", { waitUntil: "load" });
         await startGame(page);
         await page.click("#lvlLabel", { timeout: 4000 });
-        await page.locator("#choices button").nth(2).click({ timeout: 4000 });
+        await page.click("#chapters button:last-child", { timeout: 4000 }); // zegar ma na liście własną zakładkę
+        await page.click("#choices [data-level=\"3\"]", { timeout: 4000 });
         await page.waitForTimeout(150);
         const cheat = await page.evaluate(() => ({
           hidden: document.getElementById("display")?.hidden,
@@ -1661,10 +1840,126 @@ async function main() {
     await runCheck("Flow 25: Liczenie bez podawania sumy", () => countingFlow(browser, helpers));
     await runCheck("Flow 26: Pociąg, ciągłość sylab i osobny wybór głosek", () => syllablesFlow(browser, helpers));
     await runCheck("Flow 27: Małe ciężary i spokojny start na wadze", () => balanceProgression(browser, helpers));
-    await runCheck("Flow 28: Lustro 50 poz., kontrast kolorów i pakiety 32–36 poz.", () => mirrorAndPacksFlow(browser, helpers));
+    await runCheck("Flow 28: Lustro 50 poz., kontrast kolorów i pakiety 32–40 poz.", () => mirrorAndPacksFlow(browser, helpers));
     await runCheck("Flow 29: Krojownia bez komentarza do każdego cięcia", () => fractionsVoiceFlow(browser, helpers));
     await runCheck("Flow 30: Krojownia — cięcie od środka i drabinka ułamków", () => fractionsCutFlow(browser, helpers));
-    await runCheck("Flow 31: Nowe poziomy — najpierw braki, potem dalej", () => gapsFlow(browser, helpers));
+    await runCheck("Flow 31: Nowe poziomy — najpierw braki, potem dalej", () => gapsFlow(browser, { games: chosen, ...helpers }));
+    await runCheck("Flow 32: Atomy na lodzie, wiązania i cała trasa", () => atomsFlow(browser, helpers));
+    await runCheck("Flow 33: Dotknięcie drżącym palcem i po szybkim machnięciu", () => touchFlow(browser, { games: chosen, ...helpers }));
+    await runCheck("Flow 34: Wyjście z planszy, na której dziecko utknęło", () => exitFlow(browser, { games: chosen, ...helpers }));
+    await runCheck("Flow 35: Piaskownica materiałów — płynne rozwarstwianie oleju, wody i lodu bez blokad", async () => {
+      const ctx = await browser.newContext({ viewport: { width: 411, height: 840 }, deviceScaleFactor: 2 });
+      const page = await ctx.newPage();
+      const { events } = await attachKidsEnv(page);
+      try {
+        await page.goto("https://kids.local/piaskownica-materialow/index.html");
+        await startGame(page);
+        const res = await page.evaluate(() => {
+          // 1. L8: szybkie, równe rozwarstwienie mieszanki oleju i wody + zachowanie masy
+          start(8);
+          let w0 = 0, o0 = 0;
+          for (let i = 0; i < N; i++) { if (cells[i] === WATER) w0++; else if (cells[i] === OIL) o0++; }
+          for (let t = 0; t < 45; t++) step();
+          let w1 = 0, o1 = 0, under = 0, maxOilY = 0, minWaterY = 999;
+          for (let y = 30; y < 119; y++) for (let x = 1; x < 77; x++) {
+            const c = cells[index(x, y)];
+            if (c === OIL) {
+              o1++;
+              if (y > maxOilY) maxOilY = y;
+              if (cells[index(x, y - 1)] === WATER) under++;
+            } else if (c === WATER) {
+              w1++;
+              if (y < minWaterY) minWaterY = y;
+            }
+          }
+          // Przejście L8: wytrzyj dolny korek, spuść czystą wodę, zamroź przejście
+          brush(80, 105, ERASE, 8);
+          for (let t = 0; t < 120; t++) step();
+          for (let t = 0; t < 12; t++) { brush(80, 105, COOL, 14); step(); }
+          const l8Won = measure();
+
+          // 2. L15: woda wlana z boku do oleju rozlewa się po dnie zamiast zamarzać w kopcu
+          start(15);
+          rect(1, 80, 158, 39, OIL);
+          rect(20, 50, 20, 30, WATER);
+          for (let t = 0; t < 300; t++) step();
+          let bottomWater = 0;
+          for (let x = 1; x < 159; x++) if (cells[index(x, 118)] === WATER) bottomWater++;
+
+          // 3. L15: olej uwięziony pod półką lodu w wodzie ucieka spod lodu na powierzchnię
+          start(15);
+          rect(1, 60, 158, 59, WATER);
+          rect(40, 80, 80, 4, ICE);
+          rect(45, 84, 70, 10, OIL);
+          for (let t = 0; t < 360; t++) step();
+          let oilUnderIce = 0;
+          for (let y = 84; y < 119; y++) for (let x = 40; x < 120; x++) if (cells[index(x, y)] === OIL) oilUnderIce++;
+
+          return { massOk: w0 === w1 && o0 === o1, under, gap: maxOilY - minWaterY, l8Won, bottomWater, oilUnderIce };
+        });
+        assert(res.massOk, `Zaburzona masa wody/oleju w L8: ${JSON.stringify(res)}`);
+        assert(res.under === 0 && res.gap <= 1, `L8 nie rozwarstwił się równo w 45 krokach: ${JSON.stringify(res)}`);
+        assert(res.l8Won, `L8 nie zaliczył się po wytarciu dolnego korka i zamrożeniu: ${JSON.stringify(res)}`);
+        assert(res.bottomWater >= 140, `Woda nie rozlała się po dnie pod olejem (bottomWater=${res.bottomWater}/158)`);
+        assert(res.oilUnderIce < 175, `Olej nadal uwięziony pod lodem (${res.oilUnderIce}/700)`);
+        assert(events.pageErrors.length === 0, `pageErrors: ${events.pageErrors.join("; ")}`);
+      } finally {
+        await ctx.close();
+      }
+    });
+    await runCheck("Flow 36: Elektryk — początek samym dotykaniem, działający obwód nie gaśnie", () => wiringFlow(browser, helpers));
+    await runCheck("Flow 37: Fabryka pogody — wiatr spod palca i plansze 3–15", () => windFlow(browser, helpers));
+    await runCheck("Flow 38: Pianino i Teatr cieni — głos przy nowym celu i odpowiedź na każdy dotyk", () => voicesFlow(browser, helpers));
+    await runCheck("Flow 39: Autka — powrót na właściwy parking i 60 plansz ze szlabanem", () => gateFlow(browser, helpers));
+    await runCheck("Flow 40: Cztery w rzędzie, Znajdź pary i Zmień Regułę — każdy dotyk ma odpowiedź", () => turnsFlow(browser, helpers));
+    await runCheck("Flow 41: Zegar — pełne godziny, połówki i odczyt przed minutami", () => clockFlow(browser, helpers));
+    await runCheck("Flow 42: Piaskownica, Lustra, Misje i Warsztat odpowiadają na każde dotknięcie", () => repliesFlow(browser, { games: chosen, ...helpers }));
+    await runCheck("Flow 43: Przeprawa i Przelewanie — ciągnięcie palcem, kłótnie i łagodny początek", () => crossingFlow(browser, { games: chosen, ...helpers }));
+    await runCheck("Flow 44: Waga i Port — ile brakuje i dokąd trafia moneta", () => scalesFlow(browser, { games: chosen, ...helpers }));
+    await runCheck("Flow 45: Tangram, Ułóż i Klocki — wybierz, połóż, obróć samymi dotknięciami", () => piecesFlow(browser, helpers));
+    await runCheck("Flow 46: Sad — dziesiątki i setka na skrzynkach", () => tensFlow(browser, helpers));
+    await runCheck("Flow 47: Robot — napraw program", () => repairFlow(browser, helpers));
+    await runCheck("Flow 48: Miś, Akademia i Szachy — wskazówki zamiast ściąg", () => cluesFlow(browser, helpers));
+    await runCheck("Flow 49: Mapa — cel w kadrze i przesuwanie", () => mapFlow(browser, helpers));
+    await runCheck("Flow 50: Czytanie — ciche stacje i zwoje czytane raz", () => silentFlow(browser, helpers));
+    await runCheck("Flow 51: Koparka, Śluza i Stocznia — każdy dotyk ma odpowiedź", () => machinesFlow(browser, helpers));
+    await runCheck("Flow 52: Winda — osiem domów od pięter do setki", () => liftFlow(browser, { games: chosen, ...helpers }));
+    await runCheck("Flow 53: Sudoku i Skarb — zwierzak w ręce i łagodniejsze plansze", () => pickupFlow(browser, helpers));
+    await runCheck("Flow 54: Wiatrak i Wynalazki — akumulator zbiera prąd, a ustawienie na oko dzwoni", () => crankFlow(browser, helpers));
+    await runCheck("Flow 55: Kto kogo karmi — każdy ma co jeść", () => foodFlow(browser, helpers));
+    await runCheck("Flow 56: Kosmodrom — palec rusza z dowolnego miejsca, a pas orbity widać", () => launchFlow(browser, helpers));
+    await runCheck("Flow 57: Ciało i roślina — po nieudanej próbie widać, czego zabrakło", () => bodyFlow(browser, helpers));
+    await runCheck("Flow 58: Zbuduj wodociąg — woda pokazuje, gdzie ucieka", () => pipesFlow(browser, helpers));
+    await runCheck("Flow 59: Cztery w rzędzie — zagadki między małą a dużą planszą", () => bridgeFlow(browser, helpers));
+    await runCheck("Flow 60: Zmień Regułę — tabelka, w której kartę wskazują wiersz i kolumna", () => tableFlow(browser, helpers));
+    await runCheck("Flow 61: Misje 25–40 — sprawna ręka i zabawy we dwoje", () => handsFlow(browser, helpers));
+    await runCheck("Flow 62: Elektryk — 30 napraw: latarnia, dzwonek, choinka, lodówka i wiatraczek", () => repairsFlow(browser, helpers));
+    await runCheck("Flow 63: Film Misia — kolejność zdarzeń: taśma gra dokładnie to, co ułożono", () => filmFlow(browser, helpers));
+    await runCheck("Flow 64: Akademia — 24 sprawy: zapytaj świadka i skreśl, kto nie pasuje", () => witnessFlow(browser, helpers));
+    await runCheck("Flow 65: Lustra — 45 plansz światła: dwa i trzy lustra, stałe lustro, dwie wiązki, kolorowe szkła", () => mirrorsFlow(browser, helpers));
+    await runCheck("Flow 66: Koła zębate — 40 plansz: koło pośrodku, usterka, dwie maszyny, pasek, dwa piętra", () => gearsFlow(browser, helpers));
+    await runCheck("Flow 67: Kalendarz — koło dnia, tygodnia i roku: 130 plansz, okno, zdjęcia i karty wskazówek", () => calendarFlow(browser, helpers));
+    await runCheck("Flow 68: Teatr cieni — 24 plansze: dwa cienie naraz, kolorowe latarki, cień rano i po południu", () => stageFlow(browser, helpers));
+    await runCheck("Flow 69: Szachy — kurs figur: 72 plansze, każda figura osobno, potem dwie razem", () => chessCourseFlow(browser, helpers));
+    await runCheck("Flow 70: Wyspy i góry — 33 nowe wyprawy: skały, sztormowa fala, przypływ, mało ziemi", () => islandsFlow(browser, helpers));
+    await runCheck("Flow 71: Słówka — osiem misji ze słuchu z misiem: polecenia, przyimki, uczucia, „najpierw… potem”", () => bearFlow(browser, helpers));
+    await runCheck("Flow 72: Niespodzianka — kto co wie: 120 plansz, dom w przekroju, prezent i chmurki myśli", () => surpriseFlow(browser, helpers));
+    await runCheck("Flow 73: Rzeka i śluza — 24 plansze kolejki łódek: kto wpływa razem, zapas wody, dwie komory", () => queueFlow(browser, helpers));
+    await runCheck("Flow 74: Waga — ramka dziesiątki: pięć i jeszcze, do dziesięciu, ile brakuje (60 zadań)", () => tenframeFlow(browser, helpers));
+    await runCheck("Flow 75: Czytanie — 44 krótkie zwoje: jedno słowo, dwa, trzy, cztery", () => scrollsFlow(browser, helpers));
+    await runCheck("Flow 76: Pociąg — odczep zbędny wagon i nieme bilety", () => ticketsFlow(browser, helpers));
+    await runCheck("Flow 77: Znajdź pary — rymy ze słuchu", () => rhymesFlow(browser, helpers));
+    await runCheck("Flow 78: Podróże — kolorowa mapa prawdziwych granic", () => colormapFlow(browser, helpers));
+    await runCheck("Flow 79: Budowle i Cienie — budowla, której cienie pasują do obrysów", () => builderFlow(browser, helpers));
+    await runCheck("Flow 80: Muzykanci — 110 wież i orszaków ze słuchu: nad, pod, między, nie", () => musiciansFlow(browser, helpers));
+    await runCheck("Flow 81: Szkielet pod Ziemią — z jednej kości i folii do czaszki", () => bonesFlow(browser, {...helpers, games}));
+    await runCheck("Flow 82: Początki słów w „Znajdź pary”: pierwsza i ostatnia głoska, obcy na sznurku", () => onsetsFlow(browser, helpers));
+    await runCheck("Flow 83: Pociąg — rodziny sylab: głos i napis, słowa wracają do przeczytania", () => familiesFlow(browser, helpers));
+    await runCheck("Flow 84: Robot — żarówka najpierw świeci miejsce, potem klocek", () => bulbFlow(browser, helpers));
+    await runCheck("Flow 85: Port — statek do czerwonej linii, przeciwwaga na cały kurs i równa barka", () => harborFlow(browser, helpers));
+    await runCheck("Flow 86: Koparka — wykopy: piasek się osypuje, glina stoi, kamień waży trzy", () => diggingFlow(browser, helpers));
+    await runCheck("Flow 87: Piaskownica — 14 plansz do przejścia, a olej przecieka tylko z pośpiechu", () => sandboxFlow(browser, helpers));
+    await runCheck("Flow 88: Czytanie — książeczki: opowieść na pięciu stronach i pytania „Pamiętasz?”", () => booksFlow(browser, helpers));
   } finally {
     await browser.close();
   }

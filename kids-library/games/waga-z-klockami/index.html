@@ -50,6 +50,7 @@ header button { font-size:22px; min-width:46px; font-weight:900 }
 .tile canvas { display:block; height:100%; width:100%; position:absolute; inset:0; pointer-events:none }
 .tile.used { opacity:.32; box-shadow:inset 0 3px 8px #723b15 }
 .tile.used canvas { visibility:hidden }
+.pale .tile:not(.used) { opacity:.5 }
 .tile[aria-pressed=true] { background:#c9f4d5; outline:3px solid #298454 }
 #actions { display:flex; justify-content:center; gap:9px }
 #actions button { padding:0 12px; font-size:18px }
@@ -68,6 +69,12 @@ dialog::backdrop { background:#062d29ba }
 h2 { margin:0 0 12px; font-size:22px }
 .grid { display:grid; gap:8px; margin-bottom:12px }
 #levels { grid-template-columns:repeat(5,1fr) }
+/* Serie z ramką stoją na liście tam, gdzie na trasie: po pierwszej piątce poziomów. */
+#levels button:nth-child(n+6) { order:2 }
+#tracks { order:1; grid-column:1/-1; display:grid; gap:8px; grid-template-columns:repeat(3,1fr) }
+.rack { width:62px; height:25px; vertical-align:middle }
+#levelBtn .rack { width:32px; height:13px; margin-right:3px }
+#legend .rack { width:44px; height:18px }
 #legend { grid-template-columns:repeat(3,1fr) }
 #legend button { font-size:13px; padding:4px 0; line-height:1.1 }
 #legend b { display:block; font-size:21px; margin-bottom:4px }
@@ -311,6 +318,8 @@ const LINES = {
     lesson18: "Ile waży jedna skrzynka bez dodatkowych klocków?",
     uneven: "Zdejmij tyle samo z drugiej szali!",
     tooMany: "Za dużo zdjęte. Cofnij ruch strzałką.",
+    light: "Za lekko.",
+    heavy: "Za ciężko.",
     balanced: "Znów równo! Ile waży skrzynka?",
     share: "Rozdziel odważniki po równo między skrzynki.",
     shareHint: "Dotykaj skrzynek. Każdy dotyk przenosi jeden odważnik.",
@@ -323,6 +332,10 @@ const LINES = {
     intro: "Policz, ile ważą klocki z lewej. Dołóż klocki z dołu na prawą szalę, żeby obie strony ważyły tyle samo. Dotknij klocka na wadze, żeby go zdjąć. Naciśnij zielony przycisk, żeby grać!",
     introCheck: "Policz, ile ważą klocki z lewej. Dołóż klocki na prawą szalę, żeby obie strony ważyły tyle samo. Gdy skończysz, naciśnij Sprawdź. Naciśnij zielony przycisk, żeby grać!",
     introBoxes: "Ile waży jedna skrzynka? Dotykaj klocków na obu szalach. Zdejmij tyle samo z każdej strony, aż po lewej zostaną tylko skrzynki. Naciśnij zielony przycisk, żeby grać!",
+    row: "Pełny rząd to pięć. Do niego dołącz resztę.",
+    ten: "Ile brakuje do dziesięciu?",
+    cover: "Ile kostek jest pod chustką?",
+    introCover: "Obie strony ważą tyle samo. Wybierz z tacy tyle, ile leży pod chustką. Potem naciśnij Sprawdź. Naciśnij zielony przycisk, żeby grać!",
     introShare: "Dotykaj skrzynek, żeby rozdzielić odważniki po równo. Ile waży jedna skrzynka? Wybierz liczbę i sprawdź. Naciśnij zielony przycisk, żeby grać!"
   }
 };
@@ -333,12 +346,100 @@ const lessons = new Map([
   [16, LINES.pl.lesson16],
   [18, LINES.pl.lesson18]
 ]);
+// Ramka dziesiątki: 60 zadań między poziomami 4 i 6, po pięć na planszy, od małej brakującej części do dużej.
+// Plansze mają numery od 21, więc poziomy 1–20 i ich zapis zostają bez zmian.
+// left: co kolejno dochodzi po lewej (regalik, klocek, dwa klocki; ostatnie zadanie planszy zapowiada następną);
+// total: ile waży lewa strona, bez tego losowo 6–10;
+// pair: brakującą część składa się z dwóch klocków; bare: regaliki widać dopiero po „Sprawdź!”; cover: chustka.
+const FRAME = 21, STEPS = 5;
+const series = [
+  {title:"Pięć i jeszcze", before:5, goal:LINES.pl.lesson6, icon:[5,2], boards:[
+    {low:1, high:5, left:["rack","rack","one","one","two"], total:n=>5+n},
+    {low:1, high:5, left:["two"], total:n=>5+n},
+    {low:6, high:10, left:["rack","one","two"], total:n=>n, pair:true}
+  ]},
+  {title:"Do dziesięciu", before:5, goal:LINES.pl.ten, icon:[7,0,"none"], boards:[
+    {low:1, high:5, left:["rack","rack","one","one","two"], total:()=>10},
+    {low:1, high:6, left:["two"], total:()=>10},
+    {low:5, high:10, left:["rack","one","two"], total:()=>10, pair:true},
+    {low:3, high:7, left:["two"], total:()=>10, bare:true}
+  ]},
+  {title:"Ile brakuje", before:6, goal:LINES.pl.cover, icon:[5,0,"#3f78b5"], boards:[
+    {low:1, high:5, left:["rack","one"], cover:true},
+    {low:2, high:6, left:["one","two"], cover:true},
+    {low:5, high:8, left:["rack","one","two"], cover:true, pair:true},
+    {low:2, high:6, left:["one","two"], cover:true, bare:true},
+    {low:3, high:7, left:["two"], cover:true, bare:true}
+  ]}
+];
+const frames = [];
+for (const s of series) {
+  s.first = frames.length*STEPS;
+  for (const board of s.boards) frames.push({...board, series:s});
+  s.end = frames.length*STEPS;
+}
+
+// Taca nie nagradza zgadywania: dokładanie po kolei, od najmniejszego ani od największego nie trafia w dwóch „Sprawdź!”,
+// obok właściwego klocka leży podobny, a dwóch klocków z lewej nie wystarczy powtórzyć.
+function honest(tray, left, base, pair) {
+  const need = sum(left)-base, up = [...tray].sort((a,b) => a-b);
+  if (left[1] && (left.includes(base) || left.includes(need) || base===0 && left.every(v => tray.includes(v)))) return false;
+  if ([tray,[...up].reverse(),...(need>1 ? [up] : [])].some(([a,b]) => a===need || a+b===need)) return false;
+  return pair ? !tray.includes(need) : tray.some(v => Math.abs(v-need)===1);
+}
+
+// Numer zadania i ziarno zawsze dają to samo zadanie, więc w zapisie wystarczą te dwie liczby.
+function build(at, seed) {
+  const roll = n => { // mulberry32, wynik od 0 do n-1
+    seed = seed+0x6D2B79F5 | 0;
+    let t = Math.imul(seed^seed>>>15,1|seed);
+    t = t+Math.imul(t^t>>>7,61|t)^t;
+    return ((t^t>>>14)>>>0)%n;
+  };
+  const board = frames[Math.floor(at/STEPS)], rung = at%STEPS;
+  const need = rung<STEPS-1 ? Math.min(board.low+rung,board.high-1)+roll(2) : board.high-roll(3); // ostatnie miesza trzy największe
+  const least = Math.max(6,need+2);
+  const total = board.total ? board.total(need) : least+roll(Math.min(10,need+8)-least+1);
+  const kind = board.left[roll(Math.min(rung+1,board.left.length))];
+  let left, tray;
+  do {
+    left = [total];
+    if (kind==="two") { left = [1+roll(total-1)]; left.push(total-left[0]); }
+    const part = need>5 && need<10 ? 5 : 1+roll(need-1 || 1);
+    tray = board.pair ? [part,need-part] : [need];
+    while (tray.length<5) {
+      const value = 1+roll(9);
+      if (!tray.includes(value)) tray.push(value);
+    }
+    for (let i=4;i>0;i--) {
+      const j = roll(i+1);
+      [tray[i],tray[j]] = [tray[j],tray[i]];
+    }
+  } while (!honest(tray,left,total-need,board.pair));
+  return {...balance(left,total-need,tray), cover:!!board.cover, racks:[kind==="rack",!board.bare]};
+}
+
+// Miejsce w seriach: next to następne zadanie każdej serii, a przy otwartym zadaniu także at (miejsce na trasie),
+// nr i seed (które to zadanie), misses i aid. Dzięki temu przerwane zadanie wraca takie samo.
+const place = state.frame ??= {next:series.map(s => s.first)};
+const seen = new Set(); // działania z tej wizyty, od najdawniejszego
+const track = () => frames[level-FRAME]?.series; // na poziomach 1–20 nic
+const gap = goal => series.findIndex((s,i) => s.before<=goal && place.next[i]<s.end);
+const name = t => [[...t.left].sort(),t.base,t.cover].join();
+
 let skill = Math.max(1, Math.min(levels.length, Math.trunc(state.skill || state.curLevel)
   || (Number(state.maxUnlocked) || 0) + 1));
+// Zaliczone są poziomy poniżej bieżącego i przerobione zadania z ramką.
+KidsCourse.follow(levels.length+frames.length*STEPS, () => [
+  ...Array.from({length:skill-1}, (_,i) => i+1),
+  ...series.flatMap((s,i) => Array.from({length:place.next[i]-s.first}, (_,k) => levels.length+s.first+k+1))
+]);
 const guard = KidsAdaptive.createConfidenceGuard();
 const introduced = new Set();
 let audioCtx, task, level, review, started, pausedAt, repeatPractice;
-let auto = !Number.isInteger(state.manualLevel) || !levels[state.manualLevel-1], round = 0, streak = 0;
+// Poziom wybrany z listy ponad własny działa do zamknięcia gry. Potem wraca zwykła droga, z ramkami dziesiątki po kolei.
+const ahead = state.manualLevel <= levels.length && state.manualLevel > state.skill;
+let auto = ahead || !Number.isInteger(state.manualLevel) || !(levels[state.manualLevel-1] || frames[state.manualLevel-FRAME]), round = 0, streak = 0;
 // Dawne Auto potrafiło ominąć całe ćwiczenie. Zaproponuj nowy początek
 // przy pierwszym powrocie do tego działu. Przycisk Auto zachowuje zapisany poziom.
 if (!state.practiceWins && auto && skill>1 && skill<=7) {
@@ -349,6 +450,8 @@ state.practiceWins ??= {};
 let placed, extras, choices, guess, mistakes, moves, hints, checked, solved, busy;
 let drag, dragPoint, openedAt, transition, winTimer;
 let removed, taken, sharing, portions, transfer;
+let number, opened, aid, slips; // numer na trasie serii, regaliki po próbie, pokazane podpowiedzi i chwile ostatnich pomyłek
+let shownAt = [0,0], born = [], veilAt = 0, moveUntil = 0;
 const remaining = () => task.total-taken;
 const pool = () => remaining()-portions.length;
 const countIn = box => portions.filter(i=>i===box).length;
@@ -371,7 +474,7 @@ const elapsed = () => (Date.now() - started)/1000;
 function save() {
   state.skill = state.curLevel = skill;
   state.manualLevel = auto ? 0 : level;
-  state.maxUnlocked = Math.max(state.maxUnlocked || 0, skill-1, level-1);
+  state.maxUnlocked = Math.max(state.maxUnlocked || 0, skill-1, track() ? 0 : level-1);
   KB.save(state);
 }
 
@@ -391,22 +494,55 @@ function stopSpeech() {
   try { window.KidsBridge?.stopSpeak?.(); window.speechSynthesis?.cancel(); } catch (_) {}
 }
 
-function start(n, isReview=false) {
+// Nowe zadanie z serii: działanie, którego w tej wizycie nie było, z inną brakującą częścią niż przed chwilą,
+// a po dwóch pomyłkach z mniejszą. Gdy pod numerem at takiego nie ma, bierze najbliższe, a miejsce na trasie zostaje.
+// Dopiero gdy w całej serii zabraknie nowych, wraca działanie widziane najdawniej.
+function fresh(at, easier) {
+  const {first,end} = frames[Math.floor(at/STEPS)].series, past = [...seen];
+  const last = task && !task.boxes ? sum(task.left)-task.base : 0;
+  const seed = 1+Math.floor(Math.random()*2**30);
+  let oldest, age = Infinity;
+  for (let far=0; far<end-first; far++) for (const nr of far ? [at-far,at+far] : [at]) {
+    for (let i=0; nr>=first && nr<end && i<40; i++) {
+      const made = {at, nr, seed:seed+i, task:build(nr,seed+i)}, need = sum(made.task.left)-made.task.base;
+      if (easier && last>1 ? need>=last : need===last) continue;
+      const when = past.indexOf(name(made.task));
+      if (when<0) return made;
+      if (when<age) { age = when; oldest = made; }
+    }
+  }
+  return oldest;
+}
+const startFrame = made => start(FRAME+Math.floor(made.nr/STEPS),false,made);
+
+function start(n, isReview=false, made) {
   clearTimeout(transition);
   clearTimeout(winTimer);
   drag?.cancel();
   level = n;
   review = isReview;
-  const variants = levels[n-1];
-  const variant = (state.variants[n] || 0) % variants.length;
-  task = variants[variant];
-  state.variants[n] = (variant+1) % variants.length;
-  if (!introduced.has(n) && (lessons.has(n) || !introduced.size)) {
-    speak(lessons.get(n) || (task.boxes ? LINES.pl.lesson11 : LINES.pl.balance));
+  let where;
+  if (made) {
+    task = made.task;
+    seen.delete(name(task));
+    seen.add(name(task));
+    number = made.at+1;
+    where = {step:number, track:"ramka", left:task.left, base:task.base};
+  } else {
+    const variants = levels[n-1];
+    const variant = (state.variants[n] || 0) % variants.length;
+    task = variants[variant];
+    state.variants[n] = (variant+1) % variants.length;
+    where = {variant};
   }
-  introduced.add(n);
+  Object.assign(place,{at:made?.at, nr:made?.nr, seed:made?.seed, misses:made?.misses, aid:made?.aid});
+  const lesson = made ? track().goal : lessons.get(n);
+  if (!introduced.has(lesson || n) && (lesson || !introduced.size)) {
+    speak(lesson || (task.boxes ? LINES.pl.lesson11 : LINES.pl.balance));
+  }
+  introduced.add(lesson || n);
   choices = task.boxes ? KidsAdaptive.spreadNumberChoices(task.answer, {count:6, min:1, max:14}) : [...task.tray];
-  if (!task.boxes && n >= 4) {
+  if (!task.boxes && !made && n >= 4) {
     for (let i=choices.length-1;i>0;i--) {
       const j=Math.floor(Math.random()*(i+1));
       [choices[i],choices[j]]=[choices[j],choices[i]];
@@ -414,7 +550,9 @@ function start(n, isReview=false) {
   }
   started = Date.now();
   hints = Math.min(MAX_HINTS,Math.max(0,state.hintsByLevel[n]|0));
-  moves = mistakes = 0;
+  moves = 0;
+  mistakes = made?.misses || 0;
+  aid = made?.aid || 0;
   guard.reset();
   tileObserver.disconnect();
   $("tray").classList.toggle("numbers",!!task.boxes);
@@ -423,7 +561,7 @@ function start(n, isReview=false) {
   save();
   // Najpierw można swobodnie dokładać klocki i patrzeć na ruch wagi.
   // Dopiero samodzielna decyzja „Sprawdź” jest próbą do oceny.
-  log("level_start", {mode:task.boxes ? "algebra" : "balance", review, auto, variant, scored:needsCheck()});
+  log("level_start", {mode:task.boxes ? "algebra" : "balance", review, auto, ...where, scored:needsCheck(), practice:!needsCheck()});
 }
 
 function resetBoard() {
@@ -438,18 +576,33 @@ function resetBoard() {
   portions = [];
   transfer = null;
   sharing = task.boxes > 1 && !extras.length;
-  angle = visualGoal = (!task.boxes && needsCheck()) ? -0.78 : 0;
+  opened = aid > 0;
+  slips = [];
+  born = [];
+  shownAt = [performance.now(),performance.now()];
+  veilAt = 0;
+  angle = visualGoal = (!task.boxes && !task.cover && needsCheck()) ? PARKED : 0;
   velocity = 0;
   for (const p of swing) p.a = p.v = 0;
   render();
 }
 
 function advance() {
-  if (!auto) return start(repeatPractice ? level : Math.min(levels.length, level+1));
-  if (skill >= 3 && !review && Math.random() < .22) {
+  const goal = auto ? skill : track()?.before || (repeatPractice ? level : Math.min(levels.length, level+1));
+  // Najpierw zaległe serie z ramką. Wybrane ręcznie poziomy od siódmego idą po kolei.
+  const at = place.at ?? (auto || track() || level <= 6 ? place.next[gap(goal)] : undefined);
+  if (at !== undefined) return startFrame(fresh(at, mistakes > 1));
+  if (auto && skill >= 3 && !review && Math.random() < .22) {
     return start(skill - 1 - Math.floor(Math.random()*Math.min(3,skill-1)), true);
   }
-  start(skill);
+  start(goal);
+}
+
+// Ukończona seria zostaje ukończona także wtedy, gdy dziecko wraca do niej z listy.
+function moveTo(at) {
+  const s = track(), i = series.indexOf(s);
+  if (place.next[i] < s.end) place.next[i] = at;
+  Object.assign(place,{at:at < s.end ? at : undefined, nr:undefined, seed:undefined, misses:undefined, aid:undefined});
 }
 
 function finish() {
@@ -460,16 +613,25 @@ function finish() {
   const used = KidsHints.finish(state, level, hints, true);
   KB.logLevel(level, true, mistakes, used, moves, sec);
   // Trzy różne przykłady przed kolejnym utrudnieniem. Powtórki nie przyspieszają awansu.
+  // Dwa szybkie, bezbłędne zadania z rzędu wystarczą już od poziomu 2.
+  if (!review) streak = !mistakes && !used && sec <= (track() ? 12 : 6.5 + .45*level) ? streak+1 : 0;
+  const rush = streak >= 2 && level > 1;
   repeatPractice = level <= 7 && !review;
   if (repeatPractice && mistakes < 2) {
-    state.practiceWins[level] = ((state.practiceWins[level] || 0) + 1) % 3;
+    state.practiceWins[level] = rush ? 0 : ((state.practiceWins[level] || 0) + 1) % 3;
     repeatPractice = state.practiceWins[level] !== 0;
+    if (!repeatPractice) streak = 0;
   }
-  if (auto && !review) {
+  if (track()) {
+    // Liczy się pierwsze albo drugie „Sprawdź!”. Po większej liczbie pomyłek jest krok w dół.
+    const next = (Math.floor(place.at/STEPS)+1)*STEPS;
+    const to = mistakes > 1 ? Math.max(track().first, place.at-1) : rush ? next : place.at+1;
+    if (to >= next) streak = 0;
+    moveTo(to);
+  } else if (auto && !review) {
     const from = skill;
-    streak = !mistakes && !used ? streak+1 : 0;
     // Nie omijamy pierwszego zadania wprowadzającego nową czynność.
-    const fast = level >= 11 && streak >= 2 && sec <= 6.5 + .45*level && !lessons.has(level+1) && level < levels.length-1;
+    const fast = level >= 11 && rush && !lessons.has(level+1) && level < levels.length-1;
     const step = repeatPractice || mistakes > 1 ? 0 : fast ? 2 : 1;
     skill = Math.min(levels.length, skill + step);
     if (fast) streak = 0;
@@ -499,8 +661,19 @@ function finish() {
 function miss() {
   mistakes++;
   streak = 0;
-  log("mistake", {reason:task.boxes ? "answer" : difference()>0 ? "heavy" : "light", picked:guess || added()});
+  log("mistake", {reason:task.boxes ? "answer" : difference()>0 ? "heavy" : "light", picked:guess || added(), failed:true});
   beep([285,215]);
+  if (!task.boxes) {
+    const verdict = difference()>0 ? LINES.pl.heavy : LINES.pl.light;
+    if (KidsVoice.remind(verdict)) speak(verdict);
+  }
+  if (track()) {
+    place.misses = mistakes;
+    save();
+  }
+  slips.push(Date.now());
+  if (needsCheck() && slips.at(-1)-slips.at(-3) < 10000) return halfStep();
+  if (track()) return render();
   if (guard.recordMiss().bounceBack && auto && level > 1) {
     busy = true;
     KB.logLevel(level, false, mistakes, KidsHints.finish(state, level, hints, false), moves, elapsed());
@@ -513,6 +686,35 @@ function miss() {
   } else render();
 }
 
+// Trzy pomyłki w dziesięć sekund to zgadywanie. Zamiast czwartego „Sprawdź!” przychodzi łatwiejsze zadanie, pół kroku niżej:
+// w serii trzy zadania wcześniej, przed jej początkiem i z poziomów 5–6 ostatnia plansza poprzedniej serii,
+// a gdzie indziej jedno zadanie z niższego poziomu, po którym dziecko wraca na swój. Skrzynki zaczynają się od poziomu 11
+// i są łatwiejsze niż sumy z dziesiątego, więc tam przychodzi inny przykład z tego samego poziomu.
+function halfStep() {
+  busy = true;
+  KB.logLevel(level, false, mistakes, KidsHints.finish(state, level, hints, false), moves, elapsed());
+  log("adapt", {from:level, reason:"half_step"});
+  const s = track(), to = s ? place.at-3 : -1;
+  if (s) moveTo(Math.max(s.first, to));
+  if (!s || to < s.first) {
+    const before = s ? series.indexOf(s)-1 : level===5 ? 1 : level===6 ? 2 : -1;
+    place.at = undefined;
+    if (before >= 0) {
+      place.next[before] = Math.min(place.next[before], series[before].end-STEPS);
+      place.at = place.next[gap(s ? s.before : level)];
+    }
+  }
+  save();
+  render("Poćwiczmy na prostszym przykładzie.");
+  transition = setTimeout(() => place.at === undefined ? start(s ? 4 : level===11 ? 11 : level-1, true) : startFrame(fresh(place.at, true)), 1400);
+}
+
+// Każda zmiana po próbie cofa wagę do „Sprawdź!”, a chustka wraca na swoje miejsce.
+function reopen() {
+  if (checked && task.cover) veilAt = performance.now();
+  checked = false;
+}
+
 function choose(i) {
   if (busy) return;
   const value = choices[i];
@@ -522,25 +724,29 @@ function choose(i) {
   } else {
     if (placed.includes(i)) return;
     placed.push(i);
-    swing[1].v += .20;
+    born.push(performance.now());
+    if (!task.cover) swing[1].v += .20;
   }
   moves++;
-  checked = false;
+  reopen();
   log("move", {picked:value, right:task.boxes ? undefined : task.base+sum(added())});
   if (!needsCheck()) {
     if (difference() === 0) return finish();
     if (difference() > 0) return miss();
   }
-  beep([360+35*value], .07);
+  // Na regaliku słychać każdą kostkę, a ostatnia brzmi jak cały klocek.
+  if (!task.cover && racked(1)) beep(Array.from({length:value},(_,k) => 395+35*k), .05);
+  else beep([360+35*value], .07);
   render();
 }
 
 function remove(i) {
   if (busy || i < 0 || i >= placed.length) return;
   const value = choices[placed.splice(i,1)[0]];
+  born.splice(i,1);
   moves++;
-  checked = false;
-  swing[1].v -= .20;
+  reopen();
+  if (!task.cover) swing[1].v -= .20;
   log("remove", {removed:value});
   beep([320],.07);
   if (!needsCheck() && !difference()) return finish();
@@ -604,9 +810,26 @@ function checkBalance() {
   if (task.boxes ? !ready() || !guess : !placed.length) return;
   checked = true;
   const ok = task.boxes ? guess === task.answer : difference() === 0;
+  if (track()) {
+    unpack();
+    if (task.cover) {
+      veilAt = performance.now();
+      born.fill(ok ? 0 : veilAt+200);
+    }
+  }
   log(task.boxes ? "answer" : "weigh", {picked:guess || added(), ok});
   if (ok) finish();
   else miss();
+}
+
+// Klocki rozsypują się na regaliki po „Sprawdź!” i po podpowiedzi.
+function unpack() {
+  const now = performance.now();
+  for (const [i,side] of [-1,1].entries()) if (!racked(side)) {
+    shownAt[i] = now;
+    if (side===1) born.fill(now+35*task.base);
+  }
+  opened = true;
 }
 
 function hint() {
@@ -616,6 +839,10 @@ function hint() {
     return;
   }
   state.hintsByLevel[level] = ++hints;
+  if (track()) {
+    unpack();
+    place.aid = ++aid;
+  }
   save();
   log("hint",{hints});
   let text;
@@ -625,7 +852,9 @@ function hint() {
     else if (!isolated()) text = hints===1 ? LINES.pl.unitHint :
       LINES.pl.heavyHint;
     else text = LINES.pl.countHint;
-  } else if (hints === 1) {
+  } else if (aid === 1) {
+    text = LINES.pl.row;
+  } else if (hints === 1 || aid) {
     text = task.base ? LINES.pl.baseHint : LINES.pl.dotsHint;
   } else {
     text = "Z klocków na tacy ułóż razem " + (sum(task.left)-task.base) + ".";
@@ -638,11 +867,13 @@ function render(message) {
   const box = task.boxes > 0;
   const held = !box && needsCheck() && !checked && !solved;
   const diff = held ? 0 : difference();
+  moveUntil = performance.now()+1300;
   targetAngle = Math.sign(diff);
-  visualGoal = held ? -0.78 : targetAngle;
+  visualGoal = held ? (task.cover ? 0 : PARKED) : lean(Math.max(-9,Math.min(9,diff)));
   hits.length=0;
-  $("levelBtn").textContent = (auto ? "✦ " : "") + level + "/20 ▾";
-  $("chapter").textContent = chapters[Math.floor((level-1)/5)] + "  ·  " + Math.min(round+(solved ? 0 : 1),ROUNDS) + "/6";
+  if (track()) $("levelBtn").innerHTML = (auto ? "✦ " : "") + rackIcon(track()) + number + " ▾";
+  else $("levelBtn").textContent = (auto ? "✦ " : "") + level + "/20 ▾";
+  $("chapter").textContent = (track()?.title || chapters[Math.floor((level-1)/5)]) + "  ·  " + Math.min(round+(solved ? 0 : 1),ROUNDS) + "/6";
   const formula = $("formula");
   const symbol = diff>0 ? "<" : diff<0 ? ">" : "=";
   const divide = task.boxes>1 && !sharing && isolated();
@@ -666,9 +897,11 @@ function render(message) {
     else prompt = guess ? "Jedna skrzynka waży " + guess + "?" : "Ile waży jedna skrzynka?";
   } else {
     const right = [...(task.base ? [task.base] : []),...added()];
-    formula.textContent = task.left.join(" + ")+" "+(held || !right.length ? "⚖︎" : symbol)+" "+(right.join(" + ") || "…");
+    if (track() && !placed.length) right.push(task.cover ? "?" : "…");
+    formula.textContent = task.left.join(" + ")+" "+(right.at(-1)==="?" ? "=" : held || !right.length ? "⚖︎" : symbol)+" "+(right.join(" + ") || "…");
     if (solved) prompt = "Równowaga! Razem " + sum(task.left) + " na każdej szali.";
     else if (checked || (!held && diff>0)) prompt = "Prawa szala" + (diff>0 ? " jest za ciężka." : " jest za lekka.");
+    else if (task.cover) prompt = LINES.pl.cover;
     else if (placed.length === choices.length) prompt = held ? "Sprawdź lub zdejmij klocek." : "Zdejmij klocek i spróbuj inaczej.";
     else if (held && placed.length) prompt = "🔒 Ułóż klocki i sprawdź wagę.";
     else prompt = task.base ? "Ile dołożysz po prawej?" : "Połóż klocki na prawej szali.";
@@ -685,6 +918,7 @@ function render(message) {
   $("weighBtn").hidden = !needsCheck();
   $("weighBtn").textContent = divide ? "📦 Podziel" : "⚖️ Sprawdź!";
   $("weighBtn").disabled = busy || checked || !(box ? divide || guess : placed.length);
+  $("tray").classList.toggle("pale",!box && targetAngle>0);
   [...$("tray").children].forEach((el,i) => {
     el.classList.toggle("used",placed.includes(i));
     el.disabled = busy || (box ? !canAnswer : placed.includes(i));
@@ -745,13 +979,14 @@ function grain(c,x,y,w,h) {
   c.restore();
 }
 
+const RING = 24; // miejsce na jedno puste kółko, w jednostkach klocka
 function blockSize(v) {
   return v ? [44+v*1.7, 54+v*3.2] : [54,57];
 }
 
-function weight(c,v,x,y,s,fixed=false) {
+function weight(c,v,x,y,s,fixed=false,turn=0) {
   const [w,h] = blockSize(v);
-  c.save(); c.translate(x,y); c.scale(s,s);
+  c.save(); c.translate(x,y); c.rotate(turn); c.scale(s,s);
   const a=-w/2, ink=inks[v%inks.length];
   rect(c,a,-h+3,w,h-3,7,"#82411e","#51270e",1.6);
   rect(c,a,-h,w,h-5,7,gradient(c,a,0,w,0,["#dd9344","#ffe0a2","#ffd38a","#e09a47"]),"#763b17",1.4);
@@ -823,7 +1058,14 @@ const tileObserver = new ResizeObserver(entries => {
 
 let W, H, arm, pivotY, panY, panWidth, dropZone;
 let angle=0, velocity=0, targetAngle=0, visualGoal=0;
+// Jedna kreska na tarczy to jeden. Belka przy większej różnicy pochyla się coraz wolniej,
+// więc widać i brak jednego, i to, że sześć to więcej niż trzy.
+const MARK=.131, BEND=Math.atan(4.5);
+const lean = diff => Math.atan(diff/2)/BEND;
+const needle = lean => Math.tan(lean*BEND)*2*MARK;
+const PARKED = lean(-10); // Przed „Sprawdź!” wskazówka czeka za ostatnią kreską i niczego nie mierzy.
 const swing = [{a:0,v:0},{a:0,v:0}];
+let lit = {}; // ostatnio dotknięte puste kółko
 let frame=0, previous=0;
 const hits=[];
 function resize() {
@@ -866,12 +1108,12 @@ function stand() {
   oval(ctx,0,pivotY,r,r,"#fff3cb",gradient(ctx,-r,0,2*r,0,gold),7*s);
   oval(ctx,0,pivotY,r*.91,r*.91,"#fff7dc","#b68a44",1.5*s);
   for (let i=-9;i<=9;i++) {
-    const a=i*.131, k=i%3 ? .77 : .66;
+    const a=i*MARK, k=i%5 ? .77 : .66;
     line(ctx,Math.sin(a)*r*k,-Math.cos(a)*r*k+pivotY,Math.sin(a)*r*.86,-Math.cos(a)*r*.86+pivotY,
-      i===0 ? "#0e7753" : "#643511",i===0?4*s:i%3?s:2*s);
+      i===0 ? "#0e7753" : "#643511",i===0?4*s:i%5?s:2*s);
   }
-  const held = !task.boxes && needsCheck() && !checked && !solved;
-  const leveled = targetAngle===0 && Math.abs(angle)<.035 && (task.boxes || checked || solved);
+  const held = !task.boxes && !task.cover && needsCheck() && !checked && !solved;
+  const leveled = targetAngle===0 && Math.abs(angle)<.035 && !held;
   if (leveled) {
     oval(ctx,0,pivotY-r*.76,8*s,8*s,"#25a86b38","#187050",1.6*s);
     label(ctx,"=",0,pivotY+r*.52,r*.48,"#187050");
@@ -880,12 +1122,12 @@ function stand() {
   ctx.translate(0,pivotY);
   if (held) {
     // Mosiężna zapadka przytrzymuje wagę do czasu naciśnięcia „Sprawdź”.
-    const ca=-0.78*.71;
+    const ca=needle(PARKED);
     const cx=Math.sin(ca)*r*.62, cy=-Math.cos(ca)*r*.62;
     oval(ctx,cx,cy,5.5*s,5.5*s,gradient(ctx,cx-5*s,cy-5*s,10*s,10*s,gold),"#643511",1.4*s);
     oval(ctx,cx,cy,2.1*s,2.1*s,"#5a2b0d");
   }
-  ctx.rotate(angle*.71);
+  ctx.rotate(needle(angle));
   line(ctx,0,0,0,-r*.78,leveled ? "#187050" : "#a32e19",4*s);
   oval(ctx,0,-r*.78,3.2*s,3.2*s,leveled ? "#249c66" : "#cc4528");
   ctx.restore();
@@ -905,11 +1147,119 @@ function chain(x,y,tx,ty) {
 }
 
 // Każda mała kostka waży jeden. Po zdjęciu klocków dziecko samo liczy resztę.
-function unit(x,y,size) {
+const birch=["#fff1c4","#ecb465","#b96d30","#ffdc98","#fff1c0"];
+const walnut=["#efc08a","#b5713a","#6f3c1a","#d2935a","#eec698"];
+const golden=["#fff6b8","#f0b431","#96590a","#ffd353","#fff2ab"];
+function unit(x,y,size,ink=inks[1],wood=birch) {
   const d=size*.43;
-  rect(ctx,x-d,y-d,2*d,2*d,d*.24,gradient(ctx,x,y-d,0,d*2,["#fff1c4","#ecb465","#b96d30"]),"#613717",1.3);
-  rect(ctx,x-d*.82,y-d*.82,d*1.64,d*1.51,d*.2,"#ffdc98","#fff1c0",.9);
-  oval(ctx,x,y-d*.05,d*.31,d*.31,inks[1]);
+  rect(ctx,x-d,y-d,2*d,2*d,d*.24,gradient(ctx,x,y-d,0,d*2,wood.slice(0,3)),"#613717",1.3);
+  rect(ctx,x-d*.82,y-d*.82,d*1.64,d*1.51,d*.2,wood[3],wood[4],.9);
+  oval(ctx,x,y-d*.05,d*.31,d*.31,ink);
+}
+
+// Na części plansz regaliki pojawiają się dopiero po „Sprawdź!” albo z podpowiedzią.
+const racked = side => task.racks && (opened || task.racks[side===1 ? 1 : 0]);
+const phase = (now,from,time) => Math.min(1,Math.max(0,(now-from)/time));
+
+// Chustka w kratę: trace rysuje obrys, [x,y,w,h] to jej pole, a znak na wierzchu to pytanie albo odpowiedź dziecka.
+const folds=["#2b5f97","#71a7da","#3f78b5","#224c79","#639ad0","#376ba5","#1f456a","#6ba1d4","#33669e","#234b75"];
+function cloth(trace,[x,y,w,h],text,at,size) {
+  ctx.save();
+  ctx.beginPath(); trace(); ctx.closePath();
+  ctx.fillStyle=gradient(ctx,x,y,w,h*.3,folds); ctx.fill();
+  ctx.lineWidth=2; ctx.strokeStyle=dragPoint && dragPoint.pos===undefined ? "#fff297" : "#143456"; ctx.stroke();
+  ctx.clip();
+  for (let i=5;i<w;i+=9) line(ctx,x+i,y,x+i-4,y+h+8,"#e9f4ff38",2.6);
+  for (let i=5;i<h+8;i+=9) line(ctx,x-8,y+i,x+w+8,y+i,"#e9f4ff38",2.6);
+  rect(ctx,x-8,y,w+16,h+8,0,gradient(ctx,0,y,0,h+8,["#ffffff30","#ffffff00","#06182c60"]));
+  ctx.restore();
+  size=Math.min(size,w*1.5/text.length);
+  label(ctx,text,at[0],at[1]+2.5,size,"#0f2c49"); label(ctx,text,...at,size,"#fff6d8");
+}
+const answer = () => added().filter((_,i) => i!==dragPoint?.pos).join("+") || "?";
+// Dolny brzeg z drobnych fal, od prawej do lewej.
+function hem(right,left,y,wave) {
+  const n=Math.max(2,Math.round((right-left)/13));
+  for (let i=1;i<=n;i++) ctx.quadraticCurveTo(right-(right-left)*(i-.5)/n,y+wave,right-(right-left)*i/n,y);
+}
+
+// Regalik na szali: dwie półki po pięć pól. Kostki ponad dziesięć stają na jego wierzchu.
+function rack(side,now,px,py,len) {
+  const right=side===1, veiled=right && task.cover && !checked && !solved;
+  const stacks=right ? [task.base,...(veiled ? [] : added())] : task.left;
+  const total=sum(stacks), missing=checked ? Math.max(0,-side*difference()) : 0;
+  const rows=Math.max(2,Math.ceil((total+missing)/5));
+  // Wysoki stos maleje, zamiast wchodzić na tarczę.
+  const dial=Math.min(H*.20,W*.18)+5;
+  let cell=Math.min((panWidth-12)/5,(len-16)/rows,44);
+  for (let x; (x=arm-2.5*cell-5)<dial && len-rows*cell-9<Math.sqrt(dial*dial-x*x);) cell-=.5;
+  const half=2.5*cell, top=-2*cell-5;
+  const spot=i=>[(i%5-2)*cell,-5-(i<10 ? 1.5-Math.floor(i/5) : Math.floor(i/5)+.5)*cell];
+  const touch=(i,what)=>{ const [x,y]=spot(i); hits.push({x:W/2+px+x,y:py+y,w:cell,h:cell,...what}); };
+  rect(ctx,-half-5,top-4,2*half+10,2*cell+9,7,gradient(ctx,0,top-4,0,2*cell+9,oak),"#3d1c08",1.6);
+  grain(ctx,-half-3,top-2,2*half+6,2*cell+5);
+  for (let i=0;i<10;i++) {
+    const [x,y]=spot(i), r=cell/2-1.3;
+    rect(ctx,x-r,y-r,2*r,2*r,cell*.13,gradient(ctx,0,y-r,0,2*r,["#260f05","#43200e","#6a391b"]),"#270f05",1);
+    line(ctx,x-r+2,y+r-.8,x+r-2,y+r-.8,"#d99a5a80",1.2);
+  }
+  for (const x of [-half-1,half+1]) for (const y of [top,-1]) stud(x,y,2.6);
+  const placing=right && dragPoint && dragPoint.pos===undefined;
+  if (placing) for (let i=total;i<10;i++) {
+    const [x,y]=spot(i);
+    rect(ctx,x-cell*.4,y-cell*.4,cell*.8,cell*.8,4,"#fff2971f","#fff297",1.6);
+  } else if (right && !task.cover && !placed.length) label(ctx,"+",...spot(total),cell*.8,"#ffe6a8");
+  let i=0;
+  for (const [j,v] of stacks.entries()) {
+    const pos=right ? j-1 : -1;
+    for (let k=0;k<v;k++,i++) {
+      if (pos>=0 && dragPoint?.pos===pos) continue; // ten klocek jest teraz w palcu
+      const t=phase(now,pos<0 ? shownAt[right ? 1 : 0]+35*i : born[pos]+55*k,190);
+      if (!t) continue;
+      const [x,y]=spot(i);
+      // Za ciężko: kostki, które można zdjąć, co chwilę podskakują.
+      const hop=pos>=0 && targetAngle>0 ? 3*Math.abs(Math.sin(now/80+i))*Math.max(0,Math.sin(now/520)) : 0;
+      unit(x,y-hop-(1-t)**2*cell*1.3,cell,inks[v%inks.length],right && pos<0 ? golden : j%2 ? walnut : birch);
+      if (lit.side===side && lit.cube===i && now-lit.at<400) rect(ctx,x-cell*.43,y-cell*.43,cell*.86,cell*.86,5,"#fff6d899","#fff6d8",2);
+      touch(i,pos<0 ? {side,cube:i} : {side,pos});
+    }
+  }
+  // Podpowiedzi: najpierw świecą pełne rzędy, potem także kostki z lewej, które po prawej nie mają pary.
+  const pulse=.5+.5*Math.sin(now/260);
+  if (aid) for (let row=0;row<Math.floor(total/5);row++) {
+    rect(ctx,-half,spot(row*5)[1]-cell/2,2*half,cell,6,"#fff6a814","#ffe77e",1.5+1.5*pulse);
+  }
+  if (aid>1 && !right) for (let i=task.base;i<total;i++) {
+    const [x,y]=spot(i), r=cell*(.4+.06*pulse);
+    rect(ctx,x-r,y-r,2*r,2*r,5,"#fff6d820","#fffbe9",2.4);
+  }
+  // Ten sam język co na poziomach 4–10: puste kółko to jeden brakujący, a czego nie mieści regalik, stoi na nim.
+  if (missing && rows>2) {
+    ctx.setLineDash([5,4]);
+    rect(ctx,-half+1,-5-rows*cell,2*half-2,(rows-2)*cell-5,7,"#0b342f","#ffe6a8",1.4);
+    ctx.setLineDash([]);
+  }
+  for (let k=0;k<missing;k++) {
+    const [x,y]=spot(total+k);
+    oval(ctx,x,y,cell*.32,cell*.32,lit.ring===k && now-lit.at<400 ? "#fff6d8" : null,"#fff6d8",2.4);
+    touch(total+k,{ring:k});
+  }
+  for (let i=total+missing;i<10;i++) touch(i,{side,pos:-1});
+  if (!right || !task.cover) return;
+  const t=phase(now,veilAt,380), up=veiled ? 1-t : t;
+  if (up<1) {
+    const k=task.base, low=-5-cell, edge=(k%5-2.5)*cell;
+    const x=k<5 ? -half-7 : edge, y=k<5 ? top-5 : low-3;
+    const at=k<3 ? [(edge+half)/2,low] : [k<5 ? 0 : (edge+half)/2,-4-cell/2];
+    ctx.save(); ctx.globalAlpha=1-up; ctx.translate(0,-up*len*.45);
+    cloth(()=>{
+      ctx.moveTo(edge+1,k<5 ? top-5 : low-3); ctx.lineTo(half+6,k<5 ? top-5 : low-3); ctx.lineTo(half+7,-2);
+      hem(half+7,k<5 ? -half-7 : edge-1,-2,6);
+      if (k<5) { ctx.lineTo(-half-6,low-3); ctx.lineTo(edge+1,low-3); }
+    },[x,y,half+7-x,-y],answer(),at,cell*(k<3 ? 1.25 : .95));
+    ctx.restore();
+  }
+  if (veiled) for (const hit of hits) if (hit.side===side && hit.pos===-1) hit.pos=placed.length-1;
 }
 
 function unitGrid(n,x,y,w,h,cols,max,skipLast=false) {
@@ -989,8 +1339,14 @@ function pan(side,x,y,now) {
     ctx.restore();
     return;
   }
+  if (right) dropZone = {x:px+W/2,y:py,w:panWidth};
+  if (racked(side)) {
+    rack(side,now,px,py,len);
+    ctx.restore();
+    return;
+  }
   const values = task.boxes ? [...Array(task.boxes).fill(0),...extras]
-    : (right ? [...(task.base?[task.base]:[]),...added()] : task.left);
+    : (right ? [...(task.base?[task.base]:[]),...(task.cover ? [0] : added())] : task.left);
   const bottom = values.length>=4 || (task.boxes===1 && values.length===3) ? Math.ceil(values.length/2) : values.length;
   // Dwa piętra mają wspólne osie kolumn. Każdy klocek spoczywa na swoim podparciu.
   const columns = values.slice(0,bottom).map((v,i)=>{
@@ -999,30 +1355,60 @@ function pan(side,x,y,now) {
     const [tw,th] = top ? blockSize(top) : [0,0];
     return {width:Math.max(w,tw)+2, height:h+th, support:h};
   });
-  const width = sum(columns.map(col=>col.width));
+  // Po „Sprawdź!” na lżejszej szali stoi brakujący klocek: tyle pustych kółek, ilu brakuje, w kolumnach po pięć.
+  const missing = checked && !task.boxes ? Math.max(0,-side*difference()) : 0;
+  const gap = missing && Math.ceil(missing/5)*RING+6;
+  const gapHeight = missing && Math.min(5,missing)*RING+6;
+  const width = sum(columns.map(col=>col.width))+gap;
   const scale = Math.min(s*1.55,(panWidth-8)/Math.max(1,width),
-    (len-10)/Math.max(1,...columns.map(col=>col.height)));
+    (len-10)/Math.max(1,gapHeight,...columns.map(col=>col.height)));
   if (right) {
-    dropZone = {x:px+W/2,y:py,w:panWidth};
-    if (!values.length || dragPoint) {
+    const placing = dragPoint && dragPoint.pos===undefined;
+    if (!values.length || placing) {
       ctx.setLineDash([5,4]);
-      rect(ctx,-half*.67,-55*s,half*1.34,50*s,10,"#efffd20d",dragPoint?"#fff297":"#ffe6a888",2);
+      rect(ctx,-half*.67,-55*s,half*1.34,50*s,10,"#efffd20d",placing?"#fff297":"#ffe6a888",2);
       ctx.setLineDash([]);
       label(ctx,"+",0,-31*s,36*s,"#fff2bf");
     }
   }
-  let cursor=-width*scale/2;
+  let cursor=-width*scale/2+(right ? 0 : gap*scale);
+  if (missing) {
+    const left=(right ? width/2-gap : -width/2)*scale;
+    ctx.save();
+    ctx.translate(left,-2);
+    ctx.scale(scale,scale);
+    ctx.setLineDash([5,4]);
+    rect(ctx,1,-gapHeight,gap-2,gapHeight,7,"#0b342f","#ffe6a8",1.4);
+    ctx.setLineDash([]);
+    for (let i=0;i<missing;i++) {
+      const x=3+(Math.floor(i/5)+.5)*RING, y=-3-(i%5+.5)*RING;
+      oval(ctx,x,y,RING*.4,RING*.4,lit.ring===i && now-lit.at<400 ? "#fff6d8" : null,"#fff6d8",2.4);
+      hits.push({x:W/2+px+left+x*scale,y:py-2+y*scale,w:RING*scale,h:RING*scale,ring:i});
+    }
+    ctx.restore();
+  }
   for (const [col,{width,support}] of columns.entries()) {
     const center=cursor+width*scale/2;
     for (let index=col;index<values.length;index+=bottom) {
       const v=values[index];
       const [w,h]=blockSize(v);
       const floor=index<bottom ? -2 : -2-support*scale;
-      if (v) weight(ctx,v,center,floor,scale,right && task.base && index===0);
-      else chest(ctx,center,floor,scale,solved ? Math.min(1,Math.max(0,now-openedAt)/410) : 0);
       const pos = right ? index-(task.base?1:0) : index-task.boxes;
-      if (pos>=0 && (task.boxes || right)) {
-        hits.push({x:W/2+px+center,y:py+floor-h*scale/2,w:w*scale,h:h*scale,pos,side});
+      // Za ciężko: klocki, które można zdjąć, co chwilę się kołyszą.
+      const rock = right && pos>=0 && targetAngle>0 ? .06*Math.sin(now/80+index*2)*Math.max(0,Math.sin(now/520)) : 0;
+      if (right && dragPoint?.pos===pos) continue; // ten klocek jest teraz w palcu
+      if (v) weight(ctx,v,center,floor,scale,right && task.base && index===0,rock);
+      else if (task.cover) {
+        // Kopczyk pod chustką jest zawsze tej samej wielkości.
+        ctx.save(); ctx.translate(center,floor); ctx.scale(scale,scale);
+        cloth(()=>{ ctx.moveTo(-29,0); ctx.bezierCurveTo(-27,-34,-19,-54,-2,-55); ctx.bezierCurveTo(17,-56,26,-36,30,0); hem(30,-29,0,5); },
+          [-29,-55,59,55],answer(),[0,-25],34);
+        ctx.restore();
+        hits.push({x:W/2+px+center,y:py+floor-h*scale/2,w:w*scale,h:h*scale,side,pos:placed.length-1});
+        continue;
+      } else chest(ctx,center,floor,scale,solved ? Math.min(1,Math.max(0,now-openedAt)/410) : 0);
+      if (pos>=0 && (task.boxes || right) || track()) {
+        hits.push({x:W/2+px+center,y:py+floor-h*scale/2,w:w*scale,h:h*scale,pos:right || task.boxes ? pos : -1,side});
       }
     }
     cursor+=width*scale;
@@ -1111,7 +1497,7 @@ function draw(now) {
   if (dragPoint) weight(ctx,dragPoint.value,dragPoint.x,dragPoint.y+12,1);
   if (Math.abs(visualGoal-angle)+Math.abs(velocity)>.001 ||
       swing.some(p=>Math.abs(p.a)+Math.abs(p.v)>.0005) ||
-      (solved && now-openedAt<1600)) invalidate();
+      (solved && now-openedAt<1600) || now<moveUntil || aid || (!task.boxes && targetAngle>0) || now-lit.at<400) invalidate();
 }
 
 function boardPoint(e) {
@@ -1133,35 +1519,64 @@ function makeTile(value,i) {
   tileObserver.observe(tile);
   b.append(tile);
   b.onclick=e=>{ if (!e.detail) choose(i); };
-  b.onpointerdown=e=>{
-    if (busy || drag?.isActive() || e.button!==0) return;
-    const clear=()=>{ dragPoint=null; invalidate(); };
-    drag=KidsSafeDrag.begin(e,{
-      onMove(event,{moved}) {
-        if (moved) { dragPoint={...boardPoint(event),value}; invalidate(); }
-      },
-      onEnd(event,{moved}) {
-        clear();
-        const p=boardPoint(event);
-        if (!moved || (Math.abs(p.x-dropZone.x)<=dropZone.w*.64 &&
-            p.y>dropZone.y-H*.43 && p.y<dropZone.y+48)) choose(i);
-      },
-      onCancel:clear
-    });
-  };
+  b.onpointerdown=e=>carry(e,{value},(moved,onPan,p)=>{
+    if (!moved || onPan) choose(i);
+    else nudge(p);
+  });
   return b;
 }
 
-board.onclick=e=>{
-  if (busy || drag?.isActive()) return;
+function carry(e,block,drop) {
+  if (busy || drag?.isActive() || e.button!==0) return;
+  const clear=()=>{ dragPoint=null; invalidate(); };
+  drag=KidsSafeDrag.begin(e,{
+    onMove(event,{moved}) {
+      if (moved) { dragPoint={...boardPoint(event),...block}; invalidate(); }
+    },
+    onEnd(event,{moved}) {
+      clear();
+      const p=boardPoint(event);
+      drop(moved,Math.abs(p.x-dropZone.x)<=dropZone.w*.64 && p.y>dropZone.y-H*.43 && p.y<dropZone.y+48,p);
+    },
+    onCancel:clear
+  });
+}
+
+function hitAt(e) {
   const p=boardPoint(e);
   const distance=h=>Math.hypot(p.x-h.x,p.y-h.y);
-  const hit=hits.filter(h=>Math.abs(p.x-h.x)<=Math.max(26,h.w/2) &&
-    Math.abs(p.y-h.y)<=Math.max(26,h.h/2)).sort((a,b)=>distance(a)-distance(b))[0];
+  const near=(h,reach)=>Math.abs(p.x-h.x)<=Math.max(reach,h.w/2) && Math.abs(p.y-h.y)<=Math.max(reach,h.h/2);
+  // Pole dotyku sięga poza mały klocek, ale pierwszeństwo ma to, co naprawdę jest pod palcem.
+  return hits.filter(h=>near(h,26)).sort((a,b)=>near(b,0)-near(a,0) || distance(a)-distance(b))[0];
+}
+
+// Klocek odłożony tam, gdzie niczego nie zmienia, nie wraca w ciszy: szala pod palcem się kołysze.
+function nudge({x,y}) {
+  if (x>0 && x<W && y>0 && y<H) swing[x<W/2 ? 0 : 1].v+=.2;
+  beep([240],.07);
+  invalidate();
+}
+
+// Klocek schodzi z szali po dotknięciu albo ściągnięty palcem.
+board.onpointerdown=e=>{
+  const hit=!task.boxes && !busy && hitAt(e);
+  if (!hit) return;
+  if (hit.ring>=0 || hit.cube>=0) {
+    // Kółka i kostki na regaliku można liczyć palcem. Trzecie brzmi jak klocek 3.
+    lit={...hit,at:performance.now()};
+    beep([395+35*(hit.ring ?? hit.cube)],.07);
+    invalidate();
+  } else if (hit.pos<0) nudge(boardPoint(e));
+  else carry(e,{value:added()[hit.pos],pos:hit.pos},(moved,onPan,p)=>{
+    if (moved && onPan) nudge(p);
+    else remove(hit.pos);
+  });
+};
+board.onclick=e=>{
+  const hit=task.boxes && !busy && hitAt(e);
   if (!hit) return;
   if (sharing) give(hit.pos);
-  else if (task.boxes) take(hit.side,hit.pos);
-  else remove(hit.pos);
+  else take(hit.side,hit.pos);
 };
 
 $("undoBtn").onclick=undo;
@@ -1195,28 +1610,31 @@ function resume() {
 }
 $("levelBtn").onclick=()=>{
   $("autoBtn").classList.toggle("chosen",auto);
-  [...$("levels").children].forEach((el,i)=>el.classList.toggle("chosen",level===i+1));
+  $("levels").querySelectorAll("button").forEach((el,i)=>
+    el.classList.toggle("chosen",level===i+1 || !!track() && track()===series[i-levels.length]));
   openDialog("picker");
   log("picker_open");
 };
 $("picker").onclose=resume;
 $("closeBtn").onclick=()=>$("picker").close();
-function selectLevel(n,adaptive) {
+function selectLevel(n,adaptive,begin=()=>start(n)) {
   $("picker").close();
-  if (level===n && auto===adaptive) return;
+  if (auto===adaptive && (level===n || auto && track())) return;
   pausedAt=Date.now();
   stopSpeech();
   auto=adaptive;
   streak=0;
   log("level_select",{to:n,auto});
-  start(n);
+  begin();
 }
+// Żółw daje jedno łatwiejsze zadanie, a po nim dziecko wraca na swoje miejsce. Każde następne dotknięcie to poziom niżej.
+// Z serii z ramką i ze skrzynek (są łatwiejsze niż sumy z dziesiątego) schodzi do prostej wagi z czwartego.
 $("easierBtn").onclick=()=>{
+  const to = track() || level===11 ? 4 : Math.max(1, level-1);
   stopSpeech();
-  log("easier",{to:1});
-  auto=false;
+  log("easier",{to});
   streak=0;
-  start(1);
+  start(to, true);
 };
 $("autoBtn").onclick=()=>selectLevel(skill,true);
 levels.forEach((_,i)=>{
@@ -1225,11 +1643,33 @@ levels.forEach((_,i)=>{
   button.onclick=()=>selectLevel(i+1,false);
   $("levels").append(button);
 });
+const tracks=document.createElement("div");
+tracks.id="tracks";
+$("levels").append(tracks);
+series.forEach((s,i)=>{
+  const button=document.createElement("button");
+  button.innerHTML=rackIcon(s);
+  button.setAttribute("aria-label",s.title);
+  button.onclick=()=>{
+    const at=place.next[i]<s.end ? place.next[i] : s.first;
+    selectLevel(FRAME+Math.floor(at/STEPS),false,()=>startFrame(fresh(at)));
+  };
+  tracks.append(button);
+});
+
+// Regalik w miniaturze: złota piątka, dołożone kostki i to, czego brakuje.
+function rackIcon({icon:[gold,wood,rest="#5b2f16"]}) {
+  return '<svg class="rack" viewBox="0 0 62 25" aria-hidden="true"><rect width="62" height="25" rx="4" fill="#a9662f"/>'+
+    Array.from({length:10},(_,i)=>`<rect x="${2+i%5*11.8}" y="${2+Math.floor(i/5)*10.8}" width="10.6" height="10" rx="2" fill="${
+      i<gold ? "#ffd24a" : i<gold+wood ? "#ffe9c2" : rest==="none" ? "#4a2410" : rest}"/>`+
+      (rest==="none" && i>=gold ? `<circle cx="${7.3+i%5*11.8}" cy="${7+Math.floor(i/5)*10.8}" r="3.2" fill="none" stroke="#fff6d8" stroke-width="1.5"/>` : "")).join("")+"</svg>";
+}
 
 const legend = [
   ["1/20","Poziomy",LINES.pl.pick],
   ["🐢","Łatwiej",LINES.pl.easier],
   ["1 2 3","Dołóż",LINES.pl.add],
+  [rackIcon(series[0]),"Ramka",LINES.pl.row],
   ["↩","Cofnij",LINES.pl.undo],
   ["⚖️","Sprawdź",LINES.pl.check],
   ["📦","Podziel",LINES.pl.split],
@@ -1254,7 +1694,7 @@ for (const [icon,title,speech] of legend) {
   $("legend").append(b);
 }
 function introduction() {
-  speak(sharing ? LINES.pl.introShare : task.boxes ? LINES.pl.introBoxes :
+  speak(task.cover ? LINES.pl.introCover : sharing ? LINES.pl.introShare : task.boxes ? LINES.pl.introBoxes :
     needsCheck() ? LINES.pl.introCheck : LINES.pl.intro);
 }
 function help() {
@@ -1274,7 +1714,9 @@ $("helpOverlay").onclose=()=>{
 
 new ResizeObserver(resize).observe(board);
 const warmup=auto && skill>=3;
-start(auto ? skill-Number(warmup) : state.manualLevel,warmup);
+if (place.at>=0) startFrame(place.seed ? {...place, task:build(place.nr,place.seed)} : fresh(place.at));
+else if (!auto && !levels[state.manualLevel-1]) { level=state.manualLevel; advance(); }
+else start(auto ? skill-Number(warmup) : state.manualLevel,warmup);
 </script>
 </body>
 </html>

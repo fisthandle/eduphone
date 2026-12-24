@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Atomy na lodzie</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🔴 🤝 ⚪"></script>
+<style>
+* { box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent }
+[hidden] { display:none !important }
+body { margin:0; color:#1f3b4d; font:800 17px/1.2 system-ui,sans-serif; touch-action:none; overflow:hidden }
+button {
+  background:linear-gradient(#fff,#fff9e9); border:0; border-radius:15px; color:inherit; font:inherit;
+  font-size:22px; min-width:44px; min-height:44px; padding:0 6px; cursor:pointer;
+  box-shadow:inset 0 2px 1px #fff8,0 3px #90643077,0 5px 10px #80532224;
+}
+button:active:not(:disabled) { transform:translateY(2px) }
+button:focus-visible { outline:4px solid #145999; outline-offset:2px }
+button:disabled { opacity:.5; cursor:default }
+img { display:block }
+
+main {
+  --side:min(100vw - 12px, 100dvh - 296px);
+  display:grid; height:100dvh; padding:8px 6px 12px; margin:auto; justify-content:center;
+  grid-template:"hud" clamp(44px,6.6dvh,56px) "goal" minmax(0,1fr) "ice" var(--side) "foot" clamp(52px,8dvh,68px) / var(--side);
+  gap:clamp(7px,1.4dvh,14px);
+}
+.hud,.tools { display:flex; justify-content:space-evenly; gap:clamp(4px,1.8vw,12px) }
+.hud { grid-area:hud; padding-left:62px }
+.hud button { flex:1; max-width:90px }
+#btnLang { color:#fff; font-size:18px; background:linear-gradient(#198682,#11605f) }
+#hintBtn { background:linear-gradient(#ffe785,#ffca42); flex:1.26; font-size:19px; padding:0 2px }
+#hintBtn.asleep { background:#e6dcc6; color:#756b5b }
+#resetBtn { background:linear-gradient(#ffefce,#f0d7ab); font-size:29px }
+.actions { grid-area:foot; display:grid; grid-template-columns:repeat(3,1fr) }
+.actions button { font-size:31px }
+#undoBtn { grid-column:2 }
+#shortcut { background:linear-gradient(#e2f7e7,#bfe6c9) }
+
+/* Wzór: cząsteczka, do czego służy i jak się nazywa. */
+#goal {
+  grid-area:goal; container-type:size; display:grid; min-width:0; min-height:0; padding:0; overflow:hidden;
+  grid-template:"model pic" minmax(0,1fr) "model name" auto / 1.35fr 1fr; place-items:center; gap:2px 6px;
+  background:linear-gradient(160deg,#fffdf4,#fdf0cd); border-radius:22px;
+}
+#goal .grid { grid-area:model; --cell:min(100cqh/(var(--h) + .2), 55cqw/(var(--w) + .1), var(--side)/6.2) }
+.hand.held { background-position-y:100% }
+#rink .held { filter:drop-shadow(0 0 3px #ffd23c) }
+#goal .pic { grid-area:pic; width:min(100%,100cqh - 34px); height:100%; object-fit:contain; padding-top:5px }
+#goal span { grid-area:name; font-size:clamp(14px,4.2vw,19px); line-height:1.1; padding:0 4px 7px; text-wrap:balance }
+#goal small { font-size:.86em; white-space:nowrap; color:#4d6b7c }
+
+/* Lód: 6 × 6 pól i brzeg szerokości 0,3 pola. */
+#ice { grid-area:ice; position:relative; background:#7cc3e2 url(ice.webp) center/cover; border-radius:26px; box-shadow:0 0 0 2px #fff,0 5px 14px #3f5b6b66 }
+#ice .grid { position:absolute; inset:4.5455%; --cell:calc(var(--side)/6.6) }
+.grid { position:relative; width:calc(var(--w)*var(--cell)); height:calc(var(--h)*var(--cell)) }
+.grid > * { position:absolute; left:0; top:0; width:var(--cell); height:var(--cell); translate:calc(var(--x)*100%) calc(var(--y)*100%) }
+.rock::before,.shade::before { content:""; position:absolute; inset:-15%; background:url(rocks.webp) calc(var(--k)*100%/3) 0/400% 100%; pointer-events:none }
+.shade::before { background:url(shade.webp) center/100% 100% }
+.shade.H::before { scale:.83 }
+.atom,.go { background:none; box-shadow:none; border-radius:30%; padding:0; min-width:0; min-height:0; font-size:inherit; touch-action:none }
+.atom,.shade { transition:translate var(--ms,0ms) cubic-bezier(.3,.2,.75,1) }
+.atom:active:not(:disabled),.go:active { transform:none }
+.atom:disabled { opacity:1 }
+.ball { position:absolute; inset:12%; background:url(atoms.webp) calc(var(--e)*25%) 0/500% 100% }
+.hand { position:absolute; width:50%; height:50%; background:url(hands.webp) calc(var(--d)*100%/3) 0/400% 200% }
+.U,.D { left:calc(25% + var(--o)*100%) } .L,.R { top:calc(25% + var(--o)*100%) }
+.U { top:-10% } .D { top:60% } .L { left:-10% } .R { left:60% }
+.atom::before { content:""; position:absolute; inset:7%; border-radius:50%; opacity:0; box-shadow:0 0 0 3px #fff,0 0 14px 5px #fff }
+.atom.chosen::before { opacity:.95 }
+.atom.tip::before { opacity:1; box-shadow:0 0 0 4px #ffd400,0 0 18px 8px #ffe45c }
+.done .atom::before { opacity:.9; box-shadow:0 0 18px 9px #ffe27a; background:#ffe27a }
+.go::before { content:""; position:absolute; inset:14%; border-radius:50%; background:#fffc; box-shadow:0 3px 8px #0f3c5a66 }
+.go::after { content:""; position:absolute; inset:32%; background:#146aa8; clip-path:polygon(50% 4%,100% 84%,0 84%); rotate:calc(var(--d)*90deg) }
+.go.tip::before { background:#ffd400 }
+
+.overlay { position:fixed; inset:0; background:#2939478c; z-index:100; display:grid; place-items:center; padding:59px 6px 7px }
+.panel {
+  width:min(520px,100%); background:#fff4d8; border-radius:23px; padding:13px; max-height:100%;
+  display:flex; flex-direction:column; gap:12px; text-align:center; overflow:auto; touch-action:pan-y;
+}
+.tools { align-items:center; justify-content:center }
+.tools button { min-width:48px; padding:0 10px }
+.green { color:white; background:linear-gradient(#36b37a,#11744e); box-shadow:inset 0 2px 1px #fff5,0 4px #115139 }
+#vPlayBtn,#lesson { flex:1 }
+#legend { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; padding:2px 0 6px }
+#legend button { width:calc(25% - 7px); min-height:54px; display:grid; place-items:center; overflow:hidden }
+#legend .grid { --cell:calc(76px/(var(--w) + .4)) }
+#page { height:min(30dvh,150px); container-type:size; display:flex; align-items:center; justify-content:center; gap:16px }
+#page .grid { --cell:min(100cqh/(var(--h) + .1), 60cqw/(var(--w) + .1), 58px) }
+#page .pic { height:100%; max-width:38cqw; object-fit:contain }
+#levels { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding:3px }
+#levels button { min-height:52px }
+#levels .won { background:linear-gradient(#e4f8e9,#bfe8cb) }
+#levels .here { outline:3px solid #0b8176 }
+
+#win { display:flex }
+#prize { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:4px 12px; text-align:center }
+#win .pic { width:58px; height:58px; object-fit:contain }
+#win span { font-size:19px }
+#win small { display:block; font-size:16px; color:#4d6b7c }
+
+@media (orientation:landscape) {
+  main {
+    --side:min(100dvh - 18px, 62vw);
+    grid-template:"hud ice goal" minmax(0,1fr) "hud ice foot" clamp(52px,16dvh,76px) / 56px var(--side) minmax(0,460px);
+    gap:12px; padding:9px 12px 9px 8px; align-content:center;
+  }
+  #ice { align-self:center; height:var(--side) }
+  .hud { padding:48px 0 0; flex-direction:column; justify-content:flex-start; gap:6px }
+  .hud button,#hintBtn { flex:0 1 64px }
+  #goal { grid-template:"model model" minmax(0,1.15fr) "pic name" minmax(0,1fr) / 1fr 1.1fr; max-height:520px; width:100% }
+  #goal .grid { --cell:min(52cqh/(var(--h) + .2), 100cqw/(var(--w) + .2), var(--side)/6.2) }
+  #goal .pic { width:100%; padding:0 0 8px 8px }
+  #goal span { font-size:clamp(16px,2.2vw,24px) }
+  /* Dymek wygranej staje pod wzorem, nie na lodzie. */
+  #win { left:auto !important; right:12px !important; max-width:31vw; max-height:none !important }
+  .overlay { padding:6px 7px 8px 68px }
+  .panel { width:min(620px,100%); gap:9px; padding:10px }
+  #legend button { min-height:46px; width:calc(100%/6 - 7px) }
+  #legend .grid { --cell:calc(64px/(var(--w) + .4)) }
+  #levels { grid-template-columns:repeat(6,1fr) }
+}
+@media (prefers-reduced-motion:reduce) { .atom,.shade { transition:none } }
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes invite { 50% { opacity:.75 } }
+  @keyframes hop { 40% { transform:translateY(-9%) scale(1.04) } }
+  @keyframes nudge { 40% { transform:translate(calc(var(--nx)*7%),calc(var(--ny)*7%)) } }
+  @keyframes shake { 25% { transform:translateX(-4px) } 75% { transform:translateX(4px) } }
+  .invite .atom::before { animation:invite 1.9s ease-in-out 5 }
+  .atom.nudge { animation:nudge .2s }
+  .done .atom { animation:hop .5s calc(var(--i)*70ms) both }
+  .shake { animation:shake .25s }
+  .go,.atom.tip::before { animation:invite 1.2s ease-in-out infinite }
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="hud">
+    <button id="lvlLabel"></button><button id="btnLang"></button><button id="hintBtn"></button>
+    <button id="resetBtn">↺</button><button id="helpBtn" aria-label="Jak grać?">?</button>
+  </div>
+  <button id="goal"></button>
+  <div id="ice"><div class="grid" id="rink" style="--w:6;--h:6"></div></div>
+  <div class="actions"><button id="shortcut" hidden></button><button id="undoBtn">↶</button></div>
+</main>
+<div id="win" hidden><div id="prize"></div><button id="nextBtn">▶</button></div>
+<div class="overlay" id="picker" hidden>
+  <div class="panel">
+    <div class="tools"><button id="prev">◀</button><span id="lesson"></span><button id="more">▶</button><button id="closeBtn">✕</button></div>
+    <div id="page"></div>
+    <div id="levels"></div>
+  </div>
+</div>
+<div class="overlay" id="helpOverlay" hidden>
+  <div class="panel">
+    <div id="intro"></div><div id="legend"></div>
+    <div class="tools"><button id="vSpeakBtn">🔊</button><button id="vPlayBtn" class="green"></button></div>
+  </div>
+</div>
+<script src="boards.js"></script>
+<script src="pictures.js"></script>
+<script src="/_shared/kids-lab-kit.js"></script>
+<script>
+window.KIDS_STUDIO_CFG = { gameId:"atomy-na-lodzie", quickRound:false, lang:"pl-PL", quietWinCheer:false };
+const KB = KidsLab.bridge("atomy-na-lodzie");
+const LINES = {
+  pl: {
+    goal:"Popchnij atomy, żeby złapały się za rączki.",
+    intro:"Popchnij atom palcem. Pojedzie po lodzie, aż coś go zatrzyma. Żadna rączka nie może zostać wolna.",
+    push:"Możesz też dotknąć atomu i wybrać strzałkę.",
+    H:"Wodór ma jedną rączkę.",
+    O:"Tlen ma dwie rączki.",
+    N:"Azot ma trzy rączki.",
+    C:"Węgiel ma cztery rączki.",
+    S:"Siarka ma dwie rączki.",
+    held:"Złote rączki się trzymają. Biała jest jeszcze wolna.",
+    model:"To jest wzór. Dotknij go, żeby usłyszeć, co budujesz.",
+    level:"Tu wybierasz cząsteczkę i planszę. Krzyżyk zamyka wybór.",
+    lang:"Tu zmieniasz język.",
+    hint:"Żarówka pokazuje dobry ruch. Masz dwie podpowiedzi. Ruch wykonujesz sam!",
+    reset:"Ustaw planszę od początku.",
+    undo:"Cofnij ostatni ruch, żeby spróbować inaczej.",
+    easy:"Żółw daje łatwiejszą planszę. Zawrócona strzałka wraca do poprzedniej.",
+    next:"Po sukcesie strzałka prowadzi dalej.",
+    help:KidsStart.pl.help,
+    truth:"Prawdziwych atomów nie widać i nie jeżdżą po lodzie. W wodzie wodory stoją trochę szerzej niż tutaj.",
+    tip:"Teraz rusz ten atom.",
+    make_H2:"Ułóż wodór.",
+    make_O2:"Teraz tlen. Każdy atom ma dwie rączki.",
+    make_H2O:"Ułóż wodę.",
+    make_N2:"Teraz azot. Każdy atom ma trzy rączki.",
+    make_CO2:"Ułóż dwutlenek węgla. Węgiel ma cztery rączki.",
+    make_NH3:"Ułóż amoniak.",
+    make_H2S:"Ułóż siarkowodór.",
+    make_CH4:"Ułóż metan.",
+    make_H2O2:"Ułóż wodę utlenioną.",
+    make_H2_O2:"Ułóż osobno wodór i tlen.",
+    make_C2H2:"Ułóż acetylen.",
+    make_C2H4:"Ułóż etylen.",
+    fact_H2:"Wodór! To najlżejszy gaz na świecie.",
+    fact_O2:"Tlen! Potrzebujesz go do oddychania.",
+    fact_H2O:"Woda! Dwa wodory i jeden tlen.",
+    fact_N2:"Azot! Jest w powietrzu i w paczce chipsów.",
+    fact_CO2:"Dwutlenek węgla! To bąbelki w napojach.",
+    fact_NH3:"Amoniak! Robi się z niego nawóz dla roślin.",
+    fact_H2S:"Siarkowodór! Śmierdzi zgniłym jajkiem.",
+    fact_CH4:"Metan! Pali się w kuchence gazowej.",
+    fact_H2O2:"Woda utleniona! Pieni się na skaleczeniu. Nie wolno jej pić.",
+    fact_H2_O2:"Wodór i tlen! Razem napędzają rakietę.",
+    fact_C2H2:"Acetylen! Jego płomień topi stal.",
+    fact_C2H4:"Etylen! Dzięki niemu dojrzewają banany."
+  },
+  en: {
+    goal:"Push the atoms so they hold hands.",
+    intro:"Push an atom with your finger. It slides over the ice until something stops it. No hand may stay free.",
+    push:"You can also tap an atom and choose an arrow.",
+    H:"Hydrogen has one hand.",
+    O:"Oxygen has two hands.",
+    N:"Nitrogen has three hands.",
+    C:"Carbon has four hands.",
+    S:"Sulfur has two hands.",
+    held:"Golden hands are holding on. A white hand is still free.",
+    model:"This is the model. Tap it to hear what you are building.",
+    level:"Choose a molecule and a board here. The cross closes the menu.",
+    lang:"Change the language here.",
+    hint:"The light bulb shows a good move. You have two hints. You make the move yourself!",
+    reset:"Start this board over.",
+    undo:"Undo the last move to try a different way.",
+    easy:"The turtle gives you an easier board. The bent arrow takes you back.",
+    next:"After you finish, tap the arrow to move on.",
+    help:KidsStart.en.help,
+    truth:"You cannot see real atoms, and they do not slide on ice. In real water the hydrogens sit a little wider apart.",
+    tip:"Now move this atom.",
+    make_H2:"Make hydrogen.",
+    make_O2:"Now oxygen. Every atom has two hands.",
+    make_H2O:"Make water.",
+    make_N2:"Now nitrogen. Every atom has three hands.",
+    make_CO2:"Make carbon dioxide. Carbon has four hands.",
+    make_NH3:"Make ammonia.",
+    make_H2S:"Make hydrogen sulfide.",
+    make_CH4:"Make methane.",
+    make_H2O2:"Make hydrogen peroxide.",
+    make_H2_O2:"Make hydrogen and oxygen, one of each.",
+    make_C2H2:"Make acetylene.",
+    make_C2H4:"Make ethylene.",
+    fact_H2:"Hydrogen! The lightest gas in the world.",
+    fact_O2:"Oxygen! You need it to breathe.",
+    fact_H2O:"Water! Two hydrogens and one oxygen.",
+    fact_N2:"Nitrogen! It is in the air and in a bag of chips.",
+    fact_CO2:"Carbon dioxide! It makes drinks fizzy.",
+    fact_NH3:"Ammonia! It is used to make plant food.",
+    fact_H2S:"Hydrogen sulfide! It smells like rotten eggs.",
+    fact_CH4:"Methane! It burns in a gas stove.",
+    fact_H2O2:"Hydrogen peroxide! It fizzes on a cut. Never drink it.",
+    fact_H2_O2:"Hydrogen and oxygen! Together they power a rocket.",
+    fact_C2H2:"Acetylene! Its flame melts steel.",
+    fact_C2H4:"Ethylene! It helps bananas ripen."
+  }
+};
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script src="game.js"></script>
+</body></html>

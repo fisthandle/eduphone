@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Misje Inżyniera LEGO i Ruchu</title>
+<title>Misje poza ekranem</title>
 <link rel="stylesheet" href="/_shared/kids-studio.css">
-<script src="/_shared/kids-start.js" data-pictures="🧱 🔍 👣"></script>
+<script src="/_shared/kids-start.js" data-pictures="🧱🔍👣✏️🤝"></script>
 <style>
 *{box-sizing:border-box;min-width:0}
 :root{--ink:#203854;--paper:#fffdf6;--green:#10785c;--soft:#dae8e4;color:var(--ink);font:700 16px system-ui,sans-serif}
@@ -17,7 +17,7 @@ button:active{transform:translateY(2px);box-shadow:inset 0 0 0 2px #20385444}
 button:focus-visible{outline:3px solid #b44627;outline-offset:2px}
 svg{display:block;width:30px;height:30px;flex-shrink:0;pointer-events:none}
 main{width:min(100%,680px);height:100dvh;margin:auto;display:grid;grid-template-areas:"hud" "paths" "art" "copy" "tools" "finish";
- grid-template-rows:46px 58px minmax(0,1fr) auto 56px 66px;padding:6px 12px 14px;gap:12px}
+ grid-template-rows:46px 52px minmax(0,1fr) auto 56px 66px;padding:6px 12px 14px;gap:12px}
 #hud,#paths,#tools,footer{display:flex;gap:8px}
 #hud{grid-area:hud;margin-left:58px;justify-content:flex-end;gap:6px}
 #hud button{padding:3px 6px;font-size:17px;gap:2px;border-radius:14px}
@@ -28,14 +28,16 @@ main{width:min(100%,680px);height:100dvh;margin:auto;display:grid;grid-template-
 #resetBtn{background:#f3dec2}
 #helpBtn,#listen{background:#1567af;color:white;box-shadow:0 3px #114c85}
 #paths{grid-area:paths}
-#paths button{flex:1;flex-direction:column;gap:0;font-size:14px;padding:2px}
-#paths #roll{flex:0 0 52px}
+#paths button{flex:1;padding:2px}
+#paths svg{width:36px;height:36px}
 #paths button[aria-pressed=true]{background:var(--ink);color:white;box-shadow:0 3px #102239}
 #art{grid-area:art;position:relative;min-height:0;border-radius:30px;overflow:hidden;background:var(--sky);
  box-shadow:inset 0 0 0 2px #17314b15,0 3px 0 #20385416}
 #art>svg{width:100%;height:100%}
 #count{position:absolute;top:10px;left:12px;background:#fffdf6ee;display:flex;gap:4px;align-items:center;padding:3px 10px 3px 5px;border-radius:20px;font-size:15px}
 #count svg{width:25px;height:25px}
+.pair{position:absolute;top:10px;right:12px;background:#fffdf6ee;border-radius:20px;padding:2px 7px;line-height:0}
+.pair svg{width:32px;height:32px}
 #idea{position:absolute;bottom:8px;left:8px;right:8px;border-radius:18px;background:#fff6ce;box-shadow:0 2px 8px #18355330;
  padding:12px 52px 12px 14px;min-height:58px;font-size:17px}
 #idea button{position:absolute;right:5px;top:calc(50% - 22px);padding:0}
@@ -58,15 +60,16 @@ header{display:flex;justify-content:space-between;align-items:center;gap:4px}
 h2{font-size:clamp(20px,5vw,25px);line-height:1.1}
 #close{padding:0}
 #panel{display:grid;gap:8px;min-height:0}
-#panel.board{grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(6,minmax(0,1fr))}
-.board button{position:relative;background:var(--sky);height:clamp(54px,10dvh,82px);padding:0;overflow:hidden}
+#panel.board{grid-template:repeat(10,minmax(44px,1fr))/repeat(4,1fr);gap:5px;height:calc(100dvh - 154px)}
+.board button{position:relative;background:var(--sky);padding:0;overflow:hidden}
 .board button[aria-current=true]{outline:3px solid #1265ac}
 .board svg{width:100%;height:100%}
 .board b{position:absolute;top:1px;left:2px;background:#ffffffe6;border-radius:10px;font-size:13px;padding:0 4px}
 .board .medal{position:absolute;right:0;bottom:0;width:30px;height:30px}
-#panel.help{grid-template-columns:repeat(3,1fr)}
+.board .pair{top:1px;right:1px;padding:1px 3px;border-radius:9px}
+.board .pair svg{width:19px;height:19px}
+#panel.help{grid-template-columns:repeat(4,1fr)}
 .help button{flex-direction:column;font-size:13px;line-height:1.1;padding:4px;gap:3px;min-height:66px;background:#eef4f7}
-.help button:last-child{grid-column:span 2;flex-direction:row}
 .help button[aria-pressed=true]{background:#ffe487}
 .rating button{justify-content:flex-start;text-align:left;background:#e2f4e9;padding:10px;font-size:18px;gap:14px}
 .rating button:nth-child(2){background:#ffedc5}
@@ -77,20 +80,18 @@ h2{font-size:clamp(20px,5vw,25px);line-height:1.1}
 footer:empty{display:none}
 footer button{flex:1;min-height:54px}
 [hidden]{display:none!important}
-@media(max-width:380px),(max-height:710px){main{gap:9px;padding-inline:9px;grid-template-rows:46px 56px minmax(0,1fr) auto 52px 58px}
+@media(max-width:380px),(max-height:710px){main{gap:9px;padding-inline:9px;grid-template-rows:46px 50px minmax(0,1fr) auto 52px 58px}
  #hud{margin-left:60px}#paths,#tools{gap:6px}#listen{font-size:16px}#timer{padding:4px 8px}}
 @media(orientation:landscape) and (max-height:600px){
  main{width:min(100%,1080px);padding:56px 12px 10px;gap:9px 14px;grid-template-columns:1fr 1fr;
  grid-template-areas:"paths hud" "art copy" "art tools" "art finish";grid-template-rows:48px minmax(0,1fr) 48px 52px}
  #hud{margin:0;justify-content:center;gap:9px}#hud button{flex:1}
- #paths button{flex-direction:row;gap:3px}#paths #roll{flex-basis:46px}
- #paths svg{width:26px}#copy h1{position:absolute;top:10px;left:74px;right:12px;font-size:26px}
+ #copy h1{position:absolute;top:10px;left:74px;right:12px;font-size:26px}
  p{font-size:18px;margin:0}#idea{font-size:15px}#done{font-size:22px}
  dialog{width:min(94vw,710px);padding:8px 14px 12px}dialog[open]{gap:7px}
- #panel.board{grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(4,minmax(0,1fr))}
- .board button{height:clamp(44px,14dvh,62px)}
- #panel.help{grid-template-columns:repeat(5,1fr)}
- .help button{min-height:50px;flex-direction:row;font-size:12px}
+ #panel.board{grid-template:repeat(5,minmax(44px,1fr))/repeat(8,1fr);height:calc(100dvh - 141px)}
+ #panel.help{grid-template-columns:repeat(8,1fr)}
+ .help button{font-size:12px}
  .rating{grid-template-columns:repeat(3,1fr)}.rating button{flex-direction:column;text-align:center;padding:18px 10px;justify-content:center}
  footer button{min-height:46px}.award svg{height:108px}
 }
@@ -102,10 +103,10 @@ footer button{flex:1;min-height:54px}
   <button id="lvlLabel"></button><button id="lang"></button><button id="hintBtn"></button>
   <button id="resetBtn"></button><button id="helpBtn" aria-label="Jak grać?">?</button>
  </nav>
- <nav id="paths"><button id="build"></button><button id="find"></button><button id="move"></button><button id="roll"></button></nav>
+ <nav id="paths"><button id="build"></button><button id="find"></button><button id="move"></button><button id="hand"></button><button id="team"></button><button id="roll"></button></nav>
  <div id="art">
   <svg id="scene" viewBox="0 0 400 260" role="img"></svg>
-  <div id="count"></div>
+  <div id="count"></div><i id="pair" class="pair"></i>
   <aside id="idea" hidden><span id="hintText"></span><button id="dismiss"></button></aside>
  </div>
  <section id="copy"><h1 id="name"></h1><p id="task"></p></section>
@@ -123,10 +124,12 @@ window.KIDS_STUDIO_CFG = { gameId:"misje-poza-ekranem", lang:"pl-PL", quickRound
 const KB = KidsLab.bridge(KIDS_STUDIO_CFG.gameId);
 const LINES = {
   pl: {
-    title: "Misje Inżyniera LEGO i Ruchu",
+    title: "Misje poza ekranem",
     build: "Klocki",
     find: "Szukaj",
     move: "Ruch",
+    hand: "Ręka",
+    team: "Razem",
     board: "Tablica Odkrywcy",
     levels: "Misje",
     lang: "Język",
@@ -158,7 +161,9 @@ const LINES = {
     buildTip: "Inżynier LEGO i klocków. Wybierz klocek, żeby budować.",
     findTip: "Poszukiwacz w domu. Wybierz lupę, żeby odkrywać i badać.",
     moveTip: "Ruch, równowaga i rytm. Wybierz biegacza i zrób miejsce do ćwiczeń.",
-    rollTip: "Kostka losuje inną misję z tej samej grupy.",
+    handTip: "Sprawna ręka. Wybierz ołówek, żeby rysować, lepić i mierzyć.",
+    teamTip: "Zabawa we dwoje. Wybierz dwa ludziki i zawołaj kogoś bliskiego.",
+    rollTip: "Kostka losuje dla ciebie inną misję.",
     listenTip: "Posłuchaj zadania tyle razy, ile chcesz.",
     timerTip: "Możesz włączyć i zatrzymać stoper. Baw się tak długo, jak chcesz!",
     doneTip: "Na koniec dotknij gwiazdki. Wybierz, jak ci poszło. Każda odpowiedź daje odznakę!",
@@ -282,13 +287,95 @@ const LINES = {
     goal24: "Pokaż rodzinie trzy ćwiczenia.",
     mission24: "Wymyśl trzy ćwiczenia rozciągające. Pokaż je komuś z rodziny i poćwiczcie razem!",
     idea24: "Wyciągnij ręce w górę jak rosnące drzewo. Oddychaj spokojnie.",
-    tip24: "Pochyl się lekko w bok, a potem wyciągnij ręce przed siebie. Rozciągaj się delikatnie."
+    tip24: "Pochyl się lekko w bok, a potem wyciągnij ręce przed siebie. Rozciągaj się delikatnie.",
+    name25: "Szlaczek jednym ruchem",
+    goal25: "Narysuj szlaczek bez odrywania ołówka.",
+    mission25: "Zacznij od kropki i rysuj pętelki albo fale, aż do brzegu kartki. Ołówek cały czas jedzie!",
+    idea25: "Najpierw narysuj szlaczek palcem po stole. Potem weź ołówek.",
+    tip25: "Zacznij od dużych fal. Gdy ręka idzie gładko, rysuj coraz mniejsze.",
+    name26: "Pasek i nożyczki",
+    goal26: "Potnij pasek nożyczkami razem z dorosłym.",
+    mission26: "Siądźcie razem przy stole. Dorosły rysuje kreski na pasku papieru, a ty tniesz po kreskach!",
+    idea26: "Włóż kciuk w jedno ucho nożyczek, a dwa palce w drugie. Kciuk trzymaj u góry.",
+    tip26: "Proste kreski już wychodzą? Poproś o zygzak albo falę.",
+    name27: "Czapka z papieru",
+    goal27: "Złóż czapkę z kartki papieru.",
+    mission27: "Złóż dużą kartkę na pół, potem dwa rogi do środka, a na końcu podwiń brzegi. Przymierz czapkę!",
+    idea27: "Weź gazetę albo dużą kartkę. Każde zgięcie przejedź mocno palcem.",
+    tip27: "Umiesz już czapkę? Poproś dorosłego, żeby pokazał, jak zrobić z niej łódkę.",
+    name28: "Portret z palcami",
+    goal28: "Narysuj kogoś. Każda ręka ma pięć palców!",
+    mission28: "Narysuj kogoś z rodziny. Daj mu oczy, włosy, ubranie i po pięć palców u każdej ręki!",
+    idea28: "Obejrzyj swoją dłoń. Policz palce i poszukaj najkrótszego.",
+    tip28: "Połóż dłoń na kartce i obrysuj ją ołówkiem. Zobacz, skąd wyrasta kciuk.",
+    name29: "Moje imię",
+    goal29: "Napisz swoje imię według wzoru.",
+    mission29: "Poproś dorosłego, żeby napisał twoje imię dużymi literami. Napisz je pod spodem, litera po literze!",
+    idea29: "Przejedź palcem po pierwszej literze. Teraz narysuj ją pod spodem.",
+    tip29: "Podpisz swój rysunek albo zrób tabliczkę na drzwi pokoju.",
+    name30: "Litera z ciasta",
+    goal30: "Ulep literę z wałka i kulki.",
+    mission30: "Zrób z ciasta albo plasteliny wałek i kulkę. Połóż kulkę nad wałkiem. To litera i!",
+    idea30: "Połóż na cieście otwartą dłoń i tocz je tam i z powrotem.",
+    tip30: "Zegnij wałek w łuk. Umiesz zrobić C, S albo O?",
+    name31: "Ile dłoni ma stół?",
+    goal31: "Zmierz stół dłońmi, a potem linijką.",
+    mission31: "Kładź dłonie jedną obok drugiej, od brzegu do brzegu stołu. Ile ich było? Teraz weź linijkę!",
+    idea31: "Pierwsza dłoń dotyka brzegu stołu. Druga leży tuż obok, bez przerwy.",
+    tip31: "Niech dorosły też zmierzy stół dłońmi. Kto naliczył mniej i dlaczego?",
+    name32: "Toczy się czy stoi?",
+    goal32: "Co się toczy, a co stoi?",
+    mission32: "Znajdź piłkę, pudełko i puszkę. Co się toczy, co stoi, a co umie jedno i drugie?",
+    idea32: "Połóż każdą rzecz przed sobą i lekko popchnij ją palcem.",
+    tip32: "Puszkę sprawdź dwa razy: na stojąco i na leżąco.",
+    name33: "Łańcuszek rymów",
+    goal33: "Mówcie na zmianę słowa do rymu.",
+    mission33: "Ty mówisz „kotek”, ktoś bliski „płotek”, ty „młotek”. Ile rymów ma wasz łańcuszek?",
+    idea33: "Zacznijcie od krótkich słów: rak, mak, ptak.",
+    tip33: "Zabrakło słów? Wymyślcie śmieszne, byle się rymowały!",
+    name34: "Na odwrót",
+    goal34: "Zabawcie się w słowa na odwrót.",
+    mission34: "Jedna osoba mówi i pokazuje „duży”, druga robi na odwrót: „mały”. Potem zamiana!",
+    idea34: "Spróbujcie tak: wysoko i nisko, szybko i wolno, głośno i cicho.",
+    tip34: "Teraz trudniej! Jak jest na odwrót: pusty, miękki, ciemny?",
+    name35: "Bajka z kieszeni",
+    goal35: "Opowiedz bajkę o trzech rzeczach.",
+    mission35: "Włóż do kieszeni trzy małe rzeczy. Wyjmuj je po jednej i opowiadaj komuś, co im się przydarzyło!",
+    idea35: "Zacznij tak: dawno, dawno temu mały guzik wybrał się w podróż.",
+    tip35: "Niech na końcu wszystkie trzy rzeczy się spotkają.",
+    name36: "Stop przed ulicą",
+    goal36: "Z dorosłym stań, popatrz, posłuchaj i przejdź.",
+    mission36: "Podejdźcie razem do pasów. Stańcie, popatrzcie w lewo, w prawo, znowu w lewo i posłuchajcie.",
+    idea36: "Najpierw poćwiczcie w domu. Pasy zróbcie z kartek na dywanie.",
+    tip36: "Przechodzicie, trzymając się za ręce, dopiero gdy nic nie jedzie.",
+    name37: "Dzwonię na niby",
+    goal37: "Na niby zadzwoń po pomoc zabawkowym telefonem.",
+    mission37: "Weź zabawkowy telefon, a dorosły odbierze. Powiedz, co się stało, kto dzwoni i gdzie jesteś. Nie rozłączaj się!",
+    idea37: "Nie masz takiej zabawki? Telefonem może być klocek albo banan.",
+    tip37: "Numer alarmowy to jeden, jeden, dwa. Dzwonimy tam tylko wtedy, gdy pomoc jest naprawdę potrzebna.",
+    name38: "Miny w lustrze",
+    goal38: "Pokaż minę i zapytaj: co się stało?",
+    mission38: "Zrób przed lustrem minę: smutną, złą albo zdziwioną. Niech ktoś zgadnie, co się stało!",
+    idea38: "Popatrz na brwi i usta. Gdzie wędrują, kiedy jest ci smutno?",
+    tip38: "Wymyślcie powód. Smutek, bo spadły lody. Radość, bo przyjechała babcia.",
+    name39: "Architekt i budowniczy",
+    goal39: "Budujcie to samo bez podglądania!",
+    mission39: "Usiądźcie po dwóch stronach zasłony. Architekt buduje i mówi jak, a budowniczy robi to samo!",
+    idea39: "Weźcie takie same klocki. Zasłoną może być duża poduszka.",
+    tip39: "Mówcie dokładnie: czerwony klocek leży na niebieskim. Potem odsłońcie i porównajcie!",
+    name40: "Najpierw i na końcu",
+    goal40: "Co było najpierw, potem i na końcu?",
+    mission40: "Opowiedz komuś swój dzień: co było najpierw, co potem, a co na końcu? Narysuj trzy obrazki!",
+    idea40: "Zacznij od rana. Co było zaraz po przebudzeniu?",
+    tip40: "Pomieszaj swoje obrazki. Niech ktoś ułoży je po kolei!"
   },
   en: {
-    title: "LEGO Engineering and Movement Missions",
+    title: "Off-Screen Missions",
     build: "Build",
     find: "Explore",
     move: "Move",
+    hand: "Hands",
+    team: "Together",
     board: "Explorer board",
     levels: "Missions",
     lang: "Language",
@@ -320,7 +407,9 @@ const LINES = {
     buildTip: "Be a LEGO and block engineer. Pick the brick to build.",
     findTip: "Be a home explorer. Pick the magnifier to discover and experiment.",
     moveTip: "Movement, balance and rhythm. Pick the runner and make room to exercise.",
-    rollTip: "The die picks another mission in this group.",
+    handTip: "Handy hands. Pick the pencil to draw, shape and measure.",
+    teamTip: "Games for two. Pick the two friends and call someone close to you.",
+    rollTip: "The die picks another mission for you.",
     listenTip: "Listen to your mission as often as you like.",
     timerTip: "You can start and pause the timer. Play as long as you like!",
     doneTip: "Tap the star when you finish. Choose how it went. Every answer earns a badge!",
@@ -444,7 +533,87 @@ const LINES = {
     goal24: "Teach your family three stretches.",
     mission24: "Invent three stretches. Show someone in your family and try them together!",
     idea24: "Reach up like a growing tree. Breathe slowly.",
-    tip24: "Lean a little to the side, then reach forward. Stretch gently."
+    tip24: "Lean a little to the side, then reach forward. Stretch gently.",
+    name25: "One-line pattern",
+    goal25: "Draw a pattern without lifting your pencil.",
+    mission25: "Start at a dot. Draw loops or waves all the way across the paper. Keep your pencil moving!",
+    idea25: "First trace the pattern on the table with your finger. Then pick up your pencil.",
+    tip25: "Start with big waves. When your hand moves smoothly, make them smaller and smaller.",
+    name26: "Strip and scissors",
+    goal26: "Cut a paper strip with a grown-up.",
+    mission26: "Sit at the table together. The grown-up draws lines on a paper strip, and you cut along them!",
+    idea26: "Put your thumb in one scissor loop and two fingers in the other. Keep your thumb on top.",
+    tip26: "Straight lines are easy now? Ask for a zigzag or a wave.",
+    name27: "Paper hat",
+    goal27: "Fold a hat out of paper.",
+    mission27: "Fold a big sheet in half. Fold two corners to the middle, then turn up the edges. Try on your hat!",
+    idea27: "Use a newspaper or a big sheet. Press every fold firmly with your finger.",
+    tip27: "Can you fold a hat? Ask a grown-up to show you how it turns into a boat.",
+    name28: "Portrait with fingers",
+    goal28: "Draw a person with all ten fingers.",
+    mission28: "Draw someone in your family. Give them eyes, hair, clothes and five fingers on each hand!",
+    idea28: "Look at your own hand. Count your fingers and find the shortest one.",
+    tip28: "Put your hand on the paper and trace around it. See where your thumb begins.",
+    name29: "My name",
+    goal29: "Copy your name, letter by letter.",
+    mission29: "Ask a grown-up to write your name in big letters. Write it underneath, one letter at a time!",
+    idea29: "Trace the first letter with your finger. Now draw it underneath.",
+    tip29: "Sign your drawing or make a name sign for your door.",
+    name30: "Dough letter",
+    goal30: "Make a letter out of dough.",
+    mission30: "Roll dough or clay into a stick and a little ball. Put the ball above the stick. It is the letter i!",
+    idea30: "Put your open hand on the dough and roll it back and forth.",
+    tip30: "Bend your stick into a curve. Can you make a C, an S or an O?",
+    name31: "How many hands?",
+    goal31: "Measure a table with hands and ruler.",
+    mission31: "Lay your hands side by side from one edge of the table to the other. How many? Now use a ruler!",
+    idea31: "Your first hand touches the edge of the table. The next one lies right beside it, with no gap.",
+    tip31: "Ask a grown-up to measure with their hands too. Who counted fewer, and why?",
+    name32: "Roll or stand?",
+    goal32: "What rolls and what stands still?",
+    mission32: "Find a ball, a box and a can. Which one rolls, which one stands still and which one does both?",
+    idea32: "Put each thing in front of you and give it a gentle push.",
+    tip32: "Test the can twice: standing up and lying down.",
+    name33: "Rhyme chain",
+    goal33: "Take turns saying words that rhyme.",
+    mission33: "You say cat, your partner says hat, you say bat. How long is your rhyme chain?",
+    idea33: "Start with short words: bee, tree, sea.",
+    tip33: "Out of words? Make up silly ones, as long as they rhyme!",
+    name34: "Opposites",
+    goal34: "Play the opposites game together.",
+    mission34: "One person says and acts out “big”. The other does the opposite: “small”. Then swap!",
+    idea34: "Try high and low, fast and slow, loud and quiet.",
+    tip34: "Now some harder ones! What is the opposite of empty, soft and dark?",
+    name35: "Pocket story",
+    goal35: "Tell a story about three things.",
+    mission35: "Put three little things in your pocket. Take them out one by one and tell someone their story!",
+    idea35: "Start like this: once upon a time, a little button went on a trip.",
+    tip35: "Let all three things meet at the end.",
+    name36: "Stop at the road",
+    goal36: "With a grown-up, stop, look and listen.",
+    mission36: "Walk to the crossing together. Stop. Look left, right and left again. Listen for cars.",
+    idea36: "Practice at home first. Make a crossing with sheets of paper on the rug.",
+    tip36: "Cross only when nothing is coming, and hold hands all the way.",
+    name37: "Pretend call",
+    goal37: "Call for help on a toy phone.",
+    mission37: "Take a toy phone. A grown-up answers. Say what happened, who is calling and where you are. Don't hang up!",
+    idea37: "No toy phone? A block or a banana will do.",
+    tip37: "The emergency number is one, one, two. We call it only when somebody really needs help.",
+    name38: "Mirror faces",
+    goal38: "Make a face. Can someone guess why?",
+    mission38: "Make a sad, angry or surprised face in the mirror. Can someone guess what happened?",
+    idea38: "Look at your eyebrows and your mouth. Where do they go when you feel sad?",
+    tip38: "Think of a reason. Sad, because the ice cream fell. Happy, because Grandma came.",
+    name39: "Architect and builder",
+    goal39: "Build the same thing without peeking!",
+    mission39: "Sit on two sides of a screen. The architect builds and tells how. The builder makes the same!",
+    idea39: "Share out matching blocks. A big cushion can be your screen.",
+    tip39: "Be exact: the red block goes on the blue one. Then take the screen away and compare!",
+    name40: "First, next, last",
+    goal40: "What came first, next and last?",
+    mission40: "Tell someone about your day. What came first, next and last? Draw three pictures!",
+    idea40: "Start with the morning. What happened right after you woke up?",
+    tip40: "Mix up your pictures. Let someone put them in order!"
   }
 };
 </script>
@@ -471,6 +640,8 @@ const icons={
  build:rect(6,7,9,10,red,2,2)+rect(21,7,9,10,red,2,2)+rect(2,12,32,17,red,3,2)+path("M6 17H30","none",2,"#ffb49a"),
  find:path("M22 22L32 32","none",8)+path("M22 22L32 32","none",4,gold)+dot(14,14,12,"#87e6eb",2)+path("M7 14Q8 8 14 7","none",3,white),
  move:dot(22,6,5,gold,2)+path("M5 31L14 27 20 12 12 13 6 19M17 21L26 25 24 33M20 12L27 17 33 12","none",4,"currentColor"),
+ hand:path("M5 31Q8.5 25.5 12 31T19 31 26 31 31 29.5","none",3,"currentColor")+path("M12 20L25 2 33 8 20 26 10 28Z",gold,2)+path("M25 2L33 8 29.5 12.5 21.5 7Z",red,2),
+ team:path("M11 15V24M7 33L11 24 15 33M25 15V24M21 33L25 24 29 33M3 22L11 16 18 21 25 16 33 22","none",3.5,"currentColor")+dot(11,8,5,gold,2)+dot(25,8,5,"#7fd8f0",2),
  roll:group(18,18,rect(-14,-14,28,28,"#f1e8ff",6,2)+[[0,0],[-7,-7],[7,7],[7,-7],[-7,7]].map(([x,y])=>dot(x,y,2.4,ink,0)).join(""),1,12),
  hint:path("M13 25C13 20 6 20 6 13A12 12 0 1 1 30 13C30 20 23 20 23 25Z","#fff174",2.5)+path("M14 29H22M16 33H20M12 12Q13 7 18 7","none",3),
  reset:path("M7 15A12 12 0 1 1 7 24M7 5V15H17","none",4),
@@ -485,7 +656,7 @@ const icons={
  lang:dot(18,18,15,"#dff4ff",2)+oval(18,18,7,15,"none",2)+path("M3 18H33","none",2)
 };
 const icon=k=>k==="help"?"?":svg(icons[k]);
-const tracks=["build","find","move"], skies=["#cdeefb","#ffedca","#d6f4ea"];
+const tracks=["build","find","move","hand","team"], skies=["#cdeefb","#ffedca","#d6f4ea","#fde3df","#e8e3fc"];
 const track=id=>Math.floor((id-1)/8);
 function medal(id){
  return svg(path("M9 21L6 35 14 32 18 35 22 32 30 35 27 21",red,1.6)+dot(18,15,14,gold,2)+dot(18,15,11,white,1)+group(9,6,icons[tracks[track(id)]],.5),"0 0 36 36","medal");
@@ -538,6 +709,7 @@ const label=(x,y,n,size=28)=>`<text x="${x}" y="${y}" font-size="${size}" font-w
 const sock=path("M-18 -50H18V3Q18 19 2 24L-30 38C-54 47 -65 11 -44 4L-18 -6Z",purple)+path("M-18 -37H18M-18 -28H18","none",5,white);
 const ball=dot(0,0,50,red)+path("M-44 -23Q-5 -2 -10 49M-10 49Q0 11 47 15M-10 49Q-39 -2 9 -49","none",5,white)+oval(-22,-29,8,5,"#ffffffaa",0);
 const book=(x,y,c,a=0)=>group(x,y,rect(-39,-50,78,100,c,6)+rect(-34,33,73,14,white,4,2)+path("M-28 -49V31","none",3)+group(-13,-28,star,.93),1,a);
+const pencil=rect(-13,-54,26,105,gold)+path("M-13 -54L0 -81 13 -54Z","#ffdaab")+path("M-4 -73L0 -81 4 -73Z",ink)+rect(-13,36,26,18,red);
 const foot=(x,y,s,a)=>group(x,y,oval(0,-6,9,13,blue,0)+oval(0,12,7,6,blue,0),s,a);
 function homeScene(id,lang){
  switch(id){
@@ -548,7 +720,7 @@ function homeScene(id,lang){
   oval(80,177,10,5,"#bc7549",0)+group(191,134,rect(-8,-27,16,104,"#9eb8ce",8)+oval(0,-44,23,35,"#d4e5ef")+path("M-13 -50Q-9 -67 2 -67","none",5,white),1,-16)+
   group(310,157,sock,1.23,12)+label(146,88,"?",34)+label(290,64,"?",36);
  case 11:return group(142,25,icons.find,2.4,-5)+(lang==="pl"?label(174,77,"K",35)+brick(52,174,3,red,38)+book(190,153,mint,-9)+
-  group(302,150,rect(-13,-54,26,105,gold)+path("M-13 -54L0 -81 13 -54Z","#ffdaab")+path("M-4 -73L0 -81 4 -73Z",ink)+rect(-13,36,26,18,red),1,26):
+  group(302,150,pencil,1,26):
   brick(42,174,3,blue,38)+book(192,154,blue,-10)+car(306,212,blue,1.14));
  case 12:return rect(26,79,348,126,"#e7b280",23,0)+rect(34,87,332,110,"#fff2e1",18,0)+
   repeat(4,i=>brick(49+i*78,125,3,i%2?blue:red,46))+
@@ -571,28 +743,50 @@ function homeScene(id,lang){
 }
 
 const pillow=c=>path("M-52 -22Q-60 -36 -43 -28Q0 -36 43 -28Q60 -36 52 -22Q58 0 52 22Q60 36 43 28Q0 36 -43 28Q-60 36 -52 22Q-58 0 -52 -22Z",c)+path("M-42 -16Q-20 -23 28 -19","none",5,"#ffffff88");
-function child(x,y,s,pose,color=red){
- const legs=pose==="stork"?"M-12 -66L-12 -15M11 -66L44 -49 17 -44":
+const limb=(d,c,w)=>path(d,"none",w+6)+path(d,"none",w,c);
+// Głowa ma promień 30. Fryzura mówi, kto to: co jest za głową, co z przodu i jaki ma kolor. `rear` to dziewczynka od tyłu.
+const hairs={
+ boy:[()=>"",c=>path("M-29 2Q-35 -30 -9 -31Q17 -44 29 -11L29 2 14 -16Q-1 -5 -21 -12Z",c),"#633f3a"],
+ girl:[c=>[-1,1].map(k=>path(`M${26*k} -12Q${52*k} -16 ${49*k} 14Q${46*k} 28 ${36*k} 22Q${34*k} 6 ${24*k} -2Z`,c)+dot(29*k,-10,5,red,2)).join(""),
+  c=>path("M-30 3Q-36 -34 0 -34Q36 -34 30 3Q26 -13 9 -17Q-8 -5 -30 3Z",c),"#a65a2e"],
+ mom:[c=>path("M-31 -8Q-40 26 -35 43Q-18 54 0 50Q18 54 35 43Q40 26 31 -8Z",c),
+  c=>path("M-30 8Q-37 -35 0 -36Q37 -35 30 8Q22 -14 -7 -21Q-14 -4 -30 8Z",c),"#4a3148"],
+ dad:[()=>"",c=>path("M-30 -3Q-37 -35 -3 -37Q34 -41 30 -3L23 -16Q2 -21 -20 -16Z",c)+
+  path("M-30 0Q-29 35 0 36Q29 35 30 0Q24 9 14 9Q6 4 0 7Q-6 4 -14 9Q-24 9 -30 0Z",c),"#5b4033"]
+};
+hairs.rear=[hairs.girl[0],c=>dot(0,0,31,c)+path("M0 -30Q-3 0 0 30","none",2.5,"#7f4220"),hairs.girl[2]];
+const moods={
+ smile:eyes(0,3,11)+path("M-7 13Q0 20 7 13"),
+ talk:eyes(0,1,11)+path("M-9 11Q0 7 9 11Q8 24 0 24Q-8 24 -9 11Z","#9c3b45",2.5),
+ sad:eyes(0,3,11)+path("M-8 20Q0 11 8 20M-17 -5L-7 -9M17 -5L7 -9")+path("M14 8Q20 17 14 19Q8 17 14 8Z","#7ec9f2",1.5),
+ angry:eyes(0,4,11)+path("M-8 19Q0 12 8 19M-18 -9L-6 -3M18 -9L6 -3"),
+ wow:eyes(0,1,11)+oval(0,17,5,7,"#9c3b45",2.5)+path("M-17 -10Q-11 -14 -6 -10M17 -10Q11 -14 6 -10"),
+ none:""
+};
+const face=(who="boy",mood="smile")=>dot(0,0,30,skin)+hairs[who][1](hairs[who][2])+moods[mood];
+const back=(who="boy")=>hairs[who][0](hairs[who][2]);
+const head=(x,y,s,who,mood)=>group(x,y,back(who)+face(who,mood),s);
+function child(x,y,s,pose,color=red,{who,mood,bust,sit,badge=group(-12,-111,star,.7)}={}){
+ const legs=sit?"M-12 -62L-46 -46 6 -36M12 -62L46 -46 -6 -36":pose==="stork"?"M-12 -66L-12 -15M11 -66L44 -49 17 -44":
   pose==="walk"?"M-12 -66L-17 -34 -33 -15M12 -66L23 -35 29 -15":"M-12 -66L-24 -15M12 -66L24 -15";
  const arms={
   stork:"M-19 -111L-83 -118M19 -111L83 -118",walk:"M-19 -111L-80 -100M19 -111L80 -100",
   clap:"M-19 -110L-35 -86 0 -102M19 -110L35 -86 5 -103",up:"M-18 -111L-41 -173M18 -111L41 -173",
   side:"M-18 -111L-66 -80M18 -111L36 -155 6 -186",reach:"M-18 -111L15 -97 47 -108M18 -111L62 -116",
   toss:"M-18 -111L-47 -78M18 -111L47 -99 76 -129"
- }[pose];
- const limb=(d,c,w)=>path(d,"none",w+6)+path(d,"none",w,c);
- const shoes=pose==="stork"?[[-13,-3],[16,-32]]:pose==="walk"?[[-35,-4],[29,-4]]:[[-25,-4],[25,-4]];
- return group(x,y,limb(legs,blue,16)+shoes.map(([a,b])=>group(a,b,shoe,.29)).join("")+
+ }[pose]??pose;
+ const shoes=sit?[]:pose==="stork"?[[-13,-3],[16,-32]]:pose==="walk"?[[-35,-4],[29,-4]]:[[-25,-4],[25,-4]];
+ return group(x,y,(bust?"":limb(legs,blue,16)+shoes.map(([a,b])=>group(a,b,shoe,.29)).join(""))+
   (pose==="clap"?"":limb(arms,skin,13))+
-  path("M-26 -63L-24 -109Q-22 -127 0 -126Q22 -127 24 -109L26 -63Z",color)+group(-12,-111,star,.7)+
-  dot(0,-148,30,skin)+path("M-29 -146Q-35 -178 -9 -179Q17 -192 29 -159L29 -146 14 -164Q-1 -153 -21 -160Z","#633f3a")+
-  eyes(0,-145,11)+path("M-7 -135Q0 -128 7 -135")+(pose==="clap"?limb(arms,skin,13)+dot(3,-103,10,skin):""),s);
+  path("M-26 -63L-24 -109Q-22 -127 0 -126Q22 -127 24 -109L26 -63Z",color)+badge+
+  head(0,-148,1,who,mood)+(pose==="clap"?limb(arms,skin,13)+dot(3,-103,10,skin):""),s);
 }
+const bear=dot(-32,-31,17,"#aa6953")+dot(32,-31,17,"#aa6953")+dot(0,0,45,"#cf885f")+eyes(0,-6,16)+oval(0,13,22,18,"#ffe3bd")+oval(0,6,9,6,ink);
 function moveScene(id){
  const count=repeat(5,i=>dot(0,i*31,12,white,1.5)+label(0,5+i*31,i+1,15));
  switch(id){
  case 17:return child(183,216,1,"stork")+group(315,72,count)+group(60,129,dashed("M0 0Q0 54 51 59")+path("M42 47L51 59 39 69"));
- case 18:return group(80,125,dot(-32,-31,17,"#aa6953")+dot(32,-31,17,"#aa6953")+dot(0,0,45,"#cf885f")+eyes(0,-6,16)+oval(0,13,22,18,"#ffe3bd")+oval(0,6,9,6,ink))+
+ case 18:return group(80,125,bear)+
   group(200,121,oval(0,8,47,38,"#76cd69")+[-22,22].map(a=>dot(a,-20,17,"#76cd69")+dot(a,-20,11,white)+dot(a,-20,5,ink,0)).join("")+path("M-23 13Q0 33 23 13"))+
   group(319,125,path("M-20 8L-49 -9M20 8L49 -9M-21 17L-48 21 -54 34M21 17L48 21 54 34","none",6)+
   [-48,48].map(a=>group(a,-20,path("M-6 13Q-28 -7 -8 -21L0 -7 8 -21Q28 -7 6 13Z",red))).join("")+
@@ -615,25 +809,236 @@ function moveScene(id){
  case 24:return child(83,211,.78,"up",mint)+child(200,217,.96,"side")+child(311,211,.78,"reach",gold);
  }
 }
+// Kilka kształtów z jednym wspólnym konturem: najpierw wszystkie ciemne, potem wszystkie w kolorze.
+const merge=(parts,c=skin,edge=ink)=>[[edge,6],[c,0]].map(([color,more])=>parts.map(([d,w])=>path(d,color,w+more,color)).join("")).join("");
+const mirror=art=>`<g transform="scale(-1 1)">${art}</g>`;
+// Prawa dłoń, palce do góry, środek dłoni w (0,0). Od wewnątrz ma linie, z wierzchu paznokcie.
+const fingers=[["M-17 -2L-29 -36",11],["M-7 -8L-13 -54",12],["M5 -8L6 -60",12],["M14 -4L25 -50",12],["M12 17L41 -8",13],
+ ["M-15 -1L13 -1 10 20 -10 21Z",14],["M0 20V44",26]];
+const palm=merge(fingers)+path("M-15 3Q-2 -4 13 2M8 22Q0 8 15 6","none",2.5,"#e08a55");
+const hand=mirror(merge(fingers)+[[-29,-36,-20],[-13,-54,-8],[6,-60,1],[25,-50,13],[41,-8,49]].map(([x,y,a])=>
+ group(x,y,oval(0,0,3.6,5,"#ffdcc0",0),1,a)).join(""));
+const cuff=c=>rect(-21,40,42,20,c,5);
+// Ołówek z czubkiem w (x,y).
+const pen=(x,y,s,a)=>group(x,y,group(0,81,pencil),s,a);
+// Dłoń z ołówkiem, który stoi czubkiem w (0,0): palec wskazujący leży za ołówkiem, kciuk przed nim.
+const grip=merge([["M24 -9L62 -8",13],["M33 9L66 6",13],["M45 26L76 19",12],
+  ["M13 -40L28 -78",14],["M28 -78L88 -61",15],["M70 -56L88 -60Q106 -36 112 4L84 22 62 -4Z",14],["M98 -14L146 32",32]])+
+ path("M56 -1L78 0M66 13L80 12","none",3)+pen(0,0,.95,215)+
+ path("M82 -27L37 -38A8 8 0 0 0 33 -22L78 -11",skin)+path("M34 -34Q41 -31 40 -25","none",2,"#e08a55")+group(154,40,rect(-20,-24,26,48,red,6),1,44);
+// Nożyczki otwarte: oś w (0,0), ostrza w dół.
+const scissors=[-1,1].map(k=>group(0,0,path(`M${5*k} -6L${6*k} 6Q${8*k} 44 ${-1*k} 60Q${-6*k} 40 ${-5*k} 6L${-5*k} -6Z`,"#dbe9f1")+
+ limb(`M0 -10L${6*k} -20`,k<0?blue:red,6)+limb(`M${10*k} -19A11 14 0 1 1 ${10*k-.1} -19`,k<0?blue:red,6),1,14*k)).join("")+dot(0,0,4.5,gold,2.5);
+// Dorosły: wyższy, z długim rękawem. Dłonie są na końcach rąk.
+function grown(x,y,s,arms,color=blue,{who="mom",bust,sit}={}){
+ const hands=arms.split("M").slice(1).map(d=>d.match(/-?[\d.]+/g).slice(-2).map(Number));
+ const legs=bust?"":sit?limb("M-14 -92L-58 -72 8 -60M14 -92L58 -72 -8 -60","#4b5b8c",19):
+  limb("M-14 -96L-19 -15M14 -96L19 -15","#4b5b8c",19)+[-20,20].map(a=>group(a,-4,shoe.replaceAll(red,"#8a5a44"),.33)).join("");
+ return group(x,y,legs+group(0,-212,back(who))+limb(arms,color,16)+hands.map(([a,b])=>dot(a,b,9.5,skin)).join("")+
+  path("M-31 -94L-31 -166Q-29 -189 0 -188Q29 -189 31 -166L31 -94Z",color)+group(0,-212,face(who)),s);
+}
+// Dymek z ogonkiem do ust w (tx,ty).
+const bubble=(x,y,w,h,tx,ty)=>{
+ const a=Math.min(Math.max(tx,x+32),x+w-32),r=20;
+ return path(`M${x+r} ${y}H${x+w-r}Q${x+w} ${y} ${x+w} ${y+r}V${y+h-r}Q${x+w} ${y+h} ${x+w-r} ${y+h}H${a+11}L${tx} ${ty} ${a-11} ${y+h}H${x+r}Q${x} ${y+h} ${x} ${y+h-r}V${y+r}Q${x} ${y} ${x+r} ${y}Z`,white);
+};
+// Kucnięte dziecko: kolana przed sobą, ręce na kolanach.
+const crouch=[-1,1].map(k=>group(17*k,-4,shoe,.29)).join("")+path("M-25 -20L-24 -44Q-22 -60 0 -60Q22 -60 24 -44L25 -20Z",mint)+
+ [-1,1].map(k=>oval(16*k,-25,14,19,blue)+limb(`M${22*k} -46Q${40*k} -34 ${18*k} -27`,skin,11)).join("")+head(0,-82,1,"girl");
+// Czapka z papieru: trójkąt i podwinięty brzeg. Podstawa ma 88, a proporcje są takie jak po złożeniu kartki.
+const paper="#8fd3f4", newsHat=path("M0 -44L44 0H-44Z",paper)+path("M0 -44V-18","none",2)+rect(-44,-18,88,18,white,1);
+// Kółko z cyfrą: kolejność albo liczenie.
+const digit=(x,y,n)=>dot(x,y,12,white,2.5)+label(x,y+6,n,17.4);
+const go="#237a83"; // strzałki: co zrobić ręką
+function handScene(id,lang){
+ switch(id){
+ case 25:return rect(22,46,356,178,white,7)+
+  dot(52,96,8,mint)+path("M52 96"+repeat(12,i=>"q12 "+(i%2?30:-30)+" 24 0"),"none",7,mint)+
+  dot(52,186,8,blue)+path("M52 186"+repeat(3,()=>"c40 0 52 -58 24 -58s-16 58 22 58"),"none",7,blue)+group(190,186,grip);
+ case 26:{
+  const strip=(x,y,n,a=0)=>group(x,y,rect(0,-20,44*n,40,white,2)+repeat(n-1,i=>`<path d="M${44*(i+1)} -13V14" stroke="${red}" stroke-width="4" stroke-dasharray="5 8"/>`),1,a);
+  return path("M6 151H394")+strip(104,192,6)+strip(16,190,1,-8)+strip(52,226,1,7)+group(104,166,scissors,1.12)+
+   grown(304,236,.9,"M-28 -160L-60 -112 -44 -50M28 -160L58 -108 44 -48",mint,{bust:true})+
+   child(166,212,.96,"M-19 -108L-60 -98 -65 -72M19 -108L44 -76 36 -28",red,{bust:true})+group(166,212,limb("M-65 -66L-75 -56M-63 -66L-54 -54",skin,8),.96);
+ }
+ case 27:{
+  const flap=path("M0 -44L-44 0H0Z","#c4e9fb");
+  return path("M6 151H394")+child(200,210,.92,"M-18 -111L-58 -122 -45 -160M18 -111L58 -122 45 -160",red,{bust:true})+group(200,63,newsHat,1.06)+
+   group(66,204,rect(-44,-62,88,124,white,2)+dashed("M-40 0H40")+path("M20 -42Q66 -4 24 38M40 34L24 38 24 21","none",5,go),.76)+
+   group(200,214,dashed("M-44 -4V-44H-4M4 -44H44V-4")+path("M0 -44L44 0V18H-44V0Z",paper)+flap+mirror(flap)+
+    path("M-46 -50Q-22 -46 -13 -17M-26 -24L-13 -17 -9 -31M46 -50Q22 -46 13 -17M26 -24L13 -17 9 -31","none",5,go),.76)+
+   group(334,214,newsHat+dashed("M-44 4V20H44V4")+path("M-24 14V-9M-32 -2L-24 -10 -16 -2M24 14V-9M16 -2L24 -10 32 -2","none",5,go),.76)+
+   path("M116 204H138M130 196L138 204 130 212M262 204H284M276 196L284 204 276 212","none",5)+
+   digit(30,166,1)+digit(160,170,2)+digit(294,170,3);
+ }
+ case 28:{
+  // Portret narysowany kredkami: kolorowe kreski zamiast granatowego konturu, u każdej ręki pięć palców.
+  const line=(d,c,w=5,fill="none")=>path(d,fill,w,c), body="#dc7f3f", face="#ffe3c9";
+  const ring=r=>`M${-r} 0a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0`;
+  const five=k=>group(60*k,-20,repeat(5,i=>group(0,0,line("M0 -8V-23",body),1,-64+32*i))+line(ring(8),body,5,face),1,38*k);
+  return group(84,166,palm+cuff(blue),1.28)+[[136,162],[116,108],[92,96],[67,103],[47,126]].map(([x,y],i)=>label(x,y,i+1,15)).join("")+
+   group(264,132,rect(-106,-112,212,224,white,5)+group(0,6,group(0,-52,line(ring(32),body,5,face))+
+    line("M-31 -56Q-42 -84 -20 -83Q-15 -100 1 -89Q17 -100 21 -83Q42 -84 31 -56","#8a4f2d",7)+
+    dot(-11,-54,3.2,blue,0)+dot(11,-54,3.2,blue,0)+line("M-12 -41Q0 -29 12 -41",red,4.5)+
+    line("M-14 2L-52 -16M14 2L52 -16",body,6)+five(-1)+five(1)+line("M-11 -18L-34 52H34L11 -18Z",red,5,"#ffd3cc")+
+    line("M-22 34L-11 24 0 34 11 24 22 34","#e0a020")+line("M-14 54V86H-24M14 54V86H24",blue,7)),1,2)+pen(348,128,.56,212);
+ }
+ case 29:{
+  // Wzór drukowanymi literami, a pod nim litery dziecka: pierwsza gotowa, druga właśnie powstaje pod ołówkiem.
+  const [word,first,second,x,y]=lang==="pl"?["MIŚ","M-21 0L-17 -52 1 -16 18 -54 22 1","M0 -53L2 -14",258,192]:
+   ["TED","M-20 -51L20 -54M1 -53L-2 1","M15 -53L-13 -51 -15 -1M-14 -27L7 -28",263,178];
+  return path("M6 151H394")+path("M34 151Q32 112 74 112Q116 112 112 151Z","#cf885f")+group(74,96,bear)+
+   rect(128,20,256,218,white,7)+rect(142,32,228,88,"#fff0b0",10)+[...word].map((c,i)=>label(190+66*i,100,c,64)).join("")+
+   path("M150 142H362M150 214H362","none",3,"#a9cdea")+path("M306 214H338","none",5,"#a9cdea")+
+   group(190,206,path(first,"none",8,blue))+group(256,206,path(second,"none",8,blue))+pen(x,y,.8,234)+limb("M106 138L132 130","#cf885f",15);
+ }
+ case 30:{
+  const shine=d=>path(d,"none",5,"#ffffff88"), rolling=x=>path(`M${x} 118V84M${x-11} 96L${x} 84 ${x+11} 96M${x} 194V228M${x-11} 216L${x} 228 ${x+11} 216`,"none",6,go);
+  return rect(268,26,112,210,white,14)+rect(304,104,40,112,mint,20)+dot(324,70,22,mint)+rect(16,136,226,40,mint,20)+
+   shine("M315 126V186M314 64Q317 57 324 56M38 147H70M196 147H220")+group(132,176,hand+cuff(blue),1.3)+rolling(44)+rolling(212);
+ }
+ case 31:{
+  // Dłonie idą na zmianę, prawa i lewa. Te, które już leżały albo dopiero będą, zostawiają jasny odcisk.
+  const print=mirror(merge(fingers.slice(0,-1),"#d3e9f6","#8dbfdd"));
+  return limb("M42 206V248M358 206V248","#c98a55",16)+path("M34 104H366L388 196H12Z","#fff4d8")+rect(12,196,376,16,"#e2b077",3)+
+   rect(34,46,332,32,gold,3)+repeat(31,i=>path(`M${41+10.6*i} 48V${i%5?54:61}`,"none",2))+repeat(4,i=>label(47+101*i,74,10*i,13))+
+   path("M34 84V98M366 84V98","none",2.5,go)+[60,140,200,280,339].map((x,i)=>{
+    const art=i===2||i===3?hand+cuff(blue):print;
+    return group(x,164,i%2?art:mirror(art),.8)+label(x,176,i+1,23);
+   }).join("");
+ }
+ case 32:{
+  const tin="#cfdbe4", lid="#eef4f8", roll=path("M34 -40Q0 -72 -34 -40M-33 -57L-35 -39 -17 -41","none",5,go);
+  const can=path("M-27 -62V-8A27 8 0 0 0 27 -8V-62Z",tin)+path("M-27 -52A27 8 0 0 0 27 -52V-18A27 8 0 0 1 -27 -18Z",red,2)+
+   group(-13,-46,star,.72)+oval(0,-62,27,8,lid)+oval(0,-62,20,5,"none",1.5);
+  const lying=limb("M0 0L26 -14",tin,48)+path("M9 -5L18 -10","none",48,red)+dot(0,0,27,lid)+dot(0,0,20,"none",1.5)+dot(0,0,13,"none",1.5);
+  const box=path("M-40 -62L-28 -78H46L40 -62Z","#edbd84")+rect(-40,-62,80,62,"#daa366",2)+rect(-9,-62,18,20,"#f3dcb4",1,2)+path("M-26 -14H-8M-26 -22H-14","none",3,"#a66137");
+  return path("M6 151H394")+child(206,212,.96,"M-19 -108L-60 -92 -98 -62M19 -108L52 -120 60 -98",red,{who:"girl",bust:true})+
+   group(66,182,ball,.68)+group(66,182,roll)+group(150,196,lying)+group(152,190,roll,.8)+
+   group(262,222,can)+brick(238,135,2,blue)+group(348,222,box)+brick(327,119,2,gold);
+ }
+ }
+}
+const cat=path("M-22 -2L-20 -27 -7 -17Q0 -19 7 -17L20 -27 22 -2Q22 20 0 20Q-22 20 -22 -2Z","#f0a04b",2.5)+path("M-16 5H-25M-16 9L-24 13M16 5H25M16 9L24 13","none",2)+
+ eyes(0,-2,9)+path("M-3 5H3L0 8Z","#e0606b",1.5)+path("M0 8Q-1 13 -6 12M0 8Q1 13 6 12","none",2);
+const fence=path("M-23 -6H23M-23 9H23","none",9)+path("M-23 -6H23M-23 9H23","none",4,"#e2b077")+
+ [-15,0,15].map(x=>path(`M${x-5.5} 21V-15L${x} -23 ${x+5.5} -15V21Z`,white,2.5)).join("");
+const hammer=group(0,0,limb("M0 -10V24","#c98a55",6)+path("M-17 -23H9Q18 -23 20 -12H9V-9H-17Z","#a9bccb",2.5),1,24);
+const hat=path("M-14 8L-16 -20H16L14 8Z","#46536f",2.5)+path("M-15 -1L-14 8H14L15 -1Z",red,2)+oval(0,10,25,6,"#46536f",2.5);
+const bat=path("M0 -8Q-12 -18 -27 -12Q-24 -4 -26 8Q-18 3 -13 9Q-7 5 0 15Q7 5 13 9Q18 3 26 8Q24 -4 27 -12Q12 -18 0 -8Z","#8d78d6",2.5)+
+ path("M-8 -8L-9 -19 -2 -13H2L9 -19 8 -8Q8 5 0 5Q-8 5 -8 -8Z","#8d78d6",2.5)+eyes(0,-5,3.6)+path("M-2 0H2","none",1.5);
+// Trzy skarby z kieszeni. Dziurki guzika są od razu oczami.
+const grin=y=>eyes(0,y,4.5)+path(`M-5 ${y+7}Q0 ${y+12} 5 ${y+7}`,"none",2.5);
+const button=dot(0,0,15,mint,2.5)+dot(0,0,11,"none",1.5)+grin(-3);
+const key=limb("M0 8V34M0 32H9M0 24H7",gold,4)+dot(0,-3,13,gold,2.5)+grin(-6);
+const acorn=path("M-12 -2Q-13 13 0 21Q13 13 12 -2Z","#e8b56d",2.5)+path("M-15 -2Q-14 -17 0 -17Q14 -17 15 -2Z","#8a5a44",2.5)+path("M0 -17V-23","none",4)+grin(4);
+const ear=path("M-7 17Q-15 12 -13 -2Q-13 -19 3 -19Q18 -18 15 -2Q13 7 7 10Q5 20 -2 20Q-6 20 -7 17Z",skin,2.5)+
+ path("M-5 -3Q-5 -11 3 -11Q9 -10 8 -4Q6 2 1 3Q-1 6 1 9","none",2.5,"#e08a55");
+const handset=limb("M-6 -25Q14 0 -6 25",red,9)+[-1,1].map(k=>group(-8,24*k,oval(0,0,9,8,red),1,30*k)).join("");
+const stars=at=>at.map(([x,y])=>dot(x,y,3,"#fff3b8",0)).join("");
+const road=(x,w)=>rect(x,150,w,18,"#d9dfe4",0,0)+rect(x,168,w,86,"#65889a",0,0)+path(`M${x} 168H${x+w}M${x} 254H${x+w}`,"none",3);
+function teamScene(id,lang){
+ switch(id){
+ case 33:{
+  const links=[[76,80,red],[159,50,blue],[241,50,red],[324,80,blue]],words=lang==="pl"?[cat,fence,hammer]:[cat,hat,bat];
+  return limb("M105 70L130 60M190 50H210M270 60L295 70","#b5c2d3",8)+
+   links.map(([x,y,c],i)=>dot(x,y,33,c)+dot(x,y,26,white)+group(x,y,words[i]||label(0,13,"?",38),words[i]?.86:1)).join("")+
+   child(64,236,.66,"M-18 -111L-34 -84 -30 -66M18 -111L50 -112 66 -134",red,{who:"girl",mood:"talk"})+
+   child(336,236,.66,"M-18 -111L-50 -112 -66 -134M18 -111L34 -84 30 -66",blue,{mood:"talk"})+
+   path("M164 152Q200 124 234 148M224 136L235 149 219 153","none",5,red)+path("M236 188Q200 214 166 192M176 204L165 191 181 187","none",5,blue);
+ }
+ case 34:{
+  const card=(x,c,art)=>rect(x,18,180,216,c,22)+art;
+  return card(14,"#ffeeb0",dot(54,86,18,gold)+repeat(8,i=>group(54,86,path("M0 -25V-31","none",4,"#e79a1e"),1,45*i))+
+    child(120,222,.98,"up",red,{mood:"talk"}))+
+   card(206,"#46558f",path("M352 34A24 24 0 1 0 372 72A20 20 0 1 1 352 34Z",gold)+stars([[236,48],[300,40],[326,92],[232,104]])+group(288,222,crouch,.98))+
+   dot(200,122,21,white)+path("M189 116H211M205 110L211 116M211 129H189M195 135L189 129","none",4);
+ }
+ case 35:{
+  const pocket=group(-9,-93,button,.6)+group(9,-94,acorn,.6)+rect(-20,-89,40,26,gold,6);
+  return bubble(106,12,196,100,92,122)+group(204,76,path("M18 0V-50","none",4)+path("M18 -50L42 -42 18 -34Z",red,2.5)+
+    group(-38,-14,button,.95)+group(-4,-10,acorn,.95)+group(40,-13,key,.95)+
+    path("M-68 4H68L50 28H-50Z",red)+path("M-86 28"+repeat(8,i=>`q11 ${i%2?9:-9} 22 0`),"none",4,blue))+
+   child(60,238,.8,"M-18 -111L-46 -92 -20 -74M18 -111L52 -102 70 -122",blue,{who:"girl",mood:"talk",badge:pocket})+group(116,136,key,.75)+
+   grown(334,290,.78,"M-28 -160L-54 -122 -42 -84M28 -160L54 -122 42 -84",mint,{who:"dad",sit:true});
+ }
+ case 36:{
+  // Dorosły stoi od strony auta i trzyma dziecko za rękę. Znaki mówią po kolei: stań, popatrz na boki, posłuchaj.
+  const sign=(x,c,art)=>dot(x,46,27,c)+group(x,46,art);
+  return road(0,400)+repeat(4,i=>rect(103-2*i,174+20*i,104+4*i,11,white,1,0))+rect(232,172,7,38,white,1,0)+
+   limb("M60 164V92","#b5c2d3",3)+rect(38,50,44,44,blue,6)+path("M60 55L78 88H42Z",white,0)+
+   dot(60,66,3,ink,0)+path("M60 70V77L55 85M60 77L65 85M54 75L60 71 66 75","none",2.5)+
+   grown(178,164,.56,"M-28 -160L-50 -126 -60 -98M28 -160L46 -124 38 -90",mint)+
+   child(122,164,.56,"M-18 -111L-40 -92 -36 -70M18 -111L34 -102 40 -98")+dot(144.5,109,6,skin,2.5)+group(318,212,mirror(car(0,0,gold,1.3)))+
+   sign(240,red,group(-1,5,merge(fingers,white),.36))+
+   sign(304,white,[-9,9].map(a=>oval(a,-5,7.5,9.5,"#fff",2.5)+dot(a,-4,3.5,ink,0)).join("")+path("M-17 13H17M-11 7L-18 13 -11 19M11 7L18 13 11 19","none",3.5,red))+
+   sign(368,white,group(-4,0,ear)+path("M15 -9Q21 0 15 9","none",3,red));
+ }
+ case 37:{
+  // Dymek: co się stało, kto dzwoni, gdzie jestem. Na końcu przekreślona słuchawka na widełkach, czyli „nie rozłączaj się”.
+  const down=path("M-13 14V8Q-13 -2 -5 -2H5Q13 -2 13 8V14Z",gold,2.5)+dot(0,7,3,white,2)+group(0,-7,handset,.5,-90)+
+   path("M-18 -18L18 18M-25 0a25 25 0 1 0 50 0a25 25 0 1 0 -50 0","none",5,red);
+  const toy=path("M-52 0V-30Q-52 -64 -22 -64H22Q52 -64 52 -30V0Z",gold)+[-14,14].map(a=>oval(a,-46,9,11,"#fff",2.5)+dot(a+2,-44,4,ink,0)).join("")+
+   path("M-8 -31Q0 -23 8 -31")+[1,1,2].map((n,i)=>dot(-25+25*i,-12,11,n>1?paper:mint,2.5)+label(-25+25*i,-7,n,15)).join("")+
+   [-38,38].map(a=>dot(a,8,12,red)+dot(a,8,3.5,white,0)).join("");
+  const banana=path("M-7 -31L-2 -33Q22 -4 6 30L-2 33Q-1 28 -4 26Q8 -4 -7 -31Z",gold)+path("M-7 -31L-2 -33M6 30L-2 33","none",5);
+  return bubble(100,10,290,74,84,120)+group(140,48,bear,.52)+group(134,30,rect(-11,-4.5,22,9,"#ffd9bd",4,2),1,-24)+head(209,50,.8,"girl","talk")+
+   group(280,48,path("M-20 -4V24H20V-4",white)+path("M-27 -2L0 -26 27 -2Z",red)+rect(-6,6,12,18,blue,2,2.5))+group(350,47,down)+
+   child(58,240,.8,"M-18 -111L-44 -84 -32 -62M18 -111L52 -112 38 -140",red,{who:"girl",mood:"talk"})+group(94,124,handset,.8,-8)+
+   path("M92 146q14 10 4 18t6 16 6 16 12 14 22 2","none",4)+group(196,226,toy)+
+   grown(330,292,.78,"M-28 -160L-54 -122 -42 -84M28 -160L64 -146 42 -200",blue,{sit:true})+group(361,134,banana,1,-10)+dot(364,137,7.5,skin,2.5);
+ }
+ case 38:{
+  const cloud=path("M296 66Q276 62 284 44Q282 24 304 26Q314 8 334 16Q354 4 366 22Q388 24 384 44Q394 62 374 68Q352 78 334 70Q312 78 296 66Z",white)+
+   dot(322,86,5,white,2.5)+dot(328,97,3,white,2);
+  const icecream=path("M299 50L323 50 313 18Z","#e2a95f",2.5)+path("M306 40L317 50M314 26L321 44","none",1.5,"#a66137")+
+   path("M292 60Q294 47 305 50Q312 44 320 49Q332 47 334 60Z","#ff9fb0",2.5);
+  return limb("M140 180L128 214M246 180L258 214","#c98a55",9)+rect(122,20,142,166,gold,18)+rect(133,31,120,144,"#d3edf8",10,2)+
+   path("M151 175Q152 143 193 143Q234 143 235 175Z",red,2.5)+head(193,102,1.2,"girl","sad")+path("M143 62L160 45M145 80L172 53","none",5,"#ffffffbb")+
+   [["angry",34],["wow",84]].map(([mood,x])=>dot(x,72,21,white)+group(x,73,face("boy",mood),.56)).join("")+
+   child(96,246,.76,"M-18 -111L-44 -90 -34 -66M18 -111L44 -90 34 -66",red,{who:"rear",mood:"none",badge:""})+
+   child(334,246,.76,"M-18 -111L-40 -86 -8 -110M18 -111L42 -88 34 -64",blue)+cloud+icecream+label(358,55,"?",36);
+ }
+ case 39:return limb("M184 24H266",gold,4)+path("M190 28H252V226Q244 232 236 226Q229 232 221 226Q213 232 205 226Q198 232 190 226Z",red)+
+  path("M205 38V218M221 38V218M236 38V218","none",3,"#d94f43")+bubble(98,14,78,78,76,142)+brick(113,56,2,blue,21)+brick(113,33,2,red,21)+
+  brick(114,211,2,blue)+brick(114,186,2,red)+brick(114,161,2,gold)+brick(264,211,2,blue)+
+  child(52,262,.8,"M-18 -111L-40 -88 -32 -62M18 -111L46 -96 72 -98",mint,{who:"girl",mood:"talk",sit:true})+
+  child(350,262,.8,"M-18 -111L-46 -112 -56 -104M18 -111L40 -88 32 -62",blue,{sit:true})+brick(268,152,2,red)+dot(303,178,8,skin,2.5);
+ case 40:{
+  const card=(x,n,c,art)=>rect(x,54,102,62,c,8)+group(x+54,116,art)+digit(x+12,64,n);
+  return bubble(8,42,384,86,120,150)+
+   card(20,1,"#ffe9b8",path("M-28 0A28 28 0 0 1 28 0Z",gold)+repeat(5,i=>group(0,0,path("M0 -35V-42","none",4,"#e79a1e"),1,-64+32*i)))+
+   card(149,2,"#cdeefb",group(-4,-1,brick(-26,-25,2,blue)+brick(-26,-50,2,gold),.72)+group(26,-17,ball,.3))+
+   card(278,3,"#46558f",path("M4 -52A21 21 0 1 0 22 -18A18 18 0 1 1 4 -52Z",gold)+stars([[32,-46],[38,-26],[-34,-20]]))+
+   path("M127 85H143M137 78L144 85 137 92M256 85H272M266 78L273 85 266 92","none",4)+
+   grown(290,303,.7,"M-28 -160L-52 -124 -30 -104M28 -160L52 -124 30 -104",blue,{bust:true})+
+   rect(30,150,16,98,"#c98a55")+rect(354,184,16,64,"#c98a55")+rect(46,206,308,32,white,4)+group(76,196,pillow(paper),.72,-16)+
+   child(112,286,.8,"M-18 -111L-40 -94 -36 -74M18 -111L46 -122 54 -150",mint,{mood:"talk",bust:true})+
+   path("M94 238V214Q98 202 124 206Q240 196 354 206V238Z",purple)+repeat(4,i=>group(150+52*i,212,star,.6));
+ }
+ }
+}
 function picture(id,lang){
- return id<=8?blockScene(id):id<=16?homeScene(id,lang):moveScene(id);
+ return [blockScene,homeScene,moveScene,handScene,teamScene][track(id)](id,lang);
 }
 function scenery(id){
- const i=track(id),ground=["#97d8af","#f5cc94","#a4dfcf"][i];
+ const i=track(id),ground=["#97d8af","#f5cc94","#a4dfcf","#dda878","#b9a9e8"][i];
  const cloud=path("M0 0Q-8 -25 17 -24C18 -52 60 -49 62 -22Q90 -28 88 0Z",white,0);
  const tree=rect(-4,-35,8,36,"#936655",2,0)+oval(0,-48,23,36,"#63c59c",0)+path("M0 -14V-52M0 -34L-11 -46","none",3,"#399e86");
- return (i===1?repeat(10,n=>path(`M${n*60-70} -300V190`,"none",2,"#f8dbaf")):
-  dot(343,39,23,"#ffdb75",0)+group(19,70,cloud,.8)+group(299,64,cloud,.65)+
+ const wall=(c,w)=>repeat(10,n=>path(`M${n*60-70} -300V190`,"none",w,c));
+ const street=id===36; // jedyna misja z „Razem”, która dzieje się na dworze
+ return (i===1?wall("#f8dbaf",2):i===3?wall("#fbd3cd",14):i===4&&!street?wall("#dcd5f8",26):
+  (street?rect(-500,-400,1400,700,skies[0],0,0):dot(343,39,23,"#ffdb75",0))+group(19,70,cloud,.8)+group(299,64,cloud,.65)+
   path("M-400 194Q-20 65 193 171T800 88V220H-400Z","#ffffff88",0)+group(17,194,tree,.9)+group(381,200,tree,1.12))+
-  rect(-500,190,1400,600,id===7?"#7ed6f0":ground,0,0)+
-  (id===1||id===3?path("M-300 203H700V259H-300Z","#65889a",0)+
+  rect(-500,i===3?150:190,1400,640,id===7?"#7ed6f0":street?"#97d8af":ground,0,0)+
+  (street?road(-500,1400):id===1||id===3?path("M-300 203H700V259H-300Z","#65889a",0)+
    repeat(10,n=>rect(-55+57*n,238,30,4,white,2,0)):
-   repeat(6,n=>rect(5+79*n,238+(n%2)*10,31,4,"#ffffff80",2,0)))+oval(200,214,164,14,"#2b54652b",0);
+   repeat(6,n=>rect(5+79*n,238+(n%2)*10,31,4,"#ffffff80",2,0)))+(street?"":oval(200,214,164,14,"#2b54652b",0));
 }
 
 const $=id=>document.getElementById(id);
 const MAX_HINTS = 2;
-const missions=Array.from({length:24},(_,i)=>i+1);
+const missions=Array.from({length:40},(_,i)=>i+1);
 const saved=KB.load();
 const state={
  lang:saved.lang==="en"?"en":"pl",
@@ -641,6 +1046,8 @@ const state={
  done:saved.done||{}, hints:saved.hints||{},
  started:saved.started||Date.now(), timerStart:saved.timerStart||0, elapsed:saved.elapsed||0
 };
+// Bez drugiej osoby nie da się ich zrobić: mają znak dwóch ludzików, a kostka ich nie losuje.
+const TOGETHER=new Set([20,24,26,29,33,34,35,36,37,38,39,40]);
 const course=KidsCourse.track(state,missions,()=>missions.filter(id=>state.done[id]));
 if(course.gap&&course.gap!==state.missionId)Object.assign(state,{missionId:course.gap,started:Date.now(),timerStart:0,elapsed:0});
 const t=k=>LINES[state.lang][k];
@@ -694,9 +1101,8 @@ function render(){
  for(const [button,key] of Object.entries({resetBtn:"reset",helpBtn:"help",roll:"roll",dismiss:"close",close:"close"})){
   fill(button,icon(key),t(key));
  }
- for(const key of [...tracks,"listen","done"]){
-  fill(key,icon(key)+t(key),t(key));
- }
+ for(const key of tracks)fill(key,icon(key),t(key));
+ for(const key of ["listen","done"])fill(key,icon(key)+t(key),t(key));
  tracks.forEach((key,i)=>$(key).setAttribute("aria-pressed",i===track(id)));
  $("idea").hidden=true;
  $("name").textContent=t("name"+id);
@@ -704,7 +1110,9 @@ function render(){
  $("art").style.setProperty("--sky",skies[track(id)]);
  $("scene").setAttribute("aria-label",t("name"+id));
  $("scene").innerHTML=`<g stroke-linecap="round" stroke-linejoin="round">${scenery(id)+picture(id,lang)}</g>`;
- $("count").innerHTML=(state.done[id]?medal(id):icon("done"))+score()+" / 24";
+ $("count").innerHTML=(state.done[id]?medal(id):icon("done"))+score()+" / "+missions.length;
+ $("pair").innerHTML=icon("team");
+ $("pair").hidden=!TOGETHER.has(id);
  syncClock();
 }
 // Fit the central drawing and extend only the scenery into any extra space.
@@ -734,7 +1142,7 @@ tracks.forEach((key,i)=>$(key).onclick=()=>{
  else openBoard();
 });
 $("roll").onclick=()=>{
- const ids=missions.filter(id=>track(id)===track(state.missionId)&&id!==state.missionId);
+ const ids=missions.filter(id=>id!==state.missionId&&!TOGETHER.has(id));
  const fresh=ids.filter(id=>!state.done[id]);
  const pool=fresh.length?fresh:ids;
  select(pool[Math.floor(Math.random()*pool.length)]);
@@ -746,10 +1154,20 @@ $("lang").onclick=()=>{
  render();
  say("goal"+state.missionId);
 };
-$("listen").onclick=()=>{
+function tellMission(){
  $("idea").hidden=true;
  say("mission"+state.missionId);
+}
+$("listen").onclick=tellMission;
+// Duży obrazek to pierwsze, czego dotyka ktoś, kto nie czyta, więc działa jak „Posłuchaj misji”.
+$("art").onclick=e=>{
+ if(!$("idea").contains(e.target))nudge();
 };
+function nudge(){
+ KidsLab.sfx("tap");
+ $("art").animate({translate:["0","-5px","5px","0"]},200);
+ if(KidsVoice.remind(t("mission"+state.missionId)))tellMission();
+}
 $("resetBtn").onclick=()=>{
  select(state.missionId);
  KB.logAction("reset",{missionId:state.missionId});
@@ -784,9 +1202,9 @@ function show(mode,title,content,actions=""){
 $("close").onclick=closeSheet;
 sheet.oncancel=()=>KB.stopSpeak();
 function openBoard(){
- show("board",t("board")+" · "+score()+"/24",missions.map(id=>
-  `<button data-id="${id}" style="--sky:${skies[track(id)]}" aria-current="${id===state.missionId}" aria-label="${id}. ${t("name"+id)}${state.done[id]?" · "+t("done"):""}">
-   ${svg(picture(id,state.lang),"0 0 400 260")}<b>${id}</b>${state.done[id]?medal(id):""}</button>`).join(""));
+ show("board",t("board")+" · "+score()+"/"+missions.length,missions.map(id=>
+  `<button data-id="${id}" style="--sky:${skies[track(id)]}" aria-current="${id===state.missionId}" aria-label="${id}. ${t("name"+id)}${TOGETHER.has(id)?" · "+t("team"):""}${state.done[id]?" · "+t("done"):""}">
+   ${svg(picture(id,state.lang),"0 0 400 260")}<b>${id}</b>${TOGETHER.has(id)?`<i class="pair">${icon("team")}</i>`:""}${state.done[id]?medal(id):""}</button>`).join(""));
  for(const button of panel.children)button.onclick=()=>select(Number(button.dataset.id));
 }
 $("lvlLabel").onclick=openBoard;
@@ -803,6 +1221,8 @@ $("helpBtn").onclick=()=>{
  say("intro");
 };
 $("done").onclick=()=>{
+ // Kto wraca po chwili, jeszcze nic nie zrobił: Miś powtarza zadanie zamiast dawać odznakę.
+ if(Date.now()-state.started<15000)return nudge();
  show("rating",t("how"),["easy","effort","together"].map(k=>`<button id="${k}">${icon(k)}${t(k)}</button>`).join(""));
  for(const button of panel.children)button.onclick=()=>finish(button.id);
  say("ask");

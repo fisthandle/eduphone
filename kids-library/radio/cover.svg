@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1024 1024">
+  <!-- Okładka serii „Miś i Ola sprawdzają”. Miś jest ten sam co w grze popraw-misia.
+       Po zmianie: rsvg-convert -w 1024 cover.svg | magick - -quality 90 cover.jpg -->
+  <defs>
+    <linearGradient id="niebo" x2="0" y2="1"><stop stop-color="#5fbcd8"/><stop offset=".55" stop-color="#bfe8e4"/><stop offset="1" stop-color="#fdf3cf"/></linearGradient>
+    <radialGradient id="slonce"><stop stop-color="#fffbe0"/><stop offset=".3" stop-color="#fff0a8"/><stop offset="1" stop-color="#fff0a8" stop-opacity="0"/></radialGradient>
+    <linearGradient id="wzgorze1" x2="0" y2="1"><stop stop-color="#a9d68b"/><stop offset="1" stop-color="#6fb072"/></linearGradient>
+    <linearGradient id="wzgorze2" x2="0" y2="1"><stop stop-color="#7cc06f"/><stop offset="1" stop-color="#3f8a55"/></linearGradient>
+    <radialGradient id="futro" cx=".38" cy=".28" r=".85"><stop stop-color="#ffcf8c"/><stop offset=".45" stop-color="#eda659"/><stop offset="1" stop-color="#9d4c28"/></radialGradient>
+    <linearGradient id="lapa" x2="1" y2="1"><stop stop-color="#f3b066"/><stop offset=".55" stop-color="#c97c40"/><stop offset="1" stop-color="#8f4626"/></linearGradient>
+    <radialGradient id="ucho" cx=".5" cy=".7" r=".7"><stop stop-color="#e99a78"/><stop offset="1" stop-color="#a4553a"/></radialGradient>
+    <radialGradient id="pysk" cx=".45" cy=".25" r=".85"><stop stop-color="#fff6d6"/><stop offset="1" stop-color="#efb875"/></radialGradient>
+    <linearGradient id="nos" x2="0" y2="1"><stop stop-color="#7a4634"/><stop offset="1" stop-color="#281712"/></linearGradient>
+    <linearGradient id="ogrodniczki" x2="0" y2="1"><stop stop-color="#55a9bb"/><stop offset="1" stop-color="#185372"/></linearGradient>
+    <linearGradient id="mosiadz" x2=".6" y2="1"><stop stop-color="#ffe39a"/><stop offset=".5" stop-color="#f3ab3c"/><stop offset="1" stop-color="#a85f1c"/></linearGradient>
+    <linearGradient id="raczka" x2="1" y2="0"><stop stop-color="#e8604c"/><stop offset=".5" stop-color="#c93d32"/><stop offset="1" stop-color="#8d2220"/></linearGradient>
+    <radialGradient id="skora" cx=".4" cy=".3" r=".8"><stop stop-color="#ffe9d2"/><stop offset=".6" stop-color="#fbcfa8"/><stop offset="1" stop-color="#e59f78"/></radialGradient>
+    <radialGradient id="wlosy" cx=".38" cy=".2" r=".95"><stop stop-color="#b8652f"/><stop offset=".5" stop-color="#85411d"/><stop offset="1" stop-color="#4f230f"/></radialGradient>
+    <linearGradient id="sweter" x2="0" y2="1"><stop stop-color="#ffd45e"/><stop offset="1" stop-color="#e88f22"/></linearGradient>
+    <radialGradient id="szklo" cx=".35" cy=".3" r=".8"><stop stop-color="#ffd9a0"/><stop offset=".6" stop-color="#f0ae63"/><stop offset="1" stop-color="#c97a3f"/></radialGradient>
+    <radialGradient id="oko" cx=".4" cy=".35" r=".75"><stop stop-color="#7a4a35"/><stop offset=".6" stop-color="#43251f"/><stop offset="1" stop-color="#23110e"/></radialGradient>
+    <clipPath id="soczewka"><circle cx="512" cy="452" r="128"/></clipPath>
+    <!-- Drobne zafalowanie brzegu robi z gładkiej elipsy plusz. -->
+    <filter id="plusz" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".11" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="11" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="cien" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter>
+  </defs>
+
+  <rect width="1024" height="1024" fill="url(#niebo)"/>
+  <circle cx="170" cy="140" r="250" fill="url(#slonce)"/>
+  <g fill="#fff" opacity=".85">
+    <path d="M632 156c-40 0-34-50 36-50 22-44 72-34 80-20 40-22 62 0 66 26 50-4 58 44 18 44z"/>
+    <path d="M344 96c-26 0-22-32 22-32 16-28 46-24 52-12 28-12 38 6 40 18 32-2 36 26 12 26z" opacity=".8"/>
+  </g>
+  <path d="M0 610Q210 470 470 580T1024 520V1024H0z" fill="url(#wzgorze1)"/>
+  <path d="M0 760Q260 640 560 720T1024 660V1024H0z" fill="url(#wzgorze2)"/>
+
+  <!-- Ola -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M560 1024q-6-250 190-262 214 4 236 262z" fill="url(#sweter)" stroke="#a65a12" stroke-width="5"/>
+    <path d="M700 772q52 46 112 0l-10-92h-92z" fill="#e7a47c"/>
+    <g fill="none" stroke="#c9741a" stroke-width="9" opacity=".45"><path d="M588 900q170 60 372 14"/><path d="M572 964q190 60 400 14"/></g>
+    <path d="M684 770q70 62 142 0" fill="none" stroke="#2f8f96" stroke-width="24"/>
+    <path d="M534 470q0-246 222-246t222 246q-4 130-90 180H630q-92-60-96-180z" fill="url(#wlosy)" stroke="#3f1b0b" stroke-width="5"/>
+    <g fill="url(#wlosy)" stroke="#3f1b0b" stroke-width="4">
+      <ellipse cx="952" cy="610" rx="40" ry="46"/><ellipse cx="958" cy="676" rx="38" ry="44"/><ellipse cx="956" cy="740" rx="35" ry="42"/>
+      <path d="M936 800q-14 50 16 78 32-26 20-78z"/>
+    </g>
+    <g fill="#ed5742" stroke="#a02b26" stroke-width="5"><path d="M954 794q-52-44-60 2 2 40 60 6z"/><path d="M954 794q50-46 60 0-2 42-60 8z"/><circle cx="954" cy="798" r="14"/></g>
+    <ellipse cx="932" cy="506" rx="26" ry="36" fill="url(#skora)" stroke="#b56b45" stroke-width="4"/>
+    <ellipse cx="752" cy="500" rx="180" ry="184" fill="url(#skora)" stroke="#b56b45" stroke-width="4"/>
+    <!-- grzywka i przedziałek -->
+    <path d="M564 486q-16-240 190-252 200 8 184 250-20-28-32-74-66 26-126-40-40 74-150 62-34 20-66 54z" fill="url(#wlosy)"/>
+    <path d="M564 486q32-34 66-54 110 12 150-62 60 66 126 40 12 46 32 74" fill="none" stroke="#3f1b0b" stroke-width="5"/>
+    <g fill="none" stroke="#d08a4d" stroke-width="7" opacity=".55"><path d="M676 318q50-46 128-40"/><path d="M836 292q46 22 66 70"/></g>
+    <g fill="none" stroke="#4f230f" stroke-width="10"><path d="M650 446q26-20 56-8"/><path d="M806 436q30-12 56 8"/></g>
+    <g><ellipse cx="680" cy="506" rx="33" ry="39" fill="#fffaf0"/><ellipse cx="834" cy="506" rx="33" ry="39" fill="#fffaf0"/></g>
+    <g fill="url(#oko)"><ellipse cx="671" cy="510" rx="24" ry="30"/><ellipse cx="825" cy="510" rx="24" ry="30"/></g>
+    <g fill="#fff"><circle cx="663" cy="498" r="9"/><circle cx="817" cy="498" r="9"/><circle cx="680" cy="522" r="4"/><circle cx="834" cy="522" r="4"/></g>
+    <g fill="none" stroke="#43251f" stroke-width="8"><path d="M646 492q12-30 40-28t32 26"/><path d="M800 490q12-28 38-26t32 28"/></g>
+    <path d="M744 548q14 12 26-2" fill="none" stroke="#c57a52" stroke-width="7"/>
+    <g fill="#f47f6c" opacity=".5"><ellipse cx="640" cy="566" rx="30" ry="18"/><ellipse cx="872" cy="566" rx="30" ry="18"/></g>
+    <g fill="#c9804f"><circle cx="700" cy="556" r="4"/><circle cx="716" cy="566" r="4"/><circle cx="800" cy="566" r="4"/><circle cx="816" cy="556" r="4"/></g>
+    <path d="M696 590q60 22 124-2-10 68-62 70-50-2-62-68z" fill="#8c2f2a" stroke="#6b201c" stroke-width="5"/>
+    <path d="M704 597q54 16 108-1l-6 16q-50 12-96 0z" fill="#fff"/>
+    <path d="M722 640q36-22 72-1-14 18-36 19-22-1-36-18z" fill="#f48878"/>
+  </g>
+
+  <!-- Miś -->
+  <ellipse cx="380" cy="1010" rx="330" ry="60" fill="#1f4a2c" opacity=".45" filter="url(#cien)"/>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="356" cy="850" rx="244" ry="236" fill="url(#futro)" stroke="#743d25" stroke-width="6" filter="url(#plusz)"/>
+    <path d="M176 1024V876q4-70 80-76h200q76 6 80 76v148z" fill="url(#ogrodniczki)" stroke="#244765" stroke-width="7"/>
+    <path d="M296 890h120q14 60-60 66-74-6-60-66z" fill="#2c6f8b" stroke="#8fd0dc" stroke-width="5" stroke-dasharray="14 10"/>
+    <g fill="none" stroke="#276385" stroke-width="54"><path d="M214 712l36 134"/><path d="M498 712l-36 134"/></g>
+    <g fill="url(#mosiadz)" stroke="#8d5a22" stroke-width="4"><circle cx="250" cy="840" r="20"/><circle cx="462" cy="840" r="20"/></g>
+    <g filter="url(#plusz)" fill="url(#futro)" stroke="#743d25" stroke-width="7"><circle cx="146" cy="276" r="104"/><circle cx="566" cy="276" r="104"/></g>
+    <g fill="url(#ucho)"><circle cx="146" cy="284" r="60"/><circle cx="566" cy="284" r="60"/></g>
+    <ellipse cx="356" cy="460" rx="286" ry="246" fill="url(#futro)" stroke="#72351f" stroke-width="7" filter="url(#plusz)"/>
+    <g fill="none" stroke="#a75931" stroke-width="11"><path d="M322 236q8-34 34-34"/><path d="M350 230q8-36 36-34"/><path d="M380 234q8-28 30-26"/></g>
+    <path d="M356 262v90" fill="none" stroke="#b56a35" stroke-width="5" stroke-dasharray="12 9"/>
+    <!-- pyszczek -->
+    <ellipse cx="350" cy="572" rx="142" ry="104" fill="url(#pysk)"/>
+    <ellipse cx="350" cy="516" rx="52" ry="35" fill="url(#nos)"/>
+    <ellipse cx="332" cy="503" rx="15" ry="7" fill="#fbdfbf" opacity=".9"/>
+    <path d="M350 550v26" stroke="#43251f" stroke-width="8"/>
+    <path d="M278 580q72 32 144-2-10 72-72 74-62-2-72-72z" fill="#6b241e" stroke="#43251f" stroke-width="6"/>
+    <path d="M310 632q40-26 80-2-14 21-40 22-26-1-40-20z" fill="#f48878"/>
+    <ellipse cx="168" cy="548" rx="46" ry="27" fill="#ec7a5d" opacity=".7"/>
+    <!-- oko bez lupy -->
+    <path d="M196 352q34-34 74-14" fill="none" stroke="#43251f" stroke-width="13"/>
+    <ellipse cx="238" cy="440" rx="42" ry="50" fill="#ffefd4"/>
+    <ellipse cx="246" cy="442" rx="33" ry="41" fill="url(#oko)"/>
+    <circle cx="260" cy="424" r="12" fill="#fff"/><circle cx="236" cy="460" r="6" fill="#fff" opacity=".8"/>
+    <!-- szalik -->
+    <path d="M164 676Q356 820 548 676" fill="none" stroke="#a02b26" stroke-width="72"/>
+    <path d="M164 668Q356 808 548 668" fill="none" stroke="#ed5742" stroke-width="56"/>
+    <path d="M196 684Q356 790 516 684" fill="none" stroke="#ff8d6e" stroke-width="8" opacity=".7"/>
+    <path d="M250 742l-34 116" fill="none" stroke="#a02b26" stroke-width="62"/>
+    <path d="M250 738l-34 114" fill="none" stroke="#ed5742" stroke-width="48"/>
+    <path d="M196 872l-8 26M214 878l-6 26M232 882l-4 24" stroke="#a02b26" stroke-width="7"/>
+  </g>
+
+  <!-- lupa: powiększa oko -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M590 566l84 146" stroke="#5a1614" stroke-width="54"/>
+    <path d="M592 570l82 142" stroke="url(#raczka)" stroke-width="42"/>
+    <path d="M576 542l22 38" stroke="url(#mosiadz)" stroke-width="40"/>
+    <circle cx="512" cy="452" r="128" fill="url(#szklo)"/>
+    <g clip-path="url(#soczewka)">
+      <path d="M420 366q84-60 170-6" fill="none" stroke="#43251f" stroke-width="26"/>
+      <ellipse cx="508" cy="474" rx="90" ry="100" fill="#fff3dc"/>
+      <ellipse cx="516" cy="478" rx="70" ry="82" fill="url(#oko)"/>
+      <circle cx="544" cy="442" r="25" fill="#fff"/><circle cx="494" cy="514" r="12" fill="#fff" opacity=".85"/>
+      <path d="M396 470q-6-96 84-128l22 12q-80 34-76 122z" fill="#fff" opacity=".5"/>
+    </g>
+    <circle cx="512" cy="452" r="130" fill="none" stroke="#6e3a10" stroke-width="30"/>
+    <circle cx="512" cy="452" r="130" fill="none" stroke="url(#mosiadz)" stroke-width="21"/>
+    <!-- łapa na rączce -->
+    <path d="M474 836q-10-86 74-106l98-52 46 78-112 98q-88 54-106-18z" fill="url(#lapa)" stroke="#743d25" stroke-width="6" filter="url(#plusz)"/>
+    <circle cx="668" cy="712" r="66" fill="url(#futro)" stroke="#743d25" stroke-width="6" filter="url(#plusz)"/>
+    <g fill="none" stroke="#854526" stroke-width="8"><path d="M640 672q-14 22-8 46"/><path d="M670 664q-10 24-4 48"/><path d="M700 672q-4 22 0 40"/></g>
+  </g>
+
+  <!-- zeszyt z odhaczoną próbą -->
+  <g transform="rotate(8 830 890)" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="742" y="800" width="186" height="216" rx="16" fill="#2f6f93" stroke="#1d4a66" stroke-width="6"/>
+    <rect x="758" y="814" width="156" height="200" rx="8" fill="#fffbe9"/>
+    <path d="M790 904l34 40 62-88" fill="none" stroke="#2f9a55" stroke-width="28"/>
+    <g fill="#8b97a3"><circle cx="782" cy="806" r="7"/><circle cx="812" cy="806" r="7"/><circle cx="842" cy="806" r="7"/><circle cx="872" cy="806" r="7"/><circle cx="902" cy="806" r="7"/></g>
+    <g fill="url(#skora)" stroke="#b56b45" stroke-width="5"><rect x="886" y="880" width="66" height="34" rx="17"/><rect x="878" y="912" width="74" height="35" rx="17"/><rect x="882" y="945" width="70" height="34" rx="17"/></g>
+  </g>
+</svg>

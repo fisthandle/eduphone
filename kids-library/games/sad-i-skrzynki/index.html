@@ -29,11 +29,15 @@ button:disabled { filter:saturate(.45); opacity:.58; cursor:default }
 #answers { position:absolute; top:8px; left:0; display:flex; justify-content:center; gap:9px }
 #answers button { min-width:52px; min-height:52px; font-size:22px; color:#164e70; background:#fffbea }
 #answers button[aria-pressed=true] { color:white; background:#226f9f; outline:3px solid white }
+#answers.colored button { background:#fffbea; outline-color:#226f9f }
+#answers.colored b { color:#17658d }
+#answers.colored b:last-child { color:#bc2d2e }
 #scene { width:100%; height:100%; min-width:0; min-height:0; display:block; touch-action:none;
   border-radius:23px; box-shadow:0 3px 0 #a36836,0 6px 12px #73451022; background:#96def7 }
 #say { background:#fffdf6; border:2px solid #e8cca0; border-radius:17px; padding:4px 10px;
   min-height:55px; display:grid; place-items:center; text-align:center; font-size:14px; line-height:1.23 }
 #say.warn { background:#fff1cf; border-color:#ee9839 }
+#say.name { font-size:22px }
 footer button { flex:1; padding:5px 1px; min-height:60px; font-size:clamp(12px,3.55vw,16px); line-height:1.22 }
 footer button span { display:block; font-size:21px }
 #pack { background:#ffda6d }
@@ -66,14 +70,14 @@ h2 { margin:0 0 11px; font-size:20px }
   .overlay { padding:8px 12px 12px 74px }
   section { width:min(100%,680px); padding:10px }
   #helpLegend { grid-template-columns:repeat(6,minmax(0,1fr)) }
-  #pickerGrid { grid-template-columns:repeat(8,minmax(0,1fr)) }
+  #pickerGrid { grid-template-columns:repeat(9,minmax(0,1fr)) }
 }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <button class="pill" id="btnLevels">1/17</button>
+    <button class="pill" id="btnLevels">1/27</button>
     <button class="pill" id="btnLang">PL</button>
     <button class="pill" id="btnHint">💡2</button>
     <button class="pill" id="btnReset">↺</button>
@@ -131,7 +135,8 @@ const KB = {
       speechSynthesis.cancel();
       speechSynthesis.speak(phrase);
     }
-  }
+  },
+  speakNext(text) { window.KidsBridge?.speakAdd?.(text, window.KIDS_STUDIO_CFG.lang, false); }
 };
 const LINES = {
   pl: {
@@ -154,6 +159,11 @@ const LINES = {
     m15_intro: "Masz trzy setki. W zamówieniu ma być dwieście piętnaście jabłek.",
     m16_intro: "Jedna setka dla dwóch sklepów. Pierwsze auto zabierze trzydzieści sześć jabłek, drugie sześćdziesiąt cztery.",
     m17_intro: "Wolny sad! Zbieraj, pakuj, otwieraj i wysyłaj własne zamówienia.",
+    shop: "Sklep czeka na jabłka.",
+    howMany: "Ile jabłek wiezie to auto?",
+    readNumber: "Odczytaj liczbę i wyślij jabłka.",
+    whichTruck: "Które auto wiezie więcej jabłek?",
+    colors: "Niebieska cyfra to skrzynki, a czerwona to luźne jabłka.",
     predict: "Która liczba pasuje do pytajnika? Wybierz ją przed rozpoczęciem pracy.",
     answer: "Która liczba pasuje do pytajnika? Wybierz wynik.",
     compare: "Liczba i jabłka na stole jeszcze się nie zgadzają.",
@@ -191,7 +201,25 @@ const LINES = {
     opening: "Wybierz skrzynkę albo paletę na stole i dotknij nożyczek. Zobacz, co jest w środku.",
     minus: "Minus przenosi całe opakowanie ze stołu do sadu, a przy odejmowaniu do auta.",
     shipping: "Sprawdź liczbę na aucie i wyślij zamówienie. Po dostawie strzałka prowadzi dalej.",
-    free: "W wolnym sadzie samodzielnie wybierasz wielkość dostawy."
+    free: "W wolnym sadzie samodzielnie wybierasz wielkość dostawy.",
+    n1: "jeden", n2: "dwa", n3: "trzy", n4: "cztery", n5: "pięć", n6: "sześć", n7: "siedem", n8: "osiem", n9: "dziewięć", n10: "dziesięć",
+    n11: "jedenaście", n12: "dwanaście", n13: "trzynaście", n14: "czternaście", n15: "piętnaście", n16: "szesnaście", n17: "siedemnaście", n18: "osiemnaście", n19: "dziewiętnaście", n20: "dwadzieścia",
+    n21: "dwadzieścia jeden", n22: "dwadzieścia dwa", n23: "dwadzieścia trzy", n24: "dwadzieścia cztery", n25: "dwadzieścia pięć",
+    n26: "dwadzieścia sześć", n27: "dwadzieścia siedem", n28: "dwadzieścia osiem", n29: "dwadzieścia dziewięć", n30: "trzydzieści",
+    n31: "trzydzieści jeden", n32: "trzydzieści dwa", n33: "trzydzieści trzy", n34: "trzydzieści cztery", n35: "trzydzieści pięć",
+    n36: "trzydzieści sześć", n37: "trzydzieści siedem", n38: "trzydzieści osiem", n39: "trzydzieści dziewięć", n40: "czterdzieści",
+    n41: "czterdzieści jeden", n42: "czterdzieści dwa", n43: "czterdzieści trzy", n44: "czterdzieści cztery", n45: "czterdzieści pięć",
+    n46: "czterdzieści sześć", n47: "czterdzieści siedem", n48: "czterdzieści osiem", n49: "czterdzieści dziewięć", n50: "pięćdziesiąt",
+    n51: "pięćdziesiąt jeden", n52: "pięćdziesiąt dwa", n53: "pięćdziesiąt trzy", n54: "pięćdziesiąt cztery", n55: "pięćdziesiąt pięć",
+    n56: "pięćdziesiąt sześć", n57: "pięćdziesiąt siedem", n58: "pięćdziesiąt osiem", n59: "pięćdziesiąt dziewięć", n60: "sześćdziesiąt",
+    n61: "sześćdziesiąt jeden", n62: "sześćdziesiąt dwa", n63: "sześćdziesiąt trzy", n64: "sześćdziesiąt cztery", n65: "sześćdziesiąt pięć",
+    n66: "sześćdziesiąt sześć", n67: "sześćdziesiąt siedem", n68: "sześćdziesiąt osiem", n69: "sześćdziesiąt dziewięć", n70: "siedemdziesiąt",
+    n71: "siedemdziesiąt jeden", n72: "siedemdziesiąt dwa", n73: "siedemdziesiąt trzy", n74: "siedemdziesiąt cztery", n75: "siedemdziesiąt pięć",
+    n76: "siedemdziesiąt sześć", n77: "siedemdziesiąt siedem", n78: "siedemdziesiąt osiem", n79: "siedemdziesiąt dziewięć", n80: "osiemdziesiąt",
+    n81: "osiemdziesiąt jeden", n82: "osiemdziesiąt dwa", n83: "osiemdziesiąt trzy", n84: "osiemdziesiąt cztery", n85: "osiemdziesiąt pięć",
+    n86: "osiemdziesiąt sześć", n87: "osiemdziesiąt siedem", n88: "osiemdziesiąt osiem", n89: "osiemdziesiąt dziewięć", n90: "dziewięćdziesiąt",
+    n91: "dziewięćdziesiąt jeden", n92: "dziewięćdziesiąt dwa", n93: "dziewięćdziesiąt trzy", n94: "dziewięćdziesiąt cztery", n95: "dziewięćdziesiąt pięć",
+    n96: "dziewięćdziesiąt sześć", n97: "dziewięćdziesiąt siedem", n98: "dziewięćdziesiąt osiem", n99: "dziewięćdziesiąt dziewięć", n100: "sto"
   },
   en: {
     title: "Orchard and crates",
@@ -213,6 +241,11 @@ const LINES = {
     m15_intro: "You have three hundreds. The order is for two hundred and fifteen apples.",
     m16_intro: "Send thirty-six apples on the first truck and sixty-four on the second.",
     m17_intro: "Free orchard! Pick, pack, unpack and send your own orders.",
+    shop: "The shop is waiting for apples.",
+    howMany: "How many apples are on this truck?",
+    readNumber: "Read the number and send the apples.",
+    whichTruck: "Which truck carries more apples?",
+    colors: "The blue digit means crates and the red one means loose apples.",
     predict: "Which number fits the question mark? Pick it before you start.",
     answer: "Which number fits the question mark? Pick your answer.",
     compare: "Your number and the apples on the table do not match yet.",
@@ -250,19 +283,59 @@ const LINES = {
     opening: "Choose a crate or pallet on the table, then tap the scissors to look inside.",
     minus: "Minus moves a whole package back to the orchard, or onto the truck when subtracting.",
     shipping: "Check the number on the truck and send your order. After delivery, the arrow takes you ahead.",
-    free: "In the free orchard you choose the size of the delivery."
+    free: "In the free orchard you choose the size of the delivery.",
+    n1: "one", n2: "two", n3: "three", n4: "four", n5: "five", n6: "six", n7: "seven", n8: "eight", n9: "nine", n10: "ten",
+    n11: "eleven", n12: "twelve", n13: "thirteen", n14: "fourteen", n15: "fifteen", n16: "sixteen", n17: "seventeen", n18: "eighteen", n19: "nineteen", n20: "twenty",
+    n21: "twenty one", n22: "twenty two", n23: "twenty three", n24: "twenty four", n25: "twenty five",
+    n26: "twenty six", n27: "twenty seven", n28: "twenty eight", n29: "twenty nine", n30: "thirty",
+    n31: "thirty one", n32: "thirty two", n33: "thirty three", n34: "thirty four", n35: "thirty five",
+    n36: "thirty six", n37: "thirty seven", n38: "thirty eight", n39: "thirty nine", n40: "forty",
+    n41: "forty one", n42: "forty two", n43: "forty three", n44: "forty four", n45: "forty five",
+    n46: "forty six", n47: "forty seven", n48: "forty eight", n49: "forty nine", n50: "fifty",
+    n51: "fifty one", n52: "fifty two", n53: "fifty three", n54: "fifty four", n55: "fifty five",
+    n56: "fifty six", n57: "fifty seven", n58: "fifty eight", n59: "fifty nine", n60: "sixty",
+    n61: "sixty one", n62: "sixty two", n63: "sixty three", n64: "sixty four", n65: "sixty five",
+    n66: "sixty six", n67: "sixty seven", n68: "sixty eight", n69: "sixty nine", n70: "seventy",
+    n71: "seventy one", n72: "seventy two", n73: "seventy three", n74: "seventy four", n75: "seventy five",
+    n76: "seventy six", n77: "seventy seven", n78: "seventy eight", n79: "seventy nine", n80: "eighty",
+    n81: "eighty one", n82: "eighty two", n83: "eighty three", n84: "eighty four", n85: "eighty five",
+    n86: "eighty six", n87: "eighty seven", n88: "eighty eight", n89: "eighty nine", n90: "ninety",
+    n91: "ninety one", n92: "ninety two", n93: "ninety three", n94: "ninety four", n95: "ninety five",
+    n96: "ninety six", n97: "ninety seven", n98: "ninety eight", n99: "ninety nine", n100: "one hundred"
   }
 };
 
 const $ = id => document.getElementById(id);
 const canvas = $("scene"), ctx = canvas.getContext("2d");
 const MAX_HINTS = 2;
+const range = (from,to) => Array.from({length:to-from+1},(_,i) => from+i);
+const single = list => list.map(n => [n]);
+const swap = n => n%10*10 + Math.floor(n/10);
+const twins = list => list.map(n => [n,swap(n)]);
+// picks: ile jabłek zrywa jeden gest, counter: licznik „ile jeszcze”, predict: najpierw przewidywanie wyniku.
+// Od 18 plansza to trzy zamówienia losowane z cases, a task mówi, co robi dziecko.
 const missions = [
-  null, {goal:5}, {goal:8}, {goal:10}, {goal:13}, {goal:24}, {goal:37}, {goal:52},
-  {add:[8,5]}, {add:[17,6]}, {add:[28,15]},
-  {stock:12, take:[7]}, {stock:32, take:[8]}, {stock:41, take:[15]},
-  {stock:90, goal:124}, {stock:300, goal:215}, {stock:100, take:[36,64]}, {free:true}
+  null, {goal:5, columns:1, picks:[1], counter:true}, {goal:8, columns:1, picks:[1], counter:true},
+  {goal:10, picks:[1], counter:true}, {goal:13, picks:[1], counter:true}, {goal:24}, {goal:37}, {goal:52},
+  {add:[8,5]}, {add:[17,6]}, {add:[28,15], predict:true},
+  {stock:12, take:[7], predict:true}, {stock:32, take:[8], predict:true}, {stock:41, take:[15], predict:true},
+  {stock:90, goal:124, columns:3}, {stock:300, goal:215, columns:3}, {stock:100, take:[36,64], columns:3}, {free:true, columns:3},
+  {task:"count", tag:"11 → 15", stock:10, picks:[1], cases:single(range(11,15))},
+  {task:"count", tag:"15 → 11", stock:15, picks:[1], cases:single(range(11,14))},
+  {task:"build", tag:"16–20", cases:single(range(16,20))},
+  // 14, 41, 4 i 24: każda z czterech liczb może być ładunkiem, więc z samych odpowiedzi nic nie wynika.
+  {task:"read", tag:"14 ? 41", cases:range(1,5).flatMap(a => range(1,5).flatMap(b => range(1,5)
+    .filter(c => a!==b && b!==c && c!==a).map(c => [10*a+b,10*b+a,b,10*c+b])))},
+  {task:"read", tag:"30 ? 3", mixed:true, cases:range(2,5).map(n => [10*n,n,10+n,10*n+1])},
+  {task:"count", tag:"20 → 50", picks:[10], cases:single([20,30,40,50])},
+  {task:"pair", tag:"23 ⇄ 32", cases:twins([12,13,14,23,24,34])},
+  {task:"pair", tag:"45 ⇄ 54", cases:twins([15,16,25,26,35,45])},
+  {task:"compare", tag:"38 ? 83", cases:twins(range(12,89).filter(n => n%10 > Math.floor(n/10)))},
+  {task:"compare", tag:"64 ? 67", cases:range(21,99).flatMap(n => range(n+1,Math.min(n+9,100)).map(m => [n,m]))}
 ];
+// Zapis postępu trzyma numery plansz, więc nowe mają kolejne, a miejsce na trasie daje ta lista.
+const ORDER = [1,2,3,4,18,19,20,21,22,23,5,6,7,24,25,26,27,8,9,10,11,12,13,14,15,16,17];
+const GOALS = {count:"shop", build:"shop", read:"howMany", pair:"readNumber", compare:"whichTruck"};
 const units = [1,10,100];
 function digits(n) { return [n%10, Math.floor(n/10)%10, Math.floor(n/100)]; }
 function total(a) { return a[0] + 10*a[1] + 100*a[2]; }
@@ -275,38 +348,51 @@ function exchange(a, from, to) {
   result[to] += packing ? 1 : 10;
   return result;
 }
-const last = missions.length - 1;
+const last = ORDER.length, route = ORDER.slice(0,-1);
+const stepOf = id => ORDER.indexOf(id)+1;
 const saved = KB.load();
-const done = new Set((Array.isArray(saved.done) ? saved.done : []).filter(v => Number.isInteger(v) && v>0 && v<last));
-const course = KidsCourse.track(saved,last-1,done);
+const done = new Set((Array.isArray(saved.done) ? saved.done : []).filter(v => route.includes(v)));
+const course = KidsCourse.track(saved,route,done,{review:true});
 let lang = saved.lang === "en" ? "en" : "pl";
-let level, mission, stock, baskets, shipped, activeTruck, selected, won, hints, mistakes, moves, started;
+let level, mission, stock, baskets, shipped, activeTruck, selected, closed, hints, mistakes, moves, started;
 let anim, drag, held, message, warning, guard, helpKey, answer, predictionLocked;
+let served, trace, colored, marks, hop = 0, recent = []; // recent: liczby z trzech ostatnich zamówień
 const usedHints = missions.map((_,i) => Math.min(MAX_HINTS,Math.max(0,saved.usedHints?.[i] | 0)));
 const tr = (pl,en) => lang === "pl" ? pl : en;
 const cargo = (i=activeTruck) => shipped[i].reduce((sum,k) => sum + units[k], 0);
 const order = (i=activeTruck) => mission.take?.[i] ?? mission.goal;
 const amount = () => mission.take ? cargo() : total(stock);
-const arithmetic = () => level>=8 && level<=13;
-const predicting = () => arithmetic() && level>=10 && answer===null;
+const arithmetic = () => !!mission.add || mission.take?.length===1;
+const predicting = () => !!mission.predict && answer===null;
 const result = () => mission.add ? mission.add[0]+mission.add[1] : mission.stock-order();
+const counting = () => mission.task==="count"; // głos liczy razem z dzieckiem, więc plansza jest bez oceny
+const comparing = () => mission.task==="compare";
+const loaded = () => mission.task==="read" || comparing();
+const bare = () => loaded() || mission.task==="pair"; // cyfry bez kolorów, dopóki nie pomoże żarówka
+const turns = () => mission.cases ? 3 : 1;
 function ready() {
   if (mission.free) return total(stock)>0;
+  if (loaded()) return answer===order();
   if (baskets.some(Boolean) || stock[0]>=10 || stock[1]>=10) return false;
   if (mission.take) return mission.take.every((n,i) => cargo(i)===n);
   return total(stock)===(mission.add ? result() : order());
 }
-const columns = () => level < 3 ? 1 : level < 14 ? 2 : 3;
-const canPick = () => !mission.add && !mission.take;
-const intro = () => "m" + level + "_intro";
-function save() { KB.save({lang, level, courseSig:saved.courseSig, done:[...done], usedHints, hintsAtWin:saved.hintsAtWin}); }
+const columns = () => mission.columns ?? 2;
+const picks = () => mission.picks ?? [1,10];
+const canPick = () => !mission.add && !mission.take && !loaded();
+const intro = () => GOALS[mission.task] ?? "m" + level + "_intro";
+function save() {
+  const {courseSig, reviews, reviewDay, hintsAtWin} = saved;
+  KB.save({lang, level, courseSig, reviews, reviewDay, done:[...done], usedHints, hintsAtWin});
+}
 function log(action, data = {}) { KB.logAction(action, {level, ...data}); }
-function speak(key) { KB.speak(LINES[lang][key]); }
+function speak(...keys) { keys.forEach((key,i) => KB[i ? "speakNext" : "speak"](LINES[lang][key])); }
 function say(key, voice = true, warn = false) {
   message = key;
   warning = warn;
   $("say").textContent = LINES[lang][key];
   $("say").classList.toggle("warn", warn);
+  $("say").classList.toggle("name", /^n\d/.test(key));
   if (voice) speak(key);
 }
 function packType() {
@@ -338,30 +424,32 @@ function guidance() {
 function setupAnswers() {
   const panel=$("answers");
   panel.replaceChildren();
-  if (!arithmetic()) return;
-  for (const n of window.KidsAdaptive.spreadNumberChoices(result())) {
+  if (!arithmetic() && mission.task!=="read") return;
+  for (const n of mission.numbers ?? window.KidsAdaptive.spreadNumberChoices(result())) {
     const button=document.createElement("button");
-    button.textContent=n;
-    button.onclick=()=>{
-      if (predictionLocked || won || anim || drag) return;
-      answer=n;
-      log(level>=10 && !moves ? "predict" : "answer",{answer});
-      say(intro(),false);
-      sync();
-    };
+    button.innerHTML=String(n).replace(/\d/g,"<b>$&</b>");
+    button.onclick=()=>{ if (!predictionLocked && !closed && !anim && !drag) respond(n); };
     panel.append(button);
   }
+}
+function respond(n) {
+  answer=n;
+  pop();
+  log(mission.predict && !moves ? "predict" : "answer",{answer});
+  say(intro(),false);
+  sync();
 }
 function sync() {
   document.documentElement.lang = lang;
   window.KIDS_STUDIO_CFG.lang = tr("pl-PL","en-US");
-  $("btnLevels").textContent = level + "/" + last;
+  $("btnLevels").textContent = stepOf(level) + "/" + last;
   $("btnLevels").classList.toggle("free", !!mission.free);
   $("btnLang").textContent = lang.toUpperCase();
-  $("btnHint").hidden = !!mission.free || won;
+  $("btnHint").hidden = !!mission.free || !!closed;
   $("btnHint").textContent = "💡" + (MAX_HINTS-hints);
   $("btnHint").setAttribute("aria-disabled",String(hints>=MAX_HINTS));
-  $("answers").hidden = !arithmetic() || won || (level<10 && (baskets.some(Boolean) || anim?.action==="merge"));
+  $("answers").hidden = !!closed || !$("answers").children.length || (!mission.predict && (baskets.some(Boolean) || anim?.action==="merge"));
+  $("answers").classList.toggle("colored",colored);
   for (const b of $("answers").children) {
     b.setAttribute("aria-pressed",String(Number(b.textContent)===answer));
     b.disabled = predictionLocked && Number(b.textContent)!==answer;
@@ -371,41 +459,66 @@ function sync() {
   canvas.setAttribute("aria-label", LINES[lang][intro()]);
   $("pack").innerHTML = "<span>📦</span>" + tr("Spakuj 10","Pack 10");
   $("unpack").innerHTML = "<span>✂️</span>" + tr("Rozpakuj","Unpack");
-  $("pack").hidden = $("unpack").hidden = won || columns() === 1;
+  $("pack").hidden = $("unpack").hidden = !!closed || columns() === 1 || loaded();
   $("pack").disabled = !!anim || predicting() || packType() < 0;
   $("unpack").disabled = !!anim || predicting() || !selected;
-  $("send").disabled = !!anim || (arithmetic() && answer===null) || (mission.free && !total(stock));
-  const cue = !won && hints && !warning ? message : "";
+  const empty = arithmetic() || loaded() ? answer===null : (mission.free || mission.cases) && !total(stock);
+  $("send").disabled = !!anim || (!closed && (empty || amount()===trace));
+  const cue = closed || warning ? "" : message;
   $("pack").classList.toggle("guide",cue==="stack" || cue==="group");
   $("unpack").classList.toggle("guide",cue==="openBox" || cue==="openPallet");
   $("send").classList.toggle("guide",cue==="ready");
-  $("send").innerHTML = won ? "▶ " + tr("Dalej","Next") : "<span>🚚</span>" + tr("Wyślij","Send");
+  $("send").innerHTML = closed==="lost" ? "<span>↻</span>" + tr("Nowe zamówienie","New order") :
+    closed ? "▶ " + tr("Dalej","Next") : "<span>🚚</span>" + tr("Wyślij","Send");
   say(message, false, warning);
 }
 function start(id) {
-  drag?.cancel();
-  anim = null;
   level = id;
   mission = missions[id];
+  hints = usedHints[id];
+  served = mistakes = moves = 0;
+  started = performance.now();
+  guard.reset();
+  save();
+  log("level_start", {goal:mission.take ?? mission.goal, step:stepOf(id), scored:!mission.free && !counting(), practice:counting()});
+  serve();
+}
+const any = list => list[Math.floor(Math.random()*list.length)];
+const shuffle = list => list.map(n => [Math.random(),n]).sort((a,b) => a[0]-b[0]).map(pair => pair[1]);
+// Kładzie na planszy kolejne zamówienie. Druga liczba z pary to ta sama z zamienionymi cyframi.
+function serve() {
+  drag?.cancel();
+  anim = null;
+  mission = missions[level];
+  if (mission.cases) {
+    const numbers = shuffle(any(mission.cases.filter(list => !list.some(n => recent.flat().includes(n)))));
+    const goal = comparing() ? Math.max(...numbers) : mission.task==="pair" && served===1 ? swap(recent.at(-1)[0]) : any(numbers);
+    recent = [...recent.slice(-2), comparing() ? numbers : [goal]];
+    mission = {...mission, goal, numbers, flip:mission.mixed && Math.random()<.5};
+    log("order",{goal, ...(loaded() && {numbers})});
+  }
   stock = digits(mission.stock || 0);
   baskets = mission.add?.slice() || [];
   shipped = mission.take?.map(()=>[]) || [];
-  activeTruck = 0;
-  answer = null;
-  predictionLocked = false;
+  activeTruck = selected = 0;
+  answer = trace = null;
+  predictionLocked = colored = false;
+  closed = "";
+  marks = new Set();
   setupAnswers();
-  won = false;
-  selected = 0;
-  hints = usedHints[id];
-  mistakes = moves = 0;
-  started = performance.now();
-  guard.reset();
   message = intro();
   warning = false;
-  save();
   sync();
-  log("level_start", {goal:mission.take ?? mission.goal, scored:!mission.free});
-  if (KidsVoice.changedGoal(message)) speak(message);
+  announce();
+}
+// Zdanie słychać najwyżej na dwóch planszach, a liczbę zawsze tam, gdzie dziecko poznaje jej nazwę.
+function announce(again) {
+  const number = counting() || mission.task==="build" ? ["n"+order()] : [];
+  const changed = KidsVoice.changedGoal(message);
+  if (!again && !(mission.cases ? KidsVoice.introduce(message,level) : changed)) return speak(...number);
+  // GRAJ ucina lektora, więc na wejściu do gry liczba czeka na odsłonięcie planszy.
+  const card = number.length && KidsStart.goal(LINES[lang][message],window.KIDS_STUDIO_CFG.lang,() => speak(...number));
+  speak(message,...(card ? [] : number));
 }
 let audio;
 function unlock() {
@@ -432,7 +545,7 @@ function horn() {
   for (const time of [0,.19]) for (const hz of [330,415]) tone(hz,hz*.97,.26,time,"triangle",.09);
 }
 function fly(action, after, data, duration, nextMessage) {
-  if (arithmetic() && level>=10 && !moves) predictionLocked=true;
+  if (mission.predict && !moves) predictionLocked=true;
   moves++;
   anim = {action, before:stock, start:performance.now(), duration, ...data};
   stock = after;
@@ -440,9 +553,14 @@ function fly(action, after, data, duration, nextMessage) {
   log(action,{stock, cargo:mission.take ? cargo() : 0, activeTruck, ...data});
   say(nextMessage || intro(),false);
   sync();
+  if (counting()) count(total(anim.before),total(stock));
+}
+// Skrzynka to od razu dziesięć, więc pierwsze jabłko obok niej liczymy od dziesięciu.
+function count(before, now) {
+  if (now && now!==before) speak(...(before===10 && now===11 ? ["n10"] : []),"n"+now);
 }
 function pick(n, origin, drop) {
-  if (!canPick() || (n===10 && level<5)) return;
+  if (!canPick()) return;
   if (total(stock)+n > (columns()===1 ? 10 : columns()===2 ? 99 : 999)) return say("full",true,true);
   const a = stock.slice();
   a[0] += n;
@@ -485,29 +603,53 @@ function undo() {
 }
 function send() {
   if (anim || drag) return;
-  if (won) { start(course.next(level) ?? level+1); return; }
-  if (arithmetic() && answer===null) return;
-  const packed = ready();
+  if (closed) {
+    if (served===turns()) start(course.next(level) ?? ORDER[stepOf(level)]);
+    else serve();
+    return;
+  }
+  if ((arithmetic() || loaded()) && answer===null) return;
+  const packed = ready(), cue = guidance();
+  const detail = {goal:mission.take ?? mission.goal,amount:amount(),answer};
+  // Właściwa liczba, tylko dziesiątka leży luzem. To nie pomyłka, więc pokazujemy pakowanie.
+  if (!packed && (cue==="group" || cue==="stack")) {
+    pop();
+    say(cue,KidsVoice.remind(cue));
+    log("check",{...detail,key:cue});
+    sync();
+    return;
+  }
   if (!packed || (arithmetic() && answer!==result())) {
     mistakes++;
     if (packed) predictionLocked=false;
-    const key = packed ? "compare" : "retry";
-    say(key,true,true);
+    const key = loaded() || trace!==null ? "lost" : packed ? "compare" : counting() ? cue : "retry";
     tone(290,220,.19);
-    log("check",{goal:mission.take ?? mission.goal,amount:amount(),answer,key});
+    if (key==="lost") lose();
+    else {
+      if (mission.cases && !counting()) trace=amount();
+      say(key,KidsVoice.remind(key),true);
+    }
+    log("check",{...detail,key,failed:true});
     sync();
     guard.recordMiss();
     return;
   }
   moves++;
+  served++;
   horn();
   log("ship",{stock, cargo:shipped.map((_,i)=>cargo(i)),answer});
-  anim = {action:"ship",start:performance.now(),duration:1250,before:stock};
-  won = !mission.free;
-  const result = mission.free ? "shipped" : mission.take?.length===1 ? "difference" : "success";
-  say(result, result === "difference" || level === last-1 || KidsVoice.praise());
-  if (won) {
-    guard.recordWin();
+  anim = {action:comparing() ? "open" : "ship",start:performance.now(),duration:comparing() ? 500 : 1250,before:stock};
+  if (!mission.free) closed = "won";
+  const finished = closed && served===turns();
+  if (mission.cases) {
+    say("n"+order(),false);
+    speak(message,...(finished && KidsVoice.praise() ? ["success"] : []));
+  } else {
+    const praise = mission.free ? "shipped" : mission.take?.length===1 ? "difference" : "success";
+    say(praise, praise === "difference" || stepOf(level) === last-1 || KidsVoice.praise());
+  }
+  if (closed) guard.recordWin();
+  if (finished) {
     done.add(level);
     const used = KidsHints.finish(saved,level,hints,true);
     save();
@@ -515,6 +657,16 @@ function send() {
     KB.report(done.size,done.size===last-1);
   }
   sync();
+}
+// Zamówienie przepada: widać właściwy ładunek, a trzy trafienia z rzędu liczymy od nowa.
+function lose() {
+  trace = loaded() ? answer : amount();
+  closed = "lost";
+  served = 0;
+  if (comparing()) anim = {action:"open",start:performance.now(),duration:500,before:stock};
+  if (!loaded()) stock = digits(order());
+  KB.logLevel(level,false,mistakes,KidsHints.finish(saved,level,hints,false),moves,(performance.now()-started)/1000);
+  say("n"+order(),true,true);
 }
 function completeAnimation() {
   const {action} = anim;
@@ -526,12 +678,13 @@ function completeAnimation() {
   sync();
 }
 function hint() {
-  if (won || mission.free || anim || drag) return;
+  if (closed || mission.free || anim || drag) return;
   if (hints>=MAX_HINTS) return log("hint_blocked",{hintsUsed:hints});
   hints++;
   usedHints[level] = hints;
   save();
-  const key = guidance();
+  const key = bare() ? "colors" : guidance();
+  colored = bare();
   say(key);
   log("hint",{key,hints});
   sync();
@@ -539,12 +692,14 @@ function hint() {
 function choose(k) {
   if (!stock[k]) return;
   selected = selected===k ? 0 : k;
+  pop(k);
+  if (counting()) speak("n"+10*stock[1]);
   log("select",{selected});
   if (message!=="openBox" && message!=="openPallet") say(intro(),false);
   sync();
 }
-$("pack").onclick = () => { if (!anim && !drag && !won) regroup(packType(),packType()+1); };
-$("unpack").onclick = () => { if (!anim && !drag && !won && selected) regroup(selected,selected-1); };
+$("pack").onclick = () => { if (!anim && !drag && !closed) regroup(packType(),packType()+1); };
+$("unpack").onclick = () => { if (!anim && !drag && !closed && selected) regroup(selected,selected-1); };
 $("send").onclick = send;
 $("btnHint").onclick = hint;
 $("btnReset").onclick = () => { log("reset"); start(level); };
@@ -553,7 +708,8 @@ $("btnLang").onclick = () => {
   sync();
   save();
   log("lang_toggle",{lang});
-  speak(message);
+  if (message===intro()) announce(true);
+  else speak(message);
 };
 function openPicker() {
   drag?.cancel();
@@ -561,12 +717,11 @@ function openPicker() {
   $("pickerTitle").textContent = tr("Wybierz zadanie","Choose a challenge");
   const grid = $("pickerGrid");
   grid.replaceChildren();
-  missions.forEach((m,id) => {
-    if (!m) return;
-    const b = document.createElement("button");
-    const goal = m.add ? m.add.join("+") : m.take?.length===2 ? m.take.join(" + ") :
-      m.take ? m.stock+"−"+m.take[0] : "🍎 "+m.goal;
-    b.innerHTML = m.free ? "17 · "+tr("Wolny Sad","Free orchard") : id+"<small>"+goal+"</small>";
+  ORDER.forEach(id => {
+    const m = missions[id], b = document.createElement("button");
+    const goal = m.tag ?? (m.add ? m.add.join("+") : m.take?.length===2 ? m.take.join(" + ") :
+      m.take ? m.stock+"−"+m.take[0] : "🍎 "+m.goal);
+    b.innerHTML = m.free ? last+" · "+tr("Wolny Sad","Free orchard") : stepOf(id)+"<small>"+goal+"</small>";
     b.classList.toggle("done",done.has(id));
     b.classList.toggle("current",id===level);
     b.onclick = () => {
@@ -588,7 +743,7 @@ function openHelp() {
   const items = [
     ["🍎","Jabłoń","Pick","tree"],["🧺","Kosze","Baskets","merge"],["☝️","Stół","Table","table"],
     ["📦","Spakuj","Pack","packing"],["✂️","Rozpakuj","Unpack","opening"],["−10","Odłóż","Move","minus"],
-    ["🚚","Wyślij","Send","shipping"],["↶","Cofnij","Undo","undo"],["1/17","Zadania","Levels","levels"],
+    ["🚚","Wyślij","Send","shipping"],["↶","Cofnij","Undo","undo"],["1/"+last,"Zadania","Levels","levels"],
     ["123","Wynik","Answer","numbers"],["🚚🚚","Dwa auta","Trucks","split"],
     ["🛠️","Wolny sad","Free orchard","free"],["PL/EN","Język","Language","language"],
     ["💡","Podpowiedź","Hint","hint"],["↺","Od nowa","Restart","reset"],["?","Pomoc","Help","help"],
@@ -620,6 +775,7 @@ $("play").onclick = () => {
   KB.stopSpeak();
   $("helpOverlay").hidden = true;
   log("intro_close");
+  KidsStart.resume();
 };
 
 // All dimensions are CSS pixels. The orchard is painted once per resize.
@@ -793,16 +949,27 @@ const colors=["#bc2d2e","#17658d","#644097"], tints=["#ffebe1","#def4ff","#eee6f
 function number(n,x,y,size,maxWidth) {
   const digits=String(n);
   const step=Math.min(size*.68,maxWidth/digits.length);
-  [...digits].forEach((d,i)=>text(d,x+(i-(digits.length-1)/2)*step,y,size,colors[digits.length-i-1],step));
+  const plain=bare() && !closed && !colored;
+  [...digits].forEach((d,i)=>text(d,x+(i-(digits.length-1)/2)*step,y,size,plain ? "#48321d" : colors[digits.length-i-1],step));
 }
+const trucks = () => comparing() ? 2 : mission.take?.length || 1;
 function truckAt(i) {
-  if (mission.take?.length!==2) return truck;
+  if (trucks()===1) return truck;
   return {x:field.w*(i ? .745 : .255), y:field.h*.69, w:field.w*.45};
 }
-function drawTruck(shift,i) {
+function drawTruck(shift,i,time) {
   const {x,y,w}=truckAt(i);
   c.save();
-  c.translate(x+shift,y); c.scale(w/200,w/200);
+  c.translate(x+shift,y-7*Math.sin(Math.PI*clamp((time-hop)/280))); c.scale(w/200,w/200);
+  if (comparing()) {
+    const n=mission.numbers[i], best=n===order(), chosen=n===answer;
+    if (chosen || (closed && best)) rect(-108,-69,218,142,20,!closed ? "#fff0a0" : best ? "#bdeca6" : "#ffd3bf",
+      !closed ? "#f79b23" : best ? "#238443" : "#c4562a",5);
+    if (closed && (chosen || best)) {
+      badge(0,-88,62,40,best ? "#238443" : "#c4562a","#4d3a20");
+      text(best ? "✓" : "✗",0,-88,28,"white");
+    }
+  }
   if (mission.take?.length===2) {
     const active=i===activeTruck;
     badge(0,-88,124,39,active ? "#ffe060" : "#fcfaff",active ? "#b56712" : "#607384");
@@ -828,10 +995,13 @@ function drawTruck(shift,i) {
   if (mission.take) {
     text(i===activeTruck ? "↶" : "",-74,-32,23,"#226c79");
     text(cargo(i)+" / "+order(i),-20,-32,21,"#226c79",77);
-  } else text(mission.free ? tr("SKLEP","SHOP") : tr("ZAMÓWIENIE","ORDER"),-32,-32,14,"#7c542e",108);
-  object(0,-70,3,28);
-  if (mission.add) text("?",-16,3,40);
-  else number(mission.free ? total(stock) : order(i),-16,3,40,78);
+  } else if (!loaded()) text(mission.free ? tr("SKLEP","SHOP") : tr("ZAMÓWIENIE","ORDER"),-32,-32,14,"#7c542e",108);
+  if (comparing()) number(mission.numbers[i],-32,-11,60,110);
+  else {
+    object(0,-70,3,28);
+    if (mission.add || (loaded() && !closed)) text("?",-16,3,40);
+    else number(mission.free ? total(stock) : order(i),-16,3,40,78);
+  }
   c.restore();
 }
 function resize() {
@@ -851,6 +1021,7 @@ function resize() {
   batch={x:tree.x,y:h-31};
   grove=sprite(Math.ceil(w*dpr),Math.ceil(h*dpr),()=>{ c.scale(dpr,dpr); landscape(); });
 }
+const pickX = n => batch.x+(picks().length===1 ? 0 : n===1 ? -37 : 37);
 function source(i) {
   return {x:field.w*(i ? .392 : .135),y:field.h*.76,w:field.w*.231};
 }
@@ -891,18 +1062,14 @@ function orchard(t,progress) {
   oval(bx-3,by-5,5,3,"#ffffffcf",Math.sin(t*.03));
   oval(bx+3,by-5,5,3,"#ffffffcf",-Math.sin(t*.03));
   oval(bx,by,7,5,"#563821"); oval(bx-2,by,3,5,"#ffca28"); oval(bx+4,by-1,1,1,"white");
-  if (mission.add && !won) drawBaskets();
-  if (canPick() && !won) {
-    const both=level>=5;
-    for (const n of both ? [1,10] : [1]) {
-      const x=batch.x+(both ? n===1 ? -37 : 37 : 0);
-      badge(x,batch.y,65,41,n===1 ? "#fffeea" : "#ffda57","#91551f");
-      text("+"+n,x,batch.y,21,"#554023");
-    }
+  if (mission.add && !closed) drawBaskets();
+  if (canPick() && !closed) for (const n of picks()) {
+    badge(pickX(n),batch.y,65,41,n===1 ? "#fffeea" : "#ffda57","#91551f");
+    text("+"+n,pickX(n),batch.y,21,"#554023");
   }
   const shift=anim?.action==="ship" ? w*progress*progress : 0;
-  for (let i=0;i<(mission.take?.length || 1);i++) {
-    if (!won || anim) drawTruck(shift,i);
+  for (let i=0;i<trucks();i++) {
+    if (closed!=="won" || anim || comparing()) drawTruck(shift,i,t);
     else {
       const p=truckAt(i);
       badge(p.x,p.y,p.w*.86,54,"#238443","#17542b");
@@ -940,15 +1107,58 @@ function grid(k,n) {
 function minusVisible(k) {
   return k && !mission.add && stock[k] && !(level===15 && k===2 && stock[2]===3);
 }
-const showEquation = () => level<5 || arithmetic() || mission.free;
+const showEquation = () => mission.counter || arithmetic() || mission.free || mission.cases;
+// Gdzie dziecko liczy samo, stół nie pokazuje liczby przed wysłaniem.
+const silent = () => !!mission.cases && !counting() && !closed;
 function displayEquation() {
   if (arithmetic()) {
     const expression=mission.add ? mission.add.join(" + ") : mission.stock+" − "+order();
-    return expression+" = "+(won ? result() : "?");
+    return expression+" = "+(closed ? result() : "?");
   }
-  return tr("Na stole","On table")+"   "+total(stock);
+  if (comparing()) return mission.numbers.join(silent() ? " ? " : mission.numbers[0]<mission.numbers[1] ? " < " : " > ");
+  if (loaded()) return tr("W aucie","On the truck")+"   "+(silent() ? "?" : order());
+  return silent() ? "" : tr("Na stole","On table")+"   "+total(stock);
 }
-function drawDeck() {
+// Trzy kółka na trzy zamówienia, a obok ostatnia nieudana liczba.
+function drawTurns() {
+  const {x,y,w}=deck;
+  for(let i=0;i<3;i++) {
+    const cx=x+31+i*24, cy=y+28;
+    oval(cx,cy,10,10,"#fff0bc"); oval(cx,cy,8,8,i<served ? "#3fa63f" : "#805a3c");
+    if (i<served) { line(cx-4,cy,cx-1,cy+4,"white",2.5); line(cx-1,cy+4,cx+4,cy-4,"white",2.5); }
+  }
+  if (trace!==null) text("✗ "+trace,x+w-48,y+28,21,"#ffc2a3",70);
+}
+function trailer(i) {
+  const width=(deck.w-12)/trucks();
+  return {x:deck.x+6+width*(i+.5),y:deck.y+57,w:width-8,h:deck.h-66,n:comparing() ? mission.numbers[i] : order()};
+}
+// Ładunek w stosach po pięć. Skrzynki stoją z lewej, luźne jabłka z prawej, a przy flip odwrotnie.
+function stacks({x,y,w,h,n}) {
+  const row=Math.min((h-46)/5,(w-30)/5.4), side=mission.flip ? -1 : 1;
+  const pile=(k,count,from,step) => Array.from({length:count},(_,i) => ({k, x:x+side*row*(from+step*Math.floor(i/5)),
+    y:y+h-28-row*(i%5+.5), w:row*(k ? 1.5 : .8)}));
+  return [...pile(1,Math.floor(n/10),-1.95,1.58),...pile(0,n%10,1.35,.95)];
+}
+function drawTrailer(i,t) {
+  const box=trailer(i),{x,y,w,h}=box,left=x-w/2,shut=!comparing() ? 0 : closed ? 1-t : 1;
+  for(const sign of [-1,1]) rect(x+sign*w*.34-17,y+h-20,34,24,7,"#203043");
+  rect(left,y,w,h-6,14,"#da8636","#7f4626",3);
+  rect(left+8,y+8,w-16,h-34,8,gradient(x,y,x,y+h,"#fdf0cf","#edcf98"),"#a96b34",2);
+  stacks(box).forEach((p,j)=>{
+    if (!p.k) line(p.x-p.w*.55,p.y+p.w*.62,p.x+p.w*.55,p.y+p.w*.62,"#b9793a",3);
+    object(p.k,p.x,p.y,p.w);
+    if (marks.has(j)) { oval(p.x,p.y,11,11,"#fffef5"); oval(p.x,p.y,8,8,"#2484d5"); }
+  });
+  if (shut>0) for(const sign of [-1,1]) {
+    const leaf=(w-16)/2*shut;
+    rect(sign<0 ? left+8 : left+w-8-leaf,y+8,leaf,h-34,6,gradient(left,y,left,y+h,"#fffdf0","#f1dba8"),"#a96b34",2);
+    if (shut===1) line(x+sign*11,y+h*.34,x+sign*11,y+h*.5,"#8f6a3f",5);
+  }
+  rect(left+5,y+h-22,w-10,9,4,"#294251");
+  for(const sign of [-1,1]) oval(x+sign*(w/2-17),y+h-17,6,6,"#ff5a42");
+}
+function drawDeck(t) {
   const {x,y,w,h}=deck;
   rect(x,y,w,h,0,gradient(x,y,x,y+h,"#dfa35b","#f9c674","#cf813e"));
   for (let i=0;i<6;i++) {
@@ -957,13 +1167,18 @@ function drawDeck() {
     line(x,by+2,x+w,by+2,"#ffdf95",2);
   }
   if (showEquation()) {
-    rect(x+8,y+7,w-16,42,13,won ? "#206737" : "#60402a","#fff0bc",2);
-    text(displayEquation(),x+w/2-(level<5 ? 20 : 0),y+28,21,"#fffde8",w-110);
-    if (level<5) {
+    rect(x+8,y+7,w-16,42,13,closed==="won" ? "#206737" : "#60402a","#fff0bc",2);
+    text(displayEquation(),x+w/2-(mission.counter ? 20 : 0),y+28,21,"#fffde8",w-110);
+    if (mission.counter) {
       const delta=order()-amount();
-      text(delta===0 ? "✓" : (delta>0 ? "+" : "−")+Math.abs(delta),x+w-43,y+28,19,
+      text(delta ? (delta>0 ? "+" : "−")+Math.abs(delta) : ready() ? "✓" : "",x+w-43,y+28,19,
           delta<0 ? "#ffc2a3" : "#ffdf74",54);
     }
+    if (mission.cases) drawTurns();
+  }
+  if (loaded()) {
+    for(let i=0;i<trucks();i++) drawTrailer(i,t);
+    return;
   }
   for (let k=0;k<columns();k++) {
     const b=column(k), active=selected===k && k>0;
@@ -981,14 +1196,17 @@ function drawDeck() {
     }
     rect(b.x-b.w/2,b.y,b.w,b.h,14,tints[k],active ? "#f7970c" : "#a06235",active ? 4 : 2);
     rect(b.x-b.w/2+4,b.y+4,b.w-8,34,11,colors[k]);
-    text(stock[k]+" × "+units[k],b.x,b.y+21,18,"white",b.w-14);
+    if (silent()) {
+      object(k,b.x-26,b.y+21,k ? 38 : 24);
+      text("= "+units[k],b.x+19,b.y+21,18,"white",b.w-60);
+    } else text(stock[k]+" × "+units[k],b.x,b.y+21,18,"white",b.w-14);
     if (!stock[k] && !(anim?.before[k])) {
       c.save();
       c.globalAlpha=.23;
       object(k,b.x,b.y+b.h*.53,Math.min(b.w*.49,(b.h-60)*.55,64));
       c.restore();
     }
-    if (!won && minusVisible(k)) {
+    if (!closed && minusVisible(k)) {
       badge(b.x,b.y+b.h-26,Math.min(83,b.w-12),37,"#fffef5","#b88b62");
       text("−"+units[k],b.x,b.y+b.h-26,18,colors[k]);
     }
@@ -1050,18 +1268,18 @@ function drawStock(t) {
         arc(unit,a,now[unit](before[unit]+i),clamp(t*1.6-i*.061),i);
       }
     }
-  } else if (action!=="ship") {
+  } else if (action!=="ship" && action!=="open") {
     const target=mission.take ? {...truckAt(activeTruck),w:k ? 42 : 24} : {...tree,w:k ? 42 : 24};
     if (action==="undo") arc(k,target,now[k](stock[k]-1),t,0);
     else arc(k,old[k](before[k]-1),target,t,0);
   }
 }
 function guide(time) {
-  if (won || anim) return;
-  const key=level<=2 && !moves ? "low" : message;
+  if (closed || anim) return;
+  const key=columns()===1 && !moves ? "low" : message;
   let x,y,w,h;
   if (key==="low") {
-    x=batch.x+(level<5 ? 0 : order()-amount()>=10 ? 37 : -37);
+    x=pickX(order()-amount()>=10 ? 10 : 1);
     y=batch.y; w=66; h=44;
   } else if (key==="undo" || key==="otherTruck") {
     const p=truckAt(key==="undo" ? activeTruck : 1-activeTruck);
@@ -1087,7 +1305,7 @@ function frame(time) {
     const t=anim ? clamp((time-anim.start)/anim.duration) : 1;
     if (anim && t>=1) completeAnimation();
     orchard(time,t);
-    drawDeck();
+    drawDeck(t);
     drawStock(t);
     guide(time);
     if (held) object(0,held.x,held.y,42);
@@ -1096,7 +1314,14 @@ function frame(time) {
 }
 
 function hit(x,y) {
-  if (x>=deck.x && y>=deck.y) {
+  const below=x>=deck.x && y>=deck.y;
+  const empty=mission.cases ? {action:"truck"} : null; // puste miejsce powtarza nowe zamówienie
+  if (comparing()) return {action:"side",i:below ? +(x>deck.x+deck.w/2) : +(x>field.w/2)};
+  if (below && loaded()) {
+    const near=stacks(trailer(0)).map((p,i)=>[Math.hypot(x-p.x,y-p.y),i]).sort((a,b)=>a[0]-b[0])[0];
+    return {action:"mark",i:near[1]};
+  }
+  if (below) {
     for (let k=0;k<columns();k++) {
       const b=column(k);
       if (Math.abs(x-b.x)>b.w/2+2 || y<b.y || !stock[k]) continue;
@@ -1104,7 +1329,7 @@ function hit(x,y) {
       if (k) return {action:"choose",k};
       if (!mission.add) return {action:"remove",k};
     }
-    return null;
+    return empty;
   }
   for (let i=0;i<shipped.length;i++) {
     const p=truckAt(i);
@@ -1117,20 +1342,20 @@ function hit(x,y) {
       if (baskets[i] && Math.abs(x-p.x)<p.w*.55 && Math.abs(y-p.y)<p.w*.65) return {action:"merge",i};
     }
   }
-  if (!canPick()) return null;
-  if (level>=5 && Math.abs(y-batch.y)<26 && Math.abs(x-batch.x-37)<36) return {action:"batch"};
-  const singleX=batch.x-(level>=5 ? 37 : 0);
-  const onButton=Math.abs(x-singleX)<36 && Math.abs(y-batch.y)<26;
-  const onTree=Math.hypot(x-tree.x,y-tree.y+tree.r*.16)<=tree.r*1.04;
-  if (onButton || onTree) {
-    let i=0, best=Infinity;
-    for (let j=0;j<10;j++) {
-      const p=fruitPoint(j), d=Math.hypot(x-p.x,y-p.y);
-      if (d<best) { best=d; i=j; }
+  if (canPick()) {
+    const button=Math.abs(y-batch.y)<26 && picks().find(n => Math.abs(x-pickX(n))<36);
+    const onTree=Math.hypot(x-tree.x,y-tree.y+tree.r*.16)<=tree.r*1.04;
+    if (button===10) return {action:"pick",n:10,i:0};
+    if (button || onTree) {
+      let i=0, best=Infinity;
+      for (let j=0;j<10;j++) {
+        const p=fruitPoint(j), d=Math.hypot(x-p.x,y-p.y);
+        if (d<best) { best=d; i=j; }
+      }
+      return {action:"pick",n:picks()[0],i};
     }
-    return {action:"pick",i};
   }
-  return null;
+  return empty;
 }
 function coords(e) {
   const r=canvas.getBoundingClientRect();
@@ -1138,13 +1363,12 @@ function coords(e) {
 }
 function cancelGesture() { drag=null; held=null; }
 canvas.addEventListener("pointerdown",e=>{
-  if (drag || anim || won || !e.isPrimary || e.button!==0) return;
+  if (drag || anim || closed || !e.isPrimary || e.button!==0) return;
   if (predicting()) return;
   const start=coords(e), item=hit(start.x,start.y);
   if (!item) return;
-  const {action,k,i}=item;
+  const {action,k,i,n}=item;
   drag=window.KidsSafeDrag.begin(e,{
-    slop:10,
     onMove(event,{moved}) {
       if (moved && action==="pick") held={...coords(event),fruit:i};
     },
@@ -1154,12 +1378,23 @@ canvas.addEventListener("pointerdown",e=>{
       const p=coords(event);
       if (p.x<0 || p.y<0 || p.x>W || p.y>H) return;
       if (moved && !(action==="pick" && p.x>=deck.x && p.y>=deck.y)) return;
-      if (action==="pick") pick(1,i,moved ? {...p,w:42} : undefined);
-      if (action==="batch") pick(10,0);
+      if (action==="pick") pick(n,i,moved ? {...p,w:42} : undefined);
       if (action==="merge") merge(i);
       if (action==="remove") remove(k);
       if (action==="choose") choose(k);
       if (action==="undo") undo();
+      if (action==="side") respond(mission.numbers[i]);
+      if (action==="mark") {
+        if (!marks.delete(i)) marks.add(i);
+        pop(marks.size%10);
+        log("mark",{marks:marks.size});
+      }
+      if (action==="truck") {
+        hop=performance.now();
+        say(intro(),false);
+        announce(true);
+        log("order_repeat");
+      }
       if (action==="switch") {
         activeTruck=i;
         selected=0;

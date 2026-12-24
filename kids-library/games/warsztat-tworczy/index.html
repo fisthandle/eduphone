@@ -27,11 +27,12 @@ header button{height:44px;font-size:19px;padding:2px 5px}
 #resetBtn{background:#efd9b7;font-size:26px}
 #helpBtn{background:#3183ce;color:white;box-shadow:0 3px 0 #21578a}
 .go{background:linear-gradient(#44b869,#19894b);box-shadow:0 3px 0 #17603d;color:white}
-.caption{flex-direction:column;gap:2px;text-align:center}
+.caption{gap:12px;text-align:center}
+.caption>div{display:grid;gap:2px}
 h1,h2,p{margin:0}
 h1{font-size:clamp(20px,5.6vw,27px);letter-spacing:-.6px}
 #message{font-size:15px;color:#49626b;min-height:36px;display:grid;place-items:center}
-#target{display:inline-block;width:1em;height:1em;vertical-align:-.1em;background:var(--paint);border:2px solid #fff;box-shadow:0 0 0 2px #314d4f;border-radius:50% 50% 50% 12%;transform:rotate(-30deg);margin-right:9px}
+#target{flex:none;width:56px;height:56px;margin:7px 0 0 3px;background:var(--paint);border:3px solid #fff;box-shadow:0 0 0 2px #314d4f;border-radius:50% 50% 50% 12%;transform:rotate(135deg)}
 main,.area{display:grid;gap:9px;min-height:0}
 main{grid-template-rows:minmax(0,1fr)}
 .area{grid-template-rows:minmax(0,1fr) minmax(0,.67fr) clamp(92px,14vh,130px)}
@@ -82,7 +83,9 @@ dialog>.go{width:100%}
 @media(orientation:landscape){
  #app{grid-template-rows:46px minmax(0,1fr) auto;padding-bottom:7px;grid-template-columns:1fr 320px;gap:7px 10px}
  header{grid-area:1/2;padding:0}
- .caption{grid-area:1/1;padding-left:61px;gap:0}
+ .caption{grid-area:1/1;padding-left:61px}
+ .caption>div{gap:0}
+ #target{width:40px;height:40px}
  #message{font-size:13px;min-height:0;line-height:1.1}
  .caption h1{line-height:1.05;font-size:17px}
  main{grid-area:2/1/3/-1}
@@ -112,9 +115,12 @@ dialog>.go{width:100%}
     <button id="helpBtn" aria-label="Jak grać?">?</button>
   </header>
   <div class="caption">
-    <h1><i id="target"></i><span id="title"></span></h1>
-    <div id="tabs" hidden><button id="artTab"></button><button id="beatTab"></button></div>
-    <p id="message" aria-live="polite"></p>
+    <i id="target"></i>
+    <div>
+      <h1 id="title"></h1>
+      <div id="tabs" hidden><button id="artTab"></button><button id="beatTab"></button></div>
+      <p id="message" aria-live="polite"></p>
+    </div>
   </div>
   <main>
     <section class="area" id="paint">
@@ -176,6 +182,7 @@ const KB = {
   stopSpeak() { window.KidsBridge?.stopSpeak?.(); window.speechSynthesis?.cancel(); }
 };
 </script>
+<script src="/_shared/kids-lab-kit.js"></script>
 <script src="/_shared/kids-studio.js"></script>
 <script>
 "use strict";
@@ -397,11 +404,13 @@ let drops, mixed, painted, swirl, animation, audio, noise, playback, head=-1, pu
 function log(action,data={}) {
   KB.logAction(action,{level:state.level,mode:free()?"sandbox":"puzzle",chapter:mode,scored:!free(),...data});
 }
+function sayAll(...keys) {
+  if (window.KidsBridge?.speakSeq) KidsBridge.speakSeq(JSON.stringify(keys.map(k=>({text:t(k),lang:KIDS_STUDIO_CFG.lang}))));
+  else KB.speak(t(keys.at(-1)));
+}
 function say(key) {
-  if (key===intro() && window.KidsBridge?.speakSeq) {
-    const parts=["m"+state.level,key].map(k=>({text:t(k),lang:KIDS_STUDIO_CFG.lang}));
-    KidsBridge.speakSeq(JSON.stringify(parts));
-  } else {
+  if (key===intro()) sayAll("m"+state.level,key);
+  else {
     const echo=state.lang==="pl" && window.KidsBridge?.speakSeq && KidsBilingual.maybeEcho(t(key));
     if (echo) KidsBridge.speakSeq(JSON.stringify([{text:t(key),lang:"pl-PL"},{text:echo,lang:"en-US"}]));
     else KB.speak(t(key));
@@ -477,7 +486,7 @@ function hud() {
   for (const [id,key] of Object.entries({lvlLabel:"levels",langBtn:"language",hintBtn:"hint",resetBtn:"reset",helpBtn:"help",picture:"apply",mixer:"mix",board:"art",beats:"sounds"}))
     $(id).setAttribute("aria-label",t(key));
   $("title").textContent=t("m"+state.level);
-  $("title").parentElement.hidden=free();
+  $("title").hidden=free();
   $("target").hidden=mode!=="paint";
   if (mode==="paint") $("target").style.setProperty("--paint",rgb(goal));
   $("tabs").hidden=!free();
@@ -609,6 +618,17 @@ function getHint() {
     draw();
   }
 }
+// Dotknięcie, które niczego nie zmienia: rzecz drga, słychać stuknięcie, a to, co działa, pulsuje.
+function nudge(el) {
+  KidsLab.sfx("tap");
+  el.animate({translate:["0","-5px","5px","0"]},200);
+  for (const handle of document.querySelectorAll(".tube,#mixer,.swatch,#modelBtn,#beatPanel"))
+    if (handle!==el) handle.animate({boxShadow:["0 0 0 0 #ff8a00","0 0 0 5px #ff8a00","0 0 0 0 #ff8a00"]},{duration:500,iterations:3,composite:"add"});
+  log("dead_tap",{target:el.id});
+}
+// Tu najpierw potrzebny jest inny krok: farba, mieszanie albo umycie miski.
+function notYet(el,key) { nudge(el); tell(key,KidsVoice.remind(t(key))); }
+for (const id of ["target","band"]) $(id).onclick=()=>{ if (!won && !playback) nudge($(id)); };
 function clearMarks() { document.querySelectorAll(".mark").forEach(el=>el.classList.remove("mark")); }
 function moved(action,detail) {
   clearMarks();
@@ -906,12 +926,13 @@ function drawBowl() {
 }
 function addDrop(i) {
   if (won || swirl!==null) return;
-  if (drops.length>=goal.length) { tell("full",KidsVoice.remind(t("full"))); return; }
+  if (drops.length>=goal.length) { notYet($("tube"+i),"full"); return; }
   drops.push(i);
   mixed=null;
   moved("drop",{pigment:tubeNames[i]});
-  tell(drops.length<goal.length?"drop":"stir",false);
-  if (drops.at(-2)!==i) say(tubeNames[i]);
+  const full=drops.length===goal.length, invite=full && KidsVoice.introduce("stir",state.level);
+  tell(full?"stir":"drop",invite && drops.at(-2)===i);
+  if (drops.at(-2)!==i) invite ? sayAll(tubeNames[i],"stir") : say(tubeNames[i]);
   drawTubes();
   drawBowl();
 }
@@ -927,17 +948,16 @@ function wash() {
 }
 function stir() {
   if (won || swirl!==null) return;
-  if (!drops.length) { tell("empty"); return; }
+  if (!drops.length) { notYet($("mixer"),"empty"); return; }
   moved("mix",{drops});
-  mixed=null;
   const startTime=performance.now();
   function frame() {
     swirl=Math.min(1,(performance.now()-startTime)/1050);
     if (swirl<1) animation=requestAnimationFrame(frame);
     else {
-      mixed=rgb(drops);
       swirl=null;
-      tell("ready");
+      if (!mixed) tell("ready");
+      mixed=rgb(drops);
     }
     drawBowl();
   }
@@ -945,7 +965,7 @@ function stir() {
 }
 function applyPaint() {
   if (won || swirl!==null) return;
-  if (!mixed) { tell(drops.length?"stir":"empty"); return; }
+  if (!mixed) { notYet($("picture"),drops.length?"stir":"empty"); return; }
   painted=mixed;
   moved("paint",{drops});
   drawScene();
@@ -953,6 +973,13 @@ function applyPaint() {
   else miss(drops.every(i=>goal.includes(i))?"same":"wrongColor");
 }
 $("mixer").onclick=stir;
+// Pędzel w misce zaprasza do mieszania palcem, więc kółko działa jak stuknięcie.
+$("mixer").onpointerdown=e=>{
+  let stirred=false;
+  KidsSafeDrag.begin(e,{onMove(_,{moved}) {
+    if (moved && !stirred) { stirred=true; stir(); }
+  }});
+};
 $("picture").onclick=applyPaint;
 
 function outline(c,x,y,w,h) {
@@ -1042,7 +1069,9 @@ $("board").onpointerdown=e=>{
       }
     }
   });
-  if (gesture) paintPoint(e);
+  if (!gesture) return;
+  paintPoint(e);
+  if (cells.every((v,i)=>v===before[i])) nudge($("board"));
 };
 function thumbnail(b,art) {
   const canvas=document.createElement("canvas");
@@ -1304,11 +1333,11 @@ $("beats").onclick=e=>{
   const local=Math.floor(x/50)-1;
   const col=Math.floor(y/block)*columns+local;
   const row=Math.floor((y%block-24)/50);
-  if (row<0 || row>=rows.length || col>=n) return;
+  if (row<0 || row>=rows.length || col>=n) { nudge($("beats")); return; }
   const track=rows[row];
   if (local<0) { say(tracks[track]); hit(track); return; }
   const i=row*n+col;
-  if (locked(i)) return;
+  if (locked(i)) { nudge($("beats")); return; }
   cells[i]=1-cells[i];
   moved("step",{track:tracks[track],step:col+1,on:!!cells[i]});
   if (cells[i]&&!playback) hit(track);

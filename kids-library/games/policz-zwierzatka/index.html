@@ -272,7 +272,9 @@ const LINES = {
     right:"Brawo! Sprawdź, jak to wyszło.",
     retry:"Porównaj swój pomysł z tym, co widać. Spróbuj jeszcze raz z innymi liczbami.",
     unequal:"Zobacz, czy każdy ma tyle samo i czy kosz jest pusty.",
-    finish:"Wszystkie zagadki rozwiązane! Dziękuję za pomoc na farmie!"
+    finish:"Wszystkie zagadki rozwiązane! Dziękuję za pomoc na farmie!",
+    n1:"jeden", n2:"dwa", n3:"trzy", n4:"cztery", n5:"pięć", n6:"sześć", n7:"siedem", n8:"osiem", n9:"dziewięć", n10:"dziesięć",
+    n11:"jedenaście", n12:"dwanaście", n13:"trzynaście", n14:"czternaście", n15:"piętnaście", n16:"szesnaście", n17:"siedemnaście", n18:"osiemnaście", n19:"dziewiętnaście", n20:"dwadzieścia"
   },
   en: {
     intro:"Ducks and rabbits live on the farm. Solve their puzzles. Pick a number and check it with the green tick. You can change your mind first!",
@@ -316,7 +318,9 @@ const LINES = {
     right:"Well done! Look at how it worked.",
     retry:"Compare your idea with what you see. Try again with new numbers.",
     unequal:"Check if everyone has the same amount and the basket is empty.",
-    finish:"You solved every puzzle. Thank you for helping on the farm!"
+    finish:"You solved every puzzle. Thank you for helping on the farm!",
+    n1:"one", n2:"two", n3:"three", n4:"four", n5:"five", n6:"six", n7:"seven", n8:"eight", n9:"nine", n10:"ten",
+    n11:"eleven", n12:"twelve", n13:"thirteen", n14:"fourteen", n15:"fifteen", n16:"sixteen", n17:"seventeen", n18:"eighteen", n19:"nineteen", n20:"twenty"
   }
 };
 
@@ -326,8 +330,9 @@ const missions = [
   ["five", "Ile w obu rzędach?", "hFive", [[7],[6],[8],[9]]],
   ["more", "Gdzie więcej? O ile?", "hMore", [[5,3],[2,5],[6,2],[3,4]]],
   ["add", "Ile będzie w stodole?", "mark", [[4,3],[5,4],[6,2],[6,4]]],
-  ["add", "Ile będzie w stodole?", "hAdd", [[7,4],[8,4],[8,5],[9,5]]],
-  ["sub", "Ile zostało w stodole?", "hSub", [[11,4],[9,3],[10,2],[9,4]]],
+  // Pierwszy raz za zamkniętymi drzwiami: najpierw w dziesięciu, potem ponad nią.
+  ["add", "Ile będzie w stodole?", "hAdd", [[6,3],[7,4],[5,3],[8,4]]],
+  ["sub", "Ile zostało w stodole?", "hSub", [[9,3],[11,4],[10,2],[9,4]]],
   ["sub", "Ile zostało w stodole?", "hSub", [[14,6],[12,3],[13,6],[12,6]]],
   ["ten", "Ilu brakuje do 10?", "hTen", [[7],[5],[6],[8]]],
   ["fill", "Uzupełnij. Ilu brakowało?", "hTen", [[4],[3],[5],[6]]],
@@ -350,8 +355,9 @@ state.hintsUsed ??= {};
 // Dawne skill (1–14) mierzyło inne zadania, więc nie odblokowuje nowych rozdziałów.
 state.farm ??= {level:1};
 const run = state.farm;
+KidsCourse.follow(last, () => Array.from({length:run.done ? last : run.level-1}, (_,i) => i+1));
 let level, kind, hint, a, b, c, expected, values, active, selectedPen, filled, portions, options;
-let openAddition, showing, previewTimer, drag, moves, started, checked, review;
+let openAddition, showing, previewTimer, drag, moves, started, checked, review, named;
 function log(action, data = {}) { KB.logAction(action,{level, ...data}); }
 function save() {
   state.curLevel = run.level;
@@ -566,11 +572,14 @@ function drawInput() {
     choices.querySelectorAll("button").forEach(el=>{
       el.disabled=showing;
       el.onclick=()=>{
-        values[active]=Number(el.textContent);
-        log("pick",{slot:active,value:values[active]});
+        const n=Number(el.textContent);
+        values[active]=n;
+        log("pick",{slot:active,value:n});
         moves++;
         KidsLab.sfx("tap");
-
+        // Dziecko łączy cyfry z nazwą, ale kaczek lektor za nie nie liczy.
+        if (!named.has(n)) KB.speak(LINES.pl["n"+n]);
+        named.add(n);
         drawInput();
       };
     });
@@ -616,6 +625,7 @@ function start(reset=false) {
     log("level_start",{op,review,scored:!review,example:run.index||0});
     started=performance.now();
     moves=0;
+    named=new Set();
   }
   values=expected.map(()=>null);
   active=0;
@@ -727,11 +737,16 @@ function submit() {
   save();
   check.textContent=run.done?"🏆 Puchar":!match?"↻ Nowa próba":passed?"Dalej ➜":"Jeszcze jedno ➜";
   KidsLab.sfx(match?"good":"tap");
+  const name=LINES.pl["n"+expected.at(-1)];
   if (match) {
-    if (passed && !run.done && KidsVoice.praise()) say("right");
+    if (passed && !run.done && KidsVoice.praise()) {
+      say("right");
+      window.KidsBridge?.speakAdd?.(name,"pl-PL",false);
+    } else KB.speak(name);
   } else {
-    const cue=unequal?"unequal":"retry";
-    if (KidsVoice.remind(cue)) say(cue);
+    const cue=unequal?"unequal":"retry", lines=unequal?[]:[name];
+    if (KidsVoice.remind(cue)) lines.push(LINES.pl[cue]);
+    KB.speakSeq(lines.map(text=>({text,lang:"pl-PL"})));
   }
 }
 check.onclick=submit;

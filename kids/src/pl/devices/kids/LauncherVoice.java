@@ -95,7 +95,7 @@ final class LauncherVoice {
         MediaPlayer mp = new MediaPlayer();
         try {
             mp.setAudioAttributes(new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ASSISTANT)
+                .setUsage(AudioAttributes.USAGE_MEDIA) // jeden suwak głośności z muzyką i syntezą
                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                 .build());
             mp.setDataSource(clip.getAbsolutePath());

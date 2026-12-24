@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Szkielet pod Ziemią</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🏜️ 🦴 🦖"></script>
+<style>
+* { box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent }
+[hidden] { display:none !important }
+body { margin:0; color:#3a2a14; font:800 17px/1.2 system-ui,sans-serif; touch-action:none; overflow:hidden }
+button {
+  background:linear-gradient(#fffdf4,#f8ecd0); border:0; border-radius:15px; color:inherit; font:inherit;
+  font-size:22px; min-width:44px; min-height:44px; padding:0 4px; cursor:pointer;
+  box-shadow:inset 0 2px 1px #fff8,0 3px #7a4a1c99,0 5px 9px #4a2a0a40;
+}
+button:active:not(:disabled) { transform:translateY(2px) }
+button:focus-visible { outline:4px solid #145999; outline-offset:2px }
+button:disabled { opacity:.5; cursor:default }
+svg { display:block; fill:none; stroke:currentColor; stroke-width:7; stroke-linecap:round; stroke-linejoin:round }
+
+main { position:fixed; inset:0; background:linear-gradient(#80551f47,#5f3b1066),url(piasek.webp) 0 0/300px }
+.hud { position:absolute; z-index:20; left:68px; right:6px; top:7px; height:46px; display:flex; gap:4px }
+.hud button { flex:1; max-width:92px; position:relative }
+#museumBtn { display:grid; place-items:center; color:#7a4413; background:linear-gradient(#fff3d6,#eccf98) }
+#museumBtn svg,#legend svg { width:31px; height:31px }
+#museumBtn.fresh::after { content:""; position:absolute; right:3px; top:3px; width:12px; height:12px; border-radius:50%; background:#d6402b; box-shadow:0 0 0 2px #fff6de }
+#btnLang { color:#fff; font-size:18px; background:linear-gradient(#198682,#11605f) }
+#hintBtn { background:linear-gradient(#ffe785,#ffca42); flex:1.18; font-size:18px; padding:0 }
+#hintBtn.asleep { background:#e6dcc6; color:#756b5b }
+#resetBtn { background:linear-gradient(#ffefce,#f0d7ab); font-size:29px }
+
+#stage { position:absolute; inset:0; touch-action:none }
+#stage > * { position:absolute; left:0; top:0 }
+#ground { z-index:1; touch-action:none }
+#dust { z-index:13; pointer-events:none }
+/* Połowa stanowiska, w której czaszki nie ma, przykryta plandeką. */
+#tarp { z-index:2; pointer-events:none }
+#tarp i { position:absolute; left:0; top:0; border-radius:6px; background:repeating-linear-gradient(45deg,#1f5f7a66 0 9px,#1f5f7a42 9px 18px); box-shadow:inset 0 0 0 3px #e8f4f7a6,inset 0 0 22px #0d3b4e80 }
+#dock { border-radius:20px; box-shadow:inset 0 0 0 2px #fff3,0 0 0 2px #6b421a80,0 6px 14px #3a200a66 }
+#dock.table {
+  background:repeating-linear-gradient(#0000 0 60px,#6b421a5c 60px 61.5px,#fff4dc40 61.5px 63px),
+    repeating-linear-gradient(1.5deg,#8a5a2614 0 2px,#0000 2px 7px,#5f3b1412 7px 9px,#0000 9px 19px),linear-gradient(#ecca96,#d3a469);
+}
+#dock.line { background:repeating-linear-gradient(90deg,#0000 0 30px,#4d3d1f14 52px,#fff8e130 66px,#0000 96px),linear-gradient(#d8ccab,#b3a37c) }
+#dock svg { width:100%; height:100%; stroke:#7b5a2c; stroke-width:2.5; filter:drop-shadow(1px 3px 1px #3a200a59) }
+
+#rack { pointer-events:none; z-index:3 }
+#rack.carried { z-index:12 }
+#rack > :not(.used) { pointer-events:auto; touch-action:none }
+#rack > i { position:absolute; left:0; top:0 }
+.spade { background:url(lopata.webp) center/contain no-repeat; width:34px; height:91px; margin:-45px 0 0 -17px; filter:drop-shadow(3px 4px 2px #3c220766); transition:opacity .2s,scale .25s }
+.spade::after { content:""; position:absolute; inset:-4px -9px }
+.spade.used { opacity:0; scale:.7 }
+.niche { width:52px; height:52px; margin:-26px 0 0 -26px; border-radius:13px; display:grid; place-items:center; background:linear-gradient(#4a2f17,#6d4925); box-shadow:inset 0 3px 7px #0009,0 0 0 3px #c08f52,0 0 0 4px #6b421a }
+.niche canvas { width:42px; height:42px }
+.niche.found { background:linear-gradient(#ffe7a3,#e8b851) }
+
+.sheet { z-index:5; touch-action:none; transform-origin:50% 50%; transition:translate .24s ease-out,rotate .28s ease-out,scale .16s ease-out,transform .34s ease-in-out,opacity .2s }
+.sheet canvas { display:block; width:100%; height:100% }
+/* Cień tylko wokół folii: pod przezroczystą przyciemniałby dołek. */
+.sheet.foil { border-radius:8px; box-shadow:1px 3px 5px #3a200a73 }
+.sheet.held { z-index:9; transition:rotate .28s ease-out,scale .16s ease-out,transform .34s ease-in-out; box-shadow:8px 15px 13px #3a200a66 }
+.sheet.paper { filter:drop-shadow(2px 5px 4px #3a200a73) }
+.sheet.near { z-index:9 }
+.sheet.dim { opacity:.35 }
+.risen .sheet { opacity:0 }
+.pin { position:absolute; width:14px; height:34px; margin:-17px 0 0 -7px; top:0; border-radius:4px 4px 7px 7px; background:linear-gradient(90deg,#9c6a35,#e4b678 38%,#b98246 62%,#80521f); box-shadow:0 1px 2px #0006,inset 0 -13px 0 -9px #6b421a99 }
+#stage > .lit { z-index:2; pointer-events:none }
+.lit { position:absolute; border-radius:9px; box-shadow:0 0 0 4px #ff9c1a,0 0 16px 7px #ffc53dcc; background:#ffd45a4d }
+.grip { z-index:8; width:48px; height:48px; min-width:48px; min-height:48px; margin:-24px 0 0 -24px; padding:0; border-radius:50%; display:grid; place-items:center; color:#fff; background:radial-gradient(#2583b4 0 52%,#125d89 78%,#0000 80%); box-shadow:none; filter:drop-shadow(0 3px 3px #0a2c4080); touch-action:none; transition:translate .28s ease-out }
+.grip.follow { transition:none }
+.grip svg { width:25px; height:25px; stroke-width:9 }
+.grip:active:not(:disabled) { transform:scale(.93) }
+
+.tool { z-index:12; pointer-events:none }
+#spade { width:46px; height:123px; margin:-119px 0 0 -23px; transform-origin:50% 96% }
+#brush { width:44px; height:132px; margin:-126px 0 0 -22px; transform-origin:50% 96% }
+.beast { z-index:14; pointer-events:none; filter:drop-shadow(3px 6px 3px #2b160680); will-change:translate,scale,rotate }
+#hand { z-index:15; width:60px; height:66px; margin:-4px 0 0 -22px; pointer-events:none; filter:drop-shadow(1px 3px 3px #0006) }
+
+.overlay { position:fixed; inset:0; background:#3b2a1599; z-index:100; display:grid; place-items:center; padding:59px 6px 7px }
+.panel {
+  width:min(520px,100%); background:#fff6de; border-radius:23px; padding:13px; max-height:100%;
+  display:flex; flex-direction:column; gap:12px; text-align:center; overflow:auto; touch-action:pan-y;
+}
+.tools { display:flex; gap:clamp(4px,1.8vw,12px); align-items:center; justify-content:center }
+.tools button { min-width:48px; padding:0 10px }
+.green { color:white; background:linear-gradient(#36b37a,#11744e); box-shadow:inset 0 2px 1px #fff5,0 4px #115139 }
+#vPlayBtn { flex:1 }
+#lesson { flex:1; height:86px; display:grid; place-items:center }
+#lesson canvas { height:84px; max-width:100% }
+#legend { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; padding:2px 0 6px }
+#legend button { width:calc(25% - 7px); min-height:62px; display:grid; place-items:center }
+#legend canvas { max-width:62px; height:44px }
+#legend .round { width:42px; height:42px; border-radius:50%; display:grid; place-items:center; color:#fff; background:#1b75a5 }
+#legend .round svg { width:25px; height:25px; stroke-width:9 }
+#legend .shovel { width:18px; height:50px; background:url(lopata.webp) center/contain no-repeat }
+#levels { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; padding:3px }
+#levels button { min-height:52px; font-size:20px }
+#levels .won { background:linear-gradient(#e4f8e9,#bfe8cb) }
+#levels .here { outline:3px solid #0b8176 }
+
+#win { display:flex }
+#prize { display:flex; justify-content:center; align-items:flex-end; gap:8px; max-width:100% }
+.stand { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:flex-end }
+.stand canvas { display:block; max-width:100%; position:relative; z-index:1; filter:drop-shadow(2px 3px 2px #0007) }
+.stand::after { content:""; width:86%; height:12px; margin-top:1px; border-radius:3px 3px 0 0; background:linear-gradient(#fff8e6 0 3px,#d5c6a4 3px,#a9976f); box-shadow:0 2px 4px #0007 }
+#prize .stand canvas { width:92px }
+
+/* Muzeum: oszklona szafa z półkami, a po dotknięciu cokół w świetle reflektora. */
+.hall { padding:8px 8px 8px; display:block; background:radial-gradient(120% 60% at 50% 0,#8aa08a,#4c6354 46%,#26362d) }
+#shelves { position:absolute; inset:60px 8px 10px; display:grid; grid-template-columns:repeat(3,1fr); grid-auto-rows:1fr; gap:0 }
+#shelves button { box-shadow:none; border-radius:0; padding:0 7px 15px; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; background:linear-gradient(#f0c48a,#b57d42 22%,#8a5a2c 60%,#5c3814 62%,#0000) bottom/100% 22px no-repeat; min-width:0; min-height:0 }
+#shelves .new canvas { filter:drop-shadow(0 0 9px #ffd45a) }
+.hall .shut { position:absolute; right:8px; top:8px; z-index:3; width:52px }
+#exhibit { position:absolute; inset:0; z-index:4; background:linear-gradient(#0000 var(--floor),#3d2a14 0,#9a6b38 4px,#6d4823 calc(var(--floor) + 60px),#3b2611),radial-gradient(85vmax 40vmax at 50% var(--light),#fff3d2,#cfc092 38%,#6b8070 72%,#3a4f43) }
+#exhibit .turnbar { position:absolute; left:68px; right:8px; top:8px; display:flex; gap:10px; justify-content:flex-end }
+#exhibit .turnbar button { width:58px }
+#you { position:absolute; color:#2b1a0a; opacity:.3; filter:blur(.6px) }
+#show { position:absolute; left:0; top:0; touch-action:none; filter:drop-shadow(5px 9px 5px #2b160680) }
+#base { position:absolute; border-radius:5px 5px 2px 2px; background:linear-gradient(#fffaf0 0 11px,#c9bb98 11px 15px,#efe5cb 15px 55%,#bcab82); box-shadow:0 3px 3px #0007,0 14px 24px #0008 }
+
+@media (orientation:landscape) {
+  .hud { left:8px; right:auto; top:60px; bottom:5px; height:auto; width:50px; flex-direction:column; gap:5px }
+  .hud button { max-height:56px; max-width:none; flex:1 1 0 !important }
+  #win { left:auto !important; right:12px !important; max-width:40vw !important }
+  .overlay { padding:6px 7px 8px 68px }
+  .panel { width:min(640px,100%); gap:9px; padding:10px }
+  #lesson { height:66px } #lesson canvas { height:64px }
+  #legend button { min-height:58px; width:calc(100%/6 - 7px) }
+  #levels { grid-template-columns:repeat(8,1fr); gap:6px }
+  #levels button { min-height:46px }
+  .hall { padding:0 }
+  #shelves { inset:6px 68px 8px 68px; grid-template-columns:repeat(4,1fr) }
+}
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes invite { 50% { scale:1.12 } }
+  @keyframes sway { 20% { rotate:3.5deg } 50% { rotate:-2.5deg } 80% { rotate:1deg } }
+  @keyframes glow { 50% { opacity:.35 } }
+  @keyframes wag { 25% { rotate:-7deg } 75% { rotate:7deg } }
+  @keyframes wiggle { 25% { transform:rotate(-9deg) } 75% { transform:rotate(9deg) } }
+  @keyframes knock { 0%,55%,100% { transform:none } 72% { transform:translateY(-9px) scale(1.06) } 84% { transform:translateY(3px) scale(.92) } }
+  @keyframes come { 0% { translate:var(--from); opacity:0 } 14% { translate:var(--from); opacity:1 } 70% { translate:var(--to); opacity:1 } 88%,100% { translate:var(--to); opacity:0 } }
+  .lit { animation:glow 1.2s ease-in-out infinite }
+  .grip.invite { animation:invite 1.1s ease-in-out infinite }
+  .sway { transform-origin:50% 0 !important; animation:sway .7s ease-in-out }
+  .wag { animation:wag .3s ease-in-out }
+  #rack > .wag { animation-name:wiggle }
+  #hand { animation:come 2.6s ease-in-out infinite }
+  #hand.knock { animation:knock 1.5s ease-in-out infinite }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-flip" viewBox="0 0 100 100"><path d="M50 10v80" stroke-dasharray="1 17"/><path d="M37 24v52L8 76z" fill="currentColor"/><path d="M63 24v52l29 0z"/></symbol>
+  <symbol id="i-turn" viewBox="0 0 100 100"><path d="M80 63A34 34 0 1 1 74 28"/><path d="M80 8v25H55" /></symbol>
+  <symbol id="i-hall" viewBox="0 0 100 100"><path d="M8 38L50 10l42 28z" fill="currentColor"/><path d="M22 48v32M41 48v32M59 48v32M78 48v32M8 90h84"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 60 66"><path d="M20 6c4 0 6 3 6 6v18c1-3 9-3 10 1 2-3 9-2 10 2 3-2 8 0 8 5 0 12-1 25-15 25-11 0-15-5-20-13L9 38c-3-5 3-9 7-5l-2-21c0-3 2-6 6-6z" fill="#fff6e3" stroke="#6b421a" stroke-width="3"/><path d="M26 30v8M36 31v8M46 33v7" stroke="#6b421a" stroke-width="2.5"/></symbol>
+  <!-- „child-reaching” i „hand”: Font Awesome Free 6.7.2, CC BY 4.0, fontawesome.com/license/free -->
+  <symbol id="i-child" viewBox="16 0 352 512"><path fill="currentColor" d="M256 64A64 64 0 1 0 128 64a64 64 0 1 0 128 0zM152.9 169.3c-23.7-8.4-44.5-24.3-58.8-45.8L74.6 94.2C64.8 79.5 45 75.6 30.2 85.4s-18.7 29.7-8.9 44.4L40.9 159c18.1 27.1 42.8 48.4 71.1 62.4L112 480c0 17.7 14.3 32 32 32s32-14.3 32-32l0-96 32 0 0 96c0 17.7 14.3 32 32 32s32-14.3 32-32l0-258.4c29.1-14.2 54.4-36.2 72.7-64.2l18.2-27.9c9.6-14.8 5.4-34.6-9.4-44.3s-34.6-5.5-44.3 9.4L291 122.4c-21.8 33.4-58.9 53.6-98.8 53.6c-12.6 0-24.9-2-36.6-5.8c-.9-.3-1.8-.7-2.7-.9z"/></symbol>
+  <symbol id="i-palm" viewBox="0 0 480 512"><path fill="currentColor" d="M288 32c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 208c0 8.8-7.2 16-16 16s-16-7.2-16-16l0-176c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 272c0 1.5 0 3.1 .1 4.6L67.6 283c-16-15.2-41.3-14.6-56.6 1.4s-14.6 41.3 1.4 56.6L124.8 448c43.1 41.1 100.4 64 160 64l19.2 0c97.2 0 176-78.8 176-176l0-208c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 112c0 8.8-7.2 16-16 16s-16-7.2-16-16l0-176c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 176c0 8.8-7.2 16-16 16s-16-7.2-16-16l0-208z"/></symbol>
+</svg>
+<main>
+  <div class="hud">
+    <button id="lvlLabel"></button><button id="museumBtn"><svg><use href="#i-hall"/></svg></button><button id="btnLang"></button>
+    <button id="hintBtn"></button><button id="resetBtn">↺</button><button id="helpBtn">?</button>
+  </div>
+  <div id="stage">
+    <canvas id="ground"></canvas>
+    <div id="tarp"></div>
+    <div id="dock"></div>
+    <div id="rack"></div>
+    <button id="flipGrip" class="grip" hidden><svg><use href="#i-flip"/></svg></button>
+    <button id="turnGrip" class="grip" hidden><svg><use href="#i-turn"/></svg></button>
+    <canvas id="dust"></canvas>
+    <div id="hand" hidden><svg viewBox="0 0 60 66"><use href="#i-hand"/></svg></div>
+  </div>
+</main>
+<div id="win" hidden><div id="prize"></div><button id="nextBtn">▶</button></div>
+<div class="overlay hall" id="museum" hidden>
+  <button id="museumClose" class="shut">✕</button>
+  <div id="shelves"></div>
+  <div id="exhibit" hidden>
+    <svg id="you"><use/></svg><div id="base"></div><canvas id="show"></canvas>
+    <div class="turnbar"><button id="showPrev">◀</button><button id="showNext">▶</button><button id="showClose">✕</button></div>
+  </div>
+</div>
+<div class="overlay" id="picker" hidden>
+  <div class="panel">
+    <div class="tools"><button id="prev">◀</button><span id="lesson"></span><button id="more">▶</button><button id="closeBtn">✕</button></div>
+    <div id="levels"></div>
+  </div>
+</div>
+<div class="overlay" id="helpOverlay" hidden>
+  <div class="panel">
+    <div id="intro"></div><div id="legend"></div>
+    <div class="tools"><button id="vSpeakBtn">🔊</button><button id="vPlayBtn" class="green"></button></div>
+  </div>
+</div>
+<script src="animals.js"></script>
+<script src="boards.js"></script>
+<script src="art.js"></script>
+<script src="/_shared/kids-lab-kit.js"></script>
+<script>
+window.KIDS_STUDIO_CFG = { gameId:"szkielet-pod-ziemia", quickRound:false, lang:"pl-PL", quietWinCheer:true };   // zamiast pochwały pada nazwa zwierzęcia
+const KB = KidsLab.bridge("szkielet-pod-ziemia");
+const LINES = {
+  pl: {
+    goal:"Znajdź czaszkę pod piaskiem.",
+    flip:"Folię można odwrócić na drugą stronę.",
+    turn:"Folię można też obrócić.",
+    hang:"Ta karta zostaje na sznurku.",
+    mirror:"Szkielet może patrzeć w drugą stronę.",
+    whose:"Czyja to kość? Znajdź czaszkę.",
+    side:"Szkielet może leżeć na boku.",
+    two:"Znajdź dwie czaszki.",
+    intro:"Jedna kość wystaje z piasku. Znajdź ją na karcie i policz, gdzie leży czaszka. Potem dotknij tego pola.",
+    foil:"Przeciągnij folię na piasek. Zostanie tam, gdzie ją położysz.",
+    flipper:"Ten róg odwraca folię na drugą stronę.",
+    turner:"Ta strzałka obraca folię.",
+    paper:"Karta na sznurku jest tylko do oglądania.",
+    spade:"Dotknij pola, a łopata je odkopie. Łopat jest mało.",
+    skull:"Tu trafi znaleziona czaszka.",
+    museum:"W muzeum składasz znalezione szkielety. Dotknij kości, a usłyszysz jej nazwę.",
+    level:"Tu wybierasz rozdział i planszę. Krzyżyk zamyka wybór.",
+    lang:"Tu zmieniasz język.",
+    hint:"Żarówka pokazuje kość na karcie, a potem połowę piasku bez czaszki. Masz dwie podpowiedzi.",
+    reset:"Ustaw planszę od początku.",
+    next:"Po sukcesie strzałka prowadzi dalej.",
+    help:KidsStart.pl.help,
+    here:"Na karcie ta kość jest tutaj.",
+    empty:"Tutaj nie ma czaszki.",
+    again:"Masz nowe łopaty.",
+    tails:"Na starych rysunkach ogon leży na ziemi. Dziś wiemy, że dinozaury trzymały go w powietrzu.",
+    you:"A tu stoisz ty.", palm:"A to twoja dłoń.",
+    tri:"Triceratops!", bronto:"Brontozaur!", stego:"Stegozaur!", cerato:"Ceratozaur!", scelido:"Scelidozaur!", compso:"Kompsognat!",
+    claos:"Edmontozaur!", iguan:"Iguanodon!", kon:"Koń!", ptak:"Ptak!", ryba:"Ryba!", zaba:"Żaba!",
+    p_skull:"czaszka", p_neck:"szyja", p_spine:"kręgosłup", p_tail:"ogon", p_ribs:"żebra", p_hip:"miednica", p_thigh:"udo", p_shin:"goleń",
+    p_blade:"łopatka", p_arm:"przednia łapa", p_leg:"przednia noga", p_plates:"płyty", p_spikes:"kolce", p_wing:"skrzydło", p_breast:"mostek", p_foot:"stopa", p_fin:"płetwa", p_bones:"ości"
+  },
+  en: {
+    goal:"Find the skull under the sand.",
+    flip:"You can turn the sheet over.",
+    turn:"You can rotate the sheet too.",
+    hang:"This card stays on the string.",
+    mirror:"The skeleton may face the other way.",
+    whose:"Whose bone is it? Find the skull.",
+    side:"The skeleton may lie on its side.",
+    two:"Find two skulls.",
+    intro:"One bone sticks out of the sand. Find it on the card and count where the skull is. Then tap that square.",
+    foil:"Drag the clear sheet onto the sand. It stays where you put it.",
+    flipper:"This corner turns the sheet over.",
+    turner:"This arrow rotates the sheet.",
+    paper:"The card on the string is only for looking.",
+    spade:"Tap a square and the shovel digs there. You only have a few shovels.",
+    skull:"The skull you find goes here.",
+    museum:"In the museum you put the skeletons together. Tap a bone to hear its name.",
+    level:"Choose a chapter and a board here. The cross closes the menu.",
+    lang:"Change the language here.",
+    hint:"The bulb shows the bone on the card, then the half of the sand without the skull. You have two hints.",
+    reset:"Start this board over.",
+    next:"After you finish, tap the arrow to move on.",
+    help:KidsStart.en.help,
+    here:"This bone is here on the card.",
+    empty:"There is no skull here.",
+    again:"You have new shovels.",
+    tails:"In old drawings the tail lies on the ground. Today we know that dinosaurs held it up in the air.",
+    you:"And this is you.", palm:"And this is your hand.",
+    tri:"Triceratops!", bronto:"Brontosaurus!", stego:"Stegosaurus!", cerato:"Ceratosaurus!", scelido:"Scelidosaurus!", compso:"Compsognathus!",
+    claos:"Edmontosaurus!", iguan:"Iguanodon!", kon:"Horse!", ptak:"Bird!", ryba:"Fish!", zaba:"Frog!",
+    p_skull:"skull", p_neck:"neck", p_spine:"spine", p_tail:"tail", p_ribs:"ribs", p_hip:"pelvis", p_thigh:"thigh bone", p_shin:"shin",
+    p_blade:"shoulder blade", p_arm:"front limb", p_leg:"front leg", p_plates:"plates", p_spikes:"spikes", p_wing:"wing", p_breast:"breastbone", p_foot:"foot", p_fin:"fin", p_bones:"fish bones"
+  }
+};
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script src="game.js"></script>
+<script src="museum.js"></script>
+</body>
+</html>

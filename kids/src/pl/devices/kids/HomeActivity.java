@@ -12,6 +12,7 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.os.BatteryManager;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.InputType;
@@ -31,8 +32,11 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.SortedMap;
 
 /** Ekran główny dziecka: duże kafelki (Filmy, Słuchanie, Gry, opcjonalne apki), wizualny pasek czasu i wejście rodzica. */
 public class HomeActivity extends Activity {
@@ -58,8 +62,8 @@ public class HomeActivity extends Activity {
             refresh();
         }
     };
-    /** Gdy przerwa mija przy włączonym ekranie, gry wracają bez dotykania. */
-    private final Runnable wakeAfterBreak = this::refresh;
+    /** W przerwie co minutę przesuwa pasek, a gdy przerwa mija przy włączonym ekranie, przywraca gry bez dotykania. */
+    private final Runnable tickBreak = this::refresh;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -250,7 +254,7 @@ public class HomeActivity extends Activity {
     protected void onPause() {
         AmbientMusic.setTrackListener(null);
         LauncherVoice.stop();
-        tilesContainer.removeCallbacks(wakeAfterBreak);
+        tilesContainer.removeCallbacks(tickBreak);
         try {
             unregisterReceiver(reloadReceiver);
         } catch (IllegalArgumentException ignored) {
@@ -455,21 +459,20 @@ public class HomeActivity extends Activity {
         boolean landscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
 
         tilesContainer.removeAllViews();
-        tilesContainer.removeCallbacks(wakeAfterBreak);
+        tilesContainer.removeCallbacks(tickBreak);
         audioTileRef = null;
         if (screenBlocked) {
             renderSleep(cat, now, audioAllowed, landscape, blocks);
             return;
         }
 
-        // Przygoda wybrana w katalogu, niezależna od dziennej rotacji gier.
         Library.Progress progress = Library.loadProgress(this);
         Set<String> masteredSkills = progress.masteredSkills();
-        String advGameId = null;
-        Library.GameItem advGame = cat.adventure != null ? cat.findGame(cat.adventure.gameId) : null;
-        if (advGame != null && (parent || Library.isGameUnlocked(advGame, todayKey, masteredSkills))) {
-            advGameId = cat.adventure.gameId;
-            View hero = adventureHeroCard(cat.adventure, landscape);
+        Library.ShelfResult shelf = parent || guest ? null : Library.resolveGameShelf(this, cat, todayKey);
+        Library.Adventure adventure = Library.adventureFor(cat, progress, shelf, todayKey);
+        String advGameId = adventure != null ? adventure.gameId : null;
+        if (adventure != null) {
+            View hero = adventureHeroCard(adventure, landscape);
             LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             hlp.bottomMargin = Ui.dp(this, landscape ? 10 : 14);
@@ -478,18 +481,13 @@ public class HomeActivity extends Activity {
 
         List<View> cards = new ArrayList<>();
 
-        // Stały 1-dotykowy skrót do ostatniej / ulubionej gry (pełna autonomia wyboru, obok Przygody).
-        Library.GameItem quickFav = Library.getQuickFavoriteGame(progress, cat, advGameId, todayKey, masteredSkills);
+        // Skrót do wczorajszego przeboju, a rodzicowi i gościowi do ostatniej gry.
+        Library.GameItem quickFav = Library.getQuickFavoriteGame(progress, cat, advGameId, todayKey, masteredSkills, shelf);
         if (quickFav != null) {
             cards.add(quickGameCard(quickFav));
         }
 
-        int gameCount;
-        if (parent || guest) {
-            gameCount = cat.games.size();
-        } else {
-            gameCount = Library.resolveGameShelf(this, cat, todayKey).visible.size();
-        }
+        int gameCount = shelf != null ? shelf.visible.size() : cat.games.size();
         for (Library.ExternalApp app : cat.externalApps) {
             if (app.enabled && !app.home && "game".equals(app.category) && Policy.isInstalled(this, app.pkg)) {
                 gameCount++;
@@ -564,7 +562,7 @@ public class HomeActivity extends Activity {
             emoji = "⏰";
             title = "Przerwa od ekranu";
             subtitle = "Gry wrócą o " + Policy.clock(breakEnd);
-            tilesContainer.postDelayed(wakeAfterBreak, breakEnd - now + 1000);
+            tilesContainer.postDelayed(tickBreak, Math.min(Policy.MIN, breakEnd - now + 1000));
         }
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(landscape ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
@@ -577,6 +575,8 @@ public class HomeActivity extends Activity {
         });
         addSleepCard(row, sleep, landscape);
         if (audioAllowed) {
+            View story = storyCard(cat);
+            if (story != null) addSleepCard(row, story, landscape);
             addSleepCard(row, audioTile(cat), landscape);
         }
         tilesContainer.addView(row, new LinearLayout.LayoutParams(
@@ -607,17 +607,41 @@ public class HomeActivity extends Activity {
     private View audioTile(Library.Catalog cat) {
         int count = cat.totalAudioTracks();
         audioTileRef = tileCard("🎧", "Słuchanie",
-            count > 0 ? pluralRecordings(count) + " · bez limitu" : "Bajki i historie", Ui.ACCENT_AUDIO, v -> {
-                boolean ok = Policy.canPlayAudio(this, System.currentTimeMillis());
-                Library.logUiTap(this, "home", "category:audio", "Słuchanie", !ok);
-                if (!ok) {
-                    LauncherVoice.speakThrottled(this, LauncherVoice.LINE_SLEEP_NIGHT, 4500L);
-                    refresh();
-                    return;
-                }
-                openLibrary("audio");
-            });
+            count > 0 ? count + " " + DayCard.plural(count, "nagranie", "nagrania", "nagrań") + " · bez limitu"
+                : "Bajki i historie", Ui.ACCENT_AUDIO,
+            audioTap("category:audio", "Słuchanie", () -> openLibrary("audio")));
         return audioTileRef;
+    }
+
+    /** Historia do gry, w którą dziecko dziś grało, np. po robocie słuchowisko o robocie. Łączą je wyprawy z library.json. */
+    private View storyCard(Library.Catalog cat) {
+        Library.Progress p = Library.loadProgress(this);
+        String trackId = RotationRules.storyAfterPlay(cat.stories, p.rotation, p.lastPlayedGameId,
+            p.completedAudio.keySet(), Library.todayKey());
+        for (Library.AudioStory s : cat.audio) {
+            int i = s.indexOfTrack(trackId);
+            if (i < 0) continue;
+            Library.AudioTrack t = s.tracks.get(i);
+            File file = Library.safeFile(this, t.file);
+            if (file == null || !file.isFile()) return null;
+            return pictureCard(s.cover, 104, "🎧", s.color, t.title, 2, "🎧 Posłuchaj",
+                audioTap("after_play:" + t.id, t.title, () -> startActivity(new Intent(this, AudioPlayerActivity.class)
+                    .putExtra("storyId", s.id).putExtra("trackId", t.id))));
+        }
+        return null;
+    }
+
+    private View.OnClickListener audioTap(String target, String title, Runnable open) {
+        return v -> {
+            boolean ok = Policy.canPlayAudio(this, System.currentTimeMillis());
+            Library.logUiTap(this, "home", target, title, !ok);
+            if (ok) {
+                open.run();
+                return;
+            }
+            LauncherVoice.speakThrottled(this, LauncherVoice.LINE_SLEEP_NIGHT, 4500L);
+            refresh();
+        };
     }
 
     private View adventureHeroCard(Library.Adventure adv, boolean landscape) {
@@ -660,7 +684,7 @@ public class HomeActivity extends Activity {
         info.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 10), 0);
 
         TextView tag = new TextView(this);
-        tag.setText("✨ WSPÓLNA PRZYGODA");
+        tag.setText(adv.tag);
         tag.setTextSize(12);
         tag.setTypeface(Typeface.DEFAULT_BOLD);
         tag.setTextColor(0xFFFFEA9A);
@@ -696,13 +720,7 @@ public class HomeActivity extends Activity {
     }
 
     private View quickGameCard(Library.GameItem g) {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setGravity(Gravity.CENTER);
-        card.setBackground(Ui.glossyCard(this, g.color, 28));
-        card.setPadding(Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10));
-        card.setElevation(Ui.dp(this, 6));
-        card.setOnClickListener(v -> {
+        return pictureCard(g.icon, 74, "⭐", g.color, g.title, 1, "⚡ Ulubiona", v -> {
             boolean blocked = Policy.enforce(this);
             Library.logUiTap(this, "home", "quick_game:" + g.id, g.title, blocked);
             if (blocked) {
@@ -711,9 +729,20 @@ public class HomeActivity extends Activity {
             }
             openGame(g.id, "quick", null);
         });
+    }
 
-        int iconSz = Ui.dp(this, 74);
-        File imgFile = g.icon != null ? Library.safeFile(this, g.icon) : null;
+    private View pictureCard(String picture, int pictureDp, String emoji, int color, String title, int titleLines,
+                             String subtitle, View.OnClickListener onClick) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.CENTER);
+        card.setBackground(Ui.glossyCard(this, color, 28));
+        card.setPadding(Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10));
+        card.setElevation(Ui.dp(this, 6));
+        card.setOnClickListener(onClick);
+
+        int iconSz = Ui.dp(this, pictureDp);
+        File imgFile = picture != null ? Library.safeFile(this, picture) : null;
         Bitmap bm = imgFile != null ? Library.loadBitmap(imgFile, 320) : null;
         if (bm != null) {
             ImageView iv = new ImageView(this);
@@ -723,25 +752,25 @@ public class HomeActivity extends Activity {
             card.addView(iv, new LinearLayout.LayoutParams(iconSz, iconSz));
         } else {
             TextView em = new TextView(this);
-            em.setText("⭐");
+            em.setText(emoji);
             em.setTextSize(46);
             em.setGravity(Gravity.CENTER);
             card.addView(em);
         }
 
         TextView titleTv = new TextView(this);
-        titleTv.setText(g.title);
+        titleTv.setText(title);
         titleTv.setTextSize(19);
         titleTv.setTypeface(Typeface.DEFAULT_BOLD);
         titleTv.setTextColor(Color.WHITE);
         titleTv.setShadowLayer(2f, 0f, 1.5f, 0x55000000);
         titleTv.setGravity(Gravity.CENTER);
-        titleTv.setMaxLines(1);
+        titleTv.setMaxLines(titleLines);
         titleTv.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 2));
         card.addView(titleTv);
 
         TextView subTv = new TextView(this);
-        subTv.setText("⚡ Ulubiona");
+        subTv.setText(subtitle);
         subTv.setTextSize(13);
         subTv.setTextColor(0xEEFFFFFF);
         subTv.setGravity(Gravity.CENTER);
@@ -755,14 +784,6 @@ public class HomeActivity extends Activity {
         i.putExtra("source", source);
         if (hash != null && !hash.isEmpty()) i.putExtra("hash", hash);
         startActivity(i);
-    }
-
-    private static String pluralRecordings(int n) {
-        int mod10 = n % 10;
-        int mod100 = n % 100;
-        if (n == 1) return "1 nagranie";
-        if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return n + " nagrania";
-        return n + " nagrań";
     }
 
     private void renderStatus(Library.Catalog cat, long now, boolean parent, boolean guest, boolean screenBlocked,
@@ -816,6 +837,12 @@ public class HomeActivity extends Activity {
             text = (breakEnd > 0 ? "Przerwa do " + Policy.clock(breakEnd) : "Ekran śpi 🌙") + " · możesz słuchać 🎧";
             bg = 0xFFDCEBFF;
             fg = 0xFF1D497A;
+            if (breakEnd > 0) {
+                // Ten sam pasek, który w zabawie się kurczy, w przerwie rośnie aż do powrotu gier.
+                ratio = Math.max(0.04f, ScreenBlocks.restedPart(breakEnd, now));
+                barColor = Ui.ACCENT_AUDIO;
+                showBar = true;
+            }
         } else if (now < Policy.at(now, 0, Policy.fromMin(this))) {
             text = "Jeszcze śpimy 🌙";
             bg = 0xFFE6E0F5;
@@ -935,8 +962,13 @@ public class HomeActivity extends Activity {
             .setTitle("PIN rodzica")
             .setView(input)
             .setPositiveButton("OK", (d, w) -> {
-                if (Policy.checkPin(this, input.getText().toString())) parentMenu();
-                else Toast.makeText(this, "Zły PIN", Toast.LENGTH_SHORT).show();
+                if (Policy.checkPin(this, input.getText().toString())) {
+                    parentMenu();
+                    return;
+                }
+                int wait = Policy.pinLockMinutes(this);
+                Toast.makeText(this, wait > 0 ? "Za dużo pomyłek. Spróbuj za " + wait + " min." : "Zły PIN",
+                    Toast.LENGTH_LONG).show();
             })
             .setNegativeButton("Anuluj", null)
             .create();
@@ -945,50 +977,68 @@ public class HomeActivity extends Activity {
     }
 
     private void parentMenu() {
-        String curPid = Policy.activeProfileId(this);
-        boolean isDefault = Policy.DEFAULT_PROFILE.equals(curPid);
-        String profileAction = isDefault
-            ? "👤 Pokaz dla gościa (czysty start, 45 min)"
-            : "🏠 Wróć do profilu głównego";
-        String[] items = {
-            "+15 min na dziś",
-            "+30 min na dziś",
-            profileAction,
-            "👶 Przełącz / dodaj profil dziecka",
-            "Tryb rodzica (15 min)",
-            "Zabawa poza ekranem"
-        };
+        int bonus = Policy.bonusToday(this, System.currentTimeMillis());
+        Map<String, Runnable> actions = new LinkedHashMap<>();
+        actions.put("📋 Co dziecko robiło", this::showDay);
+        actions.put("+15 min na dziś", () -> extendToday(15));
+        actions.put("+30 min na dziś", () -> extendToday(30));
+        if (bonus > 0) actions.put("Cofnij dodane minuty (+" + bonus + ")", () -> extendToday(-bonus));
+        if (Policy.DEFAULT_PROFILE.equals(Policy.activeProfileId(this))) {
+            actions.put("👤 Pokaz dla gościa (czysty start, 45 min)", () -> {
+                Policy.startGuestMode(this, 45, true);
+                logParentAction("guest_demo_start");
+                Toast.makeText(this, "Tryb Gościa: czyste gry na 45 min (dane głównego profilu bezpieczne)", Toast.LENGTH_LONG).show();
+                refresh();
+            });
+        } else {
+            actions.put("🏠 Wróć do profilu głównego", () -> {
+                Policy.switchProfile(this, Policy.DEFAULT_PROFILE);
+                logParentAction("profile_main");
+                Toast.makeText(this, "Powrót do profilu głównego", Toast.LENGTH_SHORT).show();
+                refresh();
+            });
+        }
+        actions.put("👶 Przełącz / dodaj profil dziecka", this::showProfilePicker);
+        actions.put("Tryb rodzica (15 min)", () -> {
+            Policy.startParentMode(this, 15);
+            logParentAction("parent_mode_start");
+            stopLockTask();
+            refresh();
+        });
+        actions.put("Zabawa poza ekranem", () -> showLesson(Library.loadProgress(this).lastPlayedGameId));
+        String[] items = actions.keySet().toArray(new String[0]);
         new AlertDialog.Builder(this)
             .setTitle("Rodzic (" + Policy.activeProfileName(this) + ")")
-            .setItems(items, (d, which) -> {
-                if (which == 0) {
-                    extendToday(15);
-                } else if (which == 1) {
-                    extendToday(30);
-                } else if (which == 2) {
-                    if (isDefault) {
-                        Policy.startGuestMode(this, 45, true);
-                        logParentAction("guest_demo_start");
-                        Toast.makeText(this, "Tryb Gościa: czyste gry na 45 min (dane głównego profilu bezpieczne)", Toast.LENGTH_LONG).show();
-                    } else {
-                        Policy.switchProfile(this, Policy.DEFAULT_PROFILE);
-                        logParentAction("profile_main");
-                        Toast.makeText(this, "Powrót do profilu głównego", Toast.LENGTH_SHORT).show();
-                    }
-                } else if (which == 3) {
-                    showProfilePicker();
-                    return;
-                } else if (which == 4) {
-                    Policy.startParentMode(this, 15);
-                    logParentAction("parent_mode_start");
-                    stopLockTask();
-                } else if (which == 5) {
-                    showLesson(Library.loadProgress(this).lastPlayedGameId);
-                    return;
-                }
-                refresh();
-            })
+            .setItems(items, (d, which) -> actions.get(items[which]).run())
             .show();
+    }
+
+    /** Dzień i tydzień dziecka na jednym ekranie i jedna rzecz do zrobienia razem. */
+    private void showDay() {
+        logParentAction("day_card");
+        long now = System.currentTimeMillis();
+        Library.Catalog cat = Library.load(this);
+        ScreenBlocks blocks = Policy.screenBlocks(this, now, cat);
+        long left = Policy.remainingMs(this, now, blocks) / Policy.MIN;
+        long breakEnd = Policy.breakEndMs(this, now, blocks);
+        int battery = getSystemService(BatteryManager.class).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+        SortedMap<String, DayCard> week = Library.loadWeek(this);
+        DayCard day = DayCard.latest(week);
+        Library.GameItem together = day != null ? cat.findGame(day.togetherId()) : null;
+        String child = Policy.childProfileId(this);
+        String text = DayCard.text(week, Library.todayKey(), Library.loadProgress(this, child).course,
+            id -> Library.lessonOf(cat.findGame(id)), id -> Library.weakParts(this, child, id));
+        boolean lesson = together != null && together.hasLesson();
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this)
+            .setTitle("Dziś")
+            .setMessage("Ekran: " + blocks.usedMs() / Policy.MIN + " min, "
+                + (left > 0 ? "zostało " + left + " min"
+                    : breakEnd > 0 ? "przerwa do " + Policy.clock(breakEnd) : "na dziś koniec")
+                + "\nBateria: " + battery + "%\n" + text
+                + (lesson ? "\n\nRazem przy stole: " + together.title + "\n" + together.home : ""))
+            .setPositiveButton("Zamknij", null);
+        if (lesson) dialog.setNeutralButton("Więcej o tej zabawie", (d, w) -> showLesson(together.id));
+        dialog.show();
     }
 
     private void extendToday(int min) {
@@ -999,6 +1049,7 @@ public class HomeActivity extends Activity {
         Toast.makeText(this, now < Policy.at(now, 0, Policy.closeMin(this, now))
             ? "Dziś można grać najpóźniej do " + close
             : "Po " + close + " działa tylko tryb rodzica", Toast.LENGTH_LONG).show();
+        refresh();
     }
 
     private void showLesson(String gameId) {

@@ -104,12 +104,20 @@
   .a-left { grid-column: 1; grid-row: 2; background: #2D88D8; }
   .a-down { grid-column: 2; grid-row: 2; background: #E52521; }
   .a-right { grid-column: 3; grid-row: 2; background: #F29F32; }
+  .practice { display: flex; gap: 9px; margin: 0 auto 14px; align-items: center; }
+  .practice button {
+    font: 800 21px system-ui; min-width: 56px; min-height: 46px; border: 0; border-radius: 14px;
+    background: #fff; box-shadow: 0 3px #d4ae73;
+  }
+  #returnBtn { background: #176C78; color: #fff; }
   .win {
     position: fixed; inset: 0; background: rgba(255,246,224,0.96);
     display: none; flex-direction: column; align-items: center; justify-content: center;
     gap: 16px; z-index: 50; text-align: center;
   }
   .win.show { display: flex; }
+  /* W poziomie karta wygranej jest wąska: oba obrazki mają się w niej zmieścić. */
+  @media (max-height: 450px) { #win #winHero { zoom: 0.65; transform: none; margin: 0 !important; } }
   .next-btn {
     border: none; border-radius: 22px; padding: 18px 44px;
     font-size: 28px; font-weight: 900; background: #43B047; color: #fff; box-shadow: 0 5px 0 #267829;
@@ -123,6 +131,7 @@
     .btn { width: 100%; padding: 8px 4px; font-size: 22px; }
     .play { flex-direction: row; height: 100%; gap: 10px; }
     .dpad { grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(2, 52px); }
+    .practice { flex-direction: column; margin: auto 0; }
   }
   
   .picker {
@@ -231,9 +240,9 @@
 <div class="app">
   <div class="side">
     <div class="hud">
-      <button class="badge" id="lvlLabel">1 / 36</button>
+      <button class="badge" id="lvlLabel"></button>
       <div class="btns">
-        <button class="btn undo" id="undoBtn">↩</button>
+        <button class="btn undo" id="undoBtn">↶</button>
         <button class="btn" id="resetBtn">↺</button>
         <button class="btn" id="helpBtn" aria-label="Jak grać?">?</button>
       </div>
@@ -242,6 +251,10 @@
   <div class="play">
     <div class="board-wrap" id="boardWrap">
       <div class="grid" id="grid"></div>
+    </div>
+    <div class="practice">
+      <button id="easierBtn" aria-label="Łatwiejsza plansza">🐢</button>
+      <button id="returnBtn" aria-label="Wróć do odłożonej planszy" hidden>↩</button>
     </div>
     <div class="dpad">
       <button class="arrow a-up" data-d="-1,0">⬆</button>
@@ -254,7 +267,7 @@
 <div class="deadlock-bar" id="deadlockBar">
   <div class="deadlock-msg">🧱 Skrzynka utknęła! Nie da się już przejść.</div>
   <div class="deadlock-btns">
-    <button class="dl-btn undo" id="dlUndoBtn">↩ Cofnij krok</button>
+    <button class="dl-btn undo" id="dlUndoBtn">↶ Cofnij krok</button>
     <button class="dl-btn restart" id="dlRestartBtn">↺ Restart</button>
   </div>
 </div>
@@ -304,7 +317,7 @@ const KB = {
   }
 };
 
-function openLevelPicker(total, curIdx, state, onPick, labelFn) {
+function openLevelPicker(curIdx, state, onPick) {
   let el = document.getElementById("lvlPicker");
   if (!el) {
     el = document.createElement("div");
@@ -316,24 +329,23 @@ function openLevelPicker(total, curIdx, state, onPick, labelFn) {
   }
   const grid = document.getElementById("lvlPickerGrid");
   grid.innerHTML = "";
-  const maxU = Math.min(total - 1, Math.max(0, state.maxUnlocked || 0));
+  const maxU = stepOf(state.maxUnlocked) + 2; // trudną planszę można ominąć
   const doneSet = new Set(state.solved || []);
-  for (let i = 0; i < total; i++) {
+  PATH.forEach((id, i) => {
     const b = document.createElement("button");
-    const isDone = doneSet.has(i);
+    const isDone = doneSet.has(id);
     const unlocked = i <= maxU;
-    b.className = "p-btn" + (isDone ? " done" : "") + (i === curIdx ? " cur" : "") + (!unlocked ? " locked" : "");
-    const lbl = labelFn ? labelFn(i) : String(i + 1);
-    b.innerHTML = "<span>" + lbl + "</span><span style='font-size:14px'>" + (isDone ? "⭐" : unlocked ? "▶" : "🔒") + "</span>";
+    b.className = "p-btn" + (isDone ? " done" : "") + (id === curIdx ? " cur" : "") + (!unlocked ? " locked" : "");
+    b.innerHTML = "<span>" + (i + 1) + "</span><span style='font-size:14px'>" + (isDone ? "⭐" : unlocked ? "▶" : "🔒") + "</span>";
     if (unlocked) {
       b.onclick = () => {
         el.classList.remove("show");
-        KB.logAction("level_pick", { level: i + 1 });
-        onPick(i);
+        KB.logAction("level_pick", { level: id + 1 });
+        onPick(id);
       };
     }
     grid.appendChild(b);
-  }
+  });
   el.classList.add("show");
 }
 
@@ -346,17 +358,27 @@ const SPRITES = {
   6: `<img class="sprite-img" src="/_shared/sprites/flower.png" alt="Kwiatek" draggable="false">`
 };
 
-const LEVELS = [{"rows":5,"cols":5,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[1,4],[2,0],[2,4],[3,0],[3,4],[4,0],[4,1],[4,2],[4,3],[4,4]],"player":[2,1],"boxes":[[2,2]],"targets":[[1,3]],"minMoves":4},{"rows":5,"cols":5,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[1,4],[2,0],[2,2],[2,4],[3,0],[3,4],[4,0],[4,1],[4,2],[4,3],[4,4]],"player":[1,1],"boxes":[[2,3]],"targets":[[1,3]],"minMoves":5},{"rows":5,"cols":5,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[1,2],[1,3],[1,4],[2,0],[2,4],[3,0],[3,4],[4,0],[4,1],[4,2],[4,3],[4,4]],"player":[3,2],"boxes":[[2,2]],"targets":[[1,1]],"minMoves":6},{"rows":5,"cols":6,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[1,0],[1,3],[1,5],[2,0],[2,1],[2,5],[3,0],[3,5],[4,0],[4,1],[4,2],[4,3],[4,4],[4,5]],"player":[1,4],"boxes":[[2,3]],"targets":[[2,4]],"minMoves":6},{"rows":5,"cols":6,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[1,0],[1,5],[2,0],[2,5],[3,0],[3,3],[3,5],[4,0],[4,1],[4,2],[4,3],[4,4],[4,5]],"player":[1,3],"boxes":[[2,2],[2,3]],"targets":[[1,2],[2,3]],"minMoves":6},{"rows":5,"cols":6,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[1,0],[1,5],[2,0],[2,5],[3,0],[3,1],[3,5],[4,0],[4,1],[4,2],[4,3],[4,4],[4,5]],"player":[2,1],"boxes":[[2,3],[3,3]],"targets":[[1,4],[3,4]],"minMoves":7},{"rows":5,"cols":6,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[1,0],[1,2],[1,5],[2,0],[2,1],[2,5],[3,0],[3,5],[4,0],[4,1],[4,2],[4,3],[4,4],[4,5]],"player":[2,4],"boxes":[[2,3],[3,2]],"targets":[[1,4],[3,1]],"minMoves":8},{"rows":5,"cols":6,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[1,0],[1,3],[1,4],[1,5],[2,0],[2,5],[3,0],[3,5],[4,0],[4,1],[4,2],[4,3],[4,4],[4,5]],"player":[1,2],"boxes":[[2,2],[2,3]],"targets":[[1,2],[2,1]],"minMoves":11},{"rows":6,"cols":6,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[1,0],[1,5],[2,0],[2,2],[2,3],[2,5],[3,0],[3,5],[4,0],[4,5],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5]],"player":[2,1],"boxes":[[3,2],[4,2]],"targets":[[2,4],[4,4]],"minMoves":12},{"rows":6,"cols":6,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[1,0],[1,5],[2,0],[2,5],[3,0],[3,4],[3,5],[4,0],[4,3],[4,4],[4,5],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5]],"player":[4,2],"boxes":[[1,3],[2,2]],"targets":[[1,3],[1,4]],"minMoves":11},{"rows":6,"cols":6,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[1,0],[1,5],[2,0],[2,2],[2,5],[3,0],[3,1],[3,5],[4,0],[4,1],[4,5],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5]],"player":[4,4],"boxes":[[2,3],[3,3]],"targets":[[3,2],[4,2]],"minMoves":11},{"rows":6,"cols":6,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[1,0],[1,4],[1,5],[2,0],[2,1],[2,4],[2,5],[3,0],[3,5],[4,0],[4,4],[4,5],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5]],"player":[4,2],"boxes":[[2,3],[3,2]],"targets":[[1,3],[2,3]],"minMoves":12},{"rows":6,"cols":6,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[1,0],[1,5],[2,0],[2,5],[3,0],[3,1],[3,4],[3,5],[4,0],[4,5],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5]],"player":[4,2],"boxes":[[2,2],[3,2],[3,3]],"targets":[[1,2],[1,3],[2,1]],"minMoves":10},{"rows":6,"cols":6,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[1,0],[1,5],[2,0],[2,3],[2,5],[3,0],[3,5],[4,0],[4,2],[4,5],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5]],"player":[4,1],"boxes":[[1,3],[2,2],[3,2]],"targets":[[1,4],[2,2],[2,4]],"minMoves":13},{"rows":6,"cols":6,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[1,0],[1,5],[2,0],[2,1],[2,4],[2,5],[3,0],[3,1],[3,5],[4,0],[4,5],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5]],"player":[4,4],"boxes":[[1,3],[3,2],[4,3]],"targets":[[1,1],[1,4],[4,1]],"minMoves":15},{"rows":6,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,6],[2,0],[2,5],[2,6],[3,0],[3,2],[3,5],[3,6],[4,0],[4,6],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"player":[3,1],"boxes":[[2,2],[2,3],[4,3]],"targets":[[1,5],[4,1],[4,4]],"minMoves":14},{"rows":6,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,2],[1,6],[2,0],[2,2],[2,6],[3,0],[3,6],[4,0],[4,2],[4,5],[4,6],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"player":[4,1],"boxes":[[1,4],[3,1],[3,4]],"targets":[[1,1],[1,5],[4,3]],"minMoves":15},{"rows":6,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,3],[1,6],[2,0],[2,2],[2,6],[3,0],[3,4],[3,5],[3,6],[4,0],[4,6],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"player":[4,3],"boxes":[[2,4],[3,1],[3,2]],"targets":[[1,1],[2,3],[2,5]],"minMoves":15},{"rows":6,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,4],[1,5],[1,6],[2,0],[2,4],[2,5],[2,6],[3,0],[3,6],[4,0],[4,3],[4,6],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"player":[4,2],"boxes":[[2,1],[2,2],[3,4]],"targets":[[3,1],[3,5],[4,1]],"minMoves":17},{"rows":6,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,1],[1,4],[1,6],[2,0],[2,6],[3,0],[3,1],[3,5],[3,6],[4,0],[4,5],[4,6],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"player":[4,4],"boxes":[[2,3],[2,4],[3,3]],"targets":[[2,1],[2,4],[2,5]],"minMoves":24},{"rows":6,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,2],[1,5],[1,6],[2,0],[2,6],[3,0],[3,1],[3,2],[3,6],[4,0],[4,6],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"player":[4,1],"boxes":[[2,2],[2,4],[4,2]],"targets":[[2,1],[3,3],[4,1]],"minMoves":17},{"rows":6,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,4],[1,6],[2,0],[2,6],[3,0],[3,5],[3,6],[4,0],[4,2],[4,3],[4,6],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"player":[4,4],"boxes":[[2,2],[2,3],[3,4]],"targets":[[2,5],[3,1],[4,4]],"minMoves":19},{"rows":6,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,3],[1,6],[2,0],[2,3],[2,6],[3,0],[3,6],[4,0],[4,4],[4,5],[4,6],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"player":[3,5],"boxes":[[2,2],[2,4],[3,4]],"targets":[[2,4],[3,5],[4,3]],"minMoves":19},{"rows":6,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,6],[2,0],[2,6],[3,0],[3,2],[3,6],[4,0],[4,2],[4,4],[4,5],[4,6],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"player":[1,1],"boxes":[[2,1],[2,2],[2,4]],"targets":[[2,1],[3,1],[4,1]],"minMoves":20},{"rows":6,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,2],[1,6],[2,0],[2,6],[3,0],[3,1],[3,2],[3,3],[3,6],[4,0],[4,6],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"player":[2,1],"boxes":[[2,2],[2,5],[4,3]],"targets":[[3,5],[4,1],[4,5]],"minMoves":21},{"rows":6,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,1],[1,2],[1,6],[2,0],[2,2],[2,3],[2,6],[3,0],[3,6],[4,0],[4,6],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"player":[3,3],"boxes":[[2,4],[3,2],[3,4]],"targets":[[1,3],[2,1],[2,4]],"minMoves":23},{"rows":7,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,6],[2,0],[2,6],[3,0],[3,1],[3,6],[4,0],[4,5],[4,6],[5,0],[5,1],[5,3],[5,4],[5,5],[5,6],[6,0],[6,1],[6,2],[6,3],[6,4],[6,5],[6,6]],"player":[5,2],"boxes":[[3,3],[3,4],[4,2]],"targets":[[1,1],[1,5],[2,5]],"minMoves":20},{"rows":7,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,6],[2,0],[2,1],[2,3],[2,5],[2,6],[3,0],[3,1],[3,6],[4,0],[4,6],[5,0],[5,1],[5,4],[5,6],[6,0],[6,1],[6,2],[6,3],[6,4],[6,5],[6,6]],"player":[1,4],"boxes":[[2,2],[2,4],[3,3]],"targets":[[4,1],[4,2],[4,5]],"minMoves":22},{"rows":7,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,6],[2,0],[2,1],[2,3],[2,5],[2,6],[3,0],[3,5],[3,6],[4,0],[4,1],[4,6],[5,0],[5,1],[5,6],[6,0],[6,1],[6,2],[6,3],[6,4],[6,5],[6,6]],"player":[5,5],"boxes":[[4,3],[4,4],[5,4]],"targets":[[1,2],[5,2],[5,5]],"minMoves":22},{"rows":7,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,5],[1,6],[2,0],[2,2],[2,4],[2,5],[2,6],[3,0],[3,2],[3,6],[4,0],[4,6],[5,0],[5,4],[5,6],[6,0],[6,1],[6,2],[6,3],[6,4],[6,5],[6,6]],"player":[4,3],"boxes":[[4,2],[4,4],[5,2]],"targets":[[4,1],[5,3],[5,5]],"minMoves":23},{"rows":7,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,1],[1,2],[1,6],[2,0],[2,1],[2,6],[3,0],[3,3],[3,4],[3,6],[4,0],[4,6],[5,0],[5,4],[5,6],[6,0],[6,1],[6,2],[6,3],[6,4],[6,5],[6,6]],"player":[2,2],"boxes":[[2,3],[3,2],[4,1]],"targets":[[3,1],[5,2],[5,5]],"minMoves":24},{"rows":6,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,6],[2,0],[2,5],[2,6],[3,0],[3,2],[3,4],[3,5],[3,6],[4,0],[4,6],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"player":[4,1],"boxes":[[1,2],[2,2],[4,2],[4,5]],"targets":[[1,5],[3,1],[4,4],[4,5]],"minMoves":16},{"rows":6,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,3],[1,6],[2,0],[2,5],[2,6],[3,0],[3,3],[3,4],[3,6],[4,0],[4,6],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"player":[4,1],"boxes":[[2,2],[3,2],[3,5],[4,2]],"targets":[[2,4],[3,5],[4,4],[4,5]],"minMoves":16},{"rows":6,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,4],[1,5],[1,6],[2,0],[2,5],[2,6],[3,0],[3,5],[3,6],[4,0],[4,6],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"player":[2,4],"boxes":[[2,3],[3,3],[3,4],[4,2]],"targets":[[3,1],[4,2],[4,4],[4,5]],"minMoves":17},{"rows":6,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,6],[2,0],[2,1],[2,2],[2,6],[3,0],[3,1],[3,2],[3,6],[4,0],[4,6],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"player":[1,5],"boxes":[[2,3],[2,4],[2,5],[4,3]],"targets":[[1,4],[4,1],[4,3],[4,5]],"minMoves":18},{"rows":6,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,1],[1,5],[1,6],[2,0],[2,5],[2,6],[3,0],[3,6],[4,0],[4,5],[4,6],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"player":[3,1],"boxes":[[2,2],[2,3],[3,2],[4,2]],"targets":[[3,4],[3,5],[4,1],[4,3]],"minMoves":20}];
+const LEVELS = [{"rows":5,"cols":5,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[1,4],[2,0],[2,4],[3,0],[3,4],[4,0],[4,1],[4,2],[4,3],[4,4]],"player":[2,1],"boxes":[[2,2]],"targets":[[1,3]],"minMoves":4},{"rows":5,"cols":5,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[1,4],[2,0],[2,2],[2,4],[3,0],[3,4],[4,0],[4,1],[4,2],[4,3],[4,4]],"player":[1,1],"boxes":[[2,3]],"targets":[[1,3]],"minMoves":5},{"rows":5,"cols":5,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[1,2],[1,3],[1,4],[2,0],[2,4],[3,0],[3,4],[4,0],[4,1],[4,2],[4,3],[4,4]],"player":[3,2],"boxes":[[2,2]],"targets":[[1,1]],"minMoves":6},{"rows":5,"cols":6,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[1,0],[1,3],[1,5],[2,0],[2,1],[2,5],[3,0],[3,5],[4,0],[4,1],[4,2],[4,3],[4,4],[4,5]],"player":[1,4],"boxes":[[2,3]],"targets":[[2,4]],"minMoves":6},{"rows":5,"cols":6,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[1,0],[1,5],[2,0],[2,5],[3,0],[3,3],[3,5],[4,0],[4,1],[4,2],[4,3],[4,4],[4,5]],"player":[1,3],"boxes":[[2,2],[2,3]],"targets":[[1,2],[2,3]],"minMoves":6},{"rows":5,"cols":6,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[1,0],[1,5],[2,0],[2,5],[3,0],[3,1],[3,5],[4,0],[4,1],[4,2],[4,3],[4,4],[4,5]],"player":[2,1],"boxes":[[2,3],[3,3]],"targets":[[1,4],[3,4]],"minMoves":7},{"rows":5,"cols":6,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[1,0],[1,2],[1,5],[2,0],[2,1],[2,5],[3,0],[3,5],[4,0],[4,1],[4,2],[4,3],[4,4],[4,5]],"player":[2,4],"boxes":[[2,3],[3,2]],"targets":[[1,4],[3,1]],"minMoves":8},{"rows":5,"cols":6,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[1,0],[1,3],[1,4],[1,5],[2,0],[2,5],[3,0],[3,5],[4,0],[4,1],[4,2],[4,3],[4,4],[4,5]],"player":[1,2],"boxes":[[2,2],[2,3]],"targets":[[1,2],[2,1]],"minMoves":11},{"rows":6,"cols":6,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[1,0],[1,5],[2,0],[2,2],[2,3],[2,5],[3,0],[3,5],[4,0],[4,5],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5]],"player":[2,1],"boxes":[[3,2],[4,2]],"targets":[[2,4],[4,4]],"minMoves":12},{"rows":6,"cols":6,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[1,0],[1,5],[2,0],[2,5],[3,0],[3,4],[3,5],[4,0],[4,3],[4,4],[4,5],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5]],"player":[4,2],"boxes":[[1,3],[2,2]],"targets":[[1,3],[1,4]],"minMoves":11},{"rows":6,"cols":6,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[1,0],[1,5],[2,0],[2,2],[2,5],[3,0],[3,1],[3,5],[4,0],[4,1],[4,5],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5]],"player":[4,4],"boxes":[[2,3],[3,3]],"targets":[[3,2],[4,2]],"minMoves":11},{"rows":6,"cols":6,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[1,0],[1,4],[1,5],[2,0],[2,1],[2,4],[2,5],[3,0],[3,5],[4,0],[4,4],[4,5],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5]],"player":[4,2],"boxes":[[2,3],[3,2]],"targets":[[1,3],[2,3]],"minMoves":12},{"rows":6,"cols":6,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[1,0],[1,5],[2,0],[2,5],[3,0],[3,1],[3,4],[3,5],[4,0],[4,5],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5]],"player":[4,2],"boxes":[[2,2],[3,2],[3,3]],"targets":[[1,2],[1,3],[2,1]],"minMoves":10},{"rows":6,"cols":6,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[1,0],[1,5],[2,0],[2,3],[2,5],[3,0],[3,5],[4,0],[4,2],[4,5],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5]],"player":[4,1],"boxes":[[1,3],[2,2],[3,2]],"targets":[[1,4],[2,2],[2,4]],"minMoves":13},{"rows":6,"cols":6,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[1,0],[1,5],[2,0],[2,1],[2,4],[2,5],[3,0],[3,1],[3,5],[4,0],[4,5],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5]],"player":[4,4],"boxes":[[1,3],[3,2],[4,3]],"targets":[[1,1],[1,4],[4,1]],"minMoves":15},{"rows":6,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,6],[2,0],[2,5],[2,6],[3,0],[3,2],[3,5],[3,6],[4,0],[4,6],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"player":[3,1],"boxes":[[2,2],[2,3],[4,3]],"targets":[[1,5],[4,1],[4,4]],"minMoves":14},{"rows":6,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,2],[1,6],[2,0],[2,2],[2,6],[3,0],[3,6],[4,0],[4,2],[4,5],[4,6],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"player":[4,1],"boxes":[[1,4],[3,1],[3,4]],"targets":[[1,1],[1,5],[4,3]],"minMoves":15},{"rows":6,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,3],[1,6],[2,0],[2,2],[2,6],[3,0],[3,4],[3,5],[3,6],[4,0],[4,6],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"player":[4,3],"boxes":[[2,4],[3,1],[3,2]],"targets":[[1,1],[2,3],[2,5]],"minMoves":15},{"rows":6,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,4],[1,5],[1,6],[2,0],[2,4],[2,5],[2,6],[3,0],[3,6],[4,0],[4,3],[4,6],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"player":[4,2],"boxes":[[2,1],[2,2],[3,4]],"targets":[[3,1],[3,5],[4,1]],"minMoves":17},{"rows":6,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,1],[1,4],[1,6],[2,0],[2,6],[3,0],[3,1],[3,5],[3,6],[4,0],[4,5],[4,6],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"player":[4,4],"boxes":[[2,3],[2,4],[3,3]],"targets":[[2,1],[2,4],[2,5]],"minMoves":24},{"rows":6,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,2],[1,5],[1,6],[2,0],[2,6],[3,0],[3,1],[3,2],[3,6],[4,0],[4,6],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"player":[4,1],"boxes":[[2,2],[2,4],[4,2]],"targets":[[2,1],[3,3],[4,1]],"minMoves":17},{"rows":6,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,4],[1,6],[2,0],[2,6],[3,0],[3,5],[3,6],[4,0],[4,2],[4,3],[4,6],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"player":[4,4],"boxes":[[2,2],[2,3],[3,4]],"targets":[[2,5],[3,1],[4,4]],"minMoves":19},{"rows":6,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,3],[1,6],[2,0],[2,3],[2,6],[3,0],[3,6],[4,0],[4,4],[4,5],[4,6],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"player":[3,5],"boxes":[[2,2],[2,4],[3,4]],"targets":[[2,4],[3,5],[4,3]],"minMoves":19},{"rows":6,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,6],[2,0],[2,6],[3,0],[3,2],[3,6],[4,0],[4,2],[4,4],[4,5],[4,6],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"player":[1,1],"boxes":[[2,1],[2,2],[2,4]],"targets":[[2,1],[3,1],[4,1]],"minMoves":20},{"rows":6,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,2],[1,6],[2,0],[2,6],[3,0],[3,1],[3,2],[3,3],[3,6],[4,0],[4,6],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"player":[2,1],"boxes":[[2,2],[2,5],[4,3]],"targets":[[3,5],[4,1],[4,5]],"minMoves":21},{"rows":6,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,1],[1,2],[1,6],[2,0],[2,2],[2,3],[2,6],[3,0],[3,6],[4,0],[4,6],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"player":[3,3],"boxes":[[2,4],[3,2],[3,4]],"targets":[[1,3],[2,1],[2,4]],"minMoves":23},{"rows":7,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,6],[2,0],[2,6],[3,0],[3,1],[3,6],[4,0],[4,5],[4,6],[5,0],[5,1],[5,3],[5,4],[5,5],[5,6],[6,0],[6,1],[6,2],[6,3],[6,4],[6,5],[6,6]],"player":[5,2],"boxes":[[3,3],[3,4],[4,2]],"targets":[[1,1],[1,5],[2,5]],"minMoves":20},{"rows":7,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,6],[2,0],[2,1],[2,3],[2,5],[2,6],[3,0],[3,1],[3,6],[4,0],[4,6],[5,0],[5,1],[5,4],[5,6],[6,0],[6,1],[6,2],[6,3],[6,4],[6,5],[6,6]],"player":[1,4],"boxes":[[2,2],[2,4],[3,3]],"targets":[[4,1],[4,2],[4,5]],"minMoves":22},{"rows":7,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,6],[2,0],[2,1],[2,3],[2,5],[2,6],[3,0],[3,5],[3,6],[4,0],[4,1],[4,6],[5,0],[5,1],[5,6],[6,0],[6,1],[6,2],[6,3],[6,4],[6,5],[6,6]],"player":[5,5],"boxes":[[4,3],[4,4],[5,4]],"targets":[[1,2],[5,2],[5,5]],"minMoves":22},{"rows":7,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,5],[1,6],[2,0],[2,2],[2,4],[2,5],[2,6],[3,0],[3,2],[3,6],[4,0],[4,6],[5,0],[5,4],[5,6],[6,0],[6,1],[6,2],[6,3],[6,4],[6,5],[6,6]],"player":[4,3],"boxes":[[4,2],[4,4],[5,2]],"targets":[[4,1],[5,3],[5,5]],"minMoves":23},{"rows":7,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,1],[1,2],[1,6],[2,0],[2,1],[2,6],[3,0],[3,3],[3,4],[3,6],[4,0],[4,6],[5,0],[5,4],[5,6],[6,0],[6,1],[6,2],[6,3],[6,4],[6,5],[6,6]],"player":[2,2],"boxes":[[2,3],[3,2],[4,1]],"targets":[[3,1],[5,2],[5,5]],"minMoves":24},{"rows":6,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,6],[2,0],[2,5],[2,6],[3,0],[3,2],[3,4],[3,5],[3,6],[4,0],[4,6],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"player":[4,1],"boxes":[[1,2],[2,2],[4,2],[4,5]],"targets":[[1,5],[3,1],[4,4],[4,5]],"minMoves":16},{"rows":6,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,3],[1,6],[2,0],[2,5],[2,6],[3,0],[3,3],[3,4],[3,6],[4,0],[4,6],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"player":[4,1],"boxes":[[2,2],[3,2],[3,5],[4,2]],"targets":[[2,4],[3,5],[4,4],[4,5]],"minMoves":16},{"rows":6,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,4],[1,5],[1,6],[2,0],[2,5],[2,6],[3,0],[3,5],[3,6],[4,0],[4,6],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"player":[2,4],"boxes":[[2,3],[3,3],[3,4],[4,2]],"targets":[[3,1],[4,2],[4,4],[4,5]],"minMoves":17},{"rows":6,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,6],[2,0],[2,1],[2,2],[2,6],[3,0],[3,1],[3,2],[3,6],[4,0],[4,6],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"player":[1,5],"boxes":[[2,3],[2,4],[2,5],[4,3]],"targets":[[1,4],[4,1],[4,3],[4,5]],"minMoves":18},{"rows":6,"cols":7,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,1],[1,5],[1,6],[2,0],[2,5],[2,6],[3,0],[3,6],[4,0],[4,5],[4,6],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"player":[3,1],"boxes":[[2,2],[2,3],[3,2],[4,2]],"targets":[[3,4],[3,5],[4,1],[4,3]],"minMoves":20},{"rows":6,"cols":6,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[1,0],[1,2],[1,5],[2,0],[2,5],[3,0],[3,4],[3,5],[4,0],[4,5],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5]],"player":[4,2],"boxes":[[2,2],[3,3]],"targets":[[1,3],[2,4]],"minMoves":9},{"rows":6,"cols":6,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[1,0],[1,5],[2,0],[2,3],[2,5],[3,0],[3,1],[3,5],[4,0],[4,5],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5]],"player":[1,2],"boxes":[[2,2],[3,4]],"targets":[[1,4],[4,4]],"minMoves":11},{"rows":6,"cols":6,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[1,0],[1,5],[2,0],[2,5],[3,0],[3,2],[3,5],[4,0],[4,3],[4,5],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5]],"player":[1,2],"boxes":[[2,2],[2,3]],"targets":[[3,3],[4,4]],"minMoves":12},{"rows":6,"cols":6,"walls":[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[1,0],[1,3],[1,5],[2,0],[2,5],[3,0],[3,5],[4,0],[4,4],[4,5],[5,0],[5,1],[5,2],[5,3],[5,4],[5,5]],"player":[2,4],"boxes":[[2,3],[3,1]],"targets":[[1,1],[1,4]],"minMoves":12}];
+
+// Numer planszy w zapisie i raportach to miejsce w LEVELS, więc nowe plansze trafiają na koniec listy.
+// Na trasie cztery ostatnie stoją przed dawną dziewiątą, bo tam liczba możliwych ustawień rosła naraz pięciokrotnie.
+const PATH = LEVELS.map((_, id) => id);
+PATH.splice(8, 0, ...PATH.splice(36));
+const stepOf = (id) => PATH.indexOf(id);
 
 let state = KB.load();
 if (!Array.isArray(state.solved)) state.solved = [];
-const highestSolved = state.solved.length ? Math.max(...state.solved) : -1;
-state.maxUnlocked = Math.min(LEVELS.length - 1, Math.max(state.maxUnlocked || 0, highestSolved + 1));
-const course = KidsCourse.track(state, LEVELS.map((_, i) => i), state.solved);
+// Dostęp liczymy po trasie, a w zapisie zostaje numer planszy.
+function unlock(step) {
+  state.maxUnlocked = PATH[Math.min(PATH.length - 1, Math.max(stepOf(state.maxUnlocked || 0), step))];
+}
+unlock(Math.max(-1, ...state.solved.map(stepOf)) + 1);
+const course = KidsCourse.track(state, PATH, state.solved);
 let levelIdx = course.gap ?? Math.min(LEVELS.length - 1, Math.max(0, state.curLevel ?? state.maxUnlocked ?? 0));
 let cur = null, wallSet = new Set(), targetSet = new Set(), pullableSet = new Set();
 let player = [0, 0], boxes = [], history = [], deadlocked = false;
 let moves = 0, undos = 0, resets = 0, startedAt = Date.now(), won = false, winTimer = null, audioCtx = null;
+let parked = null; // ustawienie planszy odłożonej przez 🐢; jej numer pamięta state.returnTo
 
 function key(r, c) { return r + "," + c; }
 
@@ -484,19 +506,34 @@ function loadLevel(idx, isReset = false) {
   boxes = cur.boxes.map(([r, c]) => [r, c]);
   history = [];
   setDeadlock(false);
+  const start = { level: levelIdx + 1, step: stepOf(levelIdx) + 1, boxes: boxes.length };
   if (!isReset) {
     moves = 0; undos = 0; resets = 0; startedAt = Date.now();
-    KB.logAction("level_start", { level: levelIdx + 1, boxes: boxes.length });
+    KB.logAction("level_start", start);
   } else {
     moves = 0; undos = 0; startedAt = Date.now();
-    KB.logAction("level_start", { level: levelIdx + 1, boxes: boxes.length, reset: true });
+    KB.logAction("level_start", { ...start, reset: true });
+  }
+  if (state.returnTo === levelIdx) {
+    if (parked) {
+      ({ player, boxes, history, moves, undos } = parked);
+      startedAt -= parked.elapsed;
+    }
+    forgetParked();
   }
   won = false;
   state.curLevel = levelIdx;
   KB.save(state);
   document.getElementById("win").classList.remove("show");
-  document.getElementById("lvlLabel").textContent = (levelIdx + 1) + "/" + LEVELS.length;
+  document.getElementById("lvlLabel").textContent = (stepOf(levelIdx) + 1) + "/" + PATH.length;
+  document.getElementById("easierBtn").hidden = stepOf(levelIdx) < 2;
+  document.getElementById("returnBtn").hidden = !LEVELS[state.returnTo];
   render();
+}
+
+function forgetParked() {
+  parked = null;
+  delete state.returnTo;
 }
 
 function boxAt(r, c) {
@@ -536,8 +573,8 @@ function step(dr, dc) {
     won = true;
     const sec = (Date.now() - startedAt) / 1000;
     if (!state.solved.includes(levelIdx)) state.solved.push(levelIdx);
-    state.maxUnlocked = Math.min(LEVELS.length - 1, Math.max(state.maxUnlocked || 0, levelIdx + 1));
-    state.curLevel = course.next(levelIdx) ?? (levelIdx + 1) % LEVELS.length;
+    unlock(stepOf(levelIdx) + 1);
+    state.curLevel = course.next(levelIdx) ?? PATH[(stepOf(levelIdx) + 1) % PATH.length];
     KB.save(state);
     KB.logLevel(levelIdx + 1, true, Math.floor(undos / 3), 0, moves, sec);
     KB.report(state.solved.length, state.solved.length >= LEVELS.length);
@@ -600,7 +637,7 @@ gridEl.addEventListener("pointerdown", (e) => {
       if (Math.max(Math.abs(dx), Math.abs(dy)) >= threshold) {
         if (Math.abs(dx) > Math.abs(dy)) step(0, dx > 0 ? 1 : -1);
         else step(dy > 0 ? 1 : -1, 0);
-      } else if (!moved && Math.hypot(dx, dy) < 8 && tile && gridEl.contains(tile)) {
+      } else if (!moved && tile && gridEl.contains(tile)) {
         const [r, c] = tile.dataset.idx.split(",").map(Number);
         const dr = r - player[0], dc = c - player[1];
         if (Math.abs(dr) + Math.abs(dc) === 1) step(dr, dc);
@@ -640,7 +677,27 @@ document.getElementById("undoBtn").onclick = doUndo;
 document.getElementById("resetBtn").onclick = doReset;
 document.getElementById("dlUndoBtn").onclick = doUndo;
 document.getElementById("dlRestartBtn").onclick = doReset;
-document.getElementById("lvlLabel").onclick = () => openLevelPicker(LEVELS.length, levelIdx, state, (i) => loadLevel(i));
+document.getElementById("lvlLabel").onclick = () => openLevelPicker(levelIdx, state, (id) => {
+  if (id !== state.returnTo) forgetParked();
+  loadLevel(id);
+});
+function changeBoard(id, action) {
+  KB.logAction(action, { level: id + 1, from: levelIdx + 1 });
+  beep([420], 0.06);
+  loadLevel(id);
+}
+// 🐢 prowadzi do najbliższej wcześniejszej planszy z krótszą drogą, najchętniej jeszcze niezaliczonej.
+document.getElementById("easierBtn").onclick = () => {
+  if (won) return;
+  const easier = PATH.slice(0, stepOf(levelIdx)).reverse().filter((id) => LEVELS[id].minMoves < cur.minMoves);
+  // Po kilku zejściach z rzędu ↩ wraca do planszy, od której się zaczęło. Ze ślepego zaułka wraca na jej początek.
+  if (state.returnTo === undefined) {
+    state.returnTo = levelIdx;
+    parked = deadlocked ? null : { player, boxes, history, moves, undos, elapsed: Date.now() - startedAt };
+  }
+  changeBoard(easier.find((id) => !state.solved.includes(id)) ?? easier[0], "practice");
+};
+document.getElementById("returnBtn").onclick = () => { if (!won) changeBoard(state.returnTo, "return"); };
 document.getElementById("nextBtn").onclick = () => loadLevel(state.curLevel);
 window.addEventListener("resize", render);
 if (window.ResizeObserver) new ResizeObserver(render).observe(document.getElementById("boardWrap"));
@@ -654,7 +711,7 @@ requestAnimationFrame(render);
 
 (function() {
   const FIRST_GOAL = "Każda skrzynka potrzebuje swojej gwiazdki.";
-  const CFG = {"title": "Ukryty Skarb", "demo": "🔴 ➡ 📦 ➡ ⭐", "speech": "Popchnij każdy klocek na gwiazdkę. Pamiętaj, że klocka nie da się ciągnąć.", "legend": [{"icon": "1/36", "bg": "#FFFFFF", "fg": "#3E2A14", "label": "Poziomy", "say": "Wybierz poziom."}, {"icon": "⬆➡", "bg": "#43B047", "fg": "#FFFFFF", "label": "Ruch bohatera", "say": "Przesuń palcem albo dotknij strzałki."}, {"icon": "↩", "bg": "#F29F32", "fg": "#FFFFFF", "label": "Cofnij", "say": "Cofnij ostatni krok."}, {"icon": "↺", "bg": "#EAD9B7", "fg": "#3E2A14", "label": "Od nowa", "say": "Spróbuj od początku."}, {"icon": "?", "bg": "#2D88D8", "fg": "#FFFFFF", "label": "Pomoc", "say": "Posłuchaj zasad."}, {"icon": "⬅", "bg": "#EAD9B7", "fg": "#3E2A14", "label": "Wróć", "say": "Strzałka w lewym górnym rogu wraca do listy gier."}]};
+  const CFG = {"title": "Ukryty Skarb", "demo": "🔴 ➡ 📦 ➡ ⭐", "speech": "Popchnij każdy klocek na gwiazdkę. Pamiętaj, że klocka nie da się ciągnąć.", "legend": [{"icon": "1/40", "bg": "#FFFFFF", "fg": "#3E2A14", "label": "Poziomy", "say": "Wybierz poziom."}, {"icon": "⬆➡", "bg": "#43B047", "fg": "#FFFFFF", "label": "Ruch bohatera", "say": "Przesuń palcem albo dotknij strzałki."}, {"icon": "🐢", "bg": "#FFFFFF", "fg": "#3E2A14", "label": "Łatwiej", "say": "Żółw prowadzi do prostszej zabawy."}, {"icon": "↩", "bg": "#176C78", "fg": "#FFFFFF", "label": "Powrót", "say": "Wróć do odłożonego zadania."}, {"icon": "↶", "bg": "#F29F32", "fg": "#FFFFFF", "label": "Cofnij", "say": "Cofnij ostatni krok."}, {"icon": "↺", "bg": "#EAD9B7", "fg": "#3E2A14", "label": "Od nowa", "say": "Spróbuj od początku."}, {"icon": "?", "bg": "#2D88D8", "fg": "#FFFFFF", "label": "Pomoc", "say": "Posłuchaj zasad."}, {"icon": "⬅", "bg": "#EAD9B7", "fg": "#3E2A14", "label": "Wróć", "say": "Strzałka w lewym górnym rogu wraca do listy gier."}]};
   function kbSpeak(txt) {
     try {
       if (window.KidsBridge && window.KidsBridge.speak) {

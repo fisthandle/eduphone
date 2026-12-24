@@ -31,18 +31,19 @@
     width:min(510px,96vw); max-width:none; max-height:calc(100% - 64px); margin:auto; top:54px }
   dialog::backdrop { background:#15364aae }
   .row { display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px }
-  #legend,#levels { display:grid; gap:6px; grid-template-columns:repeat(4,minmax(0,1fr)) }
+  #legend,#levels { display:grid; gap:6px; grid-template-columns:repeat(5,minmax(0,1fr)) }
   #legend { grid-template-columns:repeat(3,minmax(0,1fr)) }
   #legend button { font-size:13px; padding:2px; line-height:1.15 }
   #legend span { display:block; font-size:21px; height:26px }
   #legend svg { width:26px; height:26px }
-  #levels button { font-size:17px }
+  #levels button { font-size:15px; padding:2px }
   #levels .here { border-color:#e57928; box-shadow:0 0 0 2px #e57928 }
   @media (orientation:landscape) {
     body { grid-template-columns:68px minmax(0,1fr); grid-template-rows:minmax(0,1fr) 50px }
     header { grid-row:1/3; flex-direction:column; padding:57px 3px 4px; justify-content:center }
     header button { width:60px; padding:0 }
     #legend { grid-template-columns:repeat(4,minmax(0,1fr)) }
+    #levels { grid-template-columns:repeat(10,minmax(0,1fr)) }
     dialog { width:min(650px,95vw) }
   }
 </style>
@@ -129,6 +130,8 @@ const KB = {
 </script>
 <script>window.KIDS_STUDIO_CFG = { gameId: "rzeka-i-sluza", quickRound: false, lang: "pl-PL", quietWinCheer: true, ownHintLimitVoice: true };</script>
 <script src="/_shared/kids-studio.js"></script>
+<script src="queue.js"></script>
+<script src="queue-view.js"></script>
 <script>
 
 const LINES = {
@@ -150,6 +153,7 @@ const LINES = {
     m14: "Zasil śluzę i przepraw statek.",
     m15: "Ocal wioskę i przepraw dwa statki.",
     m16: "Wypróbuj własne pomysły!",
+    queue: "Przepraw wszystkie łódki!",
     gate: "Dotknij złotego uchwytu na bramie. Gdy woda mocno napiera, brama ani drgnie.",
     valve: "Dotknij koła w murze. Obracające się koło oznacza otwarty zawór. Dotknij jeszcze raz, żeby go zamknąć.",
     boat: "Dotknij statku, żeby popłynął przez otwartą bramę.",
@@ -171,6 +175,8 @@ const LINES = {
     lift: "Sprawdź, które koło łączy różne poziomy wody.",
     passage: "Czy przed statkiem jest wolne przejście?",
     pier: "W środku jest miejsce na jeden statek.",
+    full: "Brakuje miejsca. Co możesz zmienić?",
+    tank: "Jedna kreska w zbiorniku to jedno napełnienie komory.",
     empty: "Zapas się skończył. Spróbuj jeszcze raz.",
     flood: "Woda zalewa brzeg! Owce uciekają!",
     dry: "Za mało wody dla ryb!",
@@ -201,6 +207,7 @@ const LINES = {
     m14: "Feed the lock and sail through.",
     m15: "Protect the village and move both boats.",
     m16: "Test your own ideas!",
+    queue: "Get every boat through!",
     gate: "Tap the gold handle on a gate. Strong water pressure holds it shut.",
     valve: "Tap a wheel in the wall. A spinning wheel means the valve is open. Tap again to close it.",
     boat: "Tap a boat to sail through an open gate.",
@@ -222,6 +229,8 @@ const LINES = {
     lift: "Which wheel connects different water levels?",
     passage: "Is there a clear path for the boat?",
     pier: "There is room for one boat inside.",
+    full: "There is no room left. What can you change?",
+    tank: "One mark on the tank fills the lock once.",
     empty: "The tank is empty. Try again.",
     flood: "Water over the bank! The sheep are running away!",
     dry: "The fish need more water!",
@@ -303,14 +312,16 @@ const saved = KB.load() || {};
 const store = {
   lang: saved.lang === "en" ? "en" : "pl", hints: {...saved.hints}, hintsAtWin: {...saved.hintsAtWin},
   courseSig: saved.courseSig,
-  missionIdx: Math.min(15, Math.max(0, saved.missionIdx | 0)),
-  done: Array.isArray(saved.done) ? saved.done.filter(n => n >= 1 && n <= 15) : []
+  missionIdx: Math.min(39, Math.max(0, saved.missionIdx | 0)),
+  done: Array.isArray(saved.done) ? saved.done.filter(n => PATH.includes(n)) : []
 };
 let W, H, level, phase, lock, river, drag, gesture, won, startTime, moves, mistakes, pulse, lastTime;
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const words = key => LINES[store.lang][key];
 const save = () => KB.save(store);
-const course = KidsCourse.track(store,15,store.done);
+const course = KidsCourse.track(store,PATH,store.done);
+const stepOf = n => PATH.indexOf(n)+1;
+const goalKey = () => QUEUE[level] ? "queue" : "m"+level;
 const paused = () => help.open || picker.open || document.hidden;
 const hints = () => clamp(store.hints[level] | 0, 0, 2);
 function speak(key, cheer = false) {
@@ -318,17 +329,17 @@ function speak(key, cheer = false) {
 }
 function warn(key) {
   mistakes++;
-  KB.logAction("mistake", {level, reason:key});
+  KB.logAction("mistake", {level, reason:key, failed:true});
   if (KidsVoice.remind(words(key))) speak(key);
 }
-function highlight(kind, index = 0, line) {
-  pulse = {kind, index, line, left:3};
+function highlight(kind, index = 0, line, way) {
+  pulse = {kind, index, line, way, left:3};
 }
 function sync() {
   const en = store.lang === "en";
   window.KIDS_STUDIO_CFG.lang = en ? "en-US" : "pl-PL";
   document.documentElement.lang = store.lang;
-  $("btnLevels").textContent = level === 16 ? "🛠️" : level + "/15";
+  $("btnLevels").textContent = level === 16 ? "🛠️" : stepOf(level) + "/" + PATH.length;
   $("btnLang").textContent = en ? "EN" : "PL";
   $("btnHint").hidden = level === 16 || won;
   $("btnHint").textContent = "💡" + (2 - hints());
@@ -336,13 +347,15 @@ function sync() {
   $("btnMode").hidden = level !== 16;
   $("btnMode").textContent = phase === "river" ? "🚢" : "🌊";
   $("btnNext").hidden = !won;
-  $("goal").textContent = won ? "⭐ " + words("win") : words("m" + level);
+  $("goal").textContent = won ? "⭐ " + words("win") : words(goalKey());
   $("btnHelpPlay").textContent = en ? "▶ PLAY!" : "▶ GRAJ!";
   $("helpTitle").textContent = en ? "How to play" : "Jak grać?";
   $("pickerTitle").textContent = en ? "Choose a level" : "Wybierz poziom";
 }
 function load(n, mode = n >= 9 && n < 16 ? "river" : "lock") {
   gesture?.cancel();
+  // Ślad nieudanej próby: które łódki jechały na której kresce wody.
+  const past = level === n && !won && lock?.rides;
   level = n;
   phase = mode;
   store.missionIdx = level - 1;
@@ -354,9 +367,11 @@ function load(n, mode = n >= 9 && n < 16 ? "river" : "lock") {
   river = phase === "river" ? makeRiver() : null;
   if (river) { hydraulics(); river.q = river.k.map(k => k*Math.sqrt(river.upstreamLevel)); }
   lock = phase === "lock" ? makeLock() : null;
+  if (lock && past) lock.past = past;
+  if (lock?.queue) glide(0);
   KB.logAction("level_start", {level, mode:level === 16 ? "sandbox" : "puzzle", scored:level !== 16, activity:phase});
   sync();
-  if (KidsVoice.changedGoal(level)) speak("m" + level);
+  if (KidsVoice.changedGoal(goalKey())) speak(goalKey());
 }
 function finish() {
   if (won || level === 16) return;
@@ -365,15 +380,18 @@ function finish() {
   const used = KidsHints.finish(store, level, hints(), true);
   save();
   KB.logLevel(level, true, mistakes, used, moves, (Date.now() - startTime) / 1000);
-  KB.report(store.done.length, store.done.length >= 15);
+  KB.report(store.done.length, store.done.length >= PATH.length);
   sync();
   playSfx("win");
   if (level === 15 || KidsVoice.praise()) {
-    speak(phase === "river" ? "riverWin" : lock.ships.length > 1 ? "pairWin" : "win", true);
+    speak(phase === "river" ? "riverWin" : lock.ships.length > 1 && !lock.queue ? "pairWin" : "win", true);
   }
 }
 function hint() {
   if (won || level === 16 || lock?.ships.some(s => s.travel)) return;
+  // Gdy wody i tak nie starczy, pomaga tylko nowa próba. Taka odpowiedź nie zużywa podpowiedzi.
+  if (lock?.queue && forgottenWheel() < 0 && !queueRoute()) lock.empty = true;
+  if (lock?.empty) return speak("empty");
   if (hints() >= 2) {
     KB.logAction("hint_blocked", {level, hintsUsed:hints()});
     if (KidsVoice.remind(words("hint_done"))) speak("hint_done");
@@ -390,16 +408,22 @@ function hint() {
     highlight("stone");
     return speak("split");
   }
-  if (lock.empty) return speak("empty");
-  const {kind,index,line} = lockCue();
-  highlight(kind,index,line);
-  speak(line);
+  const {kind,index,line,way} = lockCue();
+  if (line !== "isolate" || lock.queue) { highlight(kind,index,line,way); return speak(line); }
+  // Obwódka i tak czeka przy winnej bramie, więc druga podpowiedź pokazuje, co z nią zrobić.
+  const gate = lock.walls[index];
+  gate.leaked = 1;
+  gate.ghost = hints() === 2;
+  speak(gate.ghost ? "gate" : line);
 }
 // Pierwsze dwa zadania i żarówka prowadzą do tego samego elementu.
 // Gotowa brama za statkiem nie jest wskazówką, którędy płynąć.
 function lockCue() {
-  const boat = lock.ships.find(s => !s.arrived && s.zone > 0 && s.zone <= lock.n)
-    || lock.ships.find(s => !s.arrived);
+  if (lock.queue) return queueCue();
+  const waiting = lock.ships.filter(s => !s.arrived);
+  // Brama otwarta dla statku, który na nią czeka, nie jest pomyłką, choćby drugi czekał przy innej.
+  const boat = waiting.find(s => s.zone > 0 && s.zone <= lock.n)
+    || waiting.find(s => lock.walls[crossing(s)].open) || waiting[0];
   const i = crossing(boat);
   const other = lock.walls.findIndex((w,j) => i !== j && w.open);
   if (other >= 0) return {kind:"gate",index:other,line:"isolate"};
@@ -409,17 +433,49 @@ function lockCue() {
   if (matched(i)) return {kind:"gate",index:i,line:"passage"};
   return {kind:"valve",index:i,line:"lift"};
 }
+// W kolejce wskazuje pierwszy ruch najoszczędniejszej drogi, ale najpierw to, przez co ucieka woda.
+function queueCue() {
+  const open = leakingGate(), late = forgottenWheel(), wheel = lock.walls.findIndex(w => w.valve);
+  if (open >= 0) return {kind:"gate",index:open,line:"isolate"};
+  if (late >= 0) return {kind:"valve",index:late,line:"leak"};
+  const [kind,index,way] = queueRoute()?.[0] ?? [];
+  if (kind === "valve") return wheel < 0 ? {kind,index,line:"lift"} : {kind,index:wheel,line:"leak"};
+  if (kind === "boat") return {kind,index,way,line:way === lock.ships[index].dir ? "boat" : "passage"};
+  return {kind,index,line:lock.walls[index]?.open ? "isolate" : matched(index) ? "passage" : "pressure"};
+}
+// Woda z otwartego koła zaraz się wyrówna, więc drogę liczymy już od wyrównanych poziomów.
+function queueRoute(anyone) {
+  const {walls,n,ships} = lock, h = lock.heights.slice(), v = walls.findIndex(w => w.valve);
+  let {tank} = lock;
+  if (leakingGate() < 0 && v >= 0) {
+    if (v === n) { const fill = Math.min(1-h[n],tank); h[n] += fill; tank -= fill; }
+    else if (v) { const even = (h[1]+h[2])/2; h[1] = Math.min(.55,even); h[2] = Math.max(.45,even); }
+    else h[1] = 0;
+  }
+  return queuePlan({boats:ships, h:h.slice(1,-1), gate:walls.findIndex(w => w.open)},tank,anyone);
+}
+// Otwarta brama, przez którą leci woda z koła przy innej ścianie.
+const leakingGate = () => lock.walls.findIndex((w,i) => w.open && lock.walls.some((o,j) => j !== i && o.valve));
+// Dwa otwarte koła przepuszczają wodę prosto do rzeki. Winne jest to, które zostało otwarte wcześniej.
+function forgottenWheel() {
+  const {walls,late} = lock;
+  return walls[late]?.valve && walls.some((w,i) => i !== late && w.valve) ? late : -1;
+}
 
 // A chamber holds one unit between the two approach levels. The middle
 // connection transfers the same volume out of one chamber and into the other.
 function makeLock(supply) {
-  const n = [7,8,15,16].includes(level) ? 2 : 1;
-  const capacity = ({5:1.10,8:.58,14:1.12,15:.62})[level] ?? Infinity;
+  const queue = QUEUE[level];
+  const n = queue ? queue.start.length : [7,8,15,16].includes(level) ? 2 : 1;
+  // Pod ostatnią kreską zostaje trochę wody na drobny wyciek, ale za mało, żeby kogoś unieść.
+  const capacity = queue ? (queue.tank+.35)/n : ({5:1.10,8:.58,14:1.12,15:.62})[level] ?? Infinity;
   const inside = [1,2,3,4,7,14].includes(level);
   const start = [1,3,5].includes(level) ? 1 : level === 4 ? .5 : 0;
   const walls = Array.from({length:n+1}, () => ({
-    open:false, valve:level === 4, lift:0, shake:0, angle:0, q:0
+    open:false, valve:level === 4, lift:0, shake:0, angle:0, q:0, through:0, leaked:0, ghost:false, run:0
   }));
+  if (queue) return {n, queue, walls, ships:queueBoats(queue), heights:[0,...queue.start,1],
+    capacity, tank:capacity, empty:false, bubble:0, spill:0, wasted:0, rides:[], past:[], portion:Array(n+2).fill(0)};
   function ship(dir) {
     const zone = inside ? 1 : dir === 1 ? 0 : n + 1;
     return {id:dir === 1 ? "red" : "yellow", zone, dir, travel:0, arrived:false,
@@ -430,17 +486,34 @@ function makeLock(supply) {
   return {n, walls, ships, heights:n === 1 ? [0,start,1] : [0,0,1,1],
     capacity, tank:supply ?? capacity, empty:false, bubble:0, spill:0};
 }
-const crossing = ship => ship.zone - (ship.dir < 0 ? 1 : 0);
+const crossing = (ship, way = ship.dir) => ship.zone - (way < 0 ? 1 : 0);
 const matched = i => Math.abs(lock.heights[i+1] - lock.heights[i]) < .012;
-function lockAction(kind, index) {
+// Czy w tej chwili nic nie zatrzyma statku na drodze przez bramę.
+function clearWay(s, way) {
+  const i = crossing(s,way);
+  return lock.walls[i].open && !lock.walls.some((w,j) => i !== j && w.valve) && hasRoom(s,s.zone+way);
+}
+function hasRoom(s, zone) {
+  const {ships,n,queue} = lock, others = ships.filter(o => o !== s && !o.arrived);
+  if (!queue) return !others.some(o => o.zone > 0 && o.zone <= n);
+  if (zone < 1 || zone > n) return true;
+  return others.reduce((sum,o) => sum + (bound(o) === zone ? o.size : 0),s.size) <= 2;
+}
+// Statek w drodze liczy się już tam, dokąd płynie.
+const sailing = s => s.travel && !s.back;
+const bound = s => sailing(s) ? s.zone+s.way : s.zone;
+function lockAction(kind, index, way) {
   const {walls, ships, n} = lock;
-  if (ships.some(s => s.travel)) return;
+  const s = kind === "boat" && ships.find(s => s.id === index);
+  if (s && sailing(s)) return;
+  // Dotknięcie w czasie przeprawy poczeka, aż statek przepłynie. W kolejce drugi może ruszyć zaraz za pierwszym.
+  if (ships.some(sailing) && !(s && lock.queue)) { lock.later = [kind,index,way]; return; }
   moves++;
+  lock.changed = true;
   pulse = null;
   KB.logAction(kind, {level,index});
-  if (kind === "boat") {
-    const s = ships.find(s => s.id === index);
-    const i = crossing(s);
+  if (s) {
+    const i = crossing(s,way);
     if (!walls[i].open) {
       if (matched(i) && !walls.some(w => w.open)) highlight("gate",i);
       else walls[i].shake = .55;
@@ -454,18 +527,22 @@ function lockAction(kind, index) {
       warn("leak");
       return;
     }
-    if (ships.some(o => o !== s && !o.arrived && o.zone > 0 && o.zone <= n)) {
-      warn("pier");
+    s.way = way ?? s.dir;
+    if (!hasRoom(s,s.zone+s.way)) {
+      if (lock.queue) playSfx("thud");
+      warn(lock.queue ? "full" : "pier");
       return;
     }
-    s.travel = .001;
-    playSfx("horn");
+    if (lock.queue) s.next = freeSeat(s,s.zone+s.way);
+    s.travel = Math.max(s.travel,.001);
+    s.back = false;
+    playSfx(s.size === 1 ? "splash" : "horn");
     return;
   }
   const w = walls[index];
   if (kind === "valve") {
     const other = walls.findIndex(o => o !== w && o.valve);
-    if (!w.valve && n===2 && Number.isFinite(lock.capacity) && other>=0) {
+    if (!w.valve && n===2 && !lock.queue && Number.isFinite(lock.capacity) && other>=0) {
       // On the small tank the distributor can feed just one pipe at a time.
       highlight("valve",other);
       playSfx("thud");
@@ -473,6 +550,7 @@ function lockAction(kind, index) {
       return;
     }
     w.valve = !w.valve;
+    if (w.valve) lock.late = other;
     playSfx("valve");
     return;
   }
@@ -480,7 +558,7 @@ function lockAction(kind, index) {
   if (!w.open && (!matched(index) || other !== -1)) {
     w.shake = .55;
     playSfx("splash");
-    if (other !== -1) { highlight("gate",other); warn("isolate"); }
+    if (other !== -1) { highlight("gate",other); walls[other].leaked = 1; warn("isolate"); }
     else { highlight("valve",index,"lift"); warn("pressure"); }
     return;
   }
@@ -509,17 +587,27 @@ function stepLock(dt) {
     if (i < n) h[i+1] -= v;
     w.q = v/dt;
   }
+  const cue = lock.queue ? {line:"isolate",index:leakingGate()} : lockCue();
   for (let i=0; i<=n; i++) {
-    if (!walls[i].open) continue;
-    if (i === 0) h[1] = 0;
-    else if (i === n) {
+    const w = walls[i];
+    let flow = 0;
+    if (w.open && i === 0) { flow = h[1]; h[1] = 0; }
+    else if (w.open && i === n) {
       // A leak through an open upstream gate still draws from the tank.
-      const refill = Math.min(1-h[n],lock.tank);
-      h[n] += refill;
-      lock.tank -= refill;
-      if (!matched(i)) { walls[i].open=false; walls[i].shake=.55; }
+      flow = Math.min(1-h[n],lock.tank);
+      h[n] += flow;
+      lock.tank -= flow;
+      if (!matched(i)) { w.open=false; w.shake=.55; }
     }
-    else h[1] = h[2] = (h[1]+h[2])/2;
+    else if (w.open) {
+      const even = (h[1]+h[2])/2;
+      flow = h[2]-Math.min(even,.55); // tędy płynie też woda, która zaraz przeleje się przez próg dolnej komory
+      h[1] = h[2] = even;
+    }
+    w.through += (flow/dt-w.through)*Math.min(1,dt*8);
+    // Winna jest otwarta brama, której statek teraz nie potrzebuje. Obwódka czeka, aż ucieknie przez nią trochę wody.
+    if (w.open && cue.line === "isolate" && cue.index === i) w.leaked += Math.abs(flow);
+    else { w.leaked = 0; w.ghost = false; }
   }
   // Low chamber has an overflow weir. The raised upper sill retains water.
   lock.spill = n === 2 ? Math.max(0,h[1]-.55) : 0;
@@ -532,7 +620,12 @@ function stepLock(dt) {
       else h[2]=h[1];
     }
   }
-  if (lock.tank <= 0 && !lock.empty && !matched(n) && ships.some(s => s.dir>0 && !s.arrived)) {
+  if (lock.queue) {
+    const late = forgottenWheel();
+    lock.wasted = late < 0 ? 0 : lock.wasted+Math.abs(walls[late].q)*dt;
+    countRides(dt);
+  }
+  if (!lock.empty && (lock.queue ? outOfWater() : lock.tank <= 0 && !matched(n) && ships.some(s => s.dir>0 && !s.arrived))) {
     lock.empty = true;
     warn("empty");
   }
@@ -542,15 +635,48 @@ function stepLock(dt) {
     lock.bubble = .28;
   }
   for (const s of ships) {
-    if (!s.travel || walls[crossing(s)].lift < .98) continue;
+    if (!s.travel || s.held) continue;
+    if (s.back) {
+      s.travel = Math.max(0,s.travel-dt*4);
+      s.back = s.travel > 0;
+      continue;
+    }
+    if (walls[crossing(s,s.way)].lift < .98) continue;
     s.travel += dt*1.35;
     if (s.travel < 1) continue;
     s.travel = 0;
-    s.zone += s.dir;
-    s.arrived = s.zone === 0 || s.zone === n+1;
+    s.zone += s.way;
+    s.seat = s.next;
+    s.arrived = s.zone === (s.dir > 0 ? n+1 : 0);
     if (s.arrived && level === 16) { s.arrived = false; s.dir *= -1; }
     if (ships.every(o => o.arrived)) finish();
   }
+  if (lock.later && !ships.some(s => s.travel)) {
+    const next = lock.later;
+    lock.later = null;
+    if (!won) lockAction(...next);
+  }
+}
+// Która porcja wody kogo przewiozła. Kreska zbiornika pokazuje potem swoich pasażerów.
+function countRides(dt) {
+  const {walls,ships,portion,n,rides} = lock;
+  walls.forEach((w,i) => {
+    w.run = w.valve ? w.run+Math.abs(w.q)*dt : 0;
+    if (w.run*n < .5 || !matched(i)) return;
+    w.run = 0;
+    const p = i === n ? clamp(Math.round((lock.capacity-lock.tank)*n),1,lock.queue.tank) : portion[i+1];
+    portion[i] = p;
+    portion[i+1] = 0;
+    const carried = rides[p] ||= [];
+    for (const s of ships) if (!s.arrived && (s.zone === i && i || s.zone === i+1 && i < n) && !carried.includes(s.id)) carried.push(s.id);
+  });
+}
+// Mówimy o braku wody dopiero po próbie: woda stoi, nie ma już całej kreski i nikt więcej nie dopłynie.
+function outOfWater() {
+  const {walls,ships,n} = lock;
+  if (!lock.changed || lock.tank*n >= 1 || ships.some(s => s.travel) || walls.some(w => Math.abs(w.q) > .01)) return false;
+  lock.changed = false;
+  return !ships.every(s => s.arrived) && !queueRoute(true);
 }
 
 // The reaches are in series within each branch. Local head losses add as
@@ -721,7 +847,7 @@ function drawWaterZone(x0, x1, topY, botY, c1, c2, timeSec, turbulence = 0) {
   ctx.beginPath();
   ctx.moveTo(x0, topY);
   const step = Math.max(6, Math.min(12, (x1 - x0) / 8));
-  for (let x = x0; x <= x1 + 1; x += step) {
+  for (let x = x0; x < x1 + step; x += step) {
     const cx = Math.min(x1, x);
     const wave = Math.sin(cx * 0.06 + timeSec * (3.2 + turbulence * 2.5)) * amp;
     ctx.lineTo(cx, topY + wave);
@@ -735,7 +861,7 @@ function drawWaterZone(x0, x1, topY, botY, c1, c2, timeSec, turbulence = 0) {
   ctx.strokeStyle = turbulence > 0.35 ? "rgba(255,255,255,0.88)" : "rgba(255,255,255,0.62)";
   ctx.lineWidth = turbulence > 0.35 ? 3.5 : 2.5;
   ctx.beginPath();
-  for (let x = x0; x <= x1 + 1; x += step) {
+  for (let x = x0; x < x1 + step; x += step) {
     const cx = Math.min(x1, x);
     const wy = topY + Math.sin(cx * 0.06 + timeSec * (3.2 + turbulence * 2.5)) * amp;
     if (x === x0) ctx.moveTo(cx, wy); else ctx.lineTo(cx, wy);
@@ -962,35 +1088,75 @@ function ring(x,y,t) {
   disk(x,y,31+4*Math.sin(5*t),"#fff5b233","#fffce9",5);
   disk(x,y,28+4*Math.sin(5*t),"transparent","#ff9f19",3);
 }
+function arrow(x,y,dir,size) {
+  ctx.beginPath();
+  ctx.moveTo(x-dir*size,y); ctx.lineTo(x+dir*size,y);
+  ctx.moveTo(x+dir*size*.1,y-size*.75); ctx.lineTo(x+dir*size,y); ctx.lineTo(x+dir*size*.1,y+size*.75);
+  ctx.lineCap = ctx.lineJoin = "round";
+  for (const [color,w] of [["#0d4c78",7],["white",4]]) { ctx.strokeStyle=color; ctx.lineWidth=w; ctx.stroke(); }
+}
 function highlighted(kind,i) { return pulse?.kind === kind && pulse.index === i; }
 function waterLevelToY(h) { return H-100 - h*(H-100-Math.max(128,H*.37)); }
 function zoneX(zone) { return level === 1 ? (zone-.5)/2 : (zone+.5)/(lock.n+2); }
-function wallX(i) { return level === 1 ? W/2 : W*(i+1)/(lock.n+2); }
+function wallX(i) { return level === 1 ? W/2 : lock.queue ? queueScene().walls[i] : W*(i+1)/(lock.n+2); }
 function handleY(w) { return 64 + (1-w.lift)*Math.min(32,H*.05); }
 function boatPosition(s) {
+  if (lock.queue) return s.at;
   const x = zoneX(s.zone) + s.dir*s.travel/(level === 1 ? 2 : lock.n+2);
   return {x:x*W,y:waterLevelToY(lock.heights[s.zone])-14};
+}
+// Prąd w prześwicie otwartej bramy: strzałki w wodzie i piana na wierzchu.
+function drawCurrent(i,t) {
+  const w = lock.walls[i], x = wallX(i), dir = -Math.sign(w.through);
+  const top = waterLevelToY(Math.min(lock.heights[i],lock.heights[i+1]));
+  const bottom = lock.n===2 && i>0 ? waterLevelToY(.45)+27 : H-76;
+  const strength = clamp((Math.abs(w.through)-.06)*4), rows = clamp(Math.floor((bottom-top)/46),1,4);
+  ctx.save();
+  for (let row=0;row<rows;row++) for (let j=0;j<2;j++) {
+    const f = (t*.75+j/2+row*.3)%1;
+    ctx.globalAlpha = strength*Math.min(1,3*Math.sin(f*Math.PI));
+    arrow(x+dir*(f-.4)*112,rows===1 ? (top+bottom)/2+2 : top+36+row*46,dir,9);
+  }
+  ctx.globalAlpha = strength;
+  for (let j=0;j<14;j++) {
+    const f = (t*.9+j*.382)%1;
+    disk(x+dir*(f-.35)*116,top+2+3*Math.sin(j*5+t*9),(3+j%4)*(1.2-f*.7),"#ffffffe0","#bfeeff",1);
+  }
+  ctx.restore();
 }
 function drawTank(x,y,value,empty) {
   box(x-41,y-15,82,30,9,"#f1faff");
   if (value > .01) box(x-37,y-11,74*value,22,6,"#249eda",null);
   label(x,y,empty ? "↺" : "💧",20,empty ? "#b83223" : ink);
 }
+function drawPanel(x,bottom) {
+  const w = lock.queue ? GATE : 34;
+  box(x-w/2,8,w,bottom-8,6,"#496576");
+  for (let j=14;j<bottom-12;j+=18) box(x-w/2+4,j,w-8,12,2,"#88a4ae","#314d5c",1);
+}
 function drawWall(w,i,t,cue) {
   const x = wallX(i), y = handleY(w), wheelY = H-39;
   const dx = Math.sin(t*75)*w.shake*9;
   const c = ["#118de1","#31bca9","#ef5244"][i===lock.n ? 2 : i];
-  const base = H-76, bottom = base - w.lift*(base-88);
+  const base = H-76, foot = lock.queue ? gateFoot(i) : base, bottom = foot - w.lift*(foot-88);
+  if (Math.abs(w.through)>.06) drawCurrent(i,t);
   // Steel gate slides into an overhead housing. The valve stays in the sill.
-  box(x-17+dx,8,34,bottom-8,6,"#496576");
-  for (let j=14;j<bottom-12;j+=18) box(x-13+dx,j,26,12,2,"#88a4ae","#314d5c",1);
+  drawPanel(x+dx,bottom);
+  if (w.ghost) {
+    ctx.save();
+    ctx.globalAlpha = .55;
+    drawPanel(x,88+clamp((t%2.2-.3)/1.2)*(foot-88));
+    ctx.restore();
+  }
   box(x-24,4,48,13,4,"#526e7f");
-  if (cue?.kind === "gate" && cue.index === i) ring(x,y,t);
+  // Obwódka czeka, aż dziecko zamknie bramę. Ptaszek „otwarte” przeczyłby jej, więc wtedy znika.
+  const guilty = w.leaked>.35;
+  if (guilty || cue?.kind === "gate" && cue.index === i) ring(x,y,t);
   box(x-23+dx,y-23,46,46,12,"#996322");
   box(x-23+dx,y-26,46,45,12,gold);
   box(x-14+dx,y-14,28,21,6,"#814b1b","#fff2ac",3);
   box(x-17+dx,y-6,34,9,4,"#ffe48a","#66431b");
-  if (w.open) label(x,101,"✓",25,"#165936");
+  if (w.open && !guilty) label(x,101,"✓",25,"#165936");
   if (w.shake>0) {
     const sign = lock.heights[i+1] > lock.heights[i] ? 1 : -1;
     const surface = waterLevelToY(Math.max(lock.heights[i],lock.heights[i+1]));
@@ -1001,7 +1167,7 @@ function drawWall(w,i,t,cue) {
   }
   if (level === 1) return;
   box(x-34,base,68,76,6,"#7e94a0");
-  if (cue?.kind === "valve" && cue.index === i && !(w.valve && cue.line === "lift")) ring(x,wheelY,t);
+  if (lock.wasted>.35 && lock.late === i || cue?.kind === "valve" && cue.index === i && !(w.valve && cue.line === "lift")) ring(x,wheelY,t);
   ctx.save();
   ctx.translate(x,wheelY);
   ctx.rotate(w.angle);
@@ -1017,7 +1183,7 @@ function drawWall(w,i,t,cue) {
   if (Math.abs(w.q)>.015) {
     const dir = -Math.sign(w.q);
     drawFlowJet(x+dir*27,wheelY,w.q,t);
-    label(x+dir*(35+(t*33)%22),wheelY,dir===1 ? "➜" : "⬅",22,"white");
+    arrow(x+dir*(38+(t*33)%22),wheelY,dir,9);
     for (let j=0;j<6;j++) {
       const f = (j/6+t*.7)%1;
       disk(x+dir*(31+8*Math.sin(f*9)),wheelY-f*(wheelY-waterLevelToY(lock.heights[dir>0 ? i+1 : i])),3,"#ffffff66","#e8ffff",1);
@@ -1025,6 +1191,7 @@ function drawWall(w,i,t,cue) {
   }
 }
 function drawLock(t) {
+  if (lock.queue) return drawQueue(t);
   drawSkyAndHills(t,.5);
   const {n,ships,heights,walls} = lock;
   const first = level===1 ? 1 : 0;
@@ -1032,7 +1199,7 @@ function drawLock(t) {
   for (let i=first;i<=n+1;i++) {
     const x = zoneX(i)*W;
     const y = waterLevelToY(heights[i]);
-    drawWaterZone(x-width/2,x+width/2,y,H,"#41cce6","#12639f",t);
+    drawWaterZone(x-width/2,x+width/2+1,y,H,"#41cce6","#12639f",t); // zakładka, bo w otwartej bramie widać szew
     for (let j=0;j<12;j++) {
       const px = x-width*.38 + (j*.31+t*.025)%1*width*.76;
       box(px,y+10+(j*.43%1)*(H-y-20),10,2,1,"#eaffff55",null);
@@ -1259,21 +1426,46 @@ function cellAt(p) {
   }
   return null;
 }
-function tapLock(p) {
-  const {walls,ships} = lock;
-  for (const s of ships) {
+// Co leży pod palcem: statek ma pierwszeństwo przed bramą i kołem.
+function pick(p) {
+  const {walls,ships,n,queue} = lock;
+  if (queue) {
+    const s = queueBoatAt(p);
+    if (s) return {kind:"boat",index:s.id};
+  } else for (const s of ships) {
     if (s.arrived) continue;
     const pos = boatPosition(s);
-    if (Math.abs(p.x-pos.x)<=Math.max(28,Math.min(49,W/(lock.n+2)*.35)) &&
+    if (Math.abs(p.x-pos.x)<=Math.max(28,Math.min(49,W/(n+2)*.35)) &&
         p.y>=pos.y-32 && p.y<=pos.y+(walls[crossing(s)].open ? 64 : 28)) {
-      return lockAction("boat",s.id);
+      return {kind:"boat",index:s.id};
     }
   }
+  if (queue && onTank(p)) return {kind:"tank"};
   for (let i=level===1 ? 1 : 0;i<walls.length;i++) {
-    if (Math.abs(p.x-wallX(i))>28) continue;
-    if (level!==1 && p.y>H-76) return lockAction("valve",i);
-    return lockAction("gate",i);
+    if (Math.abs(p.x-wallX(i))<=28) return {kind:level!==1 && p.y>H-76 ? "valve" : "gate",index:i};
   }
+}
+// Palec ciągnie statek po torze między przystaniami. Zamknięta brama i brak miejsca zatrzymują go przed sobą.
+function pull(s, dx) {
+  const {n,queue,walls} = lock, inside = s.zone > 0 && s.zone <= n;
+  s.way = queue && inside && dx*s.dir < 0 ? -s.dir : s.dir;
+  const wall = wallX(crossing(s,s.way)), [from,to] = queue ? [s.from ||= {...s.at},queueBerth(s,s.zone+s.way)]
+    : [0,1].map(j => ({x:W*(zoneX(s.zone)+j*s.dir/(level === 1 ? 2 : n+2))}));
+  const reach = clearWay(s,s.way) && walls[crossing(s,s.way)].lift > .9 ? 1
+    : clamp((Math.abs(wall-from.x)-(queue ? s.half+GATE/2 : 40))/Math.abs(to.x-from.x));
+  s.held = true;
+  s.pulled = dx*s.way;
+  s.far = Math.max(s.far || 0,Math.abs(dx));
+  s.travel = clamp(dx*s.way/Math.abs(to.x-from.x),.001,Math.max(.03,reach));
+}
+// Krótkie pchnięcie wystarczy, a drżący palec to nadal dotknięcie. Pociągnięcie i powrót palca to rezygnacja.
+function letGo(s, go) {
+  const pushed = s.pulled > 18, slipped = s.far <= 18;
+  s.held = false;
+  s.back = true;
+  s.far = 0;
+  if (go && (pushed || slipped)) lockAction("boat",s.id,pushed ? s.way : undefined);
+  else playSfx("splash");
 }
 function drop(p,moved) {
   const {rock,source} = drag;
@@ -1299,6 +1491,7 @@ canvas.addEventListener("pointerdown",ev => {
   const p=point(ev);
   const onRiver=phase==="river";
   const shutter=onRiver && near(p,shutterPos());
+  const hit=!onRiver && pick(p), boat=hit?.kind==="boat" && lock.ships.find(s=>s.id===hit.index && !s.travel);
   if (onRiver && !shutter) {
     const source=near(p,sourcePos(),31);
     const cell=cellAt(p);
@@ -1307,12 +1500,20 @@ canvas.addEventListener("pointerdown",ev => {
     drag={source,rock,...p,moved:false};
   }
   gesture=window.KidsSafeDrag.begin(ev,{
-    onMove(e,{moved}) { if (drag) Object.assign(drag,point(e),{moved}); },
-    onCancel() { drag=null; },
+    onMove(e,{moved,dx}) {
+      if (drag) Object.assign(drag,point(e),{moved});
+      if (boat && moved) pull(boat,dx);
+    },
+    onCancel() { drag=null; if (boat?.held) letGo(boat); },
     onEnd(e,{moved}) {
       if (drag) return drop(point(e),moved);
-      if (moved || won || paused() || onRiver !== (phase==="river")) return;
-      if (!onRiver) return tapLock(p);
+      if (boat?.held) return letGo(boat,true);
+      const end=!onRiver && hit && pick(point(e));
+      if (won || paused() || onRiver !== (phase==="river")) return;
+      // Palec, który ześlizgnął się po bramie albo kole, nadal je naciska.
+      if (moved && (onRiver || end?.kind!==hit?.kind || end?.index!==hit?.index)) return;
+      if (hit?.kind==="tank") return lock.empty ? $("btnReset").click() : (highlight("tank"),playSfx("bubble"));
+      if (!onRiver) return hit && lockAction(hit.kind,hit.index);
       if (shutter) {
         river.shutter=(river.shutter+1)%openings.length;
         moves++;
@@ -1326,14 +1527,15 @@ canvas.addEventListener("pointerdown",ev => {
 const symbols = {
   gate: '<rect x="4" y="3" width="24" height="26" rx="6" fill="#ffca48"/><rect x="9" y="9" width="14" height="14" rx="4" fill="#814b1b"/><rect x="6" y="14" width="20" height="5" rx="2" fill="#ffe48a"/>',
   valve: '<circle cx="16" cy="16" r="15" fill="#284357"/><g stroke="#ef5244" stroke-width="3"><circle cx="16" cy="16" r="12" fill="none"/><path d="M16 4v24 M6 10l20 12 M6 22l20-12"/></g><circle cx="16" cy="16" r="5" fill="#fff"/>',
+  tank: '<rect x="4" y="2" width="24" height="28" rx="5" fill="#f1faff"/><path d="M5 12h22v13q0 4-4 4H9q-4 0-4-4z" fill="#249eda" stroke="none"/><path d="M5 9h9 M5 16h9 M5 23h9" stroke-width="3"/>',
   shutter: '<rect x="3" y="1" width="26" height="30" rx="5" fill="#774528"/><path stroke="#4abfdf" stroke-width="6" d="M6 8h20 M6 16h20 M6 24h20"/><path stroke="white" fill="none" d="M10 8h12l-3 -2m3 2l-3 2 M10 16h12l-3 -2m3 2l-3 2 M10 24h12l-3 -2m3 2l-3 2"/>'
 };
 function showHelp() {
   gesture?.cancel();
   const en=store.lang==="en";
   const items=[
-    ["🔐","gate","Brama","Gate"],["🛞","valve","Zawór","Valve"],["🚢","boat","Statek","Boat"],
-    ["🪨","stone","Kamień","Rock"],["🚧","shutter","Zastawka","River gate"],["1/15","level","Poziomy","Levels"],
+    ["🔐","gate","Brama","Gate"],["🛞","valve","Zawór","Valve"],["🚢","boat","Statek","Boat"],["💧","tank","Zbiornik","Tank"],
+    ["🪨","stone","Kamień","Rock"],["🚧","shutter","Zastawka","River gate"],["1/"+PATH.length,"level","Poziomy","Levels"],
     ["PL / EN","language","Język","Language"],["💡","hint","Podpowiedź","Hint"],["↺","reset","Od nowa","Restart"],
     ["?","help","Pomoc","Help"],["🔊","repeat","Powtórz","Repeat"],["▶ 🌊","next","Dalej","Next"],["▶","play","Graj","Play"]
   ];
@@ -1356,9 +1558,10 @@ help.onclose=()=>{
 };
 $("btnLevels").onclick=()=>{
   gesture?.cancel();
-  $("levels").replaceChildren(...Array.from({length:16},(_,i)=>{
-    const n=i+1, button=document.createElement("button");
-    button.textContent=n===16 ? "🛠️" : (n<=8 ? "🚢 " : "🌊 ")+n;
+  $("levels").replaceChildren(...[...PATH,16].map(n=>{
+    const button=document.createElement("button");
+    button.dataset.level=n;
+    button.textContent=n===16 ? "🛠️" : (QUEUE[n] ? "⛵ " : n<=8 ? "🚢 " : "🌊 ")+stepOf(n);
     if (store.done.includes(n)) button.classList.add("passed");
     if (n===level) button.classList.add("here");
     button.onclick=()=>{picker.close();load(n);};
@@ -1371,11 +1574,11 @@ $("btnLang").onclick=()=>{
   store.lang=store.lang==="pl" ? "en" : "pl";
   save(); sync();
   KB.logAction("lang_toggle",{lang:store.lang});
-  speak("m"+level);
+  speak(goalKey());
 };
 $("btnReset").onclick=()=>{KB.logAction("reset",{level});load(level,level===16 ? phase : undefined);};
-$("btnNext").onclick=()=>load(course.next(level) ?? level+1);
-$("btnReplaySay").onclick=()=>speak("m"+level);
+$("btnNext").onclick=()=>load(course.next(level) ?? PATH[stepOf(level)] ?? 16);
+$("btnReplaySay").onclick=()=>speak(goalKey());
 $("btnHint").onclick=hint;
 $("btnMode").onclick=()=>load(16,phase==="river" ? "lock" : "river");
 function resize() {
@@ -1386,9 +1589,11 @@ function resize() {
   canvas.width=Math.round(W*dpr);
   canvas.height=Math.round(H*dpr);
   ctx.setTransform(dpr,0,0,dpr,0,0);
+  if (lock?.queue) { for (const s of lock.ships) s.at = s.from = null; glide(0); }
 }
 function frame(now) {
   let dt=clamp((now-lastTime)/1000 || 0,0,.1);
+  const frameTime=dt;
   lastTime=now;
   if (!paused() && !won) {
     if (pulse && (pulse.left-=dt)<=0) pulse=null;
@@ -1400,6 +1605,7 @@ function frame(now) {
       if (won) break;
     }
   }
+  if (lock?.queue && !paused()) glide(frameTime);
   if (phase==="lock") drawLock(now/1000);
   else drawRiver(now/1000);
   requestAnimationFrame(frame);

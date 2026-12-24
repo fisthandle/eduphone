@@ -288,6 +288,7 @@ const flow = KidsFlow.create({max:LAST, allowSkip:false, state:{
 }});
 const guard = KidsAdaptive.createConfidenceGuard();
 state.hintsByLevel ||= {};
+KidsCourse.follow(LAST, () => Array.from({length:state.maxUnlocked || 0}, (_,i) => i+1));
 let level = flow.getState().level;
 let review = false, round, active, filled, drag;
 let phase, passed, moves, started, nextLevel;

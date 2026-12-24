@@ -164,8 +164,9 @@ code {
   font-size: 13.5px; line-height: 1.45; color: var(--ink-muted);
 }
 .pillars strong { color: var(--ink); }
+.pillars a { color: var(--teal-dark); font-weight: 750; }
 .stats-strip {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); gap: 8px;
   padding-top: 8px; border-top: 2px dashed var(--bg-warm);
 }
 .stat {
@@ -522,9 +523,17 @@ code {
   .ctrl-btn { padding: 7px 10px; font-size: 13px; }
   .ctrl-lbl { display: none; }
   #advPhoneBtn { display: none; }
-  .adventure-body { flex-direction: column; align-items: flex-start; }
+  .adventure-card { padding: 16px; gap: 10px; }
+  .adventure-body { gap: 14px; }
   .adventure-icon { width: 88px; height: 88px; }
-  .expeditions-row { grid-template-columns: 1fr; }
+  .adventure-copy p { margin: 4px 0 12px; }
+  /* Lista gier ma być blisko góry: wyprawy i filtry przewijają się w bok. */
+  .expeditions-row, .chip-group {
+    display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+    margin: 0 -20px; padding: 0 20px 6px;
+  }
+  .exp-card { flex: 0 0 76%; }
+  .chip { flex: none; }
   .games-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
   .view-switcher { display: none; }
 }

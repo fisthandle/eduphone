@@ -138,7 +138,7 @@ const LINES = {
     title: "Fabryka Pogody",
     hint_done: "To już obie podpowiedzi. Teraz Twoja kolej!",
     sun: "Przesuwaj słońce po niebie. Nad wodą przyspiesza parowanie. Nad śniegiem pomaga mu topnieć.",
-    wind: "Przesuń strzałkę w lewo albo w prawo. Im dalej od środka, tym silniejszy wiatr. Pośrodku jest cisza.",
+    wind: "Chwyć strzałkę i odciągnij ją od środka. Im dalej, tym silniejszy wiatr. Gdy puścisz, wiatr ucichnie.",
     levels: "Wybierz zadanie albo dotknij narzędzi, żeby bawić się swobodnie.",
     lang: "Tu zmieniasz język między polskim i angielskim.",
     hint: "Żarówka daje dwie wskazówki do każdego zadania.",
@@ -147,7 +147,7 @@ const LINES = {
     next: "Po wykonaniu zadania strzałka prowadzi dalej.",
     play: "Zielony przycisk kończy opowieść. Wracamy do zabawy!",
     close: "Krzyżyk zamyka wybór zadań.",
-    intro: "Przeciągaj słońce i strzałkę wiatru po niebie. Przesuwaj termometr i szczyt góry w górę lub w dół. Zobacz, gdzie spadnie deszcz! Dotknij obrazków, żeby posłuchać.",
+    intro: "Przesuwaj słońce po niebie. Chwyć chmurę albo strzałkę i trzymaj, a powieje wiatr. Termometr i szczyt góry przesuwaj w górę lub w dół. Zobacz, gdzie spadnie deszcz! Dotknij obrazków, żeby posłuchać.",
     relief: "Chwyć szczyt. Wysoka góra zmusza powietrze do wznoszenia. Powietrze stygnie, a po drugiej stronie często jest sucho.",
     temp: "Przesuń słupek w górę, żeby ogrzać powietrze, albo w dół, żeby je ochłodzić. Na szczycie jest zimniej.",
     flood: "Za dużo wody! Kałuże mogą wyschnąć.",
@@ -160,7 +160,7 @@ const LINES = {
     spread: "Ogień obejmuje kolejne drzewa. Las potrzebuje deszczu!",
     hSea: "Ogrzej słońcem wodę. Poczekaj na chmurę kropelek.",
     hCool: "Przesuń słupek w dół. Kiedy powietrze stygnie, więcej pary zmienia się w krople.",
-    hWind: "Poślij chmurę w prawo. Cofnij strzałkę na środek, gdy chmura dotrze do celu.",
+    hWind: "Chwyć chmurę i prowadź ją palcem. Puść, gdy dotrze do celu.",
     hLeft: "Wiatr może wiać w lewo. Zatrzymaj chmurę nad celem.",
     hStop: "Ogrzej chmurę, żeby krople znów zmieniły się w parę.",
     hSnow: "Ochłodź szczyt poniżej zera. Słońce nad górą topi śnieg.",
@@ -209,7 +209,7 @@ const LINES = {
     title: "Weather Factory",
     hint_done: "You’ve used both hints. Now it’s your turn!",
     sun: "Slide the sun across the sky. It speeds up evaporation over water and helps melt snow.",
-    wind: "Slide the arrow left or right. The farther from the middle, the stronger the wind. The middle is calm.",
+    wind: "Grab the arrow and pull it away from the middle. The farther it goes, the stronger the wind. Let go and the wind stops.",
     levels: "Pick a challenge or tap the tools for free play.",
     lang: "Switch between Polish and English here.",
     hint: "The light bulb gives you two clues per challenge.",
@@ -218,7 +218,7 @@ const LINES = {
     next: "When you finish, tap the arrow for the next challenge.",
     play: "The green button stops the story and takes you back to play!",
     close: "The cross closes the challenge menu.",
-    intro: "Drag the sun and wind arrow across the sky. Slide the thermometer and the peak up and down. Where will the rain fall? Tap a picture to listen.",
+    intro: "Slide the sun across the sky. Grab the cloud or the arrow and hold on to make the wind blow. Slide the thermometer and the peak up and down. Where will the rain fall? Tap a picture to listen.",
     relief: "Drag the peak. A tall mountain lifts the air and cools it. The other side often stays dry.",
     temp: "Slide the column up to warm the air or down to cool it. The summit is colder.",
     flood: "Too much water! Puddles can dry up.",
@@ -231,7 +231,7 @@ const LINES = {
     spread: "The fire is spreading to more trees. The forest needs rain!",
     hSea: "Warm the water with sunlight. Wait for a cloud of droplets.",
     hCool: "Slide the column down. As air cools, more vapour turns into drops.",
-    hWind: "Blow the cloud right. Centre the arrow when the cloud reaches its target.",
+    hWind: "Grab the cloud and lead it with your finger. Let go when it reaches its target.",
     hLeft: "Wind can blow left. Stop the cloud above the target.",
     hStop: "Warm the cloud to turn the droplets back into vapour.",
     hSnow: "Cool the peak below freezing. Sunlight on the mountain melts snow.",
@@ -279,9 +279,11 @@ const LINES = {
 };
 
 // One air parcel, 1 kg dry air. Water in grams, altitude in km, accelerated time.
-const DT=1/60, LAPSE=6.5, PEAK=.645, LOAD=16, WATER=40;
+const DT=1/60, LAPSE=6.5, PEAK=.645, LOAD=16, WATER=40, GUST=.55;
 const clamp=(x,lo=0,hi=1)=>Math.min(hi,Math.max(lo,x));
 const near=(x,site,width)=>clamp(1-Math.abs(x-site)/width);
+// Wiatr wieje w stronę palca: z daleka najmocniej, tuż przy nim cichnie.
+const toward=(s,x)=>Math.abs(x-s.x)<.01?0:clamp((x-s.x)*8,-GUST,GUST);
 function qSat(t,z) {
   // Ciśnienie pary nasyconej wg Boltona, stosunek zmieszania w g/kg.
   const e = 6.112*Math.exp(17.67*t/(t+243.5));
@@ -290,13 +292,13 @@ function qSat(t,z) {
 
 function atmosphere(level){
   const sea=level===4?.85:level===13?.5:.15;
-  const height=({6:1.6,7:1.2,8:2.4,9:.2,10:1.7,14:1.8,15:.4,16:1.5})[level]||0;
+  const height=({6:.3,7:.3,8:2.4,9:.2,10:1.7,14:1.8,15:.4,16:1.5})[level]||0;
   const garden=({4:.28,7:.455,8:.87,9:.455,13:.83,15:.455,16:.455})[level]??.565;
   const shelter=level===13?.17:.87;
   const temp=({2:24,5:24,6:26,7:22,11:32,12:28,14:24,15:24})[level]??16;
   const alpine=level===6||level===7;
   const water=alpine?12:level>=2&&level<=10?LOAD:0;
-  return {level,sea,height,garden,shelter,temp,sun:level===4?.54:level===13?.29:level===7?.85:.36,wind:0,
+  return {level,sea,height,garden,shelter,temp,sun:level===4?.54:level===13?.29:level===7?.85:.36,wind:0,gust:0,
     x:alpine?(level===7?.55:PEAK):level===2?.62:sea,water,launched:water>0,
     ocean:WATER-water,snow:0,river:0,pond:0,returned:0,soil:0,other:0,fire:1,
     time:0,started:false,blown:false,evap:0,drops:0,rain:0,flakes:0,drift:0,hail:false,updraft:0,broken:false,
@@ -320,6 +322,7 @@ function flooding(s){return s.soil>=3.6||s.other>=(s.level===13?3.6:.55)}
 function advance(s){
   const l=s.level;
   s.time+=DT;
+  s.gust+=s.wind*DT;
   if(s.wind||s.evap)s.started=true;
   s.evap=s.rain=s.flakes=s.drift=0;
   // A parcel detaches once loaded. Outflow outside the scene returns to the ocean.
@@ -421,7 +424,8 @@ const hintsByLevel = {...saved.hints};
 const done=new Set((Array.isArray(saved.done)?saved.done:[]).filter(n=>Number.isInteger(n)&&n>=1&&n<=15));
 const course=KidsCourse.track(saved,15,done);
 let lang=saved.lang==="en"?"en":"pl";
-let world,won,moves,hints,mistakes,drag,spoken,guideUntil=0,notice;
+let world,won,moves,hints,mistakes,drag,spoken,guideUntil=0,notice,poke;
+let caught=false; // czy w tej wizycie dziecko złapało już chmurę
 const icons=["","☁️","🌧️","🌻","🌷","⛺","⛷️","🌨️","🌱","🎪","🏞️","🔥","🌿","🍎","🔄","🏆","🛠️"];
 const labels={
   pl:["Jak grać?","Wybierz zadanie","Swobodna Fabryka Pogody","Słuchaj","GRAJ!","Wróć",
@@ -470,7 +474,7 @@ function start(l,again=false){
   drag?.cancel();
   world=atmosphere(l);
   won=false;
-  moves=mistakes=0;notice='';
+  moves=mistakes=0;notice='';poke=null;
   hints=Math.min(MAX_HINTS,Math.max(0,hintsByLevel[l]|0));
   if(!again) guard.reset();
   guideUntil=0;
@@ -482,8 +486,10 @@ function start(l,again=false){
 }
 function check(){
   const s=world,l=s.level;
-  if(l===16||won||drag)return;
-  if(s.settled>.4&&moves){
+  if(l===16||won||drag&&!drag.blows)return;
+  // Wygrana nie czeka na puszczenie palca: chmura trzymana dłużej nad kwiatami by je zalała.
+  if(s.settled>.4&&(moves||drag)){
+    drag?.finish();
     won=true;
     guard.recordWin();
     const helpUsed=KidsHints.finish(saved,l,hints,true);
@@ -493,6 +499,7 @@ function check(){
     say("win"+l);
     return;
   }
+  if(drag)return; // Inny komunikat zmienia wysokość dymka, a zmiana rozmiaru planszy przerwałaby gest.
   let key="";
   if(s.broken)key="storm";
   else if(flooding(s))key="flood";
@@ -521,6 +528,8 @@ function advice(){
   if(l===12&&!s.launched)return "hGentle";
   if(!s.launched)return "hSea";
   if(l===2)return "hCool";
+  if(l===7&&s.water<7.25)return "reset"; // z resztki chmury nie spadnie już naraz deszcz i śnieg
+  if(l===7&&s.height<1)return "relief";
   if(l===7||l===15)return "hBoth";
   if([6,10,14].includes(l)){
     if(Math.abs(s.x-PEAK)>.12)return s.x<PEAK?"hWind":"hLeft";
@@ -612,37 +621,62 @@ function resize(){
 new ResizeObserver(resize).observe(canvas);
 const peakY=h=>H*.723-(H*.723-Math.max(windY+58,.456*H))*h/2.4;
 const tempY=t=>36+(32-t)/42*(H-82);
-const windX=w=>W/2+(W/2-30)*w;
+const windX=w=>W/2+(W/2-30)*w/GUST;
+const lakeShape=()=>[world.sea*W,H*.883,W*.154,H*.067];
+function cloudSpot(){
+  const base=windY+Math.max(51,H*.205),r=Math.min(W*.174,H*.133);
+  const y=base-Math.max(0,base-windY-44)*relief(world,world.x)/2.4;
+  return {x:world.x*W,y,r,middle:y-.18*r};
+}
+// Co leży pod palcem, choć nie zawsze da się to chwycić. Chmurę łapie całe wnętrze obręczy.
+function touched(x,y){
+  const c=cloudSpot(),[a,b,w,h]=lakeShape();
+  if(world.water>0&&Math.hypot(x-c.x,(y-c.middle)/.84)<=1.22*c.r)return "cloud";
+  if(Math.hypot((x-a)/w,(y-b)/h)<=1)return "lake";
+  if(world.height&&near(x/W,PEAK,.2)&&y>=terrain(x/W)*H&&y<=.8*H)return "rock";
+}
 canvas.onpointerdown=e=>{
   if(drag||paused()||won||!e.isPrimary)return;
   const rect=canvas.getBoundingClientRect();
   const x=e.clientX-rect.left,y=e.clientY-rect.top;
+  const windy=world.level>=3&&Math.abs(y-windY)<=28,place=touched(x,y);
+  const peak=world.height&&Math.abs(x-PEAK*W)<=36&&Math.abs(y-peakY(world.height))<=33;
+  const c=cloudSpot(),nearCloud=place==="cloud"&&world.level>=3;
   let key;
   if(x>=W&&world.level!==1)key="temp";
   else if(y<=(sunY+windY)/2)key="sun";
-  else if(world.level>=3&&Math.abs(y-windY)<=28)key="wind";
-  else if(world.height&&Math.abs(x-PEAK*W)<=36&&Math.abs(y-peakY(world.height))<=33)key="height";
-  else return;
-  const before={...world};
+  else if(windy&&Math.abs(x-W/2)<=36)key="wind";
+  else if(peak&&!(nearCloud&&Math.hypot(x-c.x,y-c.middle)<Math.hypot(x-PEAK*W,y-peakY(world.height))))key="height";
+  else if(nearCloud)key="cloud";
+  else if(windy)key="wind";
+  const blows=key==="cloud"||key==="wind";
+  if(!key||blows)answer(place,x,y);
+  if(!key)return;
+  if(key==="cloud")caught=true;
+  const before={...world},trace=blows?"gust":key;
   function move(ev){
     const X=ev.clientX-rect.left,Y=ev.clientY-rect.top;
     if(key==="sun")world.sun=clamp(X/W,30/W,1-30/W);
-    if(key==="wind")world.wind=Math.abs(X-W/2)<14?0:Math.round(clamp((X-W/2)/(W/2-30),-1,1)*20)/20;
+    if(key==="cloud")drag.to=clamp(X/W);
+    if(key==="wind")world.wind=Math.abs(X-W/2)<14?0:GUST*clamp((X-W/2)/(W/2-30),-1,1);
     if(key==="temp")world.temp=Math.round(32-42*clamp((Y-36)/(H-82)));
     if(key==="height")world.height=clamp(Math.round(24*(peakY(0)-Y)/(peakY(0)-peakY(2.4)))/10,.1,2.4);
   }
+  // Koniec gestu: palec puścił albo plansza jest wygrana, choć palec wciąż trzyma chmurę.
+  function finish(){
+    drag=null;world.wind=0;
+    if(world[trace]===before[trace])return;
+    moves++;
+    action("weather_"+key,{value:blows?+world.x.toFixed(2):world[key]});
+  }
   drag=window.KidsSafeDrag.begin(e,{
-    onMove:move,
-    onCancel(){drag=null;world=before;action("drag_cancel",{key})},
-    onEnd(ev){
-      move(ev);drag=null;
-      if(world[key]!==before[key]){
-        moves++;
-        action("weather_"+key,{value:world[key]});
-      }
-    }
+    onMove(ev){if(drag)move(ev)},
+    onCancel(){if(drag){drag=null;world=before;action("drag_cancel",{key})}},
+    onEnd(ev){if(drag){move(ev);finish()}}
   });
-  if(drag)move(e);
+  if(!drag)return;
+  Object.assign(drag,{blows,finish});
+  move(e);
 };
 // Krajobraz rysowany w jednostkach CSS. Wysokości i linia śniegu wynikają z modelu.
 const TAU=Math.PI*2, sin=Math.sin, cos=Math.cos;
@@ -765,7 +799,7 @@ function cloud(x,y,r,m,t){
   const low=tint([183,217,232],[39,66,103],dark),mid=tint([244,253,255],[86,122,165],dark);
   const high=tint([255,255,255],[202,227,246],dark);
   ctx.save();ctx.translate(x,y);
-  ctx.globalAlpha=clamp(m*1.8);
+  ctx.globalAlpha=clamp(m*1.8,world.launched?.5:0); // ogrzana chmura blednie, ale nie znika spod palca
   oval(0,r*.12,r,r*.356,grad(-.22*r,.71*r,mid,low));
   for(const [dx,dy,k] of [[-.66,.02,.37],[.61,-.04,.43],[.27,-.32,.42],[-.2,-.33,.58],[-.47,-.012,.42],[.1,.02,.45]]){
     const X=r*dx,Y=r*(dy+.027*sin(t*1.3+dx*4)),R=k*r;
@@ -889,7 +923,7 @@ function land(t){
     line(x,y,x+2,y-4,"#668d4366",1.6);
   }
   if([10,14,16].includes(l))river(t);
-  lake(s.sea*W,H*.883,W*.154,H*.067,t);
+  lake(...lakeShape(),t);
   const x=s.garden*W,b=s.shelter*W,y=.855*H;
   if(l===11)forest(x,y,t);
   else if(l===12)shelter(x,y,l);
@@ -908,14 +942,58 @@ function land(t){
     label(W*.5,H-14,grams.map((v,i)=>["🌊","☁️","❄️","🏞️"][i]+(v/10).toFixed(1)).join("  ")+" = "+WATER+" g");
   }
 }
+// Odpowiedź miejsca, którego nie da się chwycić: kamyki lecą po zboczu, gdzie indziej rozchodzą się kręgi.
+function answer(place,x,y){
+  poke={place,x,y,at:world.time};
+  if(place==="lake")blip(300,560,.2,.05);
+  else if(place==="cloud")blip(260,170,.22,.045);
+  else if(place==="rock")for(let i=0;i<4;i++)blip(190-i*22,95,.09,.06,i*.1);
+  else blip(420,360,.1,.035);
+}
+function echo(t){
+  if(!poke||poke.place==="cloud")return;
+  const {place,x,y}=poke,u=t-poke.at;
+  if(u>1)return;
+  ctx.save();
+  if(place==="rock"){
+    const way=x<PEAK*W?-1:1;
+    for(let i=0;i<9;i++){
+      const q=clamp(u*1.3-i*.035),size=(3+3.5*rand(i+9))*unit;
+      ctx.globalAlpha=clamp(5-5*q);
+      oval(x+way*(12+60*rand(i))*unit*q,y+(.8*H-y)*q*q-9*Math.abs(sin(8*q)),size,size*.8,i%2?"#4f6466":"#a9b7b5",i);
+    }
+  }else{
+    if(place==="lake"){
+      const [a,b,w,h]=lakeShape();
+      ctx.beginPath();ctx.ellipse(a,b,w,h,0,0,TAU);ctx.clip();
+    }
+    for(let i=0;i<3;i++){
+      const q=u*1.4-i*.2;
+      if(q<=0||q>=1)continue;
+      ctx.globalAlpha=1-q;
+      ctx.beginPath();ctx.ellipse(x,y,5+30*q,(5+30*q)*.5,0,0,TAU);stroke("#ffffff",3);
+    }
+  }
+  ctx.restore();
+}
+function streaks(top,bottom){
+  const s=world,force=Math.abs(s.wind)/GUST,way=Math.sign(s.wind);
+  for(let i=0;i<11;i++){
+    const u=fract(rand(i+11)+s.gust*(.8+.5*rand(i+23))),x=(1.3*u-.15)*W,y=top+(bottom-top)*(i+rand(i+41))/11;
+    const long=way*38*(1+force*rand(i+5))*unit;
+    ctx.globalAlpha=force*sin(Math.PI*u);
+    ctx.beginPath();ctx.moveTo(x-long,y);ctx.bezierCurveTo(x-long*.6,y-7*unit,x-long*.35,y+6*unit,x,y);
+    stroke("#ffffffe0",2.8*unit);
+  }
+  ctx.globalAlpha=1;
+}
 function weather(t){
-  const s=world;
-  const X=s.x*W,base=windY+Math.max(51,H*.205);
-  const Y=base-Math.max(0,base-windY-44)*relief(s,s.x)/2.4;
+  const s=world,{x:X,y:Y,r}=cloudSpot();
+  if(s.wind)streaks(windY+34,Y+r);
   if(s.evap>0){
     for(let i=0;i<19;i++){
       const u=fract(t*.45+rand(i)),x=s.sea*W+(rand(i+30)-.5)*.24*W+5*sin(t*3+i);
-      const y=H*.86+(base-H*.86)*u;
+      const y=H*.86+(Y-H*.86)*u;
       line(x,y,x+sin(t+i)*4,y-8,"#ffffffaa",2.5);
     }
   }
@@ -932,18 +1010,27 @@ function weather(t){
       else line(x*W,y,x*W-s.wind*3,y-9,"#157ac9",2.2);
     }
   }
-  const r=Math.min(W*.174,H*.133);
-  if(s.drops>.05)cloud(X,Y,r*(.66+.34*clamp(s.drops/3)),s.drops,t);
-  else if(s.water>0){
+  // Dotknięta chmura sprężynuje.
+  const age=t-poke?.at,squash=poke?.place==="cloud"&&age<1?.2*Math.exp(-4*age)*sin(20*age):0;
+  ctx.save();ctx.translate(X,Y);ctx.scale(1+squash,1-squash);
+  if(s.drops>.05||s.launched)cloud(0,0,r*(.66+.34*clamp(s.drops/3)),s.drops,t);
+  if(s.drops<=.05&&s.water>0){
     // Translucent air marker, distinct from a condensed cloud.
     for(let i=0;i<6;i++){
-      const x=X+r*(rand(i)-.5)+5*sin(t+i),y=Y+13*cos(i);
+      const x=r*(rand(i)-.5)+5*sin(t+i),y=13*cos(i);
       line(x-11,y,x+11,y,"#ffffff9c",2.5);
     }
   }
+  ctx.restore();
 }
 function pulse(x,y,t){
   ctx.beginPath();ctx.arc(x,y,24+5*sin(t*3),0,TAU);stroke("#fff5a8",3);
+}
+// Obręcz zaprasza, żeby złapać chmurę.
+function hoop(t){
+  const {x,middle,r}=cloudSpot(),k=1.22+.08*sin(t*3);
+  ctx.beginPath();ctx.ellipse(x,middle,r*k,r*k*.84,0,0,TAU);
+  stroke("#20618266",8);stroke("#fff5a8",4);
 }
 function controls(t){
   const s=world,l=s.level,key=t<guideUntil?advice():"";
@@ -961,14 +1048,17 @@ function controls(t){
     for(let k of [-1,1]){
       if(w*k>=0)for(let j of [-1,1])line(x+16*k,windY-1,x+8*k,windY-1+j*8,"#126b93",4);
     }
-    if(["hWind","hLeft","hCross"].includes(key))pulse(x,windY,t);
+    if(key==="hCross")pulse(x,windY,t);
+    // Na 6 i 7 chmura stoi już we właściwym miejscu, więc obręcz do niej nie zaprasza.
+    if(s.launched&&(key?["hWind","hLeft"].includes(key):!caught&&l!==6&&l!==7))hoop(t);
   }
   if(s.height){
     const x=PEAK*W,y=peakY(s.height);
     oval(x,y,19,19,"#155576e6");
     for(let d of [-1,1])for(let k of [-1,1])line(x+7*k,y+4*d,x,y+11*d,"white",3);
-    if(["hHigh","hLow"].includes(key))pulse(x,y,t);
-    label(x,y+33,Math.round(summit(s))+"°C",summit(s)<0?"#1668ae":"#ad451f");
+    // Na 7 góra rusza się pierwszy raz: zaprasza do podniesienia szczytu, dopóki nie złapie mrozu. Wysokiej trzeba już tylko chłodu.
+    if(["hHigh","hLow","relief"].includes(key)||l===7&&s.height<2&&(s.height<1||summit(s)>0))pulse(x,y,t);
+    label(x,y+33,(summit(s)<=0?"❄ ":"")+Math.round(summit(s))+"°C",summit(s)<=0?"#1668ae":"#ad451f");
   }
   if(l===1)return;
   const x=W+28,y=tempY(s.temp),c=s.temp<=0?"#1678cf":s.temp>25?"#eb4b23":"#d48519";
@@ -1007,7 +1097,7 @@ function draw(){
   ctx.fillRect(0,0,canvas.clientWidth,H);
   const x=s.sun*W;
   polygon([[x-12,sunY],[x+12,sunY],[x+W*.15,H*.9],[x-W*.15,H*.9]],grad(sunY,H*.8,"#fff6a245","#fff6a208","#fff6a262"));
-  land(t);weather(t);controls(t);
+  land(t);echo(t);weather(t);controls(t);
 }
 let sound;
 function enableAudio(){
@@ -1026,24 +1116,26 @@ function enableAudio(){
   }
   sound={ac,wind:noise(490,1),rain:noise(5300,.65),river:noise(1250,1.3),next:0};
 }
+function blip(from,to,len,vol,wait=0){
+  if(!sound)return;
+  const {ac}=sound,t=ac.currentTime+wait,o=ac.createOscillator(),v=ac.createGain();
+  o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+len/2);
+  v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(vol,t+.009);
+  v.gain.exponentialRampToValueAtTime(.0001,t+len);
+  o.connect(v).connect(ac.destination);o.start(t);o.stop(t+len);
+}
 function ambiences(){
   if(!sound)return;
   const {ac,wind,rain,river}=sound,t=ac.currentTime;
   const vol=paused()||won?0:.075;
   const wet=world.drift;
-  wind.setTargetAtTime(vol*Math.abs(world.wind)*(1+.25*sin(t*2)),t,.15);
+  wind.setTargetAtTime(vol*Math.abs(world.wind)/GUST*(1+.25*sin(t*2)),t,.15);
   rain.setTargetAtTime(vol*.52*clamp(wet/4),t,.13);
   river.setTargetAtTime(vol*clamp(world.flow/3),t,.11);
   const frost=world.flakes>.08;
   if(vol && t>sound.next && (frost||world.flow>.3)){
-    const o=ac.createOscillator(),v=ac.createGain();
     const f=frost?[1046,1318,1568][Math.floor(Math.random()*3)]:330+Math.random()*320;
-    o.frequency.value=f;
-    if(!frost)o.frequency.exponentialRampToValueAtTime(f*1.6,t+.06);
-    const len=frost ? .95 : .12;
-    v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(frost ? .019 : .012,t+.009);
-    v.gain.exponentialRampToValueAtTime(.0001,t+len);
-    o.connect(v).connect(ac.destination);o.start();o.stop(t+len);
+    if(frost)blip(f,f,.95,.019);else blip(f,f*1.6,.12,.012);
     sound.next=t+(frost?1.8:.35)+Math.random()*.55;
   }
 }
@@ -1056,8 +1148,12 @@ let last=0,acc=0,lastUi=0;
 function frame(now){
   if(!paused()&&!won){
     // Slow motion while a finger is aiming, without freezing cloud physics.
-    acc+=Math.min(.1,(now-last)/1000)*(drag?.25:1);
-    while(acc>=DT&&!won){advance(world);check();acc-=DT}
+    // Wiatr wieje w zwykłym tempie, bo chmura ma iść za palcem.
+    acc+=Math.min(.1,(now-last)/1000)*(drag&&!drag.blows?.25:1);
+    while(acc>=DT&&!won){
+      if(drag?.to!==undefined)world.wind=toward(world,drag.to);
+      advance(world);check();acc-=DT;
+    }
     draw();
   }
   if(now-lastUi>95){ambiences();lastUi=now}

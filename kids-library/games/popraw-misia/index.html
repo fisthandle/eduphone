@@ -32,9 +32,13 @@ nav button{flex:1;padding:0}
 #room{display:grid;grid-template-columns:45% 1fr;position:relative;align-items:center;isolation:isolate}
 canvas{display:block;width:100%;height:100%;position:absolute;inset:0;cursor:default!important;pointer-events:none}
 #bear{z-index:-1}
+#scene{top:-16px;height:calc(100% + 16px)}/* zapas nad tablicą, żeby podskakujący zegar nie był ucięty */
 #say{grid-column:2;position:relative;justify-self:stretch;margin:0 2px 8px 0;padding:13px 10px;
  background:#fffef3;border-radius:22px;box-shadow:0 4px #b9754550;font-size:clamp(15px,4.2vw,21px);line-height:1.27}
 #say:before{content:"";position:absolute;top:57%;left:-12px;border:10px solid transparent;border-right:12px solid #fffef3;border-left:0}
+#say:after,.hear:before{content:var(--hear);line-height:0}
+#say:after{position:absolute;bottom:-12px;right:-3px}
+.hear:before{vertical-align:middle}
 #board{display:grid;grid-template-rows:39px minmax(0,1fr) 86px;border:7px solid #a85830;border-radius:23px;
  background:radial-gradient(ellipse at 42% 42%,#27615b,#123e40);color:#fff8da;
  box-shadow:inset 0 3px 12px #021d23b0,0 3px #75381f,0 -3px #ffbf78;min-height:0}
@@ -452,7 +456,7 @@ const course=KidsCourse.track(state,18,state.done);
 const guard=KidsAdaptive.createConfidenceGuard();
 let sceneDirty=true;
 let level,p,values,choices,selected,paint,won,running,trial,started,moves,mistakes;
-let message,changed=0,surprised=0,why=null,drag=null,slow=false;
+let message,changed=0,surprised=0,nudged=0,why=null,drag=null,slow=false;
 const tr=k=>LINES[state.lang][k];
 const used=()=>state.used[level]||0;
 const log=(action,detail={})=>KB.logAction(action,{level,...detail});
@@ -537,7 +541,7 @@ function begin(n,repeat=false) {
   won=slow=false; trial=running=why=selected=paint=null;
   guard.reset();
   message="q"+level;
-  changed=surprised=0;
+  changed=surprised=nudged=0;
   sync();say(message,KidsVoice.changedGoal(message)||repeat);log("level_start");
 }
 function advance() {
@@ -566,13 +570,13 @@ function miss(key) {
     log("adapt",{reason:"slow_replay"});
     key="pause";
   }
-  say(key,KidsVoice.remind(tr(key))); log("mistake",{reason:key}); sync();
+  say(key,KidsVoice.remind(tr(key))); log("mistake",{reason:key,failed:true}); sync();
 }
 function select(i) {
   if(won||running||why||drag)return;
   if(paint!==null)return change(i,paint);
   selected=selected===i?null:i;
-  log("select",{i});
+  knock();log("select",{i});
   sync();
 }
 function choose(v) {
@@ -586,16 +590,34 @@ function change(i,v) {
   values[i]=v;
   selected=paint=trial=null;
   message="q"+level;
-  log("change",{i,value:v});
+  knock();log("change",{i,value:v});
   sync();
+}
+// Dotknięcie obok klocków to nie pomyłka. Tablica pokazuje wtedy ruchem, co da się zmienić.
+function beside() {
+  if(won||running||why||drag)return;
+  nudged=performance.now()+HOP;sceneDirty=true;
+  knock();log("beside",{held:paint});
+}
+let audio;
+function knock() {
+  if(!window.AudioContext)return;
+  audio??=new AudioContext();audio.resume();
+  const at=audio.currentTime,wood=audio.createOscillator(),volume=audio.createGain();
+  wood.type="triangle";
+  wood.frequency.setValueAtTime(520,at);wood.frequency.exponentialRampToValueAtTime(240,at+.08);
+  volume.gain.setValueAtTime(.25,at);volume.gain.exponentialRampToValueAtTime(.001,at+.1);
+  wood.connect(volume).connect(audio.destination);
+  wood.start(at);wood.stop(at+.1);
 }
 function startDrag(ev,v) {
   if(drag||!ev.isPrimary)return;
   const source=ev.currentTarget;
   let ghost,over;
-  const hit=e=>document.elementFromPoint(e.clientX,e.clientY)?.closest("#targets button");
+  const hit=e=>document.elementFromPoint(e.clientX,e.clientY)?.closest("#targets,#targets button");
   function clear() {
     ghost?.remove();over?.classList.remove("drop");drag=null;
+    if(ghost)placeTargets();
   }
   drag=window.KidsSafeDrag.begin(ev,{
     onMove(e,{moved}) {
@@ -603,6 +625,7 @@ function startDrag(ev,v) {
       if(!ghost) {
         ghost=source.cloneNode(true);ghost.id="ghost";ghost.tabIndex=-1;
         document.body.append(ghost);
+        for(const b of $("targets").children)b.classList.add("pulse");
       }
       ghost.style.left=e.clientX+"px";ghost.style.top=e.clientY+"px";
       over?.classList.remove("drop");over=hit(e);over?.classList.add("drop");
@@ -611,8 +634,9 @@ function startDrag(ev,v) {
     onEnd(e,{moved}) {
       const target=hit(e);
       clear();
-      if(moved&&target)change(Number(target.dataset.index),v);
-      else if(!moved)choose(v);
+      if(!moved)choose(v);
+      else if(target===$("targets"))beside();
+      else if(target)change(Number(target.dataset.index),v);
     }
   });
 }
@@ -659,6 +683,7 @@ $("resetBtn").onclick=()=>{
   begin(level);
 };
 $("say").onclick=()=>speak(message);
+$("targets").onclick=ev=>{if(ev.target===ev.currentTarget)beside();};
 $("lang").onclick=()=>{
   state.lang=state.lang==="pl"?"en":"pl";
   KB.save(state);log("language",{lang:state.lang});
@@ -695,9 +720,9 @@ $("helpBtn").onclick=()=>{
   $("how").textContent=tr("helpBtn");
   $("legend").replaceChildren();
   KidsStart.replay($("legend"),state.lang,()=>speak("intro"));
-  const icons={levels:"▦",lang:"PL/EN",hintBtn:"💡",resetBtn:"↺",helpBtn:"?",say:"💬",edit:"✋",run:"✓",right:"👍",why:"?",next:"➜",back:"↩"};
+  const icons={levels:"▦",lang:"PL/EN",hintBtn:"💡",resetBtn:"↺",helpBtn:"?",say:"",edit:"✋",run:"✓",right:"👍",why:"?",next:"➜",back:"↩"};
   for(const [id,icon] of Object.entries(icons))
-    button("legend",icon+" "+tr(id),()=>speak("help_"+id));
+    button("legend",icon+" "+tr(id),()=>speak("help_"+id),id==="say"?"hear":"");
   $("play").ariaLabel=tr("help_play");
   $("play").textContent="▶ "+tr("play");
   openDialog("help");log("help");speak("intro");
@@ -829,9 +854,15 @@ function teddy(w,h) {
   if(level===18&&won)medal(0,86,28);
   c.restore();
 }
+// Klocki do wymiany podskakują, a przybite drżą w miejscu.
+const HOP=450;
+function nudge(locked) {
+  const k=t<nudged?Math.sin(Math.PI*(nudged-t)/HOP):0;
+  return locked?[4*k*Math.sin(t*.07),0]:[0,-13*k];
+}
 const colors=["#ef544f","#4da8fb","#ffc947","#56cc86"];
 function shape(v,x,y,r) {
-  c.save();c.translate(x,y);
+  c.save();c.translate(x,y);c.translate(...nudge());
   const g=gradient(-r,r*2,["#ff9992","#91deff","#ffec89","#baf799"][v],colors[v],["#b82e36","#1768b7","#dd8e14","#208c61"][v]);
   if(v===0)oval(0,0,r,r,g,cream,2);
   if(v===1)box(-r,-r,r*2,r*2,6,g,cream,2);
@@ -878,9 +909,11 @@ function picture(image=p.image) {
   c.restore();
 }
 function tile(x,y,w,h,v,locked=false,active=false) {
+  const [dx,dy]=nudge(locked),shaken=t<nudged;
+  x+=dx;y+=dy;
   box(x-w/2,y-h/2+4,w,h,8,locked?"#87532c":"#a76225");
   box(x-w/2,y-h/2,w,h,8,locked?gradient(y-h/2,h,"#ffd9a3","#efad6d"):gradient(y-h/2,h,"#fffef3",active?"#87e6b5":"#ffdc76"),"#fff4c4",1.6);
-  if(locked)for(const d of [-1,1])oval(x+d*(w/2-6),y-h/2+6,2.5,2.5,"#84502c");
+  if(locked)for(const d of [-1,1])oval(x+d*(w/2-6),y-h/2+6,shaken?5:2.5,shaken?5:2.5,shaken?"#fffbe0":"#84502c",shaken?"#e0791c":null,1.5);
   text(v,x,y+1,Math.min(h*.63,w/(String(v).length*.78)),ink);
 }
 function tilt() {
@@ -895,7 +928,7 @@ function scales() {
   line("#583f2a",14,-92,109-a,92,109+a);
   line(brass,10,-92,106-a,92,106+a);
   oval(0,107,14,14,brass,ink,2);oval(0,107,6,6,"#87592e");
-  text(!trial?"?":a>0?"<":a<0?">":"=",0,46,32,cream);
+  if(trial)text(a>0?"<":a<0?">":"=",0,46,32,cream);
   for(const s of [-1,1]){
     const x=92*s,y=107+s*a;
     line("#ffc267",8,x,y,x,y+29);
@@ -949,7 +982,7 @@ function routeBoard() {
   values.forEach((v,i)=>{
     const x=programX(i);
     tile(x,198,51,52,directions[v],false,running&&k===i);
-    if(!running&&trial?.hit&&k===i)box(x-26,171,52,57,9,null,"#ff795a",4);
+    if(!running&&trial?.hit&&k===i)box(x-26,171+nudge()[1],52,57,9,null,"#ff795a",4);
   });
 }
 function cog(x,y,r,angle,light,dark) {
@@ -988,7 +1021,7 @@ function gears() {
   }
 }
 function dial(x,y,r,h,gold) {
-  c.save();c.translate(x,y);c.scale(r/60,r/60);
+  c.save();c.translate(x,y);c.translate(...nudge(gold));c.scale(r/60,r/60);
   oval(0,0,59,59,gold?"#ffbf3e":"#97ddea",cream,1.7);
   oval(0,0,54,54,"#fff8dc",ink,1.3);
   for(let i=1;i<=12;i++) {
@@ -1012,7 +1045,7 @@ function target(i,x,y,w,h) {
   const b=button("targets","",()=>select(i));
   b.dataset.index=i;b.ariaLabel=symbol(values[i]);
   b.classList.toggle("chosen",selected===i);
-  b.classList.toggle("pulse",level<=2&&!moves&&selected===null&&paint===null);
+  b.classList.toggle("pulse",paint!==null||level<=2&&!moves&&selected===null);
   Object.assign(b.style,{left:midX+x*zoom+"px",top:topY+y*zoom+"px",
     width:Math.max(52,w*zoom)+"px",height:Math.max(52,h*zoom)+"px"});
 }
@@ -1120,10 +1153,12 @@ function draw(now) {
   const w=$("bear").clientWidth,h=$("bear").clientHeight;
   c.clearRect(0,0,w,h);teddy(w,h);
   if(sceneDirty||running) {
-    c=$("scene").getContext("2d");c.clearRect(0,0,$("stage").clientWidth,$("stage").clientHeight);
-    c.save();c.translate(midX,topY);c.scale(zoom,zoom);
+    const board=$("scene");
+    c=board.getContext("2d");c.clearRect(0,0,board.clientWidth,board.clientHeight);
+    c.save();c.translate(midX,topY-board.offsetTop);c.scale(zoom,zoom);
     painters[p.type]();inspection();
-    c.restore();sceneDirty=false;
+    c.restore();sceneDirty=t<nudged;
+    $("targets").style.translate="0 "+nudge()[1]*zoom+"px";
   }
   requestAnimationFrame(draw);
 }

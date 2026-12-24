@@ -83,6 +83,19 @@ final class ScreenBlocks {
         return leftMs() == 0 && lastUseMs >= 0 && hasNext() ? restedAtMs() : 0;
     }
 
+    /** Jaka część przerwy minęła (0–1): pasek na ekranie głównym rośnie aż do powrotu gier. */
+    static float restedPart(long breakEndMs, long now) {
+        return Math.max(0f, Math.min(1f, 1f - (float) (breakEndMs - now) / BREAK_MS));
+    }
+
+    /**
+     * Lektor mówi „zostało pięć minut” tylko wtedy, gdy to prawda. Gdy gra otwiera się na dwie minuty przed końcem,
+     * zostaje sam pasek.
+     */
+    static boolean aboutFiveMinutes(long leftMs) {
+        return leftMs <= WARNING_MS && leftMs > WARNING_MS - MINUTE_MS;
+    }
+
     /** Zmienia się z każdym blokiem i bonusem, więc lektor ostrzega raz w każdym z nich. */
     String tag() {
         return number + ":" + longestMs / MINUTE_MS;

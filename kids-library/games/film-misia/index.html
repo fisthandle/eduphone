@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Film Misia</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="🧸 🎬 🍿"></script>
+<style>
+* { box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent }
+[hidden] { display:none !important }
+html,body { height:100% }
+body { margin:0; color:#4a2a1c; font:800 17px/1.2 system-ui,sans-serif; touch-action:none; overflow:hidden }
+button {
+  background:linear-gradient(#fff,#fff9e9); border:0; border-radius:15px; color:inherit; font:inherit;
+  font-size:22px; min-width:44px; min-height:44px; padding:0 6px; cursor:pointer;
+  box-shadow:inset 0 2px 1px #fff8,0 3px #90643077,0 5px 10px #80532224;
+}
+button:active:not(:disabled) { transform:translateY(2px) }
+button:focus-visible { outline:4px solid #145999; outline-offset:2px }
+button:disabled { opacity:.5; cursor:default }
+canvas { display:block }
+
+main { position:fixed; inset:0; padding:8px 8px 12px; display:grid; justify-content:center; justify-items:center;
+  grid-template-rows:clamp(44px,6.4dvh,54px) auto auto auto; align-content:space-between; gap:6px }
+.hud,.tools { display:flex; justify-content:space-evenly; gap:clamp(4px,1.8vw,12px) }
+.hud { width:min(100vw - 16px,560px); padding-left:60px }
+.hud button { flex:1; max-width:90px }
+#btnLang { color:#fff; font-size:18px; background:linear-gradient(#198682,#11605f) }
+#hintBtn { background:linear-gradient(#ffe785,#ffca42); flex:1.26; font-size:19px; padding:0 2px }
+#hintBtn.asleep { background:#e6dcc6; color:#756b5b }
+#resetBtn { background:linear-gradient(#ffefce,#f0d7ab); font-size:29px }
+
+/* Ekran: filcowa rama z białym ściegiem. */
+#cinema { position:relative; width:var(--screen); aspect-ratio:4/3; border-radius:20px; background:#b8452f; box-shadow:0 5px 14px #5a2a1a66; touch-action:none }
+#cinema::after { content:""; position:absolute; inset:2.5px; border:1.6px dashed #ffe0b0; border-radius:17px; pointer-events:none }
+#screen { position:absolute; inset:7px; width:calc(100% - 14px); height:calc(100% - 14px); border-radius:13px }
+#playBtn {
+  position:absolute; inset:auto 0 14px; margin:auto; width:84px; height:84px; border-radius:50%; font-size:40px; padding:0 0 3px 9px; color:#fff;
+  background:linear-gradient(#36b37a,#11744e); box-shadow:inset 0 2px 1px #fff5,0 4px #115139,0 0 0 6px #fffc;
+}
+#playBtn.empty { scale:.72; transform-origin:50% 100%; opacity:.88; background:linear-gradient(#b9a68c,#8d785d); box-shadow:inset 0 2px 1px #fff5,0 4px #6a563f,0 0 0 6px #fff8 }
+#bubble { position:absolute; right:14px; top:14px; width:34%; aspect-ratio:1.15; background:#eaf6fb; border-radius:50%; box-shadow:0 3px 10px #0005 }
+#bubble::before,#bubble::after { content:""; position:absolute; background:inherit; border-radius:50%; width:17%; height:19%; left:-3%; bottom:-6% }
+#bubble::after { width:9%; height:10%; left:-14%; bottom:-19% }
+#bubble canvas { width:100%; height:100%; position:relative }
+
+/* Taśma filmowa z perforacją i okienkami. */
+#tape { display:grid; gap:5px; justify-items:center }
+.strip { display:flex; gap:5px; align-items:center; padding:12px 7px; border-radius:9px; background-color:#3a2621; box-shadow:0 4px 9px #3a262166;
+  --holes:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='12'%3E%3Crect x='4.5' y='3.4' width='8.5' height='5.6' rx='1.7' fill='%23f3ddb3'/%3E%3C/svg%3E");
+  background-image:var(--holes),var(--holes); background-repeat:round no-repeat; background-position:0 0,0 100% }
+#tape.good .strip { box-shadow:0 0 0 4px #ffd23c,0 0 18px 5px #ffd23c99 }
+.slot,.home { position:relative; width:var(--w); aspect-ratio:4/3; border-radius:9px }
+.slot { --w:var(--slot); background:#5b4038; box-shadow:inset 0 2px 5px #0006; display:grid; place-items:center }
+.slot[data-n]::before { content:attr(data-n); color:#8c6a5c; font-size:calc(var(--slot)*.36) }
+.slot.lead { width:calc(var(--slot)*.62) }
+.slot.lead canvas { width:100%; height:100%; border-radius:7px }
+.slot.on { box-shadow:0 0 0 4px #ffd23c,0 0 16px 4px #ffd23c }
+.slot.aim { box-shadow:0 0 0 4px #fff,0 0 14px 6px #fff }
+#shelf { display:flex; flex-wrap:wrap; width:calc(var(--cols)*(var(--card) + 7px)); gap:7px 7px; justify-content:center }
+#shelf .home { --w:var(--card); background:#c99f6433; box-shadow:inset 0 0 0 2px #a9793d44 }
+.frame { position:absolute; inset:0; width:100%; height:100%; min-width:0; min-height:0; padding:3px; border-radius:10px; background:#fffaf0; box-shadow:0 2px 6px #4a2a1c66; touch-action:none; z-index:1 }
+.frame canvas { width:100%; height:100%; border-radius:7px }
+.frame:active:not(:disabled) { transform:none }
+.frame.chosen { box-shadow:0 0 0 3px #1c8f86,0 3px 9px #4a2a1c88 }
+.frame.held { z-index:50; box-shadow:0 12px 22px #4a2a1c88; scale:1.06 }
+.frame.tip { box-shadow:0 0 0 4px #ffd400,0 0 18px 8px #ffe45c }
+.frame.fixed { background:#d9c4a4; box-shadow:none }
+/* Czynność, która się nie udała, wystaje z taśmy. */
+.slot .frame.off { translate:0 -9px; rotate:-3deg; box-shadow:0 0 0 2px #e8793c,0 9px 14px #0008 }
+.slot .fixed.off { translate:none; rotate:none; box-shadow:0 0 0 2px #e8793c } /* tego nie da się podnieść */
+
+.overlay { position:fixed; inset:0; background:#4a2a1c8c; z-index:100; display:grid; place-items:center; padding:59px 6px 7px }
+.panel { width:min(520px,100%); background:#fff4d8; border-radius:23px; padding:13px; max-height:100%;
+  display:flex; flex-direction:column; gap:12px; text-align:center; overflow:auto; touch-action:pan-y }
+.tools { align-items:center; justify-content:center }
+.tools button { min-width:48px; padding:0 10px }
+.green { color:white; background:linear-gradient(#36b37a,#11744e); box-shadow:inset 0 2px 1px #fff5,0 4px #115139 }
+#vPlayBtn,#lesson { flex:1 }
+#legend { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; padding:2px 0 6px }
+#legend button { width:calc(25% - 7px); min-height:54px }
+#levels { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding:3px }
+#levels button { position:relative; display:flex; aspect-ratio:4/3; padding:0; overflow:hidden; box-shadow:0 0 0 2px #fff,0 3px 0 2px #90643077 }
+#levels i { flex:1; background:50%/cover }
+#levels i + i { border-left:3px solid #fff }
+#levels span { position:absolute; left:0; bottom:0; min-width:30px; padding:2px 7px; border-radius:0 11px 0 0; background:#fff; font-size:18px }
+#levels .won span { background:#ffd84d }
+#levels .here { outline:4px solid #0b8176; outline-offset:2px }
+#win { display:flex }
+#win #replayBtn,#win #nextBtn { min-height:54px!important }
+#nextBtn svg,#legend svg { width:32px; height:26px; fill:none; stroke:currentColor; stroke-width:4.4; stroke-linecap:round; stroke-linejoin:round; vertical-align:middle }
+
+@media (orientation:landscape) {
+  main { grid-template:"hud cinema tape" auto "hud cinema shelf" auto / 52px auto auto; align-content:center; gap:10px 12px; padding:9px 10px 9px 7px }
+  .hud { grid-area:hud; width:52px; max-height:calc(100dvh - 18px); padding:47px 0 0; flex-direction:column; justify-content:flex-start; gap:6px }
+  .hud button,#hintBtn { flex:0 1 60px; padding:0 }
+  #cinema { grid-area:cinema; align-self:center }
+  #tape { grid-area:tape; align-self:end }
+  #shelf { grid-area:shelf; align-self:start }
+  .strip { padding:10px 7px; background-position:0 -1px,0 calc(100% + 1px) }
+  .overlay { padding:6px 7px 8px 68px }
+  .panel { width:min(620px,100%); gap:9px; padding:10px }
+  #legend button { min-height:46px; width:calc(100%/6 - 7px) }
+  #levels { grid-template-columns:repeat(8,1fr) }
+}
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes glowing { 50% { transform:scale(1.07) } }
+  @keyframes shake { 25% { transform:translateX(-4px) } 75% { transform:translateX(4px) } }
+  @keyframes blink { 50% { background:#ffd23c } }
+  @keyframes deal { 0% { transform:scale(.5) rotate(-6deg); opacity:0 } }
+  #playBtn.ready { animation:glowing 1.3s ease-in-out infinite }
+  .shake { animation:shake .25s }
+  .slot.blink { animation:blink .5s 3 }
+  .frame.dealt { animation:deal .28s ease-out }
+  @keyframes call { 0%,65%,100% { box-shadow:inset 0 2px 5px #0006 } 30% { box-shadow:inset 0 0 0 3px #ffe3a1,0 0 13px 4px #ffe3a1bb } }
+  @keyframes hop { 0%,28%,100% { translate:0 0 } 13% { translate:0 -14px } }
+  #tape.call .slot:empty:not(.aim) { animation:call 1.8s ease-in-out infinite }
+  #tape.call .slot.blink:empty:not(.aim) { animation:blink .5s 3,call 1.8s ease-in-out infinite }
+  #shelf.call .frame { animation:deal .28s ease-out }
+  #shelf.call .frame:not(.held) { animation:deal .28s ease-out,hop 2.6s ease-in-out calc(.7s + var(--n)*.24s) infinite }
+  .frame { transition:translate .25s,rotate .25s }
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="hud">
+    <button id="lvlLabel"></button><button id="btnLang"></button><button id="hintBtn"></button>
+    <button id="resetBtn">↺</button><button id="helpBtn" aria-label="Jak grać?">?</button>
+  </div>
+  <div id="cinema"><canvas id="screen"></canvas><button id="playBtn">▶</button><div id="bubble" hidden><canvas></canvas></div></div>
+  <div id="tape"></div>
+  <div id="shelf"></div>
+</main>
+<div id="win" hidden><button id="replayBtn">🎬</button><button id="nextBtn" class="green"></button></div>
+<div class="overlay" id="picker" hidden>
+  <div class="panel">
+    <div class="tools"><button id="prev">◀</button><span id="lesson"></span><button id="more">▶</button><button id="closeBtn">✕</button></div>
+    <div id="levels"></div>
+  </div>
+</div>
+<div class="overlay" id="helpOverlay" hidden>
+  <div class="panel">
+    <div id="intro"></div><div id="legend"></div>
+    <div class="tools"><button id="vSpeakBtn">🔊</button><button id="vPlayBtn" class="green"></button></div>
+  </div>
+</div>
+<script src="paint.js"></script>
+<script src="props.js"></script>
+<script src="bear.js"></script>
+<script src="film.js"></script>
+<script src="scene.js"></script>
+<script src="stories/snowman.js"></script>
+<script src="stories/snow.js"></script>
+<script src="stories/seed.js"></script>
+<script src="stories/cake.js"></script>
+<script src="stories/night.js"></script>
+<script src="stories/butterfly.js"></script>
+<script src="stories/band.js"></script>
+<script src="stories/kite.js"></script>
+<script src="boards.js"></script>
+<script src="sound.js"></script>
+<script src="/_shared/kids-lab-kit.js"></script>
+<script>
+window.KIDS_STUDIO_CFG = { gameId:"film-misia", quickRound:false, lang:"pl-PL", quietWinCheer:true };
+const KB = KidsLab.bridge("film-misia");
+const LINES = {
+  pl: {
+    goal:"Ułóż obrazki po kolei i puść film.",
+    alien:"Jeden obrazek jest z innego filmu.",
+    stranger:"Ten obrazek jest z innego filmu.",
+    two:"Tu są dwa filmy naraz. Ułóż oba.",
+    gap:"Czego brakuje w środku filmu?",
+    intro:"Przeciągnij obrazki na taśmę, od pierwszego do ostatniego. Potem puść film. Obrazek, który się nie udał, podniesie się z taśmy.",
+    peek:"Dotknij obrazka, a się poruszy.",
+    play:"Ten przycisk puszcza film.",
+    lifted:"Podniesiony obrazek się nie udał. Zmień coś i spróbuj znowu.",
+    level:"Tu wybierasz film. Krzyżyk zamyka wybór.",
+    lang:"Tu zmieniasz język.",
+    hint:"Żarówka pokazuje, czego zabrakło. Masz dwie podpowiedzi.",
+    reset:"Zdejmij wszystkie obrazki z taśmy.",
+    next:"Po sukcesie strzałka prowadzi dalej.",
+    again:"Obejrzyj film jeszcze raz.",
+    help:KidsStart.pl.help,
+    lack:"Zobacz, czego tu zabrakło.",
+    block:"Zobacz, co tu przeszkadzało.",
+    tip:"Teraz pasuje ten obrazek.",
+    snowman_roll:"Śnieg przyklejał się do kuli i kula rosła.",
+    snowman_mid:"Na wielkiej kuli druga stoi mocno.",
+    snowman_head:"Głowa była najlżejsza, więc trafiła na samą górę.",
+    snowman_face:"Z marchewki zrobił się nos, a z węgielków oczy.",
+    snowman_hat:"Miś dał bałwanowi swoją drugą czapkę.",
+    snowman_sun:"Słońce grzało coraz mocniej i ze śniegu zrobiła się woda.",
+    snowman_hare:"Marchewka się nie stopiła, więc zjadł ją zając.",
+    snow_trousers:"Miś wskoczył w spodnie, bo na dworze był mróz.",
+    snow_socks:"W grubych skarpetkach łapy nie zmarzną nawet w śniegu.",
+    snow_sweater:"Sweter przeszedł przez głowę i potargał futerko.",
+    snow_boots:"Wielkie buty nie wpuszczą śniegu do środka.",
+    snow_jacket:"Gołymi łapkami łatwo zapiąć wszystkie guziki.",
+    snow_hat:"Czapka i szalik schowały uszy przed wiatrem.",
+    snow_mittens:"Guziki były zapięte, więc łapy schowały się w rękawiczkach.",
+    snow_out:"Nic nie marzło, więc Miś skakał po śniegu cały dzień.",
+    seed_pot:"Miś wybrał szklaną doniczkę, żeby wszystko widzieć.",
+    seed_soil:"Miś nasypał do doniczki ziemi, miękkiej jak poduszka.",
+    seed_seed:"Ziarno schowało się w ziemi i czekało.",
+    seed_water:"Ziemia napiła się wody i zrobiła się ciemna.",
+    seed_sprout:"Ziarno wypiło wodę, pękło i wypuściło korzeń.",
+    seed_bloom:"Łodyga rosła do słońca, aż otworzył się kwiat.",
+    seed_bee:"Pszczoła przyleciała po słodki nektar i zostawiła pyłek.",
+    seed_harvest:"Dzięki pszczole urosły nowe ziarna i wpadły do miseczki.",
+    cake_flour:"Mąka wsypała się do miski i zrobiła białą chmurkę.",
+    cake_eggs:"Skorupka pękła o brzeg miski i żółtko plusnęło do środka.",
+    cake_mix:"Łyżka kręciła się tak długo, aż zniknęły wszystkie grudki.",
+    cake_tin:"Gęste ciasto powoli spłynęło do formy.",
+    cake_bake:"W gorącym piecu ciasto urosło i się zarumieniło.",
+    cake_cream:"Upieczone ciasto jest mocne, więc utrzymało truskawki.",
+    cake_share:"Pachniało tak pięknie, że przyszedł zając i zjedli wszystko.",
+    night_paste:"Z tubki wyszedł kolorowy wężyk pasty.",
+    night_brush:"Szczotka szorowała tak mocno, że piana sięgała nosa.",
+    night_rinse:"Woda zabrała całą pianę i zęby aż błysnęły.",
+    night_pyjamas:"Miś wskoczył w piżamę całą w gwiazdki.",
+    night_bed:"Hop, pod kołdrę, bo tam jest najcieplej.",
+    night_book:"Przy trzeciej stronie oczy zaczęły się zamykać.",
+    night_lamp:"Miś zgasił lampkę i od razu zasnął.",
+    butterfly_egg:"Mama motyl zostawiła na listku jajko, małe jak ziarnko maku.",
+    butterfly_hatch:"Skorupka pękła i wyszła z niej głodna gąsienica.",
+    butterfly_eat:"Gąsienica chrupała liść i rosła z każdym kęsem.",
+    butterfly_pupa:"Najedzona gąsienica przypięła się nitką i zmieniła w poczwarkę.",
+    butterfly_emerge:"Poczwarka pękła, a z niej wyszedł motyl z pomiętymi skrzydłami.",
+    butterfly_dry:"Na słońcu skrzydła wyschły i się wyprostowały.",
+    butterfly_fly:"Suche skrzydła uniosły motyla wysoko nad łąkę.",
+    band_donkey:"Osioł stanął pod oknem, bo był najsilniejszy.",
+    band_dog:"Pies wskoczył osłu na grzbiet, żeby zajrzeć do okna.",
+    band_cat:"Kot wdrapał się na psa, leciutko, bez pazurów.",
+    band_rooster:"Kogut wfrunął na samą górę, kotu na głowę.",
+    band_sing:"Zaśpiewali wszyscy naraz, aż zadrżały szyby.",
+    band_run:"Zbójcy myśleli, że to potwór, i uciekli do lasu.",
+    band_feast:"Chata była pusta, więc przyjaciele zjedli kolację do ostatniego okruszka.",
+    kite_sticks:"Miś związał dwa patyki na krzyż, mocno, na supeł.",
+    kite_paper:"Papier naciągnął się na patykach jak żagiel.",
+    kite_tail:"Kokardki na ogonie pilnują, żeby latawiec się nie kręcił.",
+    kite_string:"Sznurek trzyma latawiec, kiedy wiatr ciągnie do góry.",
+    kite_fly:"Miś pobiegł, a wiatr porwał latawiec pod chmury.",
+    kite_tree:"Nagle mocniej zawiało i latawiec utknął na drzewie.",
+    kite_rescue:"Miś wszedł wysoko po drabinie i uratował latawiec."
+  },
+  en: {
+    goal:"Put the pictures in order, then play!",
+    alien:"One picture is from another film.",
+    stranger:"This picture is from another film.",
+    two:"Two films are mixed up. Sort both!",
+    gap:"What is missing in the middle?",
+    intro:"Drag the pictures onto the film strip, from first to last. Then play the film. A picture that did not work will pop up from the strip.",
+    peek:"Tap a picture to see it move.",
+    play:"This button plays the film.",
+    lifted:"A raised picture did not work. Change something and try again.",
+    level:"Choose a film here. The cross closes the menu.",
+    lang:"Change the language here.",
+    hint:"The light bulb shows what was missing. You have two hints.",
+    reset:"Take all the pictures off the strip.",
+    next:"After you finish, tap the arrow to move on.",
+    again:"Watch the film again.",
+    help:KidsStart.en.help,
+    lack:"Look what was missing here.",
+    block:"Look what was in the way here.",
+    tip:"This picture fits now.",
+    snowman_roll:"Snow stuck to the ball, so the ball grew and grew.",
+    snowman_mid:"The big ball holds the second one up.",
+    snowman_head:"The head was the lightest, so it went on top.",
+    snowman_face:"A carrot became the nose, and coal became the eyes.",
+    snowman_hat:"Bear gave the snowman his other hat.",
+    snowman_sun:"The sun grew warmer, and the snow turned into water.",
+    snowman_hare:"The carrot did not melt, so the hare ate it.",
+    snow_trousers:"Bear jumped into his trousers, because it was freezing outside.",
+    snow_socks:"In thick socks, his feet stay warm even in the snow.",
+    snow_sweater:"The sweater went over his head and messed up his fur.",
+    snow_boots:"Big boots keep the snow out.",
+    snow_jacket:"With bare paws it is easy to do up the buttons.",
+    snow_hat:"The hat and scarf hid his ears from the wind.",
+    snow_mittens:"The buttons were done, so the paws went into the mittens.",
+    snow_out:"Nothing was cold, so Bear jumped in the snow all day.",
+    seed_pot:"Bear chose a glass pot, so he could see everything.",
+    seed_soil:"Bear filled the pot with soil, as soft as a pillow.",
+    seed_seed:"The seed hid in the soil and waited.",
+    seed_water:"The soil drank the water and turned dark.",
+    seed_sprout:"The seed drank, cracked open, and grew a root.",
+    seed_bloom:"The stem grew towards the sun until the flower opened.",
+    seed_bee:"A bee came for sweet nectar and left some pollen.",
+    seed_harvest:"Thanks to the bee, new seeds grew and fell into the bowl.",
+    cake_flour:"Flour poured into the bowl and made a little cloud.",
+    cake_eggs:"The shell cracked on the bowl, and the yolk plopped in.",
+    cake_mix:"The spoon went round and round until every lump was gone.",
+    cake_tin:"The thick batter slowly flowed into the tin.",
+    cake_bake:"In the hot oven the cake rose and turned golden.",
+    cake_cream:"A baked cake is firm, so it held the strawberries up.",
+    cake_share:"It smelled so good that the hare came, and they ate it all.",
+    night_paste:"A colourful stripe of toothpaste came out of the tube.",
+    night_brush:"The brush worked so hard that the foam reached his nose.",
+    night_rinse:"Water washed the foam away, and his teeth sparkled.",
+    night_pyjamas:"Bear hopped into pyjamas full of stars.",
+    night_bed:"Hop, under the quilt, where it is the warmest.",
+    night_book:"By the third page his eyes began to close.",
+    night_lamp:"Bear turned off the lamp and fell asleep at once.",
+    butterfly_egg:"Mother butterfly left an egg on the leaf, as tiny as a poppy seed.",
+    butterfly_hatch:"The shell cracked and a hungry caterpillar came out.",
+    butterfly_eat:"The caterpillar munched the leaf and grew with every bite.",
+    butterfly_pupa:"The full caterpillar hung on a thread and became a chrysalis.",
+    butterfly_emerge:"The chrysalis opened, and out came a butterfly with crumpled wings.",
+    butterfly_dry:"In the sun the wings dried and opened wide.",
+    butterfly_fly:"Dry wings carried the butterfly high above the meadow.",
+    band_donkey:"Donkey stood under the window, because he was the strongest.",
+    band_dog:"Dog jumped on Donkey's back to look inside.",
+    band_cat:"Cat climbed onto Dog, softly, with no claws.",
+    band_rooster:"Rooster flew to the very top, onto Cat's head.",
+    band_sing:"They all sang at once, and the windows shook.",
+    band_run:"The robbers thought it was a monster and ran into the woods.",
+    band_feast:"The house was empty, so the friends ate supper to the last crumb.",
+    kite_sticks:"Bear tied two sticks into a cross with a tight knot.",
+    kite_paper:"The paper stretched over the sticks like a sail.",
+    kite_tail:"The bows on the tail stop the kite from spinning.",
+    kite_string:"The string holds the kite when the wind pulls it up.",
+    kite_fly:"Bear ran, and the wind swept the kite up to the clouds.",
+    kite_tree:"Suddenly the wind blew harder, and the kite got stuck in a tree.",
+    kite_rescue:"Bear climbed the ladder and saved the kite."
+  }
+};
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script src="game.js"></script>
+</body></html>

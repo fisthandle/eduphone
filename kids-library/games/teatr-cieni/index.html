@@ -158,17 +158,17 @@
     background: #2D88D8; color: #fff; box-shadow: 0 4px 0 #1B5A94; white-space: nowrap;
     cursor: pointer;
   }
-  .picker-grid {
-    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; width: 100%;
-  }
+  .picker-grid { display: grid; gap: 9px; width: 100%; }
+  .p-part { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 4px; }
+  .p-part > span { font-size: 25px; }
+  .p-levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   .p-btn {
-    border: 3px solid #DFD0B5; border-radius: 14px; background: #FFFDF8;
-    padding: 8px 3px; font-size: 16px; font-weight: 900; color: #2B2418;
-    display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
+    position: relative; border: 3px solid #DFD0B5; border-radius: 14px; background: #FFFDF8;
+    padding: 0 2px; font-size: 16px; font-weight: 900; color: #2B2418; white-space: nowrap; cursor: pointer;
   }
   .p-btn.done { background: #DDF5E6; border-color: #43B047; }
+  .p-btn.done::after { content: "⭐"; position: absolute; top: -8px; right: -5px; font-size: 14px; }
   .p-btn.cur { border-color: #D98218; outline: 3px solid #FBD000; }
-  .p-sub { font-size: 12px; opacity: 0.88; }
 
   @media (max-width: 390px) {
     .app { padding: 6px; gap: 5px; }
@@ -205,12 +205,13 @@
     #say { font-size: 12.5px; line-height: 1.2; }
     .say-btn { width: 36px; height: 36px; font-size: 17px; }
     .ctx-bar { flex-wrap: wrap; gap: 5px; }
-    .ctx-btn { flex: 1 1 46%; min-height: 44px; font-size: 12.5px; padding: 4px 5px; }
+    .ctx-btn { flex: 1 1 46%; min-height: 44px; font-size: 12.5px; padding: 4px 5px; white-space: normal; }
     .next-btn { height: 40px; font-size: 16px; }
     .overlay { padding: 10px 14px 10px 72px; }
     .modal-card { max-width: 680px; padding: 10px 14px; gap: 7px; }
     .v-legend { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); }
-    .picker-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .p-levels { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+    #pickerOverlay .modal-head { display: none; }
   }
   button, .v-item { min-height: 44px; }
   .hud button, .say-btn { min-width: 44px; flex-shrink: 0; }
@@ -226,7 +227,7 @@
 <div class="app">
   <div class="hud">
     <div class="hud-left">
-      <button class="lvl-pill" id="btnLevels" aria-label="Wybierz poziom">1/14</button>
+      <button class="lvl-pill" id="btnLevels" aria-label="Wybierz poziom"></button>
       <div class="hud-title" id="hudTitle">Dino gigant</div>
     </div>
     <div class="hud-pills">
@@ -276,7 +277,7 @@
   <div class="modal-card">
     <div class="modal-head">
       <span style="font-size:24px">🔦☀️🌙</span>
-      <span class="modal-title" id="pickerTitle">Wybierz zadanie (1–14)</span>
+      <span class="modal-title" id="pickerTitle">Wybierz zadanie</span>
     </div>
     <div class="picker-grid" id="pickerGrid"></div>
     <div class="v-actions">
@@ -285,6 +286,7 @@
   </div>
 </div>
 
+<script src="stages.js"></script>
 <script>
 // STEM Objective Tag:
 // Domain · Physical Science (Optics) & Earth-Space Astronomy · Concept: Point/finite-aperture light projection, shadow magnification H = h*(D/d), umbra & penumbra, additive RGB colored shadows, solar elevation L = h/tan(alpha) at 52 deg N, working sundial, and 3D spherical Moon phase illumination · Age band 5–8
@@ -350,6 +352,8 @@ const LINES = {
     m12_intro: "Pokaż pełnię, a potem nów.",
     m13_intro: "Pokaż pierwszą i ostatnią kwadrę Księżyca.",
     m14_intro: "Poeksperymentuj ze światłem i cieniem.",
+    both_intro: "Dopasuj oba cienie do ramek.",
+    day_intro: "Daj cień rano i po południu.",
     win_theater: "Brawo! Świetnie wyczułeś odległość i kąt światła — cień pasuje idealnie!",
     win_rgb: "W cieniu świeci tylko druga latarka!",
     win_sun: "Wspaniale! W ogrodzie panuje idealny cień — każdy jest zadowolony!",
@@ -364,7 +368,7 @@ const LINES = {
     hint_drag: "Spójrz na złotą migającą podpowiedź na planszy — tam warto przesunąć element!",
     hint_done: "Podpowiedzi na ten poziom już się skończyły — sprawdź dokładnie promienie i spróbuj jeszcze raz!",
     leg_drag: "Chwyć palcem latarkę, pacynkę, Słońce, parasol albo Księżyc i przesuwaj po planszy!",
-    leg_levels: "Tutaj wybierzesz dowolny z czternastu poziomów: teatr cieni, ogród i kosmos.",
+    leg_levels: "Tu wybierzesz dowolne zadanie.",
     leg_hint: "Żółta żarówka pokaże migającą podpowiedź na planszy — maksymalnie dwa razy na poziom.",
     leg_reset: "Strzałka ustawia bieżący poziom od nowa, żeby wypróbować inny pomysł.",
     leg_lang: "Ten przycisk przełącza język gry i lektora między polskim a angielskim.",
@@ -389,6 +393,8 @@ const LINES = {
     m12_intro: "Show a full moon, then new moon.",
     m13_intro: "Show the first and last quarter moons.",
     m14_intro: "Play with light and shadows.",
+    both_intro: "Fit both shadows into the frames.",
+    day_intro: "Give shade morning and afternoon.",
     win_theater: "Awesome! You mastered light distance and angle — the shadow fits perfectly!",
     win_rgb: "Only the other flashlight lights each shadow!",
     win_sun: "Wonderful! Cool shade right where it is needed, and sunny flowers too!",
@@ -403,7 +409,7 @@ const LINES = {
     hint_drag: "Look at the pulsing golden guide on stage — try moving your piece there!",
     hint_done: "No more hints for this level — follow the light rays and try again!",
     leg_drag: "Touch and drag any flashlight, puppet, Sun, umbrella, tree, or Moon across the stage!",
-    leg_levels: "Pick any of the fourteen levels: shadow theater, sunny garden, or space.",
+    leg_levels: "Choose any mission here.",
     leg_hint: "The yellow bulb flashes a visual guide on stage — up to two hints per level.",
     leg_reset: "The reset arrow starts the current level fresh to test a new idea.",
     leg_lang: "This button switches the game and voice between Polish and English.",
@@ -415,9 +421,9 @@ const LINES = {
 
 const UI_TEXT = {
   pl: {
-    next: "Dalej ▶", helpTitle: "Jak działa Teatr Cieni i Słońce?", pickerTitle: "Wybierz zadanie (1–14)",
+    next: "Dalej ▶", helpTitle: "Jak działa Teatr Cieni i Słońce?", pickerTitle: "Wybierz zadanie",
     listen: "🔊 Posłuchaj", play: "▶ GRAJ!", close: "✕ Zamknij",
-    morning: "🌅 Rano (9:45)", afternoon: "🌇 Popołudnie (14:15)",
+    morning: "🌅 Rano", afternoon: "🌇 Popołudnie",
     earthView: "Widok z Ziemi", targetLbl: "Cel",
     modeTheater: "🔦 Teatr", modeGarden: "☀️ Ogród", modeSpace: "🌙 Kosmos",
     rgbToggle: "🎨 Dwie barwy", nextPuppet: "🎭 Pacynka",
@@ -425,9 +431,9 @@ const UI_TEXT = {
     legDrag: "Przeciągnij", legLevels: "Poziomy", legHint: "Podpowiedź", legReset: "Od nowa", legLang: "Język", legNext: "Dalej"
   },
   en: {
-    next: "Next ▶", helpTitle: "How Shadow Theater & Sun Work", pickerTitle: "Choose Level (1–14)",
+    next: "Next ▶", helpTitle: "How Shadow Theater & Sun Work", pickerTitle: "Choose Level",
     listen: "🔊 Listen", play: "▶ PLAY!", close: "✕ Close",
-    morning: "🌅 Morning (9:45)", afternoon: "🌇 Afternoon (14:15)",
+    morning: "🌅 Morning", afternoon: "🌇 Afternoon",
     earthView: "View from Earth", targetLbl: "Goal",
     modeTheater: "🔦 Theater", modeGarden: "☀️ Garden", modeSpace: "🌙 Space",
     rgbToggle: "🎨 Two colors", nextPuppet: "🎭 Puppet",
@@ -438,15 +444,17 @@ const UI_TEXT = {
 
 // Stałe fizyczne i geometria sceny (wirtualny układ 560x340 — czyste skalowanie w pionie i poziomie)
 const WORLD_W = 560, WORLD_H = 340;
-const WALL_X = 470, SCREEN_TOP = 26, SCREEN_BOT = 302, BULB_R = 9;
+const WALL_X = 470, SCREEN_X = 446, SCREEN_W = 102, SCREEN_CX = 497, SCREEN_TOP = 26, SCREEN_BOT = 302, BULB_R = 9, BLACK_EDGE = 12;
+const PUPPET_RATIO = 0.68; // szerokość pacynki i jej cienia względem wysokości
 const GROUND_Y = 264;
 const EARTH_X = 216, EARTH_Y = 172, EARTH_R = 34, MOON_ORBIT_R = 112, MOON_R = 20;
 const INSET_X = 468, INSET_Y = 176, INSET_R = 54;
 const MAX_HINTS = 2;
 
-const PUPPET_SHAPES = ["dino", "rocket", "cat", "house", "tree", "giraffe"];
+const PUPPET_ICONS = { dino: "🦕", rocket: "🚀", cat: "🐱", house: "🏠", tree: "🌳", giraffe: "🦒" };
+const PUPPET_SHAPES = Object.keys(PUPPET_ICONS);
 
-// 14 zweryfikowanych poziomów w 3 rozdziałach
+// Zapis pamięta miejsce na liście, więc nowe plansze dochodzą na końcu, za piaskownicą.
 const MISSIONS = [
   // Rozdział 1: Teatr Cieni (L1-L6)
   {
@@ -478,8 +486,8 @@ const MISSIONS = [
     labelPl: "Dwie pacynki", labelEn: "Two Puppets",
     lamps: [{ id: "L1", x: 70, y: 172, dragX: false, dragY: false, color: "warm" }],
     puppets: [
-      { id: "P1", shape: "house", x: 365, y: 224, h: 54, dragX: true, dragY: true, minX: 155, maxX: 414, minY: 94, maxY: 248 },
-      { id: "P2", shape: "tree",  x: 388, y: 122, h: 56, dragX: true, dragY: true, minX: 155, maxX: 414, minY: 94, maxY: 248 }
+      { id: "P1", shape: "house", x: 365, y: 240, h: 54, dragX: true, dragY: true, minX: 155, maxX: 414, minY: 94, maxY: 248 },
+      { id: "P2", shape: "tree",  x: 388, y: 96, h: 56, dragX: true, dragY: true, minX: 155, maxX: 414, minY: 94, maxY: 248 }
     ],
     targets: [
       { top: 178, bot: 286, shape: "house", puppetIdx: 0, color: "gold", tol: 24 },
@@ -596,7 +604,8 @@ const MISSIONS = [
   {
     id: 14, chapter: "sandbox", icon: "🛠️",
     labelPl: "Swobodny teatr", labelEn: "Free Shadow Lab"
-  }
+  },
+  ...STAGES
 ];
 
 const PHASE_SPECS = {
@@ -634,7 +643,8 @@ const course = KidsCourse.track(store, MISSIONS.filter(m => m.chapter !== "sandb
 const idxOf = id => MISSIONS.findIndex(m => m.id === id);
 const nextIdx = () => {
   const id = course.next(MISSIONS[missionIdx].id);
-  return id ? idxOf(id) : missionIdx + 1;
+  // Gdy wszystko zaliczone, ostatnia plansza prowadzi do swobodnego teatru.
+  return id ? idxOf(id) : MISSIONS[missionIdx + 1] ? missionIdx + 1 : MISSIONS.findIndex(m => m.chapter === "sandbox");
 };
 
 let lang = store.lang;
@@ -664,11 +674,13 @@ let sim = {
   sundialStep: 0,
   moonAngle: 0,
   phaseStep: 0,
+  trace: [],
   sandboxMode: "theater",
   sandboxPuppetCycle: 0
 };
 
 let dragState = null; // { kind, idx, grabDx, grabDy, origX, origY, origHour, origAngle }
+let tapped = { at: 0 }; // ostatnie dotknięcie poza uchwytami: { at, thing }
 
 // Delikatna synteza WebAudio (współgra z AmbientMusic)
 let audioCtx = null;
@@ -684,6 +696,9 @@ function playSfx(kind) {
     } else if (kind === "drop") {
       o.type = "triangle"; o.frequency.setValueAtTime(290, t); o.frequency.exponentialRampToValueAtTime(220, t + 0.07);
       g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+    } else if (kind === "tap") {
+      o.type = "triangle"; o.frequency.setValueAtTime(250, t); o.frequency.exponentialRampToValueAtTime(170, t + 0.05);
+      g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
     } else if (kind === "step") {
       o.type = "triangle"; o.frequency.setValueAtTime(523, t); o.frequency.setValueAtTime(659, t + 0.09);
       g.gain.setValueAtTime(0.14, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
@@ -707,6 +722,9 @@ function sayKey(key, speak = true) {
   document.getElementById("say").textContent = txt;
   if (speak) KB.speak(txt, lang === "en" ? "en-US" : "pl-PL");
 }
+// Uwaga lub nowy cel w trakcie zadania. Szybkie próby nie powtarzają na głos tego samego zdania.
+const remindKey = key => sayKey(key, KidsVoice.remind(LINES[lang][key]));
+const goalKey = m => m.goal || "m" + m.id + "_intro";
 
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
@@ -718,7 +736,7 @@ function angleDiff(a, b) {
 }
 
 // =========================================================================
-// FIZYKA 1: Projekcja punktowa ze skończoną aperturą (umbra + półcień)
+// FIZYKA 1: Cień z podobieństwa trójkątów. Półcień rysuje lightScreen.
 // =========================================================================
 function projectShadow(lamp, puppet) {
   const dx = Math.max(18, puppet.x - lamp.x);
@@ -727,19 +745,11 @@ function projectShadow(lamp, puppet) {
   const yBot = puppet.y + puppet.h / 2;
   const syTop = lamp.y + (yTop - lamp.y) * M;
   const syBot = lamp.y + (yBot - lamp.y) * M;
-  // Dokładne krawędzie półcienia (penumbra) i cienia pełnego (umbra) dla średnicy żarówki 2*BULB_R
-  const penTop = (lamp.y + BULB_R) + (yTop - (lamp.y + BULB_R)) * M;
-  const umbTop = (lamp.y - BULB_R) + (yTop - (lamp.y - BULB_R)) * M;
-  const umbBot = (lamp.y + BULB_R) + (yBot - (lamp.y + BULB_R)) * M;
-  const penBot = (lamp.y - BULB_R) + (yBot - (lamp.y - BULB_R)) * M;
-  return {
-    M, syTop, syBot, penTop, umbTop, umbBot, penBot,
-    penWidth: Math.max(1, (M - 1) * BULB_R * 2),
-    height: syBot - syTop,
-    center: (syTop + syBot) / 2,
-    lamp, puppet
-  };
+  return { M, syTop, syBot, lamp, puppet };
 }
+// Cienie wszystkich pacynek od każdej lampy. Pacynka za lampą niczego nie zasłania.
+const castShadows = () => sim.lamps.flatMap(lamp =>
+  sim.puppets.filter(p => p.x > lamp.x).map(p => projectShadow(lamp, p)));
 
 // =========================================================================
 // FIZYKA 2: Przesilenie czerwcowe na 52°N. Godziny czasu słonecznego.
@@ -778,9 +788,16 @@ function blockerShadowInterval(blocker, tHour) {
   return { left: center - blocker.r, right: center + blocker.r, center, dx, dz, r: blocker.r };
 }
 
+// Kto wędruje, ten rano siedzi w `x`, a po południu w `pmX`.
+function placeAt(zone, tHour) {
+  if (zone.pmX === undefined) return zone.x;
+  const { amHour, pmHour } = MISSIONS[missionIdx];
+  return zone.x + (zone.pmX - zone.x) * clamp((tHour - amHour) / (pmHour - amHour), 0, 1);
+}
+
 function zoneShadeFraction(zone, tHour) {
-  const zL = zone.x - zone.w / 2;
-  const zR = zone.x + zone.w / 2;
+  const zL = placeAt(zone, tHour) - zone.w / 2;
+  const zR = zL + zone.w;
   const segs = sim.blockers
     .map(b => blockerShadowInterval(b, tHour))
     .map(s => [Math.max(zL, s.left), Math.min(zR, s.right)])
@@ -794,6 +811,12 @@ function zoneShadeFraction(zone, tHour) {
   }
   covered += curR - curL;
   return clamp(covered / zone.w, 0, 1);
+}
+
+// Czy o tej godzinie każdy ma to, czego chce: cień albo pełne słońce.
+function gardenAt(tHour) {
+  const matched = sim.zones.map(z => z.wantShade ? zoneShadeFraction(z, tHour) >= 0.84 : zoneShadeFraction(z, tHour) <= 0.12);
+  return { matched, ok: matched.every(Boolean), flowerShaded: sim.zones.some((z, i) => !z.wantShade && !matched[i]) };
 }
 
 function formatClock(tHour) {
@@ -811,33 +834,25 @@ function evaluateGoal() {
   if (m.chapter === "sandbox") return { ok: false, reason: "sandbox" };
 
   if (m.chapter === "theater") {
-    const projs = [];
-    for (let li = 0; li < sim.lamps.length; li++) {
-      for (let pi = 0; pi < sim.puppets.length; pi++) {
-        projs.push({ li, pi, p: projectShadow(sim.lamps[li], sim.puppets[pi]) });
-      }
-    }
-    if (m.id === 4) {
-      // Dwie pacynki do dwóch konkretnych ramek
-      const ok0 = projs.some(x => x.pi === 0 && Math.abs(x.p.syTop - sim.targets[0].top) <= sim.targets[0].tol && Math.abs(x.p.syBot - sim.targets[0].bot) <= sim.targets[0].tol);
-      const ok1 = projs.some(x => x.pi === 1 && Math.abs(x.p.syTop - sim.targets[1].top) <= sim.targets[1].tol && Math.abs(x.p.syBot - sim.targets[1].bot) <= sim.targets[1].tol);
-      return { ok: ok0 && ok1, matched: [ok0, ok1], reason: ok0 && ok1 ? "ok" : "aim" };
-    }
-    if (m.id === 5 || m.id === 6) {
-      // L5 akceptuje obie kolejności. W L6 w cieniu świeci druga lampa.
-      const fits = (pr, target) => Math.abs(pr.syTop - target.top) <= target.tol
-        && Math.abs(pr.syBot - target.bot) <= target.tol;
-      const matched = sim.targets.map(target => projs.some(({li, p}) =>
-        fits(p, target) && (!sim.rgbMode || sim.lamps[1 - li].color === target.color)));
-      const ok = matched.every(Boolean);
-      const swapped = sim.rgbMode && !ok && sim.targets.every(target => projs.some(({p}) => fits(p, target)));
-      return { ok, matched, reason: ok ? "ok" : (swapped ? "rgb_swapped" : "aim") };
-    }
-    // L1, L2, L3: 1 latarka, 1 pacynka, 1 ramka
-    const pr = projectShadow(sim.lamps[0], sim.puppets[0]);
-    const tg = sim.targets[0];
-    const ok = Math.abs(pr.syTop - tg.top) <= tg.tol && Math.abs(pr.syBot - tg.bot) <= tg.tol;
-    return { ok, matched: [ok], reason: ok ? "ok" : "aim" };
+    const cast = castShadows();
+    const fits = (p, t) => p.puppet.shape === t.shape
+      && Math.abs(p.syTop - t.top) <= t.tol && Math.abs(p.syBot - t.bot) <= t.tol;
+    // W cieniu świecą te lampy, których pacynka tu nie zasłoniła. Gdy zasłoni obie, zostaje czerń.
+    const glow = t => sim.lamps.filter(l => !cast.some(p => p.lamp === l && fits(p, t))).map(l => l.color).join() || "black";
+    // Obcy cień w środku ramki psuje obrazek, nawet gdy właściwy leży na miejscu.
+    const spoiled = t => cast.some(p => !fits(p, t) && p.syBot > t.top + t.tol && p.syTop < t.bot - t.tol);
+    const filled = sim.targets.map(t => cast.some(p => fits(p, t)));
+    // Czerń jest cała dopiero wtedy, gdy cienie obu lamp leżą równo na sobie. Rozsunięte mają barwne brzegi.
+    const even = t => t.color !== "black" || ["syTop", "syBot"].every(side => {
+      const at = cast.filter(p => fits(p, t)).map(p => p[side]);
+      return Math.max(...at) - Math.min(...at) <= BLACK_EDGE;
+    });
+    const matched = sim.targets.map((t, i) => filled[i] && !spoiled(t) && even(t) && (!sim.rgbMode || glow(t) === t.color));
+    const ok = matched.every(Boolean);
+    const colors = list => [...list].sort().join();
+    const swapped = sim.rgbMode && filled.every(Boolean) && sim.targets.some(t => glow(t) !== t.color)
+      && new Set(sim.targets.map(t => t.shape)).size === 1 && colors(sim.targets.map(glow)) === colors(sim.targets.map(t => t.color));
+    return { ok, matched, reason: ok ? "ok" : swapped ? "rgb_swapped" : "aim" };
   }
 
   if (m.chapter === "garden") {
@@ -846,26 +861,13 @@ function evaluateGoal() {
       const okStep = Math.abs(sim.sunHour - wantH) <= 0.35;
       return { ok: okStep, stepMode: true, wantH, reason: okStep ? "ok" : "dial" };
     }
-    if (m.dualTime) {
-      const amOk = sim.testedAm && zoneShadeFraction(sim.zones[0], m.amHour) >= 0.85;
-      const pmOk = sim.testedPm && zoneShadeFraction(sim.zones[0], m.pmHour) >= 0.85;
-      return {
-        ok: amOk && pmOk,
-        amOk, pmOk,
-        reason: (amOk && pmOk) ? "ok" : (amOk ? "am_only" : (pmOk ? "pm_only" : "aim"))
-      };
-    }
-    let flowerShaded = false;
-    let allOk = true;
-    for (const z of sim.zones) {
-      const f = zoneShadeFraction(z, sim.sunHour);
-      if (z.wantShade) {
-        if (f < 0.84) allOk = false;
-      } else {
-        if (f > 0.12) { allOk = false; flowerShaded = true; }
-      }
-    }
-    return { ok: allOk, flowerShaded, reason: allOk ? "ok" : (flowerShaded ? "flower_shaded" : "aim") };
+    const now = gardenAt(m.dualTime ? m[sim.dualTimeSlot + "Hour"] : sim.sunHour);
+    if (!m.dualTime) return { ...now, reason: now.ok ? "ok" : now.flowerShaded ? "flower_shaded" : "aim" };
+    const amOk = sim.testedAm && gardenAt(m.amHour).ok, pmOk = sim.testedPm && gardenAt(m.pmHour).ok;
+    return {
+      ok: amOk && pmOk, amOk, pmOk, matched: now.matched,
+      reason: amOk && pmOk ? "ok" : now.flowerShaded ? "flower_shaded" : amOk ? "am_only" : pmOk ? "pm_only" : "aim"
+    };
   }
 
   if (m.chapter === "space") {
@@ -883,6 +885,7 @@ function evaluateGoal() {
 function setupSandbox(mode) {
   sim.sandboxMode = mode;
   sim.mode = mode;
+  sim.trace = [];
   if (mode === "theater") {
     sim.rgbMode = false;
     sim.lamps = [{ id: "L1", x: 86, y: 172, dragX: true, dragY: true, minX: 54, maxX: 192, minY: 56, maxY: 284, color: "warm" }];
@@ -921,6 +924,7 @@ function loadMission(idx, silent = false) {
   dragState = null;
 
   sim.rgbMode = !!m.rgbMode;
+  sim.trace = [];
   sim.sundialStep = 0;
   sim.phaseStep = 0;
   sim.dualTimeSlot = "am";
@@ -934,7 +938,7 @@ function loadMission(idx, silent = false) {
     sim.targets = m.targets.map(t => ({ ...t }));
   } else if (m.chapter === "garden") {
     sim.mode = "garden";
-    sim.sunHour = m.sunHourInit;
+    sim.sunHour = m.amHour ?? m.sunHourInit;
     sim.blockers = (m.blockers || []).map(b => ({ ...b }));
     sim.zones = (m.zones || []).map(z => ({ ...z }));
   } else if (m.chapter === "space") {
@@ -944,10 +948,23 @@ function loadMission(idx, silent = false) {
     setupSandbox("theater");
   }
 
-  KB.logAction("level_start", { level: m.id, chapter: m.chapter, mode: m.chapter === "sandbox" ? "sandbox" : "puzzle", scored: m.chapter !== "sandbox" });
+  KB.logAction("level_start", { level: m.id, chapter: m.chapter, mode: m.chapter === "sandbox" ? "sandbox" : "puzzle", scored: m.chapter !== "sandbox" && !m.practice, practice: !!m.practice });
   buildCtxBar();
   syncUi();
-  sayKey("m" + m.id + "_intro", !silent);
+  // Cel wspólny dla rozdziału lektor czyta na dwóch pierwszych planszach.
+  sayKey(goalKey(m), !silent && (!m.goal || KidsVoice.introduce(m.goal, m.id)));
+}
+
+// Druga pora dnia. Zostaje ślad cieni z tej, którą właśnie opuszczamy.
+function showTime(slot) {
+  const m = MISSIONS[missionIdx];
+  if (slot !== sim.dualTimeSlot) sim.trace = sim.blockers.map(b => blockerShadowInterval(b, m[sim.dualTimeSlot + "Hour"]));
+  sim.dualTimeSlot = slot;
+  sim[slot === "am" ? "testedAm" : "testedPm"] = true;
+  playSfx("grab");
+  KB.logAction("time_toggle", { level: m.id, slot });
+  buildCtxBar();
+  syncUi();
 }
 
 function buildCtxBar() {
@@ -961,21 +978,13 @@ function buildCtxBar() {
     const bAm = document.createElement("button");
     bAm.id = "btnSlotAm";
     bAm.className = "ctx-btn" + (sim.dualTimeSlot === "am" ? " sel" : "");
-    bAm.textContent = t.morning;
-    bAm.onclick = () => {
-      sim.dualTimeSlot = "am"; sim.sunHour = m.amHour; sim.testedAm = true;
-      playSfx("grab"); KB.logAction("time_toggle", { level: m.id, slot: "am" });
-      buildCtxBar(); syncUi();
-    };
+    bAm.textContent = `${t.morning} (${formatClock(m.amHour)})`;
+    bAm.onclick = () => showTime("am");
     const bPm = document.createElement("button");
     bPm.id = "btnSlotPm";
     bPm.className = "ctx-btn" + (sim.dualTimeSlot === "pm" ? " sel" : "");
-    bPm.textContent = t.afternoon;
-    bPm.onclick = () => {
-      sim.dualTimeSlot = "pm"; sim.sunHour = m.pmHour; sim.testedPm = true;
-      playSfx("grab"); KB.logAction("time_toggle", { level: m.id, slot: "pm" });
-      buildCtxBar(); syncUi();
-    };
+    bPm.textContent = `${t.afternoon} (${formatClock(m.pmHour)})`;
+    bPm.onclick = () => showTime("pm");
     bar.appendChild(bAm);
     bar.appendChild(bPm);
     return;
@@ -1070,8 +1079,9 @@ function syncUi() {
       chip.classList.add("ok");
       chip.textContent = lang === "en" ? "Hold it! ✨" : "Super, trzymaj! ✨";
     } else {
-      const pr = projectShadow(sim.lamps[0], sim.puppets[0]);
-      chip.textContent = (lang === "en" ? "Shadow " : "Cień ") + pr.M.toFixed(1) + "×";
+      const size = p => projectShadow(sim.lamps[0], p).M.toFixed(1) + "×";
+      chip.textContent = sim.puppets.length > 1 ? sim.puppets.map(p => PUPPET_ICONS[p.shape] + " " + size(p)).join("  ")
+        : (lang === "en" ? "Shadow " : "Cień ") + size(sim.puppets[0]);
     }
   } else if (m.chapter === "garden") {
     const sg = solarGeometry(sim.sunHour);
@@ -1082,8 +1092,9 @@ function syncUi() {
       const mark = (checked, ok) => !checked || dragState ? "?" : ok ? "✅" : "☀️";
       chip.textContent = "🌅 " + mark(sim.testedAm, g.amOk) + "  🌇 " + mark(sim.testedPm, g.pmOk);
       if (g.ok && !dragState) chip.classList.add("ok");
-      document.getElementById("btnSlotPm").classList.toggle("pulse", !dragState && g.amOk && !sim.testedPm);
-      document.getElementById("btnSlotAm").classList.toggle("pulse", !dragState && g.pmOk && !sim.testedAm);
+      const calls = !dragState && isTimeToCheck(g);
+      document.getElementById("btnSlotPm").classList.toggle("pulse", calls && sim.dualTimeSlot === "am");
+      document.getElementById("btnSlotAm").classList.toggle("pulse", calls && sim.dualTimeSlot === "pm");
     } else if (g.flowerShaded) {
       chip.classList.add("warn");
       chip.textContent = lang === "en" ? "Flowers need sun! 🌻" : "Kwiatki chcą słońca! 🌻";
@@ -1104,6 +1115,7 @@ function syncUi() {
 function finishMission() {
   if (missionDone) return;
   missionDone = true;
+  KB.stopSpeak(); // uwaga sprzed poprawki już nie obowiązuje
   const m = MISSIONS[missionIdx];
   if (!store.done.includes(m.id)) store.done.push(m.id);
   const attemptHints = KidsHints.finish(store, m.id, hintsUsed, true);
@@ -1112,7 +1124,8 @@ function finishMission() {
   KB.logLevel(m.id, true, mistakes, attemptHints, moves, sec);
   KB.report(store.done.length, store.done.length >= MISSIONS.length - 1);
   playSfx("win");
-  const winKey = m.id === 6 ? "win_rgb"
+  // W czarnym cieniu nie świeci żadna latarka, więc zdanie o drugiej byłoby nieprawdą.
+  const winKey = m.rgbMode && !m.targets.some(t => t.color === "black") ? "win_rgb"
     : (m.chapter === "theater" ? "win_theater"
     : (m.sundial ? "win_sundial"
     : (m.chapter === "garden" ? "win_sun"
@@ -1128,7 +1141,7 @@ function giveHint() {
   if (hintsUsed >= MAX_HINTS) {
     playSfx("warn");
     KB.logAction("hint_blocked", { level: m.id, hintsUsed });
-    sayKey("hint_done", KidsVoice.remind(LINES[lang].hint_done));
+    remindKey("hint_done");
     return;
   }
   store.hints[m.id] = ++hintsUsed;
@@ -1136,26 +1149,43 @@ function giveHint() {
   hintUntil = Date.now() + 6500;
   playSfx("step");
   KB.logAction("hint", { level: m.id, hintsUsed });
-  sayKey(m.sundial ? "m11_intro" : "hint_drag");
+  sayKey(m.sundial ? goalKey(m) : "hint_drag");
   syncUi();
 }
 
+// Pierwsza podpowiedź wskazuje jedno miejsce, druga wszystkie.
+const hintSpots = () => [MISSIONS[missionIdx].hint].flat().slice(0, hintsUsed > 1 ? undefined : 1);
+
+// Rozdziały na liście plansz: kolejne plansze o tym samym celu albo z tej samej części gry.
+const PARTS = { theater: "🔦", garden: "☀️", space: "🌙", sandbox: "🌙", both_intro: "🎭", m6_intro: "🌈", day_intro: "⛱️" };
 function openPicker() {
   const grid = document.getElementById("pickerGrid");
-  grid.innerHTML = "";
+  grid.replaceChildren();
+  let icon, levels, current;
   MISSIONS.forEach((m, i) => {
+    if (icon !== PARTS[m.goal || m.chapter]) {
+      icon = PARTS[m.goal || m.chapter];
+      const part = document.createElement("div"), head = document.createElement("span");
+      levels = document.createElement("div");
+      part.className = "p-part";
+      levels.className = "p-levels";
+      head.textContent = icon;
+      part.append(head, levels);
+      grid.append(part);
+    }
     const b = document.createElement("button");
-    const done = store.done.includes(m.id);
-    b.className = "p-btn" + (done ? " done" : "") + (i === missionIdx ? " cur" : "");
-    b.innerHTML = `<span>${m.icon} ${m.id}</span><span class="p-sub">${done ? "⭐" : "▶"}</span>`;
+    b.className = "p-btn" + (store.done.includes(m.id) ? " done" : "") + (i === missionIdx ? " cur" : "");
+    b.textContent = m.icon + " " + m.id;
     b.onclick = () => {
       document.getElementById("pickerOverlay").classList.remove("show");
       KB.logAction("level_pick", { level: m.id });
       loadMission(i);
     };
-    grid.appendChild(b);
+    levels.append(b);
+    if (i === missionIdx) current = b;
   });
   document.getElementById("pickerOverlay").classList.add("show");
+  current.scrollIntoView({ block: "center" });
 }
 
 function buildHelpLegend() {
@@ -1164,7 +1194,7 @@ function buildHelpLegend() {
   const t = UI_TEXT[lang];
   const items = [
     { ico: "👆", bg: "#FFF2C9", fg: "#6B3F00", lbl: t.legDrag,   key: "leg_drag" },
-    { ico: "1/14", bg: "#F4E9D4", fg: "#2B2418", lbl: t.legLevels, key: "leg_levels" },
+    { ico: "1/" + MISSIONS.length, bg: "#F4E9D4", fg: "#2B2418", lbl: t.legLevels, key: "leg_levels" },
     { ico: "💡", bg: "#FBD000", fg: "#3E2A14", lbl: t.legHint,   key: "leg_hint" },
     { ico: "↺",  bg: "#EAD9B7", fg: "#3E2A14", lbl: t.legReset,  key: "leg_reset" },
     { ico: "PL", bg: "#167369", fg: "#FFFFFF", lbl: t.legLang,   key: "leg_lang" },
@@ -1194,7 +1224,7 @@ function openHelp() {
 function closeHelp() {
   KB.stopSpeak();
   document.getElementById("helpOverlay").classList.remove("show");
-  sayKey("m" + MISSIONS[missionIdx].id + "_intro", false);
+  sayKey(goalKey(MISSIONS[missionIdx]), false);
   KB.logAction("intro_close", { level: MISSIONS[missionIdx].id });
 }
 
@@ -1202,7 +1232,7 @@ function closeHelp() {
 // Canvas + Bezpieczny dotyk (KidsSafeDrag + duże strefy chwytu >= 52px)
 // =========================================================================
 const canvas = document.getElementById("scene");
-const ctx = canvas.getContext("2d");
+const ctx = canvas.getContext("2d"), mainCtx = ctx;
 let cw = 560, ch = 340, scale = 1, offX = 0, offY = 0;
 
 function updateTransform() {
@@ -1221,7 +1251,8 @@ function resizeCanvas() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   updateTransform();
 }
-new ResizeObserver(resizeCanvas).observe(document.getElementById("sceneWrap"));
+// Zmiana rozmiaru czyści płótno, więc scena rysuje się od razu. Inaczej gasłaby na klatkę, gdy po wygranej pojawia się „Dalej”.
+new ResizeObserver(() => { resizeCanvas(); drawScene(lastTs / 1000); }).observe(document.getElementById("sceneWrap"));
 resizeCanvas();
 
 function clientToWorld(ev) {
@@ -1259,6 +1290,10 @@ function startSafeDrag(ev, opts) {
   return { cancel: () => onCancel(null) };
 }
 
+// O tej porze jest już dobrze, a drugiej po ostatnim ruchu nikt nie widział.
+const isTimeToCheck = g => g.amOk && !sim.testedPm || g.pmOk && !sim.testedAm;
+const otherHour = m => sim.dualTimeSlot === "am" ? m.pmHour : m.amHour;
+
 function pickDraggable(wx, wy) {
   const m = MISSIONS[missionIdx];
   const grabR = Math.max(46, 54 / Math.max(0.45, scale));
@@ -1276,21 +1311,22 @@ function pickDraggable(wx, wy) {
       if (d < bestD) { bestD = d; best = { kind: "puppet", idx, grabDx: p.x - wx, grabDy: p.y - wy, origX: p.x, origY: p.y }; }
     });
   } else if (sim.mode === "garden") {
-    const canSun = m.chapter === "sandbox" || !!m.sunDrag;
-    if (canSun) {
-      const sg = solarGeometry(sim.sunHour);
-      const d = Math.hypot(wx - sg.sunX, wy - sg.sunY);
+    if (m.chapter === "sandbox" || m.sunDrag || m.dualTime) {
+      // Przy dwóch porach dnia można też dotknąć miejsca, w którym Słońce dopiero stanie.
+      const d = Math.min(...[sim.sunHour, m.dualTime ? otherHour(m) : sim.sunHour].map(solarGeometry)
+        .map(sg => Math.hypot(wx - sg.sunX, wy - sg.sunY)));
       if (d < Math.max(grabR, 62)) {
         bestD = d;
         best = { kind: "sun", idx: 0, origHour: sim.sunHour };
       }
     }
+    let reach = best ? bestD : Math.max(bestD, 58);
     sim.blockers.forEach((b, idx) => {
       if (!b.drag) return;
       const cy = GROUND_Y - b.h * 0.65;
       const d = Math.hypot(wx - b.x, wy - cy);
-      if (d < Math.max(bestD, 58)) {
-        bestD = d;
+      if (d < reach) {
+        reach = d;
         best = { kind: "blocker", idx, grabDx: b.x - wx, origX: b.x };
       }
     });
@@ -1318,7 +1354,8 @@ function applyDragAt(wx, wy) {
     if (p.dragY) p.y = clamp(wy + dragState.grabDy, p.minY, p.maxY);
   } else if (dragState.kind === "sun") {
     // Rzutuj pozycję palca bezpośrednio na naturalny łuk Słońca 7:00 .. 17:00
-    sim.sunHour = clamp(12 + (wx - 280) * 5 / 224, 7, 17);
+    const { amHour = 7, pmHour = 17 } = MISSIONS[missionIdx];
+    sim.sunHour = clamp(12 + (wx - 280) * 5 / 224, amHour, pmHour);
   } else if (dragState.kind === "blocker") {
     const b = sim.blockers[dragState.idx];
     b.x = clamp(wx + dragState.grabDx, b.minX, b.maxX);
@@ -1335,37 +1372,72 @@ function giveGentleFeedbackAfterDrop() {
   const g = evaluateGoal();
   if (g.ok) return;
   if (g.reason === "flower_shaded") {
-    mistakes++; lastFeedbackAt = now; playSfx("warn"); sayKey("sun_flower_shaded", false);
+    mistakes++; lastFeedbackAt = now; playSfx("warn"); remindKey("sun_flower_shaded");
   } else if (g.reason === "rgb_swapped") {
-    mistakes++; lastFeedbackAt = now; playSfx("warn"); sayKey("rgb_swapped", false);
+    mistakes++; lastFeedbackAt = now; playSfx("warn"); remindKey("rgb_swapped");
   } else if (m.dualTime && g.reason === "am_only" && sim.dualTimeSlot === "am") {
-    lastFeedbackAt = now; sayKey("am_only", false);
+    lastFeedbackAt = now; remindKey("am_only");
   } else if (m.dualTime && g.reason === "pm_only" && sim.dualTimeSlot === "pm") {
-    lastFeedbackAt = now; sayKey("pm_only", false);
+    lastFeedbackAt = now; remindKey("pm_only");
   }
+}
+
+// Rzecz, której nie da się przesunąć, drga pod palcem, a pulsują wszystkie uchwyty, żeby nie wskazać rozwiązania.
+function tapFixed(wx, wy) {
+  const things = { theater: [...sim.lamps, ...sim.puppets], garden: [...sim.blockers, ...sim.zones] }[sim.mode] || [];
+  const away = o => Math.hypot(wx - placeAt(o, sim.sunHour), wy - (o.y ?? GROUND_Y - (o.h || 20) * 0.65));
+  things.sort((a, b) => away(a) - away(b));
+  tapped = { at: Date.now(), thing: things.find(o => away(o) < 54 / scale) };
+  playSfx("tap");
+}
+function wiggle(thing) {
+  const t = (Date.now() - tapped.at) / 250;
+  return thing === tapped.thing && t < 1 ? 7 * (1 - t) * Math.sin(t * 6 * Math.PI) : 0;
+}
+function pulseHandle(x, y, r) {
+  const t = (Date.now() - tapped.at) / 500;
+  if (dragState || t >= 3) return;
+  ctx.beginPath();
+  ctx.arc(x, y, r + 14 * (t % 1), 0, Math.PI * 2);
+  ctx.strokeStyle = `rgba(255,255,255,${1 - t % 1})`;
+  ctx.lineWidth = 5;
+  ctx.stroke();
 }
 
 canvas.addEventListener("pointerdown", (ev) => {
   if (ev.isPrimary === false) return;
   const pt = clientToWorld(ev);
   const picked = pickDraggable(pt.x, pt.y);
-  if (!picked) return;
-  dragState = picked;
+  if (!picked) return tapFixed(pt.x, pt.y);
+  const before = evaluateGoal().matched || [];
+  if (sim.mode === "theater") {
+    const moving = picked.kind === "lamp" ? sim.lamps[picked.idx] : sim.puppets[picked.idx];
+    sim.trace = castShadows().filter(s => s.lamp === moving || s.puppet === moving);
+  }
+  dragState = { ...picked, before };
   playSfx("grab");
   applyDragAt(pt.x, pt.y);
 
   startSafeDrag(ev, {
     captureEl: canvas,
-    slop: 4,
+    slop: 12, // palec małego dziecka drży, a to wciąż dotknięcie Słońca
     onMove(mEv) {
       const p = clientToWorld(mEv);
       applyDragAt(p.x, p.y);
     },
-    onEnd() {
+    onEnd(_, drag) {
       const m = MISSIONS[missionIdx];
+      if (m.dualTime && dragState?.kind === "sun") {
+        // Dotknięcie przestawia Słońce na drugą stronę, a przeciągnięcie tam, gdzie bliżej.
+        const slot = drag?.moved ? (sim.sunHour < (m.amHour + m.pmHour) / 2 ? "am" : "pm") : sim.dualTimeSlot === "am" ? "pm" : "am";
+        dragState = null;
+        return showTime(slot);
+      }
       moves++;
-      playSfx("drop");
-      KB.logAction("drag_end", { level: m.id, kind: dragState ? dragState.kind : "" });
+      const now = evaluateGoal(), hits = (now.matched || []).filter(Boolean).length;
+      playSfx(hits > before.filter(Boolean).length ? "step" : "drop");
+      // Osiem odłożeń bez wygranej to jedno nieudane podejście.
+      KB.logAction("drag_end", { level: m.id, kind: dragState ? dragState.kind : "", failed: !now.ok && moves % 8 === 0 || undefined });
       if (m.dualTime && dragState?.kind === "blocker" && sim.blockers[dragState.idx].x !== dragState.origX) {
         sim.testedAm = sim.dualTimeSlot === "am";
         sim.testedPm = sim.dualTimeSlot === "pm";
@@ -1401,7 +1473,7 @@ canvas.addEventListener("pointerdown", (ev) => {
 // RYSOWANIE SYLWETEK PACYNEK (gładkie krzywe Béziera, zero kanciastych wielokątów!)
 // Znormalizowane w pudełku [-0.5 .. +0.5] x [-0.5 .. +0.5]
 // =========================================================================
-function tracePuppetPath(shape, cx, cy, w, h) {
+function tracePuppetPath(shape, cx, cy, w, h, ctx = mainCtx) {
   ctx.save();
   ctx.translate(cx, cy);
   ctx.scale(w, h);
@@ -1500,7 +1572,7 @@ function tracePuppetPath(shape, cx, cy, w, h) {
   ctx.restore();
 }
 
-function traceWindow(shape, cx, cy, w, h) {
+function traceWindow(shape, cx, cy, w, h, ctx = mainCtx) {
   ctx.save();
   ctx.translate(cx, cy);
   ctx.scale(w, h);
@@ -1513,41 +1585,81 @@ function traceWindow(shape, cx, cy, w, h) {
   ctx.restore();
 }
 
-function drawFlashlight(l, isDragging, timeSec) {
+// Barwa obudowy, soczewki, smugi w powietrzu i światła na płótnie.
+const LAMPS = {
+  warm:  { body: "#3A546E", dark: "#1E2F40", lens: "#FFF3A8", beam: "255,228,125", light: [214, 210, 178] },
+  amber: { body: "#E07A22", dark: "#8B4108", lens: "#FFF3A8", beam: "255,228,125", light: [214, 210, 178] },
+  red:   { body: "#E53955", dark: "#8E162B", lens: "#FF5C77", beam: "255,44,44",   light: [244, 14, 10] },
+  green: { body: "#35A853", dark: "#14602A", lens: "#A6FFB8", beam: "40,225,90",   light: [10, 226, 34] },
+  blue:  { body: "#1E88E5", dark: "#0D47A1", lens: "#4CD4FF", beam: "44,90,255",   light: [12, 22, 244] }
+};
+
+// Obręcz chwytu. Strzałki pokazują, w którą stronę da się jeszcze przesunąć.
+function drawGrip(o, r, held, timeSec) {
+  if (!o.dragX && !o.dragY) return;
+  const R = (held ? r + 8 : r) * (1 + Math.sin(timeSec * 3.6) * 0.06);
+  ctx.beginPath();
+  ctx.arc(o.x, o.y, R, 0, Math.PI * 2);
+  ctx.fillStyle = held ? "rgba(255,220,90,0.27)" : "rgba(255,230,150,0.13)";
+  ctx.fill();
+  ctx.lineWidth = held ? 2.8 : 1.8;
+  ctx.setLineDash([5, 5]);
+  ctx.strokeStyle = held ? "#FFD54F" : "rgba(255,230,155,0.55)";
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = held ? "#FFD54F" : "rgba(255,230,155,0.9)";
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const room = dx ? o.dragX && (dx > 0 ? o.maxX - o.x : o.x - o.minX) : o.dragY && (dy > 0 ? o.maxY - o.y : o.y - o.minY);
+    if (room < 10) continue;
+    const x = o.x + dx * (R + 3), y = o.y + dy * (R + 3);
+    ctx.beginPath();
+    ctx.moveTo(x + dx * 8, y + dy * 8);
+    ctx.lineTo(x + dy * 6, y + dx * 6);
+    ctx.lineTo(x - dy * 6, y - dx * 6);
+    ctx.fill();
+  }
+  pulseHandle(o.x, o.y, r);
+}
+
+// Stojak na podłodze: jeździ po szynie albo jest przykręcony. Pręt sięga tak wysoko, jak da się podnieść to, co na nim siedzi.
+function drawStand(o, x) {
+  const foot = SCREEN_BOT + 10;
+  ctx.strokeStyle = "#C89B62";
+  ctx.lineWidth = 5;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(x, o.dragY && !o.dragX ? o.minY - 24 : o.y);
+  ctx.lineTo(x, foot + 5);
+  ctx.stroke();
+  ctx.fillStyle = o.dragX ? "#9C6B3B" : "#6F4A28";
+  ctx.beginPath();
+  ctx.roundRect(x - (o.dragX ? 16 : 21), foot, o.dragX ? 32 : 42, 11, 5);
+  ctx.fill();
+  if (o.dragX) return;
+  ctx.fillStyle = "#D9DEE3";
+  for (const side of [-14, 14]) {
+    ctx.beginPath(); ctx.arc(x + side, foot + 5.5, 2.6, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+function drawFlashlight(l) {
+  const c = LAMPS[l.color];
   ctx.save();
   ctx.translate(l.x, l.y);
 
-  // Delikatna aura dotyku dla przesuwalnej latarki
-  if (l.dragX || l.dragY) {
-    const pulse = 1 + Math.sin(timeSec * 3.8) * 0.06;
-    ctx.beginPath();
-    ctx.arc(0, 0, (isDragging ? 38 : 30) * pulse, 0, Math.PI * 2);
-    ctx.fillStyle = isDragging ? "rgba(255,220,90,0.28)" : "rgba(255,225,130,0.13)";
-    ctx.fill();
-    ctx.lineWidth = isDragging ? 2.8 : 1.8;
-    ctx.setLineDash([5, 5]);
-    ctx.strokeStyle = isDragging ? "#FFD54F" : "rgba(255,225,140,0.55)";
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
-
-  const bodyCol = l.color === "red" ? "#E53955" : (l.color === "blue" ? "#1E88E5" : (l.color === "amber" ? "#E07A22" : "#3A546E"));
-  const darkCol = l.color === "red" ? "#8E162B" : (l.color === "blue" ? "#0D47A1" : (l.color === "amber" ? "#8B4108" : "#1E2F40"));
-  const bulbCol = l.color === "red" ? "#FF5C77" : (l.color === "blue" ? "#4CD4FF" : "#FFF3A8");
-
   // Świecąca poświata wokół soczewki
   const glow = ctx.createRadialGradient(14, 0, 2, 14, 0, 32);
-  glow.addColorStop(0, bulbCol);
-  glow.addColorStop(0.45, l.color === "red" ? "rgba(255,60,110,0.45)" : (l.color === "blue" ? "rgba(40,210,255,0.45)" : "rgba(255,225,110,0.48)"));
-  glow.addColorStop(1, "rgba(255,225,110,0)");
+  glow.addColorStop(0, c.lens);
+  glow.addColorStop(0.45, `rgba(${c.beam},0.46)`);
+  glow.addColorStop(1, `rgba(${c.beam},0)`);
   ctx.fillStyle = glow;
   ctx.beginPath();
   ctx.arc(14, 0, 32, 0, Math.PI * 2);
   ctx.fill();
 
   // Rączka latarki
-  ctx.fillStyle = bodyCol;
-  ctx.strokeStyle = darkCol;
+  ctx.fillStyle = c.body;
+  ctx.strokeStyle = c.dark;
   ctx.lineWidth = 2.4;
   ctx.beginPath();
   ctx.roundRect(-30, -10, 32, 20, 6);
@@ -1578,10 +1690,10 @@ function drawFlashlight(l, isDragging, timeSec) {
   ctx.lineWidth = 2.2;
   ctx.stroke();
 
-  // Soczewka z rzeczywistą średnicą apertury (2*BULB_R)
+  // Soczewka
   ctx.beginPath();
   ctx.ellipse(15, 0, 4.2, 13.5, 0, 0, Math.PI * 2);
-  ctx.fillStyle = bulbCol;
+  ctx.fillStyle = c.lens;
   ctx.fill();
   ctx.strokeStyle = "#FFF";
   ctx.lineWidth = 1.4;
@@ -1591,8 +1703,135 @@ function drawFlashlight(l, isDragging, timeSec) {
 }
 
 // =========================================================================
-// RENDER ROZDZIAŁU 1: TEATR CIENI (prawdziwa optyka + penumbra + RGB)
+// PŁÓTNO: świeci tym, co do niego dotrze
+// Soczewka ma szerokość, więc każdy jej punkt rzuca własny, ostry i trochę przesunięty cień.
+// Suma tych cieni to prawdziwy półcień: szerszy, gdy pacynka stoi dalej od płótna, a między barwnymi lampami barwny.
 // =========================================================================
+const disc = (n, r) => Array.from({ length: n }, (_, i) => {
+  const d = r * Math.sqrt((i + 0.5) / n), a = i * 2.4;
+  return [d * Math.cos(a), d * Math.sin(a)];
+});
+// Najpierw rzadkie punkty na całej soczewce, potem każdy rozmyty na małe kółko. Razem 192 punkty za 32 rysunki.
+const LENS = disc(24, BULB_R * 0.9), DROP = disc(8, BULB_R * 0.32);
+const [stamp, film, sheet] = Array.from({ length: 3 }, () => document.createElement("canvas").getContext("2d")); // jeden cień, światło jednej lampy, suma świateł
+let lit = ""; // przy jakim ustawieniu policzono płótno
+
+// Bardzo duży cień jest trochę wyszczuplony, żeby zmieścił się na płótnie.
+const shadowWidth = height => clamp(height * PUPPET_RATIO, 22, SCREEN_W - 10);
+
+function lightScreen() {
+  const k = ctx.getTransform().a, h = SCREEN_BOT - SCREEN_TOP;
+  const now = [k, sim.rgbMode, ...sim.lamps.flatMap(l => [l.color, l.x, l.y]), ...sim.puppets.flatMap(p => [p.shape, p.x, p.y])].join();
+  if (now === lit) return ctx.drawImage(sheet.canvas, SCREEN_X, SCREEN_TOP, SCREEN_W, h);
+  lit = now;
+  for (const c of [stamp, film, sheet]) {
+    c.canvas.width = Math.ceil(SCREEN_W * k);
+    c.canvas.height = Math.ceil(h * k);
+    c.setTransform(k, 0, 0, k, -SCREEN_X * k, -SCREEN_TOP * k);
+  }
+  sheet.fillStyle = sim.rgbMode ? "#0A0810" : "#29232F"; // resztka światła w pokoju
+  sheet.fillRect(SCREEN_X, SCREEN_TOP, SCREEN_W, h);
+  sheet.globalCompositeOperation = stamp.globalCompositeOperation = "lighter";
+  stamp.fillStyle = `rgba(0,0,0,${1 / LENS.length})`;
+  for (const lamp of sim.lamps) {
+    film.clearRect(SCREEN_X, SCREEN_TOP, SCREEN_W, h);
+    film.globalCompositeOperation = "lighter";
+    film.globalAlpha = 1 / DROP.length;
+    for (const { M, syTop, syBot, puppet } of castShadows().filter(p => p.lamp === lamp)) {
+      const tall = syBot - syTop, spread = 1 - M;
+      stamp.clearRect(SCREEN_X, SCREEN_TOP, SCREEN_W, h);
+      for (const [dx, dy] of LENS) {
+        const place = [SCREEN_CX + dx * spread, (syTop + syBot) / 2 + dy * spread, shadowWidth(tall), tall, stamp];
+        tracePuppetPath(puppet.shape, ...place);
+        traceWindow(puppet.shape, ...place);
+        stamp.fill("evenodd");
+      }
+      for (const [dx, dy] of DROP) film.drawImage(stamp.canvas, SCREEN_X + dx * spread, SCREEN_TOP + dy * spread, SCREEN_W, h);
+    }
+    // Zostaje światło tam, gdzie nie padł cień. Z boku płótna dociera go mniej.
+    const spot = film.createRadialGradient(SCREEN_CX, lamp.y, 0, SCREEN_CX, lamp.y, 280);
+    for (const [at, dim] of [[0, 1], [0.5, 0.86], [1, 0.62]]) {
+      spot.addColorStop(at, `rgb(${LAMPS[lamp.color].light.map(v => v * dim / (sim.rgbMode ? 1 : sim.lamps.length))})`);
+    }
+    film.globalAlpha = 1;
+    film.globalCompositeOperation = "source-out";
+    film.fillStyle = spot;
+    film.fillRect(SCREEN_X, SCREEN_TOP, SCREEN_W, h);
+    sheet.drawImage(film.canvas, SCREEN_X, SCREEN_TOP, SCREEN_W, h);
+  }
+  ctx.drawImage(sheet.canvas, SCREEN_X, SCREEN_TOP, SCREEN_W, h);
+}
+
+// Blady obrys: gdzie przed ostatnim ruchem leżały cienie, które ten ruch zmienił.
+function drawTrace() {
+  if (missionDone) return;
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "rgba(120,96,150,0.5)";
+  for (const { syTop, syBot, puppet } of sim.trace) {
+    tracePuppetPath(puppet.shape, SCREEN_CX, (syTop + syBot) / 2, shadowWidth(syBot - syTop), syBot - syTop);
+    ctx.stroke();
+  }
+}
+
+const FRAME_COLORS = { gold: "#D07A00", red: "#FF160F", green: "#00A33A", blue: "#1235FF", black: "#14101C" };
+function drawFrames() {
+  // Przy kilku ramkach trafienie widać dopiero po puszczeniu. Utratę trafienia od razu.
+  const matched = (evaluateGoal().matched || []).map((ok, i) => ok && (!dragState || sim.targets.length < 2 || dragState.before[i]));
+  sim.targets.forEach((tg, ti) => {
+    const tall = tg.bot - tg.top;
+    ctx.save();
+    ctx.strokeStyle = matched[ti] && !sim.rgbMode ? "#22A947" : FRAME_COLORS[tg.color];
+    ctx.lineWidth = matched[ti] ? 3.5 : 2.6;
+    ctx.setLineDash(matched[ti] && sim.rgbMode ? [] : [6, 4]);
+    ctx.beginPath();
+    ctx.roundRect(SCREEN_X + 5, tg.top, SCREEN_W - 10, tall, 9);
+    if (sim.rgbMode) {
+      // Barwa ramki to zadanie, więc trafiona też ją zachowuje: linia staje się ciągła. Wypełnienie zmieniłoby kolor światła.
+      ctx.save();
+      ctx.strokeStyle = "#FFF";
+      ctx.lineWidth = 8;
+      ctx.stroke();
+      ctx.restore();
+      ctx.lineWidth = 5;
+    } else {
+      ctx.fillStyle = matched[ti] ? "rgba(34,169,71,0.12)" : "rgba(251,208,0,0.10)";
+      ctx.fill();
+    }
+    ctx.stroke();
+
+    // Obrys sylwetki, która ma tu trafić
+    ctx.setLineDash([6, 4]);
+    ctx.lineWidth = 2;
+    ctx.globalAlpha = matched[ti] ? 0.9 : 0.72;
+    tracePuppetPath(tg.shape, SCREEN_CX, (tg.top + tg.bot) / 2, shadowWidth(tall), tall);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (matched[ti]) {
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#1E8E3E";
+      ctx.beginPath(); ctx.arc(SCREEN_X + SCREEN_W - 15, tg.top + 14, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#FFF";
+      ctx.font = "900 12px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("✓", SCREEN_X + SCREEN_W - 15, tg.top + 14.5);
+    }
+    ctx.restore();
+  });
+}
+
+// =========================================================================
+// RENDER ROZDZIAŁU 1: TEATR CIENI
+// =========================================================================
+// Snop światła od soczewki do całego płótna
+function traceBeam(l) {
+  ctx.beginPath();
+  ctx.moveTo(l.x + 14, l.y - 13);
+  ctx.lineTo(WALL_X, SCREEN_TOP);
+  ctx.lineTo(WALL_X, SCREEN_BOT);
+  ctx.lineTo(l.x + 14, l.y + 13);
+  ctx.closePath();
+}
+
 function drawTheater(timeSec, vis) {
   // Przytulna wieczorna sypialnia (pełne tło bez pasów letterboxa w pionie i poziomie!)
   const bg = ctx.createLinearGradient(vis.x, vis.y, vis.x + vis.w, vis.y + vis.h);
@@ -1620,38 +1859,26 @@ function drawTheater(timeSec, vis) {
   ctx.fillStyle = "#B07D48";
   ctx.fillRect(vis.x, SCREEN_BOT, vis.w, 4);
 
-  // Prowadnica na podłodze dla pacynek
+  // Prowadnica na podłodze
   ctx.fillStyle = "rgba(38,22,10,0.45)";
   ctx.beginPath();
-  ctx.roundRect(132, SCREEN_BOT + 12, 298, 9, 4.5);
+  ctx.roundRect(24, SCREEN_BOT + 12, 408, 9, 4.5);
   ctx.fill();
 
   // Stożki światła z każdej latarki + unoszące się pyłki kurzu
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
   sim.lamps.forEach((l) => {
+    const { beam } = LAMPS[l.color];
     const cone = ctx.createLinearGradient(l.x + 14, l.y, WALL_X, l.y);
-    if (l.color === "red") {
-      cone.addColorStop(0, "rgba(255,44,44,0.42)");
-      cone.addColorStop(1, "rgba(255,44,44,0.06)");
-    } else if (l.color === "blue") {
-      cone.addColorStop(0, "rgba(44,90,255,0.42)");
-      cone.addColorStop(1, "rgba(44,90,255,0.06)");
-    } else {
-      cone.addColorStop(0, "rgba(255,228,125,0.34)");
-      cone.addColorStop(1, "rgba(255,220,120,0.05)");
-    }
+    cone.addColorStop(0, `rgba(${beam},${sim.rgbMode ? 0.42 : 0.34})`);
+    cone.addColorStop(1, `rgba(${beam},0.06)`);
     ctx.fillStyle = cone;
-    ctx.beginPath();
-    ctx.moveTo(l.x + 14, l.y - 13);
-    ctx.lineTo(WALL_X, SCREEN_TOP);
-    ctx.lineTo(WALL_X, SCREEN_BOT);
-    ctx.lineTo(l.x + 14, l.y + 13);
-    ctx.closePath();
+    traceBeam(l);
     ctx.fill();
 
     // Delikatne pyłki tańczące w promieniu latarki
-    ctx.fillStyle = l.color === "red" ? "rgba(255,190,210,0.35)" : (l.color === "blue" ? "rgba(180,245,255,0.35)" : "rgba(255,245,190,0.35)");
+    ctx.fillStyle = `rgba(${beam},0.6)`;
     for (const d of DUST) {
       const px = l.x + 24 + d.u * (WALL_X - l.x - 40);
       const frac = (px - l.x) / (WALL_X - l.x);
@@ -1663,249 +1890,76 @@ function drawTheater(timeSec, vis) {
   });
   ctx.restore();
 
-  // Promienie styczne (górny i dolny promień + stożek cienia za pacynką!)
-  const allProjs = [];
-  sim.lamps.forEach((l, li) => {
-    sim.puppets.forEach((p, pi) => {
-      if (p.x <= l.x) return; // W swobodnej zabawie pacynka może stać za latarką.
-      const pr = projectShadow(l, p);
-      allProjs.push({ li, pi, pr });
-
-      // Ciemny stożek cienia za pacynką aż do ściany (wyraźnie widać powiększanie!)
-      ctx.save();
-      ctx.beginPath();
+  // Ciemny stożek za pacynką i promienie, które ocierają się o jej brzegi
+  sim.lamps.forEach((l) => {
+    const cast = castShadows().filter(p => p.lamp === l);
+    ctx.save();
+    traceBeam(l);
+    ctx.clip();
+    ctx.beginPath();
+    for (const { puppet: p, syTop, syBot } of cast) {
       ctx.moveTo(p.x, p.y - p.h / 2);
-      ctx.lineTo(WALL_X, clamp(pr.syTop, SCREEN_TOP - 40, SCREEN_BOT + 40));
-      ctx.lineTo(WALL_X, clamp(pr.syBot, SCREEN_TOP - 40, SCREEN_BOT + 40));
+      ctx.lineTo(WALL_X, syTop);
+      ctx.lineTo(WALL_X, syBot);
       ctx.lineTo(p.x, p.y + p.h / 2);
       ctx.closePath();
-      if (sim.rgbMode) {
-        ctx.fillStyle = l.color === "red" ? "rgba(30,75,255,0.16)" : "rgba(255,45,40,0.16)";
-      } else {
-        ctx.fillStyle = sim.lamps.length > 1 ? "rgba(18,14,32,0.22)" : "rgba(12,10,24,0.36)";
-      }
-      ctx.fill();
-
-      // Dwa subtelne złote promienie graniczne (latarka -> krawędź pacynki -> ściana)
-      ctx.strokeStyle = l.color === "red" ? "rgba(255,110,150,0.42)" : (l.color === "blue" ? "rgba(95,225,255,0.42)" : "rgba(255,226,118,0.44)");
-      ctx.lineWidth = 1.6;
-      ctx.setLineDash([5, 5]);
-      ctx.beginPath();
-      ctx.moveTo(l.x + 14, l.y); ctx.lineTo(WALL_X, clamp(pr.syTop, 8, WORLD_H - 8));
-      ctx.moveTo(l.x + 14, l.y); ctx.lineTo(WALL_X, clamp(pr.syBot, 8, WORLD_H - 8));
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.restore();
-    });
-  });
-
-  // Ekran projekcyjny po prawej (szeroka kremowa ściana teatru cieni, x = 446..548)
-  const scrL = 446, scrW = 102, scrCx = scrL + scrW / 2;
-  ctx.save();
-  // Rama teatru (drewniana + aksamitna zasłona u góry)
-  ctx.fillStyle = "#5C3A1D";
-  ctx.beginPath();
-  ctx.roundRect(scrL - 6, SCREEN_TOP - 8, scrW + 12, SCREEN_BOT - SCREEN_TOP + 12, 12);
-  ctx.fill();
-
-  // Płótno ekranu oświetlone przez latarki
-  ctx.beginPath();
-  ctx.roundRect(scrL, SCREEN_TOP, scrW, SCREEN_BOT - SCREEN_TOP, 8);
-  const scrGrad = ctx.createLinearGradient(scrL, SCREEN_TOP, scrL + scrW, SCREEN_BOT);
-  if (sim.rgbMode) {
-    // Czerwone i niebieskie światło bez zielonego dają magentę.
-    scrGrad.addColorStop(0, "#FA30F6");
-    scrGrad.addColorStop(1, "#D622DD");
-  } else {
-    scrGrad.addColorStop(0, "#FFF9E4");
-    scrGrad.addColorStop(1, "#F8E7B8");
-  }
-  ctx.fillStyle = scrGrad;
-  ctx.fill();
-  ctx.clip();
-
-  // Projekcja prawdziwych sylwetek cieni z półcieniem (penumbra) na ekranie!
-  // Przy 2 latarkach: rysujemy każdy półcień (oświetlony drugą latarką!), a potem głęboką czarną umbrę w miejscu nakładania!
-  allProjs.forEach(({ pr }) => {
-    const shH = Math.max(12, pr.syBot - pr.syTop);
-    const shW = clamp(shH * 0.68, 22, scrW - 10);
-    const shCy = (pr.syTop + pr.syBot) / 2;
-    const blur = clamp(pr.penWidth * 0.45, 0.5, 16);
-
-    let fillCol = "rgba(30,24,42,0.88)";
-    let penCol = "rgba(30,24,42,0.34)";
-    if (sim.rgbMode) {
-      // Minimum kanałów usuwa wkład zasłoniętej lampy tylko raz, nawet
-      // przy dwóch pacynkach. Przecięcie obu masek zostawia ciemność.
-      ctx.globalCompositeOperation = "darken";
-      fillCol = pr.lamp.color === "red" ? "#151AFF" : "#FF1A15";
-      penCol = pr.lamp.color === "red" ? "rgba(21,26,255,0.34)" : "rgba(255,26,21,0.34)";
-    } else if (sim.lamps.length > 1) {
-      // Dwie ciepłe latarki: pojedynczy cień jest oświetlony drugą latarką -> miękki szarobrązowy półcień!
-      fillCol = "rgba(56,44,64,0.48)";
-      penCol = "rgba(56,44,64,0.20)";
     }
+    const other = sim.lamps.find(o => o !== l);
+    ctx.fillStyle = sim.rgbMode ? `rgba(${LAMPS[other.color].beam},0.16)` : other ? "rgba(18,14,32,0.22)" : "rgba(12,10,24,0.36)";
+    ctx.fill();
 
-    // Zewnętrzna miękka otoczka półcienia (rośnie gdy pacynka jest bliżej latarki!)
-    if (blur > 2.2) {
-      ctx.fillStyle = penCol;
-      tracePuppetPath(pr.puppet.shape, scrCx, shCy, shW + blur * 0.9, shH + blur * 1.15);
-      traceWindow(pr.puppet.shape, scrCx, shCy, shW, shH);
-      ctx.fill("evenodd");
-    }
-    // Właściwy cień
-    ctx.fillStyle = fillCol;
-    tracePuppetPath(pr.puppet.shape, scrCx, shCy, shW, shH);
-    traceWindow(pr.puppet.shape, scrCx, shCy, shW, shH);
-    ctx.fill("evenodd");
-  });
-  ctx.globalCompositeOperation = "source-over";
-
-  // Dwie ciepłe latarki w misji z żyrafą.
-  if (!sim.rgbMode && sim.lamps.length === 2 && sim.puppets.length === 1) {
-    const p0 = allProjs[0].pr, p1 = allProjs[1].pr;
-    const ovTop = Math.max(p0.syTop, p1.syTop);
-    const ovBot = Math.min(p0.syBot, p1.syBot);
-    if (ovBot > ovTop + 4) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(scrL, ovTop, scrW, ovBot - ovTop);
-      ctx.clip();
-      const shH = Math.max(12, p0.syBot - p0.syTop);
-      const shW = clamp(shH * 0.68, 22, scrW - 10);
-      ctx.fillStyle = "rgba(18,14,28,0.92)";
-      tracePuppetPath(p0.puppet.shape, scrCx, (p0.syTop + p0.syBot) / 2, shW, shH);
-      ctx.fill();
-      ctx.restore();
-    }
-  }
-
-  // Złote / kolorowe przerywane ramki CELU na ekranie
-  const g = evaluateGoal();
-  sim.targets.forEach((tg, ti) => {
-    const matched = g.matched && g.matched[ti];
-    const tH = tg.bot - tg.top;
-    const tW = clamp(tH * 0.68, 26, scrW - 10);
-    const tCy = (tg.top + tg.bot) / 2;
-    const strokeCol = matched ? "#22A947"
-      : (tg.color === "blue" ? "#1235FF" : (tg.color === "red" ? "#FF160F" : "#E09A00"));
-
-    // Ramka przedziału wysokości celu
-    ctx.save();
-    ctx.setLineDash([6, 4]);
-    ctx.lineWidth = matched ? 3.5 : 2.6;
-    ctx.strokeStyle = strokeCol;
+    ctx.strokeStyle = `rgba(${LAMPS[l.color].beam},0.44)`;
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([5, 5]);
     ctx.beginPath();
-    ctx.roundRect(scrL + 5, tg.top, scrW - 10, tH, 9);
-    if (sim.rgbMode) {
-      // Bez barwnego wypełnienia, żeby ramka nie zmieniała koloru światła.
-      ctx.save();
-      ctx.strokeStyle = "#FFF";
-      ctx.lineWidth = 8;
-      ctx.stroke();
-      ctx.restore();
-      ctx.lineWidth = 5;
-    } else {
-      ctx.fillStyle = matched ? "rgba(34,169,71,0.12)" : "rgba(251,208,0,0.10)";
-      ctx.fill();
+    for (const { syTop, syBot } of cast) {
+      ctx.moveTo(l.x, l.y); ctx.lineTo(WALL_X, syTop);
+      ctx.moveTo(l.x, l.y); ctx.lineTo(WALL_X, syBot);
     }
     ctx.stroke();
-
-    // Delikatny przerywany obrys docelowej sylwetki
-    ctx.lineWidth = 2.0;
-    ctx.globalAlpha = matched ? 0.9 : 0.72;
-    tracePuppetPath(tg.shape, scrCx, tCy, tW, tH);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    if (matched) {
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = "#1E8E3E";
-      ctx.beginPath(); ctx.arc(scrL + scrW - 15, tg.top + 14, 10, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#FFF";
-      ctx.font = "900 12px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText("✓", scrL + scrW - 15, tg.top + 14.5);
-    }
     ctx.restore();
   });
 
-  ctx.restore(); // koniec clipa ekranu
+  // Drewniana rama i płótno po prawej
+  ctx.fillStyle = "#5C3A1D";
+  ctx.beginPath();
+  ctx.roundRect(SCREEN_X - 6, SCREEN_TOP - 8, SCREEN_W + 12, SCREEN_BOT - SCREEN_TOP + 12, 12);
+  ctx.fill();
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(SCREEN_X, SCREEN_TOP, SCREEN_W, SCREEN_BOT - SCREEN_TOP, 8);
+  ctx.clip();
+  lightScreen();
+  drawTrace();
+  drawFrames();
+  ctx.restore();
 
   // Ozdobna bordowa kurtyna u góry ekranu (teatrzyk!)
   ctx.fillStyle = "#A32238";
-  for (let cx = scrL - 4; cx < scrL + scrW; cx += 18) {
+  for (let cx = SCREEN_X - 4; cx < SCREEN_X + SCREEN_W; cx += 18) {
     ctx.beginPath();
     ctx.arc(cx + 9, SCREEN_TOP - 2, 10, 0, Math.PI);
     ctx.fill();
   }
 
   // Podpowiedź wizualna (duch docelowej pozycji — NIGDY nie przesuwa za dziecko!)
-  const now = Date.now();
-  if (now < hintUntil) {
-    const m = MISSIONS[missionIdx];
-    const hints = Array.isArray(m.hint) ? m.hint : (m.hint ? [m.hint] : []);
+  if (Date.now() < hintUntil) {
     const pulse = 0.55 + 0.45 * Math.sin(timeSec * 7.5);
-    hints.forEach((h) => {
-      ctx.save();
-      ctx.strokeStyle = `rgba(255,215,40,${pulse})`;
-      ctx.fillStyle = `rgba(255,215,40,${0.18 * pulse})`;
-      ctx.lineWidth = 3.2;
-      ctx.setLineDash([6, 5]);
-      ctx.beginPath();
-      ctx.arc(h.x, h.y, 26 + pulse * 5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.setLineDash([]);
-      // Strzałka od aktualnego obiektu do ducha!
-      const obj = h.kind === "lamp" ? sim.lamps[h.idx] : sim.puppets[h.idx];
-      if (obj && Math.hypot(h.x - obj.x, h.y - obj.y) > 22) {
-        ctx.strokeStyle = `rgba(255,220,70,${0.75 * pulse})`;
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(obj.x, obj.y);
-        ctx.lineTo(h.x, h.y);
-        ctx.stroke();
-      }
-      ctx.restore();
-    });
+    for (const h of hintSpots()) {
+      const { x, y } = (h.kind === "lamp" ? sim.lamps : sim.puppets)[h.idx];
+      drawHintRing(h.x, h.y, 26, pulse, x, y);
+    }
   }
 
   // Drewniane pacynki na patyczkach (środek sceny)
+  sim.puppets.forEach(p => drawStand(p, p.x + wiggle(p)));
   sim.puppets.forEach((p, idx) => {
-    const isDrag = dragState && dragState.kind === "puppet" && dragState.idx === idx;
-    const pw = p.h * 0.72;
-
-    // Patyczek drewniany i podstawka na szynie
-    ctx.strokeStyle = "#C89B62";
-    ctx.lineWidth = 5;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(p.x, p.y + p.h * 0.35);
-    ctx.lineTo(p.x, SCREEN_BOT + 15);
-    ctx.stroke();
-    ctx.fillStyle = "#9C6B3B";
-    ctx.beginPath();
-    ctx.roundRect(p.x - 16, SCREEN_BOT + 10, 32, 11, 5);
-    ctx.fill();
-
-    // Delikatna aureola chwytu, gdy pacynka jest przesuwalna
-    if (p.dragX || p.dragY) {
-      const pulse = 1 + Math.sin(timeSec * 3.5 + idx) * 0.06;
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, (isDrag ? 42 : 34) * pulse, 0, Math.PI * 2);
-      ctx.fillStyle = isDrag ? "rgba(255,220,90,0.26)" : "rgba(255,235,170,0.12)";
-      ctx.fill();
-      ctx.lineWidth = isDrag ? 2.8 : 1.8;
-      ctx.setLineDash([5, 5]);
-      ctx.strokeStyle = isDrag ? "#FFD54F" : "rgba(255,235,170,0.52)";
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.restore();
-    }
-
-    // Drewniana figurka wycinana ze sklejki
+    const pw = p.h * PUPPET_RATIO;
     ctx.save();
+    ctx.translate(wiggle(p), 0);
+    drawGrip(p, 34, dragState?.kind === "puppet" && dragState.idx === idx, timeSec);
+
+    // Figurka wycięta ze sklejki
     const wood = ctx.createLinearGradient(p.x - pw / 2, p.y - p.h / 2, p.x + pw / 2, p.y + p.h / 2);
     wood.addColorStop(0, "#F3C784");
     wood.addColorStop(1, "#C98D46");
@@ -1923,9 +1977,13 @@ function drawTheater(timeSec, vis) {
   });
 
   // Latarki po lewej
+  sim.lamps.forEach(l => { if (!l.dragX || !l.dragY) drawStand(l, l.x - 14 + wiggle(l)); });
   sim.lamps.forEach((l, idx) => {
-    const isDrag = dragState && dragState.kind === "lamp" && dragState.idx === idx;
-    drawFlashlight(l, isDrag, timeSec);
+    ctx.save();
+    ctx.translate(wiggle(l), 0);
+    drawGrip(l, 30, dragState?.kind === "lamp" && dragState.idx === idx, timeSec);
+    drawFlashlight(l);
+    ctx.restore();
   });
 }
 
@@ -1960,18 +2018,31 @@ function drawGarden(timeSec, vis) {
   ctx.fillRect(vis.x, skyTop, vis.w, GROUND_Y - skyTop);
 
   // Łuk orbity Słońca na niebie (widoczny gdy można przeciągać Słońce)
-  if (m.sunDrag || m.chapter === "sandbox") {
+  const canSun = m.sunDrag || m.dualTime || m.chapter === "sandbox";
+  if (canSun) {
+    const { amHour = 7, pmHour = 17 } = m;
     ctx.save();
     ctx.beginPath();
-    for (let hh = 7; hh <= 17.05; hh += 0.25) {
+    for (let hh = amHour; hh <= pmHour + 0.05; hh += 0.25) {
       const p = solarGeometry(hh);
-      if (hh === 7) ctx.moveTo(p.sunX, p.sunY); else ctx.lineTo(p.sunX, p.sunY);
+      ctx.lineTo(p.sunX, p.sunY);
     }
     ctx.strokeStyle = "rgba(255,250,210,0.45)";
     ctx.lineWidth = 2.6;
     ctx.setLineDash([7, 7]);
     ctx.stroke();
-    ctx.setLineDash([]);
+    if (m.dualTime) {
+      // Tu Słońce stanie o drugiej porze. Pulsuje, gdy warto to teraz sprawdzić.
+      const { sunX, sunY } = solarGeometry(otherHour(m));
+      const calls = !dragState && !missionDone && isTimeToCheck(evaluateGoal());
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 21 + (calls ? 5 + 5 * Math.sin(timeSec * 6) : 0), 0, Math.PI * 2);
+      ctx.fillStyle = calls ? "rgba(255,232,120,0.62)" : "rgba(255,240,170,0.3)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,250,210,0.9)";
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -2025,7 +2096,7 @@ function drawGarden(timeSec, vis) {
   ctx.beginPath(); ctx.arc(-6, -2, 2.2, 0, Math.PI * 2); ctx.arc(6, -2, 2.2, 0, Math.PI * 2); ctx.fill();
   ctx.beginPath(); ctx.arc(0, 2, 5.5, 0.15 * Math.PI, 0.85 * Math.PI); ctx.strokeStyle = "#8B4500"; ctx.lineWidth = 2; ctx.stroke();
 
-  if (m.sunDrag || m.chapter === "sandbox") {
+  if (canSun) {
     ctx.beginPath();
     ctx.setLineDash([5, 5]);
     ctx.arc(0, 0, isSunDrag ? 36 : 30, 0, Math.PI * 2);
@@ -2033,6 +2104,7 @@ function drawGarden(timeSec, vis) {
     ctx.lineWidth = 2.2;
     ctx.stroke();
     ctx.setLineDash([]);
+    pulseHandle(0, 0, 30);
   }
   ctx.restore();
 
@@ -2087,11 +2159,31 @@ function drawGarden(timeSec, vis) {
     ctx.restore();
   });
 
+  // Ślad: tu leżały cienie, gdy ostatnio świeciło z drugiej strony
+  if (!missionDone) {
+    ctx.setLineDash([6, 5]);
+    ctx.strokeStyle = "rgba(20,52,32,0.6)";
+    ctx.lineWidth = 2;
+    for (const { left, right } of sim.trace) {
+      ctx.beginPath(); ctx.roundRect(left, GROUND_Y - 5, right - left, 26, 13); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+  }
+
   // Strefy w ogrodzie (koc z misiem, piaskownica, słoneczniki, szczeniaczek)
-  sim.zones.forEach((z) => {
-    const shaded = zoneShadeFraction(z, sim.sunHour) >= 0.84;
-    const tooShaded = !z.wantShade && zoneShadeFraction(z, sim.sunHour) > 0.12;
-    drawGardenZone(z, shaded, tooShaded, timeSec);
+  sim.zones.forEach((z, i) => {
+    if (z.pmX !== undefined) drawWalk(z, GROUND_Y + 32 + 11 * i);
+    else if (SEATS[z.kind]) drawSeat(z.kind, z.x);
+  });
+  const current = gardenAt(sim.sunHour).matched;
+  const walking = m.dualTime && sim.sunHour > m.amHour && sim.sunHour < m.pmHour;
+  sim.zones.forEach((z, i) => {
+    const x = placeAt(z, sim.sunHour), { up, glad } = BADGES[z.kind];
+    ctx.save();
+    ctx.translate(wiggle(z), walking && z.pmX !== undefined ? -Math.abs(Math.sin(sim.sunHour * 7)) * 7 : 0);
+    drawGardenZone(z, x, z.wantShade && current[i], !z.wantShade && !current[i], timeSec);
+    drawZoneBadge(x, GROUND_Y + 8 - up, current[i] ? glad : z.wantShade ? "🥵" : "☁️", current[i]);
+    ctx.restore();
   });
 
   // Zegar słoneczny (L11)
@@ -2109,20 +2201,26 @@ function drawGarden(timeSec, vis) {
   // Podpowiedź wizualna na planszy ogrodowej
   if (!m.sundial && Date.now() < hintUntil) {
     const pulse = 0.55 + 0.45 * Math.sin(timeSec * 7.5);
-    const hints = Array.isArray(m.hint) ? m.hint : (m.hint ? [m.hint] : []);
-    hints.forEach((h) => {
+    hintSpots().forEach((h) => {
       if (h.kind === "sun") {
         const tSg = solarGeometry(h.hour);
-        drawHintRing(tSg.sunX, tSg.sunY, 30, pulse);
+        drawHintRing(tSg.sunX, tSg.sunY, 30, pulse, sg.sunX, sg.sunY);
       } else if (h.kind === "blocker") {
-        drawHintRing(h.x, GROUND_Y - 46, 30, pulse);
+        const b = sim.blockers[h.idx], y = GROUND_Y + 14 - b.h;
+        drawHintRing(h.x, y, 30, pulse, b.x, y);
       }
     });
   }
 }
 
-function drawHintRing(x, y, r, pulse) {
+// Miejsce, w którym warto spróbować, i kreska od rzeczy, którą tam przesunąć.
+function drawHintRing(x, y, r, pulse, fromX, fromY) {
   ctx.save();
+  if (Math.hypot(x - fromX, y - fromY) > 22) {
+    ctx.strokeStyle = `rgba(255,220,70,${0.75 * pulse})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(fromX, fromY); ctx.lineTo(x, y); ctx.stroke();
+  }
   ctx.strokeStyle = `rgba(255,215,0,${pulse})`;
   ctx.fillStyle = `rgba(255,220,40,${0.22 * pulse})`;
   ctx.lineWidth = 3.5;
@@ -2139,6 +2237,7 @@ function drawOakTree(b, sg, isDrag, timeSec) {
   const x = b.x, yBase = GROUND_Y + 6;
   const yTop = yBase - b.h;
   ctx.save();
+  ctx.translate(wiggle(b), 0);
   if (b.drag) {
     const pulse = 1 + Math.sin(timeSec * 3.5) * 0.05;
     ctx.beginPath();
@@ -2148,6 +2247,7 @@ function drawOakTree(b, sg, isDrag, timeSec) {
     ctx.setLineDash([6, 5]);
     ctx.stroke();
     ctx.setLineDash([]);
+    pulseHandle(x, yTop + 12, b.r + 7);
   }
   // Pień dębu
   ctx.fillStyle = "#7D4E24";
@@ -2185,6 +2285,7 @@ function drawOakTree(b, sg, isDrag, timeSec) {
   ctx.restore();
 }
 
+const CANOPIES = { red: ["#E53935", "#FFFDF8", "#8E1B18"], blue: ["#1E88E5", "#FFE066", "#0D47A1"] };
 function drawBeachUmbrella(b, sg, isDrag, timeSec) {
   const x = b.x, yBase = GROUND_Y + 6;
   const yTop = yBase - b.h;
@@ -2201,6 +2302,7 @@ function drawBeachUmbrella(b, sg, isDrag, timeSec) {
     ctx.setLineDash([6, 5]);
     ctx.stroke();
     ctx.setLineDash([]);
+    pulseHandle(x, yTop + 8, r + 5);
   }
   // Drewniany maszt
   ctx.strokeStyle = "#8C5A2B";
@@ -2212,9 +2314,7 @@ function drawBeachUmbrella(b, sg, isDrag, timeSec) {
   ctx.stroke();
 
   // Pasiasta czasza parasola plażowego
-  const cMain = b.color === "blue" ? "#1E88E5" : "#E53935";
-  const cAlt = b.color === "blue" ? "#FFE066" : "#FFFDF8";
-  const cEdge = b.color === "blue" ? "#0D47A1" : "#8E1B18";
+  const [cMain, cAlt, cEdge] = CANOPIES[b.color];
   const panels = 6;
   for (let i = 0; i < panels; i++) {
     const x0 = x - r + (2 * r * i) / panels;
@@ -2237,8 +2337,44 @@ function drawBeachUmbrella(b, sg, isDrag, timeSec) {
   ctx.restore();
 }
 
-function drawGardenZone(z, shaded, tooShaded, timeSec) {
-  const x = z.x, y = GROUND_Y + 8;
+const BADGES = {
+  sandbox: { up: 26, glad: "😎" }, teddy: { up: 40, glad: "😎" }, puppy: { up: 34, glad: "🐾" }, flowers: { up: 48, glad: "☀️" }
+};
+// Koc misia i poduszka pieska: obrys, wypełnienie i wzór.
+const SEATS = {
+  teddy: ["#D62828", "#FFFDF8", "rgba(214,40,40,0.45)"],
+  puppy: ["#1E5FA8", "#CFE6FF", "rgba(30,95,168,0.4)"]
+};
+function drawSeat(kind, x) {
+  const [edge, fill, check] = SEATS[kind], y = GROUND_Y + 8;
+  ctx.fillStyle = fill;
+  ctx.strokeStyle = edge;
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(x - 28, y - 2, 56, 17, kind === "puppy" ? 8 : 5); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = check;
+  for (let kx = x - 24; kx < x + 22; kx += 12) ctx.fillRect(kx, y - 1, 6, 15);
+}
+
+// Dwa miejsca wędrowca, ścieżka od porannego do popołudniowego i jego blady cień tam, dokąd pójdzie.
+function drawWalk(z, y) {
+  const m = MISSIONS[missionIdx], [edge] = SEATS[z.kind], side = Math.sign(z.pmX - z.x);
+  ctx.strokeStyle = ctx.fillStyle = edge;
+  ctx.lineWidth = 3;
+  ctx.lineCap = "round";
+  ctx.setLineDash([1, 8]);
+  ctx.beginPath(); ctx.moveTo(z.x, GROUND_Y + 24); ctx.lineTo(z.x, y); ctx.lineTo(z.pmX, y); ctx.lineTo(z.pmX, GROUND_Y + 32); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(z.pmX, GROUND_Y + 24); ctx.lineTo(z.pmX - 6, GROUND_Y + 33); ctx.lineTo(z.pmX + 6, GROUND_Y + 33); ctx.fill();
+  drawSeat(z.kind, z.x);
+  drawSeat(z.kind, z.pmX);
+  ctx.save();
+  ctx.globalAlpha = 0.38;
+  drawGardenZone(z, placeAt(z, otherHour(m)), false, false, 0);
+  ctx.restore();
+}
+
+function drawGardenZone(z, x, shaded, tooShaded, timeSec) {
+  const y = GROUND_Y + 8;
   ctx.save();
   if (z.kind === "sandbox") {
     const hw = z.w / 2;
@@ -2254,16 +2390,7 @@ function drawGardenZone(z, shaded, tooShaded, timeSec) {
     ctx.fillRect(x - 12, y - 10, 11, 11);
     ctx.fillStyle = "#FFD54F";
     ctx.fillRect(x + 6, y - 7, 10, 5);
-    // Odznaka stanu nad piaskownicą
-    drawZoneBadge(x, y - 26, shaded ? "😎" : "🥵", shaded);
   } else if (z.kind === "teddy") {
-    // Koc piknikowy w kratkę
-    ctx.fillStyle = "#FFFDF8";
-    ctx.strokeStyle = "#D62828";
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.roundRect(x - 28, y - 2, 56, 17, 5); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "rgba(214,40,40,0.45)";
-    for (let kx = x - 24; kx < x + 22; kx += 12) ctx.fillRect(kx, y - 1, 6, 15);
     // Miś siedzący na kocyku
     ctx.fillStyle = "#B97A42";
     ctx.strokeStyle = "#6B3E16";
@@ -2280,7 +2407,6 @@ function drawGardenZone(z, shaded, tooShaded, timeSec) {
     } else {
       ctx.beginPath(); ctx.arc(x - 4, y - 20, 1.5, 0, Math.PI * 2); ctx.arc(x + 4, y - 20, 1.5, 0, Math.PI * 2); ctx.fill();
     }
-    drawZoneBadge(x, y - 40, shaded ? "😎" : "🥵", shaded);
   } else if (z.kind === "puppy") {
     // Szczeniaczek na trawie
     ctx.fillStyle = "#E7C18E";
@@ -2296,7 +2422,6 @@ function drawGardenZone(z, shaded, tooShaded, timeSec) {
     ctx.beginPath(); ctx.ellipse(x - 15, y - 12, 4, 7, 0.25, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = "#2B1808";
     ctx.beginPath(); ctx.arc(x - 10, y - 15, 1.6, 0, Math.PI * 2); ctx.arc(x - 4, y - 15, 1.6, 0, Math.PI * 2); ctx.fill();
-    drawZoneBadge(x, y - 34, shaded ? "🐾" : "🥵", shaded);
   } else if (z.kind === "flowers") {
     // Słoneczniki (promienieją w słońcu, pochylają główki gdy trafią w cień!)
     const droop = tooShaded ? 7 : 0;
@@ -2320,7 +2445,6 @@ function drawGardenZone(z, shaded, tooShaded, timeSec) {
       ctx.fillStyle = "#6B3E16";
       ctx.beginPath(); ctx.arc(fx, fy, 5.5, 0, Math.PI * 2); ctx.fill();
     });
-    drawZoneBadge(x, y - 48, tooShaded ? "☁️" : "☀️", !tooShaded);
   }
   ctx.restore();
 }
@@ -2563,6 +2687,7 @@ function drawSpace(timeSec, vis) {
   ctx.strokeStyle = isMoonDrag ? "#FFD54F" : "rgba(255,245,200,0.52)";
   ctx.lineWidth = isMoonDrag ? 2.6 : 1.8;
   ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]);
+  pulseHandle(0, 0, 28);
 
   ctx.save();
   ctx.beginPath(); ctx.arc(0, 0, MOON_R, 0, Math.PI * 2); ctx.clip();
@@ -2716,9 +2841,13 @@ function loop(ts) {
   lastTs = ts;
 
   const m = MISSIONS[missionIdx];
+  // Słońce płynie na wybraną porę dnia, a z nim cienie i wędrowcy.
+  const sunLeft = m.dualTime && dragState?.kind !== "sun" ? m[sim.dualTimeSlot + "Hour"] - sim.sunHour : 0;
+  const sunStep = (m.pmHour - m.amHour) * dt / 0.7;
+  if (sunLeft) sim.sunHour = Math.abs(sunLeft) <= sunStep ? m[sim.dualTimeSlot + "Hour"] : sim.sunHour + Math.sign(sunLeft) * sunStep;
   if (!missionDone && m.chapter !== "sandbox") {
     const g = evaluateGoal();
-    if (g.ok && !dragState) {
+    if (g.ok && !dragState && !sunLeft) {
       winHoldMs += dt * 1000;
       const needHold = g.stepMode ? 550 : 650;
       if (winHoldMs >= needHold) {
@@ -2727,13 +2856,13 @@ function loop(ts) {
           sim.sundialStep++;
           playSfx("step");
           KB.logAction("sundial_step", { level: m.id, step: sim.sundialStep });
-          sayKey("step_ok", false);
+          remindKey("step_ok");
           buildCtxBar(); syncUi();
         } else if (m.chapter === "space" && sim.phaseStep < m.phaseTargets.length - 1) {
           sim.phaseStep++;
           playSfx("step");
           KB.logAction("moon_step", { level: m.id, step: sim.phaseStep });
-          sayKey("step_ok", false);
+          remindKey("step_ok");
           buildCtxBar(); syncUi();
         } else {
           finishMission();
@@ -2775,13 +2904,17 @@ document.getElementById("btnLang").onclick = () => {
   KB.logAction("lang_toggle", { lang });
   buildCtxBar();
   syncUi();
-  sayKey("m" + MISSIONS[missionIdx].id + "_intro");
+  sayKey(goalKey(MISSIONS[missionIdx]));
 };
 
 document.addEventListener("visibilitychange", () => { if (document.hidden) KB.stopSpeak(); });
 window.addEventListener("pagehide", () => KB.stopSpeak());
 
 loadMission(missionIdx);
+{ // Karta startowa pokazuje to, co czeka na planszy: latarkę z pacynką albo Słońce z parasolem.
+  const { chapter, icon } = MISSIONS[missionIdx], pictures = document.getElementById("kidsStartPictures");
+  if (pictures && chapter !== "sandbox") pictures.textContent = PARTS[chapter] + " " + icon;
+}
 requestAnimationFrame(loop);
 </script>
 <script src="/_shared/kids-studio.js"></script>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="240" viewBox="0 0 500 240">
+  <!-- Pięć obrazków po 100…: przedpokój z framugą, drzwi z zewnątrz, dzwonek z dwiema czaszami, guzik. Rysunek własny. -->
+  <defs>
+    <linearGradient id="door" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3f8f7e"/><stop offset=".5" stop-color="#5cb39f"/><stop offset="1" stop-color="#2f7566"/></linearGradient>
+    <linearGradient id="hall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5a3a"/><stop offset="1" stop-color="#e0a56a"/></linearGradient>
+    <radialGradient id="brass" cx=".35" cy=".28" r=".85"><stop offset="0" stop-color="#fffbe0"/><stop offset=".3" stop-color="#ffd75e"/><stop offset=".75" stop-color="#d1921f"/><stop offset="1" stop-color="#8a5607"/></radialGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dff5ff"/><stop offset="1" stop-color="#8cc3e0"/></linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b5743f"/><stop offset="1" stop-color="#7c4a24"/></linearGradient>
+  </defs>
+  <g stroke="#1d3b35" stroke-width="3" stroke-linejoin="round">
+    <path d="M8 240V8H132V240Z" fill="#fffaf0"/><path d="M18 240V18H122V240Z" fill="url(#hall)"/>
+  </g>
+  <path d="M18 196H122V240H18Z" fill="#a8683a"/><path d="M34 240L48 200H92L106 240Z" fill="#c8453a"/><path d="M40 240L52 204H88L100 240" fill="none" stroke="#ffd98a" stroke-width="3"/><rect x="30" y="54" width="30" height="24" rx="2" fill="#ffd98a"/><path d="M33 75l8 -10l6 6l6 -8l5 12z" fill="#7fae7a"/>
+  <g transform="translate(150)" stroke="#1d3b35" stroke-width="3" stroke-linejoin="round">
+    <path d="M0 222V0H104V222Z" fill="url(#door)"/><path d="M14 20Q14 14 20 14H84Q90 14 90 20V92H14Z" fill="url(#glass)"/><path d="M52 14V92M14 52H90" stroke="#2f7566" stroke-width="6"/><path d="M22 84L44 58M60 46L84 20" stroke="#fff" stroke-width="5" opacity=".6" stroke-linecap="round"/>
+    <path d="M16 112H46V204H16ZM58 112H88V204H58Z" fill="#3f8f7e" stroke="#256156"/><path d="M20 200V116H44M62 200V116H86" stroke="#8fd3c3" stroke-width="2.500" fill="none"/><circle cx="92" cy="118" r="6.500" fill="url(#brass)" stroke="#6b430a" stroke-width="2"/>
+  </g>
+  <!-- Dzwonek: środek w (330,60) -->
+  <g stroke="#4a2d08" stroke-width="2.600" stroke-linejoin="round"><rect x="288" y="26" width="84" height="66" rx="14" fill="url(#wood)" stroke="#40250f"/><path d="M294 40Q294 31 304 31H356" stroke="#e6ad74" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+  <g stroke="#6b430a" stroke-width="2.600"><circle cx="430" cy="60" r="26" fill="url(#brass)"/><circle cx="430" cy="60" r="17" fill="none" stroke="#a86f0c" stroke-width="2" opacity=".55"/><circle cx="430" cy="60" r="5" fill="#8c9aa3" stroke="#38464f" stroke-width="2"/></g>
+  <!-- Guzik: puszczony i wciśnięty -->
+  <g stroke="#40250f" stroke-width="2.600"><rect x="284" y="150" width="52" height="66" rx="12" fill="#fffaf0"/><circle cx="310" cy="183" r="18" fill="#d9c9a5"/><circle cx="310" cy="180" r="14" fill="#e2352c"/><path d="M301 175q5 -7 13 -5" stroke="#ffb3a4" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="384" y="150" width="52" height="66" rx="12" fill="#fffaf0"/><circle cx="410" cy="183" r="18" fill="#d9c9a5"/><circle cx="410" cy="184" r="12.500" fill="#b41f18"/></g>
+</svg>

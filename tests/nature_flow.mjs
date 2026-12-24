@@ -14,18 +14,23 @@ export async function natureFlow(browser, {attachKidsEnv, startGame, assert}) {
     const {events,persistedState}=await attachKidsEnv(page,{stateBox:{raw:JSON.stringify({level:8,done:[1,2,3,4,5,6,7],seenHelp:true})}});
     await page.goto("https://kids.local/fabryka-pogody/index.html");
     await startGame(page);
-    const weather=async (control,value)=>{
-      const [x,y]=await page.evaluate(([key,v])=>{
-        const r=canvas.getBoundingClientRect();
-        return key==="wind"?[r.left+windX(v),r.top+windY]:[r.left+W+25,r.top+tempY(v)];
+    const cdp=await ctx.newCDPSession(page);
+    const touch=(type,...touchPoints)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints});
+    // Termometr reaguje od razu. Chmurę palec trzyma przez podaną liczbę klatek, bo po puszczeniu wiatr cichnie.
+    const weather=async (control,value,frames=0)=>{
+      const [from,to]=await page.evaluate(([key,v])=>{
+        const r=canvas.getBoundingClientRect(),c=cloudSpot();
+        const at=(x,y)=>({x:r.left+x,y:r.top+y}),heat=at(W+25,tempY(v));
+        return key==="cloud"?[at(c.x,c.middle),at(v*W,c.middle)]:[heat,heat];
       },[control,value]);
-      await page.touchscreen.tap(x,y);
+      await touch("touchStart",from);
+      await touch("touchMove",to);
+      await advance(frames);
+      await touch("touchEnd");
     };
     const waterValley=async ()=>{
       await weather("temp",30);
-      await weather("wind",1);
-      await advance(24);
-      await weather("wind",0);
+      await weather("cloud",.87,50);
       assert(await page.evaluate(()=>world.height===2.4&&world.soil===0&&!won),"Samo przeniesienie wilgoci to jeszcze nie podlewanie");
       await weather("temp",14);
       await advance(24);
@@ -55,9 +60,7 @@ export async function natureFlow(browser, {attachKidsEnv, startGame, assert}) {
     assert(await page.evaluate(()=>!won&&!world.packed&&world.pond===0),"Zimno i odwilż bez wilgoci nad górą nie mogą napełnić stawu");
 
     await page.click("#btnReset");
-    await weather("wind",1);
-    await advance(16);
-    await weather("wind",0);
+    await weather("cloud",.645,40);
     await weather("temp",2);
     await advance(25);
     await weather("temp",26);
@@ -67,7 +70,7 @@ export async function natureFlow(browser, {attachKidsEnv, startGame, assert}) {
     await page.goto("https://kids.local/wyspy-i-gory/index.html");
     await startGame(page);
     await page.click("#btnLevels");
-    await page.locator("#choices button").nth(9).click();
+    await page.click('#choices [data-level="10"]');
     // Wykop dwa koryta, omijając dom. Model nie symuluje nanoszenia osadu.
     const box=await page.locator("#scene").boundingBox();
     const moveTo=(x,y)=>page.mouse.move(box.x+(x+.5)*box.width/25,box.y+(y+.1)*box.height/25);
@@ -125,13 +128,13 @@ export async function natureFlow(browser, {attachKidsEnv, startGame, assert}) {
     assert(dawn.won&&dawn.gas<dusk.gas&&dawn.carbon>dusk.carbon&&dawn.sugar<dusk.sugar,"Nocą oba organizmy oddychają, a roślina korzysta z zapasów");
     assert(Math.abs(shadeUse-(dusk.gas-dawn.gas))<.001,"Roślina oddycha także za dnia w cieniu");
     assert(events.levels.some(e=>e.level===16&&e.success)&&!events.pageErrors.length,"Brak ukończenia doby lub błąd gry");
-    // Dwa takie same półobroty z różnymi prędkościami. Chromium dostaje
-    // czasy zdarzeń kursora niezależne od obciążenia maszyny testowej.
+    // Szybkie pół obrotu małą cewką i wolny obrót dużą, aż zapalą się wszystkie okna.
+    // Chromium dostaje czasy zdarzeń kursora niezależne od obciążenia maszyny testowej.
     await page.goto("https://kids.local/wiatrak-i-pradnica/index.html");
     await startGame(page);
     await page.click("#levels");
     await page.locator("#grid button").nth(1).click();
-    const spin=async stepMs=>{
+    const spin=async (stepMs,quarters)=>{
       const [x,y,r,a]=await page.evaluate(()=>{
         const rect=scene.getBoundingClientRect();
         return [rect.left+crank.x,rect.top+crank.y,crank.r*.77,s.rotor+Math.PI/2];
@@ -139,19 +142,19 @@ export async function natureFlow(browser, {attachKidsEnv, startGame, assert}) {
       const move=angle=>page.mouse.move(x+r*Math.cos(angle),y+r*Math.sin(angle));
       await move(a);
       await page.mouse.down();
-      await page.clock.fastForward(stepMs);
-      await move(a+Math.PI/2);
-      await page.clock.fastForward(stepMs);
-      await move(a+Math.PI);
+      for(let i=1;i<=quarters;i++) {
+        await page.clock.fastForward(stepMs);
+        await move(a+i*Math.PI/2);
+      }
       await page.mouse.up();
     };
-    await spin(15);
+    await spin(15,2);
     const [cx,cy]=await page.evaluate(()=>{
       const rect=scene.getBoundingClientRect(),z=zones.find(z=>z.key==="coil");
       return [rect.left+z.x,rect.top+z.y];
     });
     await page.mouse.click(cx,cy);
-    await spin(200);
+    await spin(200,5);
     const samples=events.actions.filter(e=>e.action==="crank").map(e=>JSON.parse(e.detail));
     assert(samples.length===2&&samples[0].turns===20&&samples[1].turns===80&&samples[0].volts>samples[1].volts,
       "Wolniejszy ruch ma dać niższe napięcie mimo większej cewki");

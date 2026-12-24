@@ -12,9 +12,15 @@ export async function robotFlow(browser, {attachKidsEnv, startGame, assert}) {
     await page.goto(url);
     await startGame(page);
     assert(events.speaks.length === 1 && events.speaks[0].text.split(/\s+/).length <= 7, "Na starcie wystarczy krótki cel");
+    // Żarówka budzi się po własnej nieudanej próbie, więc każdy program najpierw rusza w trasę.
+    const hint = async () => {
+      await page.click("#goBtn");
+      await page.waitForSelector("#goBtn:enabled", {timeout:8000});
+      await page.click("#hintBtn");
+    };
     await program(page, "UR");
-    await page.click("#hintBtn");
-    assert(await page.textContent("#say") === "Jeszcze kawałek do flagi!", "💡 odrzuca poprawny początek ↑→");
+    await hint();
+    assert(await page.textContent("#say") === "Teraz dojedź tam, gdzie świeci", "💡 odrzuca poprawny początek ↑→");
     assert(await page.locator("#prog button").count() === 2 && !await page.locator(".slot.err").count(), "💡 zmieniła kod lub oznaczyła dobry ruch jako błędny");
     const saved = stateBox.raw;
     await page.click("#helpBtn");
@@ -29,9 +35,9 @@ export async function robotFlow(browser, {attachKidsEnv, startGame, assert}) {
       "Próbowanie przycisków w pomocy zmieniło program, limit wskazówek lub postępy");
     await page.click("#clearBtn");
     await program(page, "D");
-    await page.click("#hintBtn");
-    assert(await page.locator("#prog .D.err").count() === 1, "💡 nie wskazała kroku poza planszę");
-    assert(!events.levels.length, "Podgląd kodu nie jest próbą");
+    await hint();
+    assert(await page.locator("#prog .D.suggest").count() === 1, "💡 nie wskazała kroku poza planszę");
+    assert(!events.levels.length, "Nieudana trasa zapisała wynik planszy");
     assert(!events.pageErrors.length, events.pageErrors.join(" "));
     await page.close();
     // Otwórz grę ponownie z rzeczywistego zapisu, tak jak przy powrocie z półki.

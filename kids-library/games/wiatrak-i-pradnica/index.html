@@ -34,9 +34,13 @@ small{font-size:11px;display:block}
 #meters small{color:#b6fae5}
 #meters div:nth-child(2) small{color:#ffb984}
 #meters div:last-child small{color:#ffe274}
+#dial{background:#183c4d;border-radius:15px;height:60px}
+#dial svg{display:block;width:100%;height:100%}
+#needle{transform-origin:110px 51px;transition:rotate .1s linear}
 #chart{min-width:0;height:61px;background:#183c4d;border-radius:12px}
 #speech{display:flex;align-items:stretch;gap:6px}
-#say{flex:1;min-width:0;text-align:left;line-height:1.26;padding:7px 10px;font-size:14px;min-height:60px}
+#say{flex:1;min-width:0;display:flex;align-items:center;gap:9px;text-align:left;line-height:1.26;padding:7px 10px;font-size:14px;min-height:60px}
+#say::before,.hear::before{content:var(--hear);line-height:0}
 #next,#play,#close,#levels.free{background:#28834b;color:white;box-shadow:0 3px #195937}
 #next{font-size:25px;min-width:54px}
 #run{font-size:18px;background:#197953;color:white;box-shadow:0 3px #10543c}
@@ -83,6 +87,17 @@ h2{font-size:19px;margin:0 0 10px}
  <div id="frame"><canvas id="scene"></canvas><div id="status"></div><div id="clock"></div><div id="track"></div></div>
  <aside>
   <div id="meters"><div><small></small><b></b></div><div><small></small><b></b></div><div><small></small><b></b></div></div>
+  <div id="dial" aria-hidden="true"><svg viewBox="0 0 220 60" fill="none">
+   <linearGradient id="shine"><stop stop-color="#456476"/><stop offset=".6" stop-color="#e08a2c"/><stop offset="1" stop-color="#ffec88"/></linearGradient>
+   <radialGradient id="halo"><stop offset=".3" stop-color="#ffba31"/><stop offset="1" stop-color="#ffba31" stop-opacity="0"/></radialGradient>
+   <path d="M72.6 44.4A38 38 0 0 1 147.4 44.4" stroke="url(#shine)" stroke-width="10"/>
+   <path d="M64.2 43A46.5 46.5 0 0 1 155.8 43" stroke="#d5e5e4" stroke-width="4" stroke-dasharray="2 19.64"/>
+   <circle cx="184" cy="31" r="29" fill="url(#halo)"/>
+   <g stroke="#fcf7d3" stroke-width="2.5"><rect x="24" y="17" width="25" height="28" rx="3" fill="#284957"/><rect x="171.5" y="17" width="25" height="28" rx="3" fill="#ffec88"/></g>
+   <path d="M36.5 18V44M25 31H48M184 18V44M172.5 31H195.5" stroke="#745541" stroke-width="2"/>
+   <path id="needle" d="M106.5 51L110 14L113.5 51Z" fill="#ff6a45" stroke="#fff6da" stroke-width="1"/>
+   <circle cx="110" cy="51" r="6.5" fill="#ffbe26" stroke="#fff6da" stroke-width="1.5"/>
+  </svg></div>
   <canvas id="chart" hidden></canvas>
   <div id="speech"><button id="say"></button><button id="next" hidden>➜</button></div>
   <button id="run" hidden></button>
@@ -199,7 +214,6 @@ const LINES = {
     h15: "Większy akumulator pomieści więcej. Wodą uzupełnij brak nocą.",
     h16: "Policz oba słupy w budżecie. Które źródło ma spokojny dzień bez awarii?",
     small: "Teraz dotknij cewki i porównaj napięcie przy podobnym ruchu.",
-    dark: "Za małe napięcie. Zakręć szybciej i puść w ruchu.",
     budget: "Za mało miejsc. Zdejmij coś z planu i spróbuj ponownie.",
     hot: "Wiatrak za bardzo się rozpędził. Wyłączył się, żeby ostygnąć.",
     fuse: "Za wysokie napięcie! Zadziałała ochrona domków.",
@@ -269,7 +283,6 @@ const LINES = {
     h15: "A larger battery holds more. Use water to cover the gap at night.",
     h16: "Count both towers in your budget. Which source can work all day without a fault?",
     small: "Now tap the coil and compare the voltage at a similar speed.",
-    dark: "Too little voltage. Spin faster and let go while moving.",
     budget: "Not enough space. Remove something from the plan and try again.",
     hot: "The turbine spun too fast. It shut down to cool.",
     fuse: "Voltage too high! The homes were disconnected for safety.",
@@ -324,7 +337,7 @@ const forecasts=[
 ];
 function setup(level) {
   const m=missions[level];
-  return {level,m,coil:20,rotor:0,volts:0,sampled:false,wind:0,solar:0,roof:0,
+  return {level,m,coil:20,rotor:0,volts:0,tried:0,cells:0,wind:0,solar:0,roof:0,
     battery:0,gate:0,up:1,down:1,weather:0,...m.initial,
     energy:0,lake:m.lake||0,time:0,step:0,running:false,fault:"",won:false};
 }
@@ -358,6 +371,14 @@ function lamp(s) {
   const nominal=s.level===1?1.35:3.2;
   return {light:clamp((s.volts/nominal)**2),generated:s.volts**2/4,wind:0,water:0};
 }
+// Okna świecą tylko wtedy, gdy korba się kręci, a akumulator zbiera: każde z czterech ogniw kosztuje 0,2 s pełnego blasku.
+// Mała cewka ma za niskie napięcie, żeby naładować więcej niż połowę, więc na planszy 2 zostaje przy dwóch ogniwach.
+function charge(s,seconds) {
+  const most=s.level===2 && s.coil===20?2:4;
+  s.cells=Math.max(s.cells,Math.min(most,s.cells+lamp(s).light*seconds/.2));
+}
+// Mała cewka już pokazała, co potrafi. Teraz kolej na dużą.
+const invite=s=>s.level===2 && s.coil===20 && s.tried>=1;
 // Fixed time slices make water and battery accounting independent of frame rate.
 // The lake feeds a constant-head penstock (10 m). Storage is on the town side.
 function simulate(s) {
@@ -431,7 +452,7 @@ function speak(key) { KB.speak(phrase(key),window.KIDS_STUDIO_CFG.lang); }
 function save() { KB.save(store); }
 const labels={
   levels:["▦","Poziomy","Levels"],lang:["PL / EN","Język","Language"],hint:["💡","Podpowiedź","Hint"],
-  reset:["↺","Od nowa","Reset"],help:["?","Pomoc","Help"],say:["💬","Polecenie","Goal"],
+  reset:["↺","Od nowa","Reset"],help:["?","Pomoc","Help"],say:['<i class="hear"></i>',"Polecenie","Goal"],
   next:["➜","Dalej","Next"],play:["▶","Graj!","Play!"],close:["×","Wróć","Back"],
   spin:["↻","Korbka","Crank"],coil:["🧲","Zwoje","Turns"],wind:["✣","Łopaty","Blades"],
   gate:["🌊","Tama","Dam"],up:["↑","Linia","Line"],down:["↓","Domy","Homes"],
@@ -454,6 +475,7 @@ function tell(key,voice=true) {
   $("say").textContent=phrase(key);
   if(voice) speak(key);
 }
+const remind=key=>tell(key,KidsVoice.remind(phrase(key)));
 function action(key,data={}) { KB.logAction(key,{level:s.level,...data}); }
 function button(host,html,fn) {
   const b=document.createElement("button");
@@ -473,6 +495,8 @@ function buildUI() {
   $("hint").textContent="💡"+(MAX_HINTS-hints);
   $("hint").classList.toggle("spent",hints===MAX_HINTS);
   $("hint").disabled=s.running || s.won;
+  $("dial").hidden=!manual(s);
+  $("meters").hidden=manual(s);
   $("chart").hidden=s.level!==17;
   $("next").hidden=!s.won;
   $("run").hidden=manual(s)||s.won;
@@ -510,13 +534,14 @@ function complete() {
 }
 function fail(reason) {
   s.running=false; s.fault=reason; misses++;
-  action("shortfall",{reason,phase:s.time,energy:Math.round(s.energy)});
+  action("shortfall",{reason,phase:s.time,energy:Math.round(s.energy),failed:true});
   guard.recordMiss(); tell(reason); buildUI();
 }
 function operate(key) {
   if(s.running || s.won) return;
-  if(key==="coil" && !s.sampled) { tell("m2"); return; }
-  clickSound(); rewind();
+  clickSound();
+  if(key==="coil" && s.tried<1) { nudged=t; remind("m2"); return; }
+  rewind();
   if(key==="coil") s.volts=0;
   const values=options(s,key);
   s[key]=values[(values.indexOf(s[key])+1)%values.length];
@@ -597,8 +622,9 @@ function watts(x) {
 
 function updateReadings() {
   const p=power, active=s.running || s.step>0;
-  const readings=manual(s)?
-    [[label("coil"),s.coil],[tr("Napięcie","Voltage"),s.volts.toFixed(1)+" V"],[tr("Lampka","Lamp"),watts(p.generated)]]:
+  // Przy korbie nie ma jeszcze woltów ani watów: wskazówka idzie od ciemnego okna do jasnego tak, jak rośnie napięcie.
+  $("needle").style.rotate=160*Math.sqrt(p.light)-80+"deg";
+  const readings=
     [[tr("Źródła","Sources"),watts(p.generated)],
      s.m.tools.includes("up")?[tr("Ciepło","Heat"),watts(active?p.loss:0)]:[tr("Zużycie","Use"),watts(active?p.used:0)],
      s.level===17?[tr("Pobór","In use"),watts(active?p.used:0)]:[tr("Potrzeba","Demand"),watts(p.demand)]];
@@ -610,10 +636,10 @@ function updateReadings() {
   $("status").textContent=manual(s)?"↻  "+label("spin"):
     s.m.limit?"Plan "+cost(s)+" / "+s.m.limit:
     s.m.tools.includes("up")?p.voltage+" V · max 1000 V":"➜ "+p.speed+" m/s";
-  $("clock").textContent=manual(s)?Math.round(p.light*100)+"% 🏠":
+  $("clock").textContent=manual(s)?Math.floor(s.cells)+" / 4 🔋":
     s.won?"✓":s.fault?"⚠":s.running?tr(["Rano","Południe","Wieczór","Noc"],["Morning","Noon","Dusk","Night"])[s.time]:
     duration(s)===4?"24 h":"6 h";
-  $("track").style.transform="scaleX("+(manual(s)?p.light:s.step/(duration(s)*steps))+")";
+  $("track").style.transform="scaleX("+(manual(s)?s.cells/4:s.step/(duration(s)*steps))+")";
   if(s.level===17) plot();
 }
 function plot() {
@@ -632,7 +658,7 @@ function plot() {
 }
 
 let audio;
-function clickSound() {
+function clickSound(from=740,to=200,length=.07) {
   try {
     if(!audio) {
       const ac=new AudioContext();
@@ -652,9 +678,9 @@ function clickSound() {
     }
     const {ac}=audio; if(ac.state==="suspended") ac.resume().catch(()=>{});
     const node=ac.createOscillator(),gain=ac.createGain(),now=ac.currentTime;
-    node.frequency.setValueAtTime(740,now); node.frequency.exponentialRampToValueAtTime(200,now+.06);
-    gain.gain.setValueAtTime(.055,now); gain.gain.exponentialRampToValueAtTime(.0001,now+.07);
-    node.connect(gain).connect(ac.destination); node.start(); node.stop(now+.08);
+    node.frequency.setValueAtTime(from,now); node.frequency.exponentialRampToValueAtTime(to,now+length);
+    gain.gain.setValueAtTime(.055,now); gain.gain.exponentialRampToValueAtTime(.0001,now+length);
+    node.connect(gain).connect(ac.destination); node.start(); node.stop(now+length+.01);
   } catch(_) {}
 }
 function mix(muted) {
@@ -667,13 +693,14 @@ function mix(muted) {
 document.addEventListener("visibilitychange",()=>{ if(document.hidden) {drag?.cancel(); mix(true);} });
 
 
-let lastMotion=0;
+let lastMotion=0,nudged=-1;
 scene.addEventListener("pointerdown",e=>{
   if(drag || !e.isPrimary || s.running || s.won) return;
   const rect=scene.getBoundingClientRect();
   const x=e.clientX-rect.left,y=e.clientY-rect.top;
   const zone=zones.find(z=>Math.abs(x-z.x)<=z.w/2 && Math.abs(y-z.y)<=z.h/2);
-  if(zone) {
+  const wheel=manual(s) && crank && Math.hypot(x-crank.x,y-crank.y)<=crank.r*1.16;
+  if(zone && !wheel) {
     drag=window.KidsSafeDrag.begin(e,{
       onCancel(){drag=null;},
       onEnd(ev) {
@@ -684,14 +711,19 @@ scene.addEventListener("pointerdown",e=>{
     return;
   }
   if(!manual(s) || !crank) return;
+  clickSound();
   const point=ev=>[ev.clientX-rect.left-crank.x,ev.clientY-rect.top-crank.y];
-  const distance=Math.hypot(...point(e));
-  if(distance>crank.r*1.16 || distance<crank.r*.12) return;
+  // Dotknięcie bez kręcenia nic nie zmienia, więc obwódka rączki rośnie i pokazuje, za co ciągnąć.
+  if(!wheel || Math.hypot(...point(e))<crank.r*.12) {nudged=t;return;}
   const angle=ev=>Math.atan2(point(ev)[1],point(ev)[0]);
-  let a=angle(e),at=e.timeStamp,motion=0;
+  // Cewka w kole działa po dotknięciu jak ikona, a pociągnięta kręci korbą. Rączka może na niej leżeć.
+  const coil=zone && Math.hypot(x-handle().x,y-handle().y)>crank.r*.18;
+  let a=angle(e),at=e.timeStamp;
   const old=s.rotor;
-  clickSound(); s.volts=0; s.fault="";
+  s.volts=0;
+  const stroke=()=>{moves++;action("crank",{turns:s.coil,volts:+s.volts.toFixed(2)});};
   drag=window.KidsSafeDrag.begin(e,{
+    slop:24,
     onMove(ev) {
       const b=angle(ev),d=Math.atan2(Math.sin(b-a),Math.cos(b-a));
       const seconds=Math.max(.005,(ev.timeStamp-at)/1000);
@@ -700,22 +732,29 @@ scene.addEventListener("pointerdown",e=>{
         const emf=-s.coil*.012*(Math.cos(s.rotor+d)-Math.cos(s.rotor))/seconds;
         const retain=Math.exp(-seconds/.075);
         s.volts=Math.sqrt(retain*s.volts**2+(1-retain)*emf**2);
-        s.rotor+=d; motion+=Math.abs(d);
+        s.rotor+=d;
+        if(s.coil===20) s.tried+=Math.abs(d);
         lastMotion=performance.now(); power=lamp(s);
+        if(!s.won) {
+          const before=Math.floor(s.cells);
+          charge(s,seconds);
+          const now=Math.floor(s.cells),note=[523,659,784,1047][now-1];
+          if(now>before) clickSound(note,note,.4);
+          if(now===4) {stroke();complete();}
+        }
       }
       a=b; at=ev.timeStamp;
     },
     onCancel(){drag=null;s.rotor=old;s.volts=0;power=lamp(s);},
-    onEnd() {
-      drag=null; moves++;
-      if(performance.now()-lastMotion>120) s.volts=0;
-      power=lamp(s);
-      action("crank",{turns:s.coil,volts:+s.volts.toFixed(2)});
-      if(s.level===2 && s.coil===20 && motion>=1) {
-        s.sampled=true; tell("small"); buildUI();
-      } else if(motion>=1 && power.light===1 && (s.level===1 || s.sampled && s.coil===80)) {
-        complete();
-      } else if(motion>.1) fail("dark");
+    onEnd(ev,{moved}) {
+      drag=null;
+      if(s.won) return;
+      if(!moved) {
+        if(coil) operate("coil"); else nudged=t;
+        return;
+      }
+      stroke();
+      if(invite(s)) remind("small");
     }
   });
 });
@@ -806,28 +845,34 @@ function pine(x,y,h,color="#175855") {
     path([[x,base],[x,base-h*.49],[x+w,base]],"#153f483d");
   }
 }
-function house(x,y,size,light,variant) {
+// Jasność okien od parteru, po dwa na piętro. Piętro podnosi dach.
+function house(x,y,size,windows,variant) {
   local(x,y,size/100,()=>{
     dot(0,1,65,"#163f4b47",11);
-    const night=s.time>=2;
-    box(-44,-57,88,57,3,night?"#8394a0":"#ffefcb","#365565",2);
+    const night=s.time>=2, up=33*(windows.length/2-1);
+    box(-44,-57-up,88,57+up,3,night?"#8394a0":"#ffefcb","#365565",2);
+    ctx.save();ctx.translate(0,-up);
     box(18,-87,12,30,1,"#b76040","#704335",2);
     path([[-51,-52],[-5,-94],[53,-52]],["#cc533a","#227888","#d68439"][variant%3],"#3e4d52",3);
     path([[-51,-52],[-5,-94],[53,-52]],null,"#ffe2ac",2);
     path([[-40,-51],[42,-51]],null,"#ac815a",4);
+    dot(0,-65,8,"#f7ddae");dot(0,-65,5,windows.at(-1)>.5?"#fff282":"#3f5d6a");
+    ctx.restore();
     box(-8,-33,17,33,3,"#436279");dot(4,-16,1.7,"#ffcc6c");
-    for(const wx of [-27,27]) {
-      box(wx-11,-38,22,25,3,"#284957","#fcf7d3",2);
-      if(light>0) {
-        ctx.save();ctx.globalAlpha=light;glow(wx,-26,36,"#ffba31");
-        box(wx-9,-36,18,21,2,"#ffec88");ctx.restore();
-      }
-      path([[wx,-37],[wx,-15]],null,"#745541",1.7);
-      path([[wx-10,-26],[wx+10,-26]],null,"#745541",1.7);
+    const panes=windows.map((light,i)=>[light,i%2?27:-27,-26-33*(i>>1)]);
+    for(const [light,wx,wy] of panes) {
+      box(wx-11,wy-12,22,25,3,"#284957","#fcf7d3",2);
+      ctx.save();ctx.globalAlpha=light;glow(wx,wy,36,"#ffba31");ctx.restore();
     }
-    dot(0,-65,8,"#f7ddae");dot(0,-65,5,light>.5?"#fff282":"#3f5d6a");
+    // Szyby na końcu, żeby poświata z piętra nie barwiła parteru.
+    for(const [light,wx,wy] of panes) {
+      ctx.save();ctx.globalAlpha=light;box(wx-9,wy-10,18,21,2,"#ffec88");ctx.restore();
+      path([[wx,wy-11],[wx,wy+11]],null,"#745541",1.7);
+      path([[wx-10,wy],[wx+10,wy]],null,"#745541",1.7);
+    }
   });
 }
+const handle=()=>({x:crank.x-.77*crank.r*Math.sin(s.rotor),y:crank.y+.77*crank.r*Math.cos(s.rotor)});
 function generator(x,y,r) {
   crank={x,y,r};
   local(x,y,r/100,()=>{
@@ -836,6 +881,7 @@ function generator(x,y,r) {
     ctx.setLineDash([4,8]);ctx.strokeStyle="#ffe699";ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,81,0,TAU);ctx.stroke();ctx.setLineDash([]);
     for(const side of [-1,1]) {
       const count=s.coil===20?5:15;
+      if(invite(s)) glow(side*58,0,56+6*Math.sin(t*4),"#ffe995");
       box(side*58-12,-42,24,84,5,"#eab174","#683925",2);
       for(let j=0;j<count;j++) {
         const y=-36+72*j/(count-1);
@@ -957,6 +1003,17 @@ function transformer(x,y,r,up) {
     path([[-15,13],[15,13]],null,ratio===1?"#657781":"#f5c780",2);
   });
 }
+function cells(x,y,k) {
+  local(x,y,k,()=>{
+    box(-8,-65,16,8,2,"#173e4a");
+    box(-17,-59,34,59,5,"#eff8da","#153e4c",3);
+    for(let i=0;i<4;i++) {
+      const top=-16-i*13.4,full=clamp(s.cells-i);
+      box(-12,top,24,11,2,"#355965");
+      if(full>0) box(-12,top,24*full,11,2,full<1?"#3f9f62":"#69db79");
+    }
+  });
+}
 function storage(x,y,w) {
   local(x,y,w/60,()=>{
     box(28,-9,6,18,2,"#173e4a");
@@ -998,10 +1055,14 @@ function workshop() {
   const wide=W>H;
   const r=Math.min(W*(wide?.23:.36),H*(wide?.34:.24));
   const x=wide?W*.29:W*.5,y=wide?H*.55:H*.66;
-  const hx=wide?W*.78:W*(s.level===2?.7:.5),hy=wide?H*.51:H*.31;
+  const hx=wide?W*.78:W*(s.level===2?.7:.5),hy=wide?H*.51:H*.34;
   const size=Math.min(W*.32,H*.27);
-  wire(x,y,hx,hy-size*.43,18,0,power.light>.03);
-  house(hx,hy,size,power.light,0);
+  // Prąd z prądnicy idzie przez akumulator do domku. Naładowany do pełna zasila domek sam.
+  const bx=hx-size*.8,by=hy-size*.3;
+  wire(x,y,bx,by,18,0,power.light>.03);
+  wire(bx,by,hx,hy-size*.2,4,0,s.won || power.light>.03);
+  house(hx,hy,size,Array(4).fill(s.won?1:power.light),0);
+  cells(bx,hy,size/100);
   const ly=hy-size*.34;
   if(power.light) {
     ctx.save();ctx.globalAlpha=power.light; glow(hx,ly,40,"#ffe449");ctx.restore();
@@ -1011,13 +1072,13 @@ function workshop() {
   ctx.save();ctx.globalAlpha=power.light;dot(hx,ly,11,"#ffdf55");ctx.restore();
   generator(x,y,r);
   if(!drag && !s.won) {
-    const a=s.rotor+Math.PI/2;
-    ctx.beginPath();ctx.arc(x+.77*r*Math.cos(a),y+.77*r*Math.sin(a),20+4*Math.sin(t*4),0,TAU);
+    const grow=t-nudged<.6?18*Math.sin((t-nudged)/.6*Math.PI):0;
+    ctx.beginPath();ctx.arc(handle().x,handle().y,20+4*Math.sin(t*4)+grow,0,TAU);
     ctx.strokeStyle="#fff6a4";ctx.lineWidth=3;ctx.stroke();
   }
   if(s.level===2) {
     const cx=wide?W*.76:W*.22,cy=wide?H*.74:H*.22;
-    const pulse=s.sampled && s.coil===20 ? 3*Math.sin(t*4):0;
+    const pulse=invite(s)?3*Math.sin(t*4):0;
     dot(cx,cy,35+pulse,"#ffe995");
     local(cx,cy,1,()=>{
       box(-26,-13,52,26,6,"#536e7b","#254756",2);
@@ -1027,6 +1088,7 @@ function workshop() {
     });
     tag(cx,cy+32,"× "+s.coil);
     target("coil",cx,cy+4,80,84);
+    for(const side of [-1,1]) target("coil",x+side*.58*r,y,.32*r,.84*r);
   }
 }
 function weatherStrip() {
@@ -1087,13 +1149,13 @@ function valley() {
   if(s.level===16) {
     for(let j=0;j<2;j++) {
       const x=W*(.78+j*.13);
-      house(x,bottom-24,home*.68,lit,j);
-      house(x-5,bottom+10,home*.78,lit,j+1);
+      house(x,bottom-24,home*.68,[lit,lit],j);
+      house(x-5,bottom+10,home*.78,[lit,lit],j+1);
     }
   } else {
     if(s.level===14) beacon(W*.94,bottom,.7*home/60,lit>.85);
     if(s.level===13) factory(W*.63,bottom,home*1.23,s.time===2 && lit>.95);
-    house(townX-(s.level===14?12:0),bottom,home*1.18,lit,0);
+    house(townX-(s.level===14?12:0),bottom,home*1.18,[lit,lit],0);
   }
   if(s.fault==="fuse"||s.fault==="line") tag(townX,bottom-home-9,"⚡ !");
   for(const [i,key] of sources.entries()) {
@@ -1115,7 +1177,7 @@ function valley() {
       dam(x,base,size);
       value=["＋","≈≈","≈","☾ ≈","☾ ≈≈"][s.gate];
     } else {
-      house(x,base,size*.8,0,1);
+      house(x,base,size*.8,[0,0],1);
       panel(x,base-size*.23,size*(key==="roof"?.68:.86));
       value=enabled?(key==="roof"?"20 m²":"30 m²"):"＋";
     }
@@ -1166,7 +1228,7 @@ function loop(now) {
   const paused=$("picker").open || $("helpOverlay").open || document.hidden;
   if(!paused) {
     t+=dt;played+=dt;
-    if(manual(s) && !s.won && now-lastMotion>120 && s.volts) {
+    if(manual(s) && now-lastMotion>120 && s.volts) {
       s.volts=0; power=lamp(s);
     }
     if(s.running) {

@@ -547,13 +547,15 @@ def _get_google_access_token(cred_path: Path) -> str:
         return tok
 
 
-def _synthesize_google_mp3(lang: str, text: str, raw_mp3: Path, cred_path: Path) -> None:
+def synthesize_google(
+    lang: str, text: str, dest: Path, cred_path: Path, voice_name: str | None = None, audio_config: dict | None = None
+) -> None:
+    """Zapisuje w `dest` surowe nagranie; domyślnie MP3 głosem lektora gier (głosy słuchowisk: radio_pack.py)."""
     norm = norm_lang(lang)
-    voice_name = GOOGLE_VOICE_BY_LANG[norm]
     payload = json.dumps({
         "input": {"text": text},
-        "voice": {"languageCode": norm, "name": voice_name},
-        "audioConfig": {"audioEncoding": "MP3"},
+        "voice": {"languageCode": norm, "name": voice_name or GOOGLE_VOICE_BY_LANG[norm]},
+        "audioConfig": audio_config or {"audioEncoding": "MP3"},
     }).encode("utf-8")
 
     last_err: Exception | None = None
@@ -570,7 +572,7 @@ def _synthesize_google_mp3(lang: str, text: str, raw_mp3: Path, cred_path: Path)
             audio_bytes = base64.b64decode(data["audioContent"])
             if len(audio_bytes) < 256:
                 raise RuntimeError("Pusty audioContent z Google TTS")
-            raw_mp3.write_bytes(audio_bytes)
+            dest.write_bytes(audio_bytes)
             return
         except urllib.error.HTTPError as e:
             last_err = e
@@ -602,7 +604,7 @@ def synthesize_one(lang: str, text: str, dest: Path, provider: str = "auto", cre
                 cred_path = find_google_credentials()
             if cred_path is None:
                 raise RuntimeError(GOOGLE_CRED_HELP)
-            _synthesize_google_mp3(lang, text, raw_mp3, cred_path)
+            synthesize_google(lang, text, raw_mp3, cred_path)
         else:
             voice = VOICE_BY_LANG[norm_lang(lang)]
             subprocess.run(

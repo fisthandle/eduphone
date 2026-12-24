@@ -33,19 +33,36 @@ nav button{padding:0 5px;flex:1;max-width:64px;font-size:21px}
 #art{width:clamp(64px,18vw,82px);flex:none;border-radius:50%;background:#c9ebee;box-shadow:inset 0 2px 6px #247ba537}
 small{display:block;color:#905018;font-size:13px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;margin-bottom:4px}
 #prompt{display:block;font-size:clamp(19px,5.4vw,25px);text-wrap:balance}
+#prompt.large{font-size:clamp(30px,9vw,38px);letter-spacing:1px}
+#stars{display:flex;gap:6px;margin-top:6px}
+#stars svg{width:30px;height:30px;filter:grayscale(1);opacity:.35}
+#stars .on{filter:none;opacity:1;animation:pop .45s}
+@keyframes pop{40%{scale:1.5}}
 #dial{grid-area:dial;display:grid;place-items:center;min-height:0;min-width:0;container-type:size;margin:0 -8px}
 #clock{display:block;width:min(100cqw,100cqh);aspect-ratio:1;touch-action:none;filter:drop-shadow(0 7px 5px #1a283c52)}
+#faces{display:grid;grid-template-columns:auto auto;gap:min(2cqw,2cqh)}
+#faces button{padding:0;border-radius:50%;background:none;box-shadow:none}
+#faces button:first-child{grid-column:span 2;justify-self:center}
+#faces canvas{display:block;width:min(48cqw,48cqh);aspect-ratio:1;filter:drop-shadow(0 4px 3px #1a283c52)}
 #panel{grid-area:panel;display:grid;gap:12px;justify-items:center}
 #display{display:flex;align-items:center;justify-content:center;background:linear-gradient(#122b46,#23465c);
   border:3px solid #f5cd79;border-radius:21px;color:#ffedbb;box-shadow:inset 0 3px 4px #0a1623,0 3px 0 #805234;
   min-height:48px;padding:5px 12px;font-size:16px;gap:8px}
 #time{font:bold 26px/1 ui-monospace,monospace;color:#fff9de;letter-spacing:1px}
 #period{font-size:16px;border-left:1px solid #ffffff55;padding-left:13px}
+#period:empty{display:none}
 #action{font-size:23px;width:min(100%,360px);min-height:58px;border-radius:22px}
 #clothes{display:flex;justify-content:center;gap:12px}
 #clothes button{display:grid;place-items:center;padding:4px;width:78px}
 #clothes svg{width:52px;height:52px}
 #clothes [aria-pressed=true]{outline:3px solid white}
+#plan{display:flex;gap:12px;width:100%}
+#plan button{flex:1;display:grid;justify-items:center;padding:6px 2px;font-size:24px}
+#plan svg{width:56px;height:56px}
+:is(#faces,#plan) [aria-pressed=true]{color:inherit;background:#fff0b8;outline:5px solid #ffa81c}
+:is(#faces,#plan) .right{outline-color:#0f9d58}
+:is(#faces,#plan) .wrong{outline-color:#e2453a;animation:shake .4s}
+@keyframes shake{25%{translate:-7px 0}75%{translate:7px 0}}
 dialog{border:none;background:#fff5da;color:inherit;padding:16px;border-radius:26px;width:min(94vw,460px);
   max-height:calc(100dvh - 68px);margin:auto auto 3vh;box-shadow:0 10px 38px #1237;text-align:center}
 dialog::backdrop{background:#10253999;backdrop-filter:blur(4px)}
@@ -53,7 +70,11 @@ h2{font-size:23px;margin:0 0 12px}
 #legend,#choices{display:grid;gap:9px;grid-template-columns:repeat(2,minmax(0,1fr));padding-bottom:14px}
 #legend button{font-size:14px;text-align:left;display:flex;align-items:center;gap:6px;padding:3px 5px}
 #legend b{min-width:32px;text-align:center;font-size:19px}
-#choices{grid-template-columns:repeat(4,1fr)}
+#choices{grid-template-columns:repeat(6,1fr);gap:6px}
+#chapters{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:10px}
+#chapters button{padding:3px}
+#chapters svg{display:block;width:100%;height:44px}
+#chapters [aria-pressed=true]{color:inherit;background:#fff0b8;outline:4px solid #ffa81c}
 #choices button{padding:2px;font-size:19px;min-height:50px}
 .done{color:#067851}
 dialog .green{width:100%;font-size:20px}
@@ -71,6 +92,61 @@ dialog .green{width:100%;font-size:20px}
 #task:has(#pair:not([hidden])) #prompt{font-size:17px}
 #task:has(#pair:not([hidden])) small{font-size:12px}
 main.cycle #dial{padding-top:62px}
+#go{display:flex;justify-content:center;gap:12px;width:100%}
+#track{flex:none;width:66px;padding:3px}
+#track svg{display:block;width:100%;height:52px}
+/* Kalendarz: ściana pokoju, okno, koło i półka z obrazkami. */
+main:not(.calendar) :is(#window,#wheel,#shelf,#tokens,#spot),main:not(.calendar.plan) #clues,.calendar :is(#task,#dial,#display,#clothes,#plan){display:none}
+main.calendar{overflow:clip;grid-template-rows:50px auto minmax(0,1fr) auto auto;grid-template-areas:"hud" "window" "wheel" "shelf" "panel";gap:9px;padding-bottom:12px}
+main.calendar.plan{grid-template-rows:50px auto auto minmax(0,1fr) auto auto;grid-template-areas:"hud" "window" "clues" "wheel" "shelf" "panel"}
+main.calendar::before{content:"";position:fixed;inset:0;z-index:-1;
+  background:linear-gradient(#0000 74%,#8a5a3322 74% 74.6%,#e9d3a8 74.6%),repeating-linear-gradient(90deg,#ffffff1f 0 22px,#0000 22px 44px),linear-gradient(#bfe0d6,#9ecabf)}
+#window{grid-area:window;position:relative;width:100%;padding:8px;border-radius:15px;min-height:0;
+  background:linear-gradient(145deg,#d9955a,#9a5b2c 45%,#7c4420);box-shadow:inset 0 2px #ffd9a080,0 4px #5f3216,0 9px 12px #1d352f45}
+#window canvas{display:block;width:100%;aspect-ratio:1.95;border-radius:7px;box-shadow:0 0 0 2px #5f321699}
+.plan #window canvas{aspect-ratio:3.5}
+#clues{grid-area:clues;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#clues:has(.clue:nth-child(2n):last-child):not(:has(.clue:nth-child(6))){grid-template-columns:repeat(2,minmax(0,1fr))}
+.clue{display:flex;align-items:center;justify-content:center;gap:1px;min-width:0;min-height:52px;padding:3px 2px;border-radius:13px}
+.clue svg{flex:0 1 44px;min-width:0;height:44px}
+.clue .hops{flex:0 1 58px;height:38px;fill:none;stroke:#2f5d8a;stroke-width:6.5;stroke-linecap:round;stroke-linejoin:round}
+.hops circle{fill:#fffaf0;stroke-width:5}
+.clue b{display:grid;width:46px;height:46px;padding:4px;border-radius:50%;background:radial-gradient(#fffaf0,#f3e5c4);box-shadow:0 0 0 3px #e8c26a,0 2px 5px #0005}
+.clue b svg{width:100%;height:100%}
+.clue.met{filter:saturate(.35) brightness(.93);opacity:.62}
+.clue.unmet{outline:4px solid #ff9a1f}
+#wheel{grid-area:wheel;position:relative;display:grid;place-items:center;min-width:0;min-height:0;container-type:size;touch-action:none}
+#wheel>*{grid-area:1/1}
+/* Dotyk zbiera #wheel. Obrócone płótno jest kwadratem i rogiem zasłaniałoby karty i okno. */
+#turntable{width:min(100cqw,100cqh);aspect-ratio:1;border-radius:50%;filter:drop-shadow(0 6px 5px #1a283c4d);pointer-events:none}
+#turntable canvas{display:block;width:100%;height:100%}
+#pointer{width:min(100cqw,100cqh);aspect-ratio:1;overflow:visible;pointer-events:none;z-index:3}
+#hub{display:grid;place-items:center;border-radius:50%;overflow:hidden;pointer-events:none;z-index:2}
+#hub :is(svg,canvas){width:100%;height:100%}
+.closed,.asleep .awake{display:none}.asleep .closed{display:inline}
+#shelf{grid-area:shelf;display:flex;justify-content:center;gap:10px;padding:5px 10px 9px;border-radius:14px;
+  background:linear-gradient(#c98246,#a5622f 80%,#7c4420);box-shadow:inset 0 2px #ffd9a070,0 3px #5f3216,0 7px 9px #1d352f40}
+#shelf i{flex:0 1 66px;aspect-ratio:1;border-radius:16px;background:#5f321640;box-shadow:inset 0 3px 5px #3b1c0a55}
+#tokens{position:absolute;inset:0;pointer-events:none}
+.token,#spot{position:absolute;left:0;top:0}
+.token{display:grid;place-items:center;min-width:0;min-height:0;padding:5px;border-radius:22%;pointer-events:auto;touch-action:none;
+  transition:transform .2s ease-out,border-radius .2s}
+.live .token{transition:none}
+.token.placed{border-radius:50%;padding:6px}
+/* Obrazek na kole roku bywa mniejszy niż palec, więc łapie się też tuż obok niego. */
+.token.placed::after{content:"";position:absolute;inset:-14%;border-radius:50%}
+.token.held{z-index:5;transition:none;box-shadow:0 12px 16px #1a283c66}
+.token.pinned{pointer-events:none;background:radial-gradient(#fff4d6,#ecd29a);box-shadow:inset 0 0 0 4px #b97a2e}
+.token svg,.token canvas{display:block;width:100%;height:100%;pointer-events:none}
+.token canvas{border-radius:inherit}
+.token:has(canvas){padding:3px}
+.token canvas+svg{position:absolute;right:-7px;bottom:-7px;width:52%;height:52%;border-radius:50%;background:#fff6df;box-shadow:0 1px 3px #0005}
+.token[aria-pressed=true]{color:inherit;background:#fff0b8;outline:4px solid #ffa81c}
+.token.met{outline:4px solid #15a05f}
+.token.unmet{outline:4px solid #ff9a1f}
+#spot{border-radius:50%;pointer-events:none;border:5px solid #ffb01f;box-shadow:0 0 14px 4px #ffcf5a}
+.ready{animation:ready 1.1s infinite alternate}
+@keyframes ready{to{scale:1.035;filter:brightness(1.08)}}
 @media (orientation:landscape){
   main{grid-template-columns:1.14fr 1fr;grid-template-rows:44px minmax(0,1fr) auto;
     grid-template-areas:"dial hud" "dial task" "dial panel";gap:7px 12px;padding:56px 16px 13px 10px}
@@ -80,12 +156,27 @@ main.cycle #dial{padding-top:62px}
   #choices button{min-height:44px}
   #dial,main.cycle #dial{padding:0;margin:-46px 0 0 60px}
   #task{align-self:center;padding:7px 12px;min-height:72px}
-  #prompt{font-size:17px}
+  #prompt{font-size:17px}#prompt.large{font-size:30px}
   #pair canvas{width:min(16vw,27vh)}
   .learning #panel:has(#display[hidden])::before{height:44px}
   #panel{gap:7px}#display{min-height:44px;padding:3px 10px}
   #clothes button{height:52px}
-  #choices{grid-template-columns:repeat(6,1fr);gap:7px}
+  #plan button{grid-auto-flow:column;place-content:center;align-items:center;gap:6px;padding:3px;font-size:20px}
+  #plan svg{width:44px;height:44px}
+  #choices{grid-template-columns:repeat(12,1fr)}
+  #chapters{grid-template-columns:repeat(7,1fr);margin-bottom:7px}
+  #chapters button{min-height:44px;padding:1px}#chapters svg{height:42px}
+  main.calendar{grid-template-columns:minmax(0,1fr) minmax(0,1.36fr) 240px;grid-template-rows:44px minmax(0,1fr) auto;
+    grid-template-areas:"window wheel hud" "window wheel shelf" "window wheel panel";gap:9px 12px;padding:10px 12px 11px 10px}
+  main.calendar.plan{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) 240px;grid-template-rows:44px auto minmax(0,1fr) auto;
+    grid-template-areas:"window wheel hud" "window wheel shelf" "clues wheel shelf" "clues wheel panel"}
+  .calendar nav{margin-left:-42px;gap:8px;position:relative;z-index:1}.calendar #lvlLabel{padding:0;font-size:15px;white-space:nowrap}
+  #window{align-self:center;margin-top:46px}
+  .plan #window{margin-top:48px}.plan #window canvas{aspect-ratio:1.95}
+  #clues{grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+  #shelf{flex-wrap:wrap;align-self:center;align-content:center}
+  #shelf i{flex-basis:62px}
+  #track{width:60px}#track svg{height:43px}
   dialog{width:min(92vw,700px);padding:10px 15px 14px;margin:57px auto auto;max-height:calc(100dvh - 60px)}
   h2{margin-bottom:6px;font-size:20px}
   #legend{gap:6px;padding-bottom:9px}
@@ -109,6 +200,8 @@ main.cycle #dial{padding-top:62px}
   <g id="coat"><path d="M31 34Q25 6 50 6t19 28l10 3 15 32-14 7-10-19 3 35H27l3-35-10 19-14-7 15-32z" fill="url(#gold)" stroke="#ae5920" stroke-width="3"/><path d="M36 29q14-31 28 0L50 40z" fill="#874722"/><path d="M50 39v50M33 66h11m12 0h11" stroke="#9e542a" stroke-width="3"/></g>
   <g id="hat"><path d="M16 63Q18 19 52 19q30 1 32 44" fill="url(#berry)"/><path d="M49 19q20 16 16 44H25q0-34 24-44" fill="#ffad47"/><path d="M16 63h68q20 10-2 16L16 69z" fill="#9d3542"/><circle cx="50" cy="18" r="5" fill="#bd4142"/></g>
   <g id="pj"><path d="M38 9q12 19 24 0l17 8 15 33-14 7-12-22 2 22H30l2-22-12 22-14-7 15-33zM30 62h40l4 32H55l-5-21-5 21H26z" fill="#5564ae" stroke="#304474" stroke-width="3"/><path d="M48 22a13 13 0 1 0 14 19 13 13 0 0 1-14-19" fill="#fff1ab"/></g>
+  <g id="star"><path d="m50 8 13 28 30 4-22 21 6 31-27-15-27 15 6-31L7 40l30-4z" fill="url(#gold)" stroke="#c9791a" stroke-width="5" stroke-linejoin="round"/></g>
+  <g id="horn"><path d="M12 37h17l25-20v66L29 63H12z" fill="url(#gold)" stroke="#a85a1c" stroke-width="5" stroke-linejoin="round"/><path d="M66 36q10 14 0 28m11-40q21 26 0 52" fill="none" stroke="#247ba5" stroke-width="7" stroke-linecap="round"/></g>
 </defs>
 </svg>
 <canvas id="sky" aria-hidden="true"></canvas>
@@ -117,15 +210,22 @@ main.cycle #dial{padding-top:62px}
     <button id="lvlLabel"></button><button id="langBtn"></button><button id="hintBtn"></button>
     <button id="digits" hidden>123</button><button id="resetBtn">↺</button><button id="helpBtn" aria-label="Jak grać?">?</button>
   </nav>
-  <button id="task"><svg id="art" viewBox="0 0 100 100"><use/></svg><span id="pair" hidden><canvas id="from" width="300" height="300"></canvas>➜<canvas id="to" width="300" height="300"></canvas></span><span><small id="chapter"></small><span id="prompt"></span></span></button>
-  <div id="dial"><canvas id="clock" tabindex="0" role="application"></canvas></div>
+  <button id="task"><svg id="art" viewBox="0 0 100 100"><use/></svg><span id="pair" hidden><canvas id="from" width="300" height="300"></canvas>➜<canvas id="to" width="300" height="300"></canvas></span><span><small id="chapter"></small><span id="prompt"></span><span id="stars"><svg viewBox="0 0 100 100"><use href="#star"/></svg><svg viewBox="0 0 100 100"><use href="#star"/></svg><svg viewBox="0 0 100 100"><use href="#star"/></svg></span></span></button>
+  <div id="dial"><canvas id="clock" tabindex="0" role="application"></canvas><div id="faces"></div></div>
+  <button id="window"><canvas></canvas></button>
+  <div id="clues"></div>
+  <div id="wheel"><div id="turntable"><canvas></canvas></div><div id="hub"></div><svg id="pointer" viewBox="-300 -300 600 600" aria-hidden="true"><circle fill="none" stroke="#8d1f22" stroke-width="15"/><circle fill="none" stroke="#e23c3a" stroke-width="10"/><path d="M-27-303h54L0-258z" fill="#e23c3a" stroke="#8d1f22" stroke-width="4" stroke-linejoin="round"/></svg></div>
+  <div id="shelf"></div>
+  <div id="spot" hidden></div>
+  <div id="tokens"></div>
   <section id="panel">
     <div id="display" hidden><output id="time"></output><span id="period"></span></div>
     <div id="clothes" hidden></div>
-    <button id="action" class="green"></button>
+    <div id="plan"></div>
+    <div id="go"><button id="track"><svg viewBox="0 0 100 100"><use/></svg></button><button id="action" class="green"></button></div>
   </section>
 </main>
-<dialog id="levels"><h2></h2><div id="choices"></div><button id="close" class="green"></button></dialog>
+<dialog id="levels"><h2></h2><div id="chapters"></div><div id="choices"></div><button id="close" class="green"></button></dialog>
 <dialog id="help"><h2></h2><div id="legend"></div><button id="play" class="green help-play"></button></dialog>
 <script src="/_shared/kids-lab-kit.js"></script>
 <script>
@@ -133,6 +233,11 @@ const KB = KidsLab.bridge("zegar-i-dzien");
 window.KIDS_STUDIO_CFG = { gameId:"zegar-i-dzien", quietWinCheer:true, quietPerTap:true };
 </script>
 <script src="/_shared/kids-studio.js"></script>
+<script src="calendar-art.js"></script>
+<script src="calendar-window.js"></script>
+<script src="calendar-levels.js"></script>
+<script src="calendar-wheel.js"></script>
+<script src="calendar.js"></script>
 <script>
 const LINES = {
   pl: {
@@ -204,6 +309,9 @@ const LINES = {
     m16a: "Jest siódma czterdzieści pięć rano. Mycie trwa dziesięć minut, śniadanie dwadzieścia, a pakowanie pięć. O której wyjdziemy?",
     p17: "Zakręć wskazówkami!",
     m17: "Jak zmienia się niebo, gdy płynie czas? Sprawdź na swoim zegarze.",
+    show: "Pokaż ją na zegarze.",
+    which: "Który zegar ją pokazuje?",
+    now: "Popatrz na zegar. Co teraz robimy?",
     rainy: "Pada. Co ochroni przed deszczem?",
     sunny: "Co osłoni głowę w słońcu?",
     sleep: "Zapadła noc. W czym śpimy?",
@@ -217,6 +325,7 @@ const LINES = {
     ldigits: "W wolnej zabawie możesz pokazać albo schować cyfry.",
     pair: "Dwa zegary",
     lpair: "Lewy zegar pokazuje początek, a prawy koniec. Na dużym zegarze odmierz czas od dwunastki.",
+    llisten: "Dotknij zegara albo obrazka, który pasuje. Trzy dobre odpowiedzi z rzędu zapalą wszystkie gwiazdki.",
     lhint: "Masz dwie wskazówki do każdego zadania. Posłuchaj, jak pomyśleć o czasie.",
     lhands: "Kręć krótką wskazówką, żeby zmienić godziny. Kręć długą, żeby zmienić minuty.",
     tipFull: "Przy pełnej godzinie zaczyna się nowe okrążenie długiej wskazówki.",
@@ -351,7 +460,100 @@ const LINES = {
     min58: "pięćdziesiąt osiem",
     min59: "pięćdziesiąt dziewięć",
     am: "przed południem",
-    pm: "po południu"
+    pm: "po południu",
+    goalDay: "Ułóż cały dzień na kole.",
+    goalPhoto: "O jakiej porze zrobiono te zdjęcia?",
+    goalToday: "Co było wczoraj, a co będzie jutro?",
+    goalWeek: "Ułóż plan całego tygodnia.",
+    goalYear: "Ułóż cały rok na kole.",
+    goalClock: "Ułóż obrazki według zegara.",
+    introCalendar: "Zakręć kołem, a za oknem popłynie czas. Połóż na kole wszystkie obrazki i dotknij zielonego przycisku.",
+    window: "Okno",
+    photo: "Zdjęcie",
+    wheel: "Koło",
+    cards: "Obrazki",
+    clues: "Karty wskazówek",
+    track: "Koło albo zegar",
+    lwindow: "Okno pokazuje, co dzieje się na dworze. Dotknij go, żeby usłyszeć, jaka to pora.",
+    lwheel: "Obróć koło palcem. Miejsce pod czerwonym znakiem to teraz.",
+    lcards: "Przeciągnij obrazek na koło. Możesz go potem przenieść.",
+    lclues: "Dotknij karty, żeby usłyszeć, co po czym następuje. Jeden łuk to jeden krok na kole.",
+    ltrack: "Ten obrazek przełącza zabawę między kołem i zegarem.",
+    hintClue: "Zacznij od tej karty.",
+    hintStray: "Ten obrazek stoi w złym miejscu.",
+    hintWindow: "Zakręć kołem i wyjrzyj przez okno.",
+    days1: "a następnego dnia",
+    days2: "a dwa dni później",
+    days3: "a trzy dni później",
+    months1: "a miesiąc później",
+    months2: "a dwa miesiące później",
+    months3: "a trzy miesiące później",
+    near: "dzień obok dnia",
+    weekend: "W weekend",
+    notWeekend: "Nie w weekend",
+    today: "Dziś",
+    tomorrow: "Jutro",
+    yesterday: "Wczoraj",
+    afterTomorrow: "Pojutrze",
+    beforeYesterday: "Przedwczoraj",
+    day0: "poniedziałek",
+    day1: "wtorek",
+    day2: "środa",
+    day3: "czwartek",
+    day4: "piątek",
+    day5: "sobota",
+    day6: "niedziela",
+    month0: "styczeń",
+    month1: "luty",
+    month2: "marzec",
+    month3: "kwiecień",
+    month4: "maj",
+    month5: "czerwiec",
+    month6: "lipiec",
+    month7: "sierpień",
+    month8: "wrzesień",
+    month9: "październik",
+    month10: "listopad",
+    month11: "grudzień",
+    season0: "Zima",
+    season1: "Wiosna",
+    season2: "Lato",
+    season3: "Jesień",
+    pic_wake: "Pobudka",
+    pic_toast: "Śniadanie",
+    pic_school: "Szkoła",
+    pic_soup: "Obiad",
+    pic_bath: "Kąpiel",
+    pic_sleep: "Sen",
+    pic_owl: "Sowa",
+    pic_rooster: "Kogut",
+    pic_swings: "Huśtawki",
+    pic_kite: "Latawiec",
+    pic_pool: "Basen",
+    pic_cinema: "Kino",
+    pic_zoo: "Zoo",
+    pic_cake: "Tort",
+    pic_bike: "Rower",
+    pic_ball: "Piłka",
+    pic_book: "Książka",
+    pic_train: "Pociąg",
+    pic_icecream: "Lody",
+    pic_tent: "Namiot",
+    pic_scooter: "Hulajnoga",
+    pic_pizza: "Pizza",
+    pic_sailboat: "Żaglówka",
+    pic_snowman: "Bałwanek",
+    pic_stork: "Bocian",
+    pic_tulip: "Tulipan",
+    pic_egg: "Pisanki",
+    pic_strawberry: "Truskawka",
+    pic_balloons: "Dzień Dziecka",
+    pic_firstday: "Pierwszy dzień szkoły",
+    pic_apple: "Jabłko",
+    pic_mushroom: "Grzyby",
+    pic_leaf: "Liść",
+    pic_xmas: "Choinka",
+    pic_birthday: "Urodziny Misia"
   },
   en: {
     title: "Clock, Time and My Day",
@@ -422,6 +624,9 @@ const LINES = {
     m16a: "It’s seven forty-five in the morning. We wash for ten minutes, eat for twenty, then pack for five. When do we leave?",
     p17: "Turn the hands!",
     m17: "How does the sky change as time goes by? Try it on your clock.",
+    show: "Set the clock.",
+    which: "Which clock shows that?",
+    now: "Look at the clock. What’s happening now?",
     rainy: "It’s raining. What keeps you dry?",
     sunny: "What shades your head in the sun?",
     sleep: "It’s night. What do we sleep in?",
@@ -435,6 +640,7 @@ const LINES = {
     ldigits: "In free play you can show or hide the digits.",
     pair: "Two clocks",
     lpair: "The left clock shows the start and the right clock shows the end. Measure that time from twelve on the large clock.",
+    llisten: "Tap the clock or picture that matches. Three right answers in a row light all the stars.",
     lhint: "You have two hints for each task. Listen for ideas about time.",
     lhands: "Turn the short hand to change hours. Turn the long hand to change minutes.",
     tipFull: "On the hour, the long hand starts a new lap.",
@@ -569,7 +775,100 @@ const LINES = {
     min58: "fifty eight",
     min59: "fifty nine",
     am: "A.M.",
-    pm: "P.M."
+    pm: "P.M.",
+    goalDay: "Put the whole day on the wheel.",
+    goalPhoto: "What time were these photos taken?",
+    goalToday: "What was yesterday, and what is tomorrow?",
+    goalWeek: "Plan the whole week.",
+    goalYear: "Put the whole year on the wheel.",
+    goalClock: "Match the pictures to the clock.",
+    introCalendar: "Turn the wheel, and time moves outside the window. Put all the pictures on the wheel, then tap the green button.",
+    window: "Window",
+    photo: "Photo",
+    wheel: "Wheel",
+    cards: "Pictures",
+    clues: "Clue cards",
+    track: "Wheel or clock",
+    lwindow: "The window shows what is happening outside. Tap it to hear what time of day or year it is.",
+    lwheel: "Turn the wheel with your finger. The place under the red marker is now.",
+    lcards: "Drag a picture onto the wheel. You can move it later.",
+    lclues: "Tap a card to hear what comes after what. One hop is one step on the wheel.",
+    ltrack: "This picture switches between the wheel and the clock.",
+    hintClue: "Start with this card.",
+    hintStray: "This picture is in the wrong place.",
+    hintWindow: "Turn the wheel and look out of the window.",
+    days1: "and the next day",
+    days2: "and two days later",
+    days3: "and three days later",
+    months1: "and a month later",
+    months2: "and two months later",
+    months3: "and three months later",
+    near: "one day next to the other",
+    weekend: "On the weekend",
+    notWeekend: "Not on the weekend",
+    today: "Today",
+    tomorrow: "Tomorrow",
+    yesterday: "Yesterday",
+    afterTomorrow: "The day after tomorrow",
+    beforeYesterday: "The day before yesterday",
+    day0: "Monday",
+    day1: "Tuesday",
+    day2: "Wednesday",
+    day3: "Thursday",
+    day4: "Friday",
+    day5: "Saturday",
+    day6: "Sunday",
+    month0: "January",
+    month1: "February",
+    month2: "March",
+    month3: "April",
+    month4: "May",
+    month5: "June",
+    month6: "July",
+    month7: "August",
+    month8: "September",
+    month9: "October",
+    month10: "November",
+    month11: "December",
+    season0: "Winter",
+    season1: "Spring",
+    season2: "Summer",
+    season3: "Autumn",
+    pic_wake: "Waking up",
+    pic_toast: "Breakfast",
+    pic_school: "School",
+    pic_soup: "Lunch",
+    pic_bath: "Bath time",
+    pic_sleep: "Sleep",
+    pic_owl: "Owl",
+    pic_rooster: "Rooster",
+    pic_swings: "Swings",
+    pic_kite: "Kite",
+    pic_pool: "Swimming pool",
+    pic_cinema: "Cinema",
+    pic_zoo: "Zoo",
+    pic_cake: "Cake",
+    pic_bike: "Bicycle",
+    pic_ball: "Ball",
+    pic_book: "Book",
+    pic_train: "Train",
+    pic_icecream: "Ice cream",
+    pic_tent: "Tent",
+    pic_scooter: "Scooter",
+    pic_pizza: "Pizza",
+    pic_sailboat: "Sailboat",
+    pic_snowman: "Snowman",
+    pic_stork: "Stork",
+    pic_tulip: "Tulip",
+    pic_egg: "Easter eggs",
+    pic_strawberry: "Strawberry",
+    pic_balloons: "Children's Day",
+    pic_firstday: "First day of school",
+    pic_apple: "Apple",
+    pic_mushroom: "Mushrooms",
+    pic_leaf: "Leaf",
+    pic_xmas: "Christmas tree",
+    pic_birthday: "Teddy's birthday"
   }
 };
 
@@ -581,7 +880,9 @@ const day = t => mod(Math.round(t),1440);
 const MAX_HINTS = 2;
 // A mission either names a time, measures an interval, or shifts a known time.
 // Only plans and free play distinguish the two revolutions of the hour hand.
-const pick = items => items[Math.floor(Math.random()*items.length)];
+const random = n => Math.floor(Math.random()*n);
+const pick = items => items[random(items.length)];
+const shuffle = items => items.map(item => [Math.random(),item]).sort((a,b) => a[0]-b[0]).map(pair => pair[1]);
 function variant(...options) {
   const choice = pick(options);
   return {...choice,variant:options.indexOf(choice)};
@@ -597,6 +898,15 @@ function interval(from,duration,art) {
 }
 function plan(art,start,steps,weather) {
   return {art,start,target:day(start+steps.reduce((a,b)=>a+b)),weather};
+}
+// Trzy godziny na jednym zegarze. Następna zaczyna się tam, gdzie zatrzymały się wskazówki.
+function series(start,hours,more) {
+  const targets = hours.map(h => day(h*60));
+  return {ask:"show",lit:0,start:day(start*60),targets,target:targets[0],...more};
+}
+// Odczyt: trzy dobre odpowiedzi z rzędu. Każde pytanie losuje question().
+function reading(ask,first,step) {
+  return {ask,lit:0,asked:[],hours:Array.from({length:720/step},(_,i) => first+i*step)};
 }
 const MISSIONS = [
   () => setting("swings",3*60),
@@ -615,27 +925,52 @@ const MISSIONS = [
   () => variant(plan("soup",60+5,[-80]), plan("soup",12*60+20,[-95])),
   () => variant(plan("toast",11*60,[-25,-15],"rainy"), plan("soup",14*60+10,[-35,-20],"sunny")),
   () => variant(plan("book",18*60+40,[25,15,10],"sleep"), plan("toast",7*60+45,[10,20,5],"rainy")),
-  () => ({art:"sun",start:7*60})
+  () => ({art:"sun",start:7*60}),
+  // 18–21 pełne godziny: z cyframi, ze słuchu, samą długą wskazówką i przez cały dzień.
+  () => { const h = random(12), way = pick([1,-1]); return series(h+1+random(11),[h,h+way*(3+random(3)),h+way*(7+random(3))],{digits:true}); },
+  () => series(pick([1,2,3]),[pick([9,10,11]),12,pick([4,5,6])]),
+  () => { const h = random(12); return series(h,[h+1,h+3,h+2],{digits:true,stiff:true}); },
+  () => series(pick([4,5]),[pick([7,8]),pick([12,13]),pick([19,20,21])],{digits:true}),
+  // 22–25 połówki w tym samym porządku.
+  () => { const h = random(12); return series(h+1+random(11),[h+.5,h+3+random(3),h+7.5+random(3)],{digits:true}); },
+  () => series(pick([1,2]),[pick([7,8,10])+.5,12.5,pick([3,4,5])+.5]),
+  () => { const h = random(12); return series(h,[h+.5,h+1.5,h+1],{digits:true,stiff:true}); },
+  () => series(pick([5,6]),[pick([7,8])+.5,pick([14,15,16])+.5,pick([19,20])+.5],{digits:true}),
+  // 26–29 odczyt: słyszana godzina i trzy tarcze albo zegar i trzy obrazki.
+  () => reading("which",0,60),
+  () => reading("now",0,60),
+  () => reading("which",30,60),
+  () => reading("now",0,30)
 ];
+// Zapis i raporty znają id planszy, a dziecko widzi jej miejsce na trasie. Dzięki temu nowe plansze
+// stoją tam, gdzie są potrzebne, a dawne zaliczenia i zużyte podpowiedzi zostają przy swoich planszach.
+const ORDER = [1,2,18,19,20,21,3,4,22,23,24,25,26,27,28,29,5,6,7,8,9,10,11,12,13,14,15,16];
+// Druga trasa to koło kalendarza: jest łatwiejsza, więc gra zaczyna się od niej. Każda ma własne numery od 1.
+const ROUTE = [...Calendar.ids,...ORDER];
+const LAST = ORDER.at(-1), FREE = 17;
+const stepOf = id => (Calendar.has(id) ? Calendar.ids : ORDER).indexOf(id)+1;
 const $ = id => document.getElementById(id);
 const clock = $("clock"), sky = $("sky");
 const saved = KB.load();
 const state = {
   lang:saved.lang === "en" ? "en" : "pl",
-  level:Number.isInteger(saved.level) && MISSIONS[saved.level-1] ? saved.level : 1,
+  level:[...ROUTE,FREE].includes(saved.level) ? saved.level : ROUTE[0],
   done:Array.isArray(saved.done) ? saved.done : [],
-  courseSig:saved.courseSig,
+  courseSig:saved.courseSig, reviews:saved.reviews, reviewDay:saved.reviewDay,
   hints:{...saved.hints}, hintsAtWin:saved.hintsAtWin
 };
 const tr = key => LINES[state.lang][key];
-const sandbox = () => state.level === 17;
-const fullDay = () => state.level >= 15;
+const sandbox = () => state.level === FREE;
+const onWheel = () => Calendar.has(state.level);
+const fullDay = () => [15,16,17,21,25].includes(state.level);
+const wholeHours = () => [1,2,18,19,20,21].includes(state.level);
+const finished = () => ROUTE.every(id => state.done.includes(id));
 const used = () => state.hints[state.level] || 0;
 const locale = () => state.lang === "en" ? "en-US" : "pl-PL";
-const flow = KidsFlow.create({max:16,kind:"mission",allowSkip:state.done.length===16});
-const course = KidsCourse.track(state,16,state.done);
+const flow = KidsFlow.create({max:ROUTE.length,kind:"mission",allowSkip:finished()});
+const course = KidsCourse.track(state,ROUTE,state.done,{review:true});
 const guard = KidsAdaptive.createConfidenceGuard();
-let mission, minutes, wear, started, mistakes, moves, won, drag, dressing, previousAttempt;
+let mission, minutes, wear, started, mistakes, moves, won, wonAt, drag, dressing, previousAttempt, choice, resting;
 let feedback = false, message = "", nextLevel, returnTo, showDigits = false, feedbackTimer;
 function log(action, data = {}) {
   KB.logAction(action, {level:state.level, scored:!sandbox(), ...data});
@@ -647,43 +982,92 @@ function say(key) {
     KB.speakSeq([{text,lang:"pl-PL"},{text:echo,lang:"en-US"}]);
   } else KB.speak(text, locale());
 }
+function speak(words) {
+  if (!words.length) return;
+  if (window.KidsBridge?.speakSeq) KB.speakSeq(words.map(text => ({text,lang:locale()})));
+  else KB.speak(words.join(" "),locale());
+}
 function tellTime() {
   const t = day(minutes), h = Math.floor(t/60);
   const words = [tr("h"+h), tr("min"+(t%60))];
   if (state.lang === "en") words.push(tr(h<12 ? "am" : "pm"));
-  if (window.KidsBridge?.speakSeq) KB.speakSeq(words.map(text => ({text,lang:locale()})));
-  else KB.speak(words.join(" "),locale());
+  speak(words);
   log("tell_time",{minutes:t});
+}
+// Cel nowych plansz składa się z nagranych już słów: pora dnia, godzina, minuty.
+function hourWords(t) {
+  return [tr("h"+(Math.floor(t/60)%12 || 12)), ...(t%60 ? [tr("min"+t%60)] : [])];
+}
+function goalParts() {
+  if (mission.ask==="now") return [];
+  const hour = hourWords(mission.target);
+  return fullDay() ? [[tr(period(mission.target))],hour] : [hour];
+}
+function goalText() {
+  return [...goalParts().map(words => words.join(" ")),tr(mission.ask)].join(". ");
+}
+// Stałe zdanie pada samo tylko na dwóch pierwszych planszach. Powtórka na żądanie mówi wszystko.
+function announce(all,easier) {
+  const words = goalParts().flat();
+  if (all || KidsVoice.introduce(mission.ask,state.level)) words.push(tr(mission.ask));
+  if (easier) words.unshift(tr("easier"));
+  speak(words);
+}
+function repeat() {
+  if (onWheel()) say(Calendar.goal());
+  else if (mission.ask) announce(true);
+  else say(taskKey("m"));
 }
 function taskKey(prefix) {
   const suffix = ["","a","b","c"][mission.variant || 0];
   return dressing ? mission.weather : prefix+state.level+suffix;
 }
-function timeText(t) {
+function timeText(t,wholeDay = fullDay()) {
   const h = Math.floor(t/60);
-  return (fullDay() ? h : h%12 || 12) + ":" + String(t%60).padStart(2,"0");
+  return (wholeDay ? h : h%12 || 12) + ":" + String(t%60).padStart(2,"0");
 }
+const light = t => t>=6*60 && t<18*60 ? "☀️ " : "🌙 ";
+function period(t) {
+  const h = Math.floor(t/60);
+  return h<6 || h>=22 ? "night" : h<12 ? "morning" : h===12 ? "noon" : h<18 ? "afternoon" : "evening";
+}
+// Co robimy o której. Obrazek wybiera pora dnia, a na zwykłym zegarze godzina. Przesunięcie o dziesięć
+// daje połówce inny obrazek niż pełnej godzinie i obu sąsiednim.
+const PLAN = ["soup","book","train","cake","kite","swings","toast","pj","book","train","kite","swings"];
+function activity(t) {
+  const h = Math.floor(t/60);
+  if (fullDay()) return h<6 || h>=18 ? "book" : h<10 ? "toast" : h<12 ? "kite" : h<14 ? "soup" : "swings";
+  return PLAN[(h+(t%60 ? 10 : 0))%12];
+}
+// Przy odczycie odpowiedzią jest wybrana tarcza albo obrazek, a nie ustawienie wskazówek.
+const answer = () => mission.options ? mission.options[choice] : minutes;
+// Cyfry pod tarczą są dopiero po próbie i tylko tam, gdzie gra uczy łączyć je ze wskazówkami.
+const digitsAfter = () => mission.ask==="which" || wholeHours() && !fullDay();
 function readout() {
-  const t = day(minutes), h = Math.floor(t/60);
+  const t = day(answer());
   $("display").hidden = !fullDay() && !feedback;
   $("time").textContent = feedback || (sandbox() && showDigits) ? timeText(t) : "";
   if (feedback) {
     const diff = offset();
-    $("period").textContent = won ? tr("success") : Math.abs(diff)/60+" h "+tr(diff<0 ? "early" : "late");
+    $("period").textContent = won ? tr("success") : mission.options ? "" : Math.abs(diff)/60+" h "+tr(diff<0 ? "early" : "late");
   } else if (fullDay()) {
-    if (sandbox()) {
-      const art = h<6 || h>=18 ? "book" : h<10 ? "toast" : h<12 ? "kite" : h<14 ? "soup" : "swings";
-      $("art").firstElementChild.setAttribute("href","#"+art);
-    }
-    const period = h<6 || h>=22 ? "night" : h<12 ? "morning" : h===12 ? "noon" : h<18 ? "afternoon" : "evening";
-    $("period").textContent = (h>=6 && h<18 ? "☀️ " : "🌙 ")+tr(period);
+    if (sandbox()) $("art").firstElementChild.setAttribute("href","#"+activity(t));
+    $("period").textContent = light(t)+tr(period(t));
   } else $("period").textContent = "";
 }
-const chapters = ["full","half","quarter","five","elapsed","later","earlier","plan","free"];
+// Dawne plansze idą tematami po dwie. Nowe należą do pełnych godzin, połówek albo odczytu.
+const chapters = ["full","half","quarter","five","elapsed","later","earlier","plan","free","listen"];
+const topic = () => state.level<=FREE ? Math.floor((state.level-1)/2) : state.level<22 ? 0 : state.level<26 ? 1 : 9;
 function status() {
-  const chapter = chapters[Math.floor((state.level-1)/2)];
-  $("chapter").textContent = tr(message || chapter)+(mission.weather ? (dressing ? " · 2/2" : " · 1/2") : "");
-  $("prompt").textContent = tr(taskKey("p"));
+  $("chapter").textContent = tr(message || chapters[topic()])+(mission.weather ? (dressing ? " · 2/2" : " · 1/2") : "");
+  $("prompt").textContent = !mission.ask ? tr(taskKey("p")) : !mission.digits ? goalText() :
+    (fullDay() ? light(mission.target) : "")+timeText(mission.target,false);
+  $("prompt").classList.toggle("large",!!mission.digits);
+  $("stars").hidden = !mission.ask;
+  [...$("stars").children].forEach((star,i) => star.classList.toggle("on",i<mission.lit));
+  buttons();
+}
+function buttons() {
   $("action").textContent = sandbox() ? "🔊 "+tr("listen") : won ? tr("next")+" ➜" : "✓ "+tr("check");
   $("hintBtn").hidden = sandbox() || won;
   $("hintBtn").textContent = "💡"+(MAX_HINTS-used());
@@ -693,59 +1077,156 @@ function ui() {
   window.KIDS_STUDIO_CFG.lang = locale();
   document.documentElement.lang = state.lang;
   document.title = tr("title");
-  document.querySelector("main").classList.toggle("learning",state.level<=2);
+  $("track").querySelector("use").setAttribute("href",onWheel() ? "#clockIcon" : "#wheelIcon");
+  document.querySelector("main").classList.toggle("calendar",onWheel());
+  document.querySelector("main").classList.toggle("learning",digitsAfter());
   document.querySelector("main").classList.toggle("cycle",fullDay());
-  $("lvlLabel").textContent = sandbox() ? "🛠️" : "▦ "+state.level;
+  $("lvlLabel").textContent = sandbox() ? "🛠️" : "▦ "+stepOf(state.level);
   $("langBtn").textContent = state.lang.toUpperCase();
-  for (const [id,label] of Object.entries({lvlLabel:"levels",langBtn:"language",resetBtn:"reset",hintBtn:"hint",helpBtn:"help",clock:"hands",digits:"digits"}))
+  for (const [id,label] of Object.entries({lvlLabel:"levels",langBtn:"language",resetBtn:"reset",hintBtn:"hint",helpBtn:"help",clock:"hands",digits:"digits",track:"track"}))
     $(id).setAttribute("aria-label",tr(label));
   $("digits").hidden = !sandbox();
+  if (onWheel()) return buttons();
   $("digits").setAttribute("aria-pressed",showDigits);
   $("pair").hidden = mission.from === undefined;
   $("art").style.display = $("pair").hidden ? "" : "none";
-  const art = dressing ? {rainy:"rain",sunny:"sun",sleep:"book"}[mission.weather] : mission.art;
+  const art = dressing ? {rainy:"rain",sunny:"sun",sleep:"book"}[mission.weather] :
+    mission.art || (mission.digits ? activity(mission.target) : "horn");
   $("art").firstElementChild.setAttribute("href","#"+art);
   $("clothes").hidden = !dressing;
   for (const b of $("clothes").children) {
     b.setAttribute("aria-label",tr(b.dataset.wear));
     b.setAttribute("aria-pressed",b.dataset.wear === wear);
   }
+  clock.hidden = mission.ask==="which";
+  $("faces").hidden = !clock.hidden;
+  $("plan").hidden = mission.ask!=="now";
+  for (const box of [$("faces"),$("plan")]) [...box.children].forEach((b,i) => {
+    b.setAttribute("aria-pressed",i===choice);
+    b.className = i===choice && (resting || won) ? (offset() ? "wrong" : "right") : "";
+  });
+  if (mission.ask==="now") [...$("plan").children].forEach((b,i) => {
+    b.querySelector("use").setAttribute("href","#"+activity(mission.options[i]));
+    b.lastElementChild.textContent = timeText(mission.options[i]);
+  });
   status();
   readout();
   lastSky = undefined;
   redraw();
 }
+// Nowa próba: bez komunikatu, śladu i odliczania po poprzedniej.
+function fresh() {
+  clearTimeout(feedbackTimer);
+  $("action").classList.remove("kids-auto-btn");
+  resting = feedback = false;
+  previousAttempt = null;
+  message = "";
+  choice = -1;
+}
+// Zegar z zamienionymi wskazówkami: najbliższe prawdziwe ustawienie co pięć minut.
+// Gdy wskazówki prawie się zakrywają, zamiana niczego nie zmienia.
+function swapped(t) {
+  const {hour,minute} = angles(t);
+  if (Math.abs(delta(hour,minute))<20) return t;
+  const miss = x => Math.abs(delta(angles(x).hour,minute))+Math.abs(delta(angles(x).minute,hour));
+  return Array.from({length:144},(_,i) => i*5).reduce((a,b) => miss(b)<miss(a) ? b : a);
+}
+// Złe odpowiedzi to typowe pomyłki: sąsiednia godzina i źle użyta długa wskazówka. Na tarczach
+// zamienia się z krótką, na obrazkach jest wzięta za godzinę albo pominięta.
+function foils(t) {
+  const near = shuffle([mod(t+60,720),mod(t-60,720)]);
+  const long = mission.ask==="which" ? swapped(t) : state.level===27 ? 0 : t%60 ? t-30 : t+30;
+  return long===t || near.includes(long) ? near : [long,near[0]];
+}
+// Po pomyłce wraca ta sama godzina, ale w nowym układzie, żeby nie dało się odhaczyć kolejnego miejsca.
+function question() {
+  fresh();
+  if (!mission.again) {
+    mission.target = pick(mission.hours.filter(t => !mission.asked.includes(t)));
+    mission.asked = [mission.target,...mission.asked].slice(0,3);
+  }
+  mission.again = false;
+  mission.options = shuffle([mission.target,...foils(mission.target)]);
+  minutes = mission.target;
+}
+function ask() {
+  // Zza otwartego okna pytanie nie pada. Wraca po jego zamknięciu.
+  if ($("help").open || $("levels").open) return;
+  question();
+  ui();
+  announce();
+}
+// Chwila na obejrzenie odpowiedzi. Przycisk jest wtedy samym paskiem odliczania.
+function rest(ms) {
+  resting = true;
+  feedback = digitsAfter();
+  feedbackTimer = setTimeout(ask,ms);
+  $("action").style.setProperty("--kids-auto-ms",ms+"ms");
+  $("action").classList.add("kids-auto-btn");
+  ui();
+}
+function choose(i) {
+  if (won || resting) return;
+  choice = i;
+  moves++;
+  ui();
+  KidsLab.sfx("tap");
+  if (mission.ask==="now") speak(hourWords(answer()));
+  log("choose",{minutes:answer()});
+}
 function start(level, easier = false) {
   drag?.cancel();
-  clearTimeout(feedbackTimer);
+  fresh();
   state.level = level;
   guard.reset();
   moves = mistakes = 0;
   started = performance.now();
+  if (onWheel()) return startWheel();
   mission = MISSIONS[level-1]();
   minutes = mission.start;
-  previousAttempt = null;
-  message = wear = "";
-  won = dressing = showDigits = feedback = false;
+  if (mission.hours) question();
+  wear = "";
+  won = dressing = showDigits = false;
   ui();
   KB.save(state);
-  log("level_start",{mode:sandbox() ? "sandbox" : "mission"});
-  const goal = easier ? "easier" : taskKey("m");
-  if (KidsVoice.changedGoal(goal)) say(goal);
+  log("level_start",{step:stepOf(level),mode:sandbox() ? "sandbox" : "mission"});
+  const goal = easier ? "easier" : taskKey("m"), changed = KidsVoice.changedGoal(goal);
+  if (mission.ask) {
+    // Godzina podana tylko głosem nie może zginąć razem z kartą startową, więc po „Graj” pada jeszcze raz.
+    KidsStart.goal(goalText(),locale(),mission.digits ? undefined : () => speak(goalParts().flat()));
+    announce(false,easier);
+  } else if (changed) say(goal);
+}
+function startWheel() {
+  won = false;
+  mission = {};
+  ui();
+  Calendar.open(state.level);
+  KB.save(state);
+  // Obie trasy liczą plansze od 1, więc raport dla rodzica dostaje też nazwę tej.
+  log("level_start",{step:stepOf(state.level),track:"Kalendarz",mode:"mission"});
+  // Karta startowa pokazuje cel zawsze, lektor czyta go sam najwyżej na dwóch pierwszych planszach.
+  const goal = Calendar.goal();
+  if (KidsVoice.introduce(goal,state.level)) say(goal);
+}
+function showDigitsBriefly() {
+  if (!digitsAfter()) return;
+  feedback = true;
+  clearTimeout(feedbackTimer);
+  feedbackTimer = setTimeout(()=>{ feedback = false; readout(); },3500);
 }
 // The shortest signed distance on the dial, including reverse travel past twelve.
 function offset() {
   const cycle = fullDay() ? 1440 : 720;
-  return mod(minutes-mission.target+cycle/2,cycle)-cycle/2;
+  return mod(answer()-mission.target+cycle/2,cycle)-cycle/2;
 }
 function check() {
-  if (drag) return;
+  if (drag || resting) return;
   if (sandbox()) return tellTime();
   if (won) return start(nextLevel);
-  if (state.level<=2) {
-    feedback = true;
-    clearTimeout(feedbackTimer);
-    feedbackTimer = setTimeout(()=>{ feedback = false; readout(); },3500);
+  if (mission.options && choice<0) {
+    nudge();
+    return announce(true);
   }
   const diff = offset();
   const correctWear = {rainy:"coat",sunny:"hat",sleep:"pj"}[mission.weather];
@@ -759,51 +1240,102 @@ function check() {
     return;
   }
   const success = !diff && (!dressing || wear===correctWear);
-  log("check",{minutes,wear,success});
+  log("check",{minutes:answer(),asked:mission.target,wear,success,failed:!success});
+  KidsLab.sfx(success ? "good" : "bad");
+  if (success && mission.ask && ++mission.lit<3) {
+    guard.recordWin();
+    if (mission.options) return rest(1100);
+    fresh();
+    mission.target = mission.targets[mission.lit];
+    ui();
+    return announce();
+  }
   if (!success) {
     mistakes++;
     if (guard.recordMiss().bounceBack && state.level>1) {
+      const below = {18:2,22:4,26:18}[state.level] ?? state.level-1;
       returnTo = state.level;
-      log("adapt",{from:state.level,to:state.level-1,reason:"confidence"});
-      start(state.level-1,true);
+      log("adapt",{from:state.level,to:below,reason:"confidence"});
+      start(below,true);
       return;
+    }
+    if (mission.options) {
+      // Lektor nazywa wskazaną godzinę, a na dużym zegarze widać jej wskazówki. Seria liczy się od nowa.
+      mission.lit = 0;
+      mission.again = true;
+      previousAttempt = answer();
+      rest(2600);
+      return speak(hourWords(answer()));
     }
     if (!dressing) previousAttempt = minutes;
     message = dressing ? "outfit" : Math.abs(diff)===720 ? "phase" :
       mission.from !== undefined ? (diff<0 ? "short" : "long") : diff<0 ? "early" : "late";
+    showDigitsBriefly();
     status();
     readout();
-    if (KidsVoice.remind(tr(message))) say(message);
+    // Godzina dobra, minuty złe: pierścień zostaje dłużej na długiej wskazówce, bo tylko ją trzeba poprawić.
+    if (!dressing && Math.floor(mod(answer(),720)/60)===Math.floor(mod(mission.target,720)/60) && (answer()-mission.target)%60) point(["minute"],12000);
+    if (KidsVoice.remind(tr(message))) {
+      // Godziny podanej tylko głosem nie ma na ekranie cyframi, więc po pomyłce pada jeszcze raz.
+      if (mission.ask && !mission.digits) speak([tr(message),...hourWords(mission.target)]);
+      else say(message);
+    }
     return;
   }
-  won = true;
   previousAttempt = null;
   guard.recordWin();
+  win();
+  message = "success";
+  showDigitsBriefly();
+  ui();
+}
+// Na zmianę: po planszy zegara pierwszy brak na kole i odwrotnie. Zegar dochodzi po dwunastu planszach koła,
+// a kto ma już zaliczony choć jeden zegar, dostaje obie trasy od razu. Bez braków po drugiej stronie idzie dalej swoją.
+function nextOnRoute(level) {
+  const open = ids => ids.find(id => !state.done.includes(id)), passed = ids => ids.filter(id => state.done.includes(id)).length;
+  const both = passed(Calendar.ids)>=12 || passed(ORDER)>0;
+  // Wspólna trasa zawsze wie o ukończeniu, bo ona odlicza dni do następnej powtórki.
+  const ahead = course.next(level);
+  return both && open(Calendar.has(level) ? ORDER : Calendar.ids) || ahead;
+}
+function win() {
+  won = true;
+  wonAt = performance.now();
   const level = state.level, hints = KidsHints.finish(state,level,used(),true);
   const timeSec = Math.max(1,Math.round((performance.now()-started)/1000));
-  const result = flow.record({level,success:true,mistakes,hints,timeSec});
+  const result = flow.record({level:ROUTE.indexOf(level)+1,success:true,mistakes,hints,timeSec});
   if (!state.done.includes(level)) state.done.push(level);
-  const ahead = course.next(level);
-  if (returnTo || ahead || level===16) {
-    nextLevel = returnTo || ahead || 17;
+  const ahead = nextOnRoute(level);
+  if (returnTo || ahead || level===LAST) {
+    nextLevel = returnTo || ahead || FREE;
     returnTo = null;
   } else {
     const next = flow.next();
-    nextLevel = next.level;
-    if (next.review) returnTo = result.level;
+    nextLevel = ROUTE[next.level-1];
+    if (next.review) returnTo = ROUTE[result.level-1];
   }
   KB.save(state);
   KB.logLevel(level,true,mistakes,hints,moves,timeSec);
-  KB.report(state.done.length,state.done.length===16);
-  message = "success";
-  status();
-  readout();
-  redraw();
+  KB.report(state.done.length,finished());
+  buttons();
   if (level===3 || level===4) say("mid");
-  else if (level===16 || KidsVoice.praise()) say("win");
+  else if (level===LAST || KidsVoice.praise()) say("win");
 }
-$("action").onclick = check;
-$("task").onclick = () => say(taskKey("m"));
+$("action").onclick = () => {
+  if (!onWheel()) check();
+  else if (!won) Calendar.check();
+  // Drugie szybkie dotknięcie „Sprawdź” nie przeskakuje nagrody.
+  else if (performance.now()-wonAt>700) start(nextLevel);
+};
+$("task").onclick = repeat;
+$("window").onclick = Calendar.tellWindow;
+$("wheel").onpointerdown = Calendar.onWheel;
+$("track").onclick = () => {
+  returnTo = null;
+  const ids = onWheel() ? ORDER : Calendar.ids;
+  log("track",{to:onWheel() ? "clock" : "wheel"});
+  start(ids.find(id => !state.done.includes(id)) ?? ids[0]);
+};
 $("digits").onclick = () => {
   showDigits = !showDigits;
   $("digits").setAttribute("aria-pressed",showDigits);
@@ -816,8 +1348,12 @@ $("langBtn").onclick = () => {
   state.lang = state.lang==="pl" ? "en" : "pl";
   KB.save(state);
   ui();
+  if (onWheel()) {
+    Calendar.layout();
+    Calendar.refresh();
+  }
   log("lang_toggle",{lang:state.lang});
-  say(taskKey("m"));
+  repeat();
 };
 $("hintBtn").onclick = () => {
   if (won || sandbox() || drag) return;
@@ -828,10 +1364,17 @@ $("hintBtn").onclick = () => {
   state.hints[state.level] = used()+1;
   KB.save(state);
   log("hint",{hintsUsed:used()});
+  if (onWheel()) {
+    buttons();
+    return Calendar.hint(used());
+  }
   status();
-  const tips = ["tipFull","tipHalf","tipQuarter","tipFive","tipElapsed","tipLater","tipEarlier","tipPlan"];
-  const second = fullDay() ? "tipDay" : state.level>=9 ? "tipFive" : "tipHands";
-  say(dressing ? "outfit" : used()===1 ? tips[Math.floor((state.level-1)/2)] : second);
+  const first = ["tipFull","tipHalf","tipQuarter","tipFive","tipElapsed","tipLater","tipEarlier","tipPlan"][topic()];
+  const second = fullDay() ? "tipDay" : topic()>3 ? "tipFive" : "tipHands";
+  const tips = mission.options ? ["tipHands",state.level<28 ? "tipFull" : "tipHalf"] : [first,second];
+  const tip = dressing ? "outfit" : tips[used()-1];
+  if (tip==="tipHands") point(["hour","minute"]);
+  say(tip);
 };
 for (const item of ["coat","pj","hat"]) {
   const b = document.createElement("button");
@@ -848,16 +1391,32 @@ for (const item of ["coat","pj","hat"]) {
   };
   $("clothes").append(b);
 }
-$("lvlLabel").onclick = () => {
+for (const box of ["faces","plan"]) for (let i=0;i<3;i++) {
+  const b = document.createElement("button");
+  b.innerHTML = box==="faces" ? "<canvas></canvas>" : '<svg viewBox="0 0 100 100"><use/></svg><b></b>';
+  b.onclick = () => choose(i);
+  $(box).append(b);
+}
+// Zakładki listy: sześć rozdziałów koła i zegar.
+const TABS = [...Calendar.chapters,{art:"clockIcon",ids:[...ORDER,FREE]}];
+function openLevels(tab) {
   drag?.cancel();
   $("levels").querySelector("h2").textContent = tr("levels");
-  $("choices").replaceChildren();
-  MISSIONS.forEach((m,i) => {
-    const n = i+1, b = document.createElement("button");
+  $("chapters").replaceChildren(...TABS.map(({art},i) => {
+    const b = document.createElement("button");
+    b.innerHTML = '<svg viewBox="0 0 100 100"><use href="#'+art+'"/></svg>';
+    b.dataset.tab = i;
+    b.setAttribute("aria-label",tr(i<TABS.length-1 ? "wheel" : "hands")+" "+(i+1));
+    b.setAttribute("aria-pressed",i===tab);
+    b.onclick = () => openLevels(i);
+    return b;
+  }));
+  $("choices").replaceChildren(...TABS[tab].ids.map(n => {
+    const b = document.createElement("button");
     b.dataset.level = n;
     b.classList.toggle("done",state.done.includes(n));
-    b.textContent = n===17 ? "🛠️" : n+(state.done.includes(n) ? " ✓" : "");
-    b.setAttribute("aria-label",n===17 ? tr("free") : String(n));
+    b.textContent = n===FREE ? "🛠️" : stepOf(n)+(state.done.includes(n) ? " ✓" : "");
+    b.setAttribute("aria-label",n===FREE ? tr("free") : String(stepOf(n)));
     b.setAttribute("aria-pressed",state.level===n);
     b.onclick = () => {
       $("levels").close();
@@ -865,19 +1424,27 @@ $("lvlLabel").onclick = () => {
       start(n);
       log("level_pick");
     };
-    $("choices").append(b);
-  });
+    return b;
+  }));
   $("close").textContent = tr("back");
-  $("levels").showModal();
+  if (!$("levels").open) $("levels").showModal();
+}
+$("lvlLabel").onclick = () => openLevels(TABS.findIndex(({ids}) => ids.includes(state.level)));
+$("levels").onclose = () => {
+  redraw();
+  if (resting) ask();
 };
-$("levels").onclose = redraw;
 $("close").onclick = () => $("levels").close();
 function help() {
   drag?.cancel();
   $("help").querySelector("h2").textContent = tr("how");
   $("legend").replaceChildren();
-  KidsStart.replay($("legend"), state.lang, () => say("intro"));
-  for (const [key,icon] of Object.entries({levels:"▦",language:"PL",hint:"💡",reset:"↺",help:"?",task:"🎯",hands:"🕒",pair:"⏱",digits:"123",clothes:"🧥",action:"✓",read:"🛠️"})) {
+  const intro = onWheel() ? "introCalendar" : "intro";
+  KidsStart.replay($("legend"), state.lang, () => say(intro));
+  const common = {levels:"▦",language:"PL",hint:"💡",reset:"↺",help:"?"};
+  const own = onWheel() ? {window:"🪟",wheel:"🎡",cards:"🖼️",clues:"⤵️",track:"🕒",action:"✓"} :
+    {task:"🎯",hands:"🕒",listen:"⭐",pair:"⏱",digits:"123",clothes:"🧥",track:"🎡",action:"✓",read:"🛠️"};
+  for (const [key,icon] of Object.entries({...common,...own})) {
     const b = document.createElement("button");
     b.innerHTML = "<b>"+icon+"</b>"+tr(key);
     b.onclick = () => say("l"+key);
@@ -885,7 +1452,7 @@ function help() {
   }
   $("play").textContent = "▶ "+tr("play");
   $("help").showModal();
-  say("intro");
+  say(intro);
 }
 $("helpBtn").onclick = help;
 $("play").onclick = () => $("help").close();
@@ -894,12 +1461,15 @@ $("help").onclose = () => {
   started = moves || mistakes ? started : performance.now();
   log("intro_close");
   redraw();
+  KidsStart.resume();
+  if (resting) ask();
 };
 
 // Render the stationary dial once per size. Coordinates below are in a 600-unit square.
 const TAU = Math.PI*2;
 const rad = degrees => degrees * Math.PI/180;
 const face = document.createElement("canvas");
+const faces = [...$("faces").querySelectorAll("canvas")], dials = [clock,...faces];
 function circle(c,x,y,r,fill) {
   c.beginPath();
   c.arc(x,y,r,0,TAU);
@@ -910,12 +1480,10 @@ function gradient(g,...colors) {
   colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));
   return g;
 }
-function makeFace() {
-  face.width = face.height = clock.width;
-  const c = face.getContext("2d");
-  const s = face.width/600;
-  c.setTransform(s,0,0,s,face.width/2,face.height/2);
-  const metal = gradient(c.createLinearGradient(-230,-200,215,220),"#88501d","#ffe397","#fff6ca","#b97022","#eeb35e","#713b13","#ffdc87");
+const metalOf = c => gradient(c.createLinearGradient(-230,-200,215,220),"#88501d","#ffe397","#fff6ca","#b97022","#eeb35e","#713b13","#ffdc87");
+// Drewniana obręcz z mosiądzem: ta sama w zegarze i w kole kalendarza.
+function paintRim(c) {
+  const metal = metalOf(c);
   const wood = gradient(c.createLinearGradient(-80,-300,50,300),"#8c421d","#cf8044","#83421d","#a45c29","#613014");
   circle(c,0,0,298,"#55290f");
   circle(c,0,-2,295,wood);
@@ -938,6 +1506,13 @@ function makeFace() {
   circle(c,0,0,275,"#633519");
   circle(c,0,-1,272,metal);
   circle(c,0,0,258,"#7c4a21");
+}
+function makeFace(size) {
+  face.width = face.height = size;
+  const c = face.getContext("2d"), metal = metalOf(c);
+  const s = size/600;
+  c.setTransform(s,0,0,s,size/2,size/2);
+  paintRim(c);
   circle(c,0,0,254,gradient(c.createRadialGradient(-35,-60,10,0,0,255),"#fffef9","#fffaf0","#fff5dd","#fceccc","#c7a972"));
   c.strokeStyle = "#bf995f";
   c.lineWidth = 1.5;
@@ -1002,6 +1577,7 @@ function hand(c,degree,isHour,ghost) {
 }
 function paintDial(canvas,t,now) {
   const c = canvas.getContext("2d"), w = canvas.width;
+  if (!w) return;
   c.clearRect(0,0,w,w);
   c.drawImage(face,0,0,w,w);
   c.save();
@@ -1016,11 +1592,11 @@ function paintDial(canvas,t,now) {
   const pos = angles(t);
   hand(c,pos.minute,false,false);
   hand(c,pos.hour,true,false);
-  if (canvas===clock && invite()) {
-    const a = rad(pos.hour);
+  if (now) for (const name of ringed()) {
+    const short = name==="hour", a = rad(pos[name]), r = short ? 119 : 200;
     const pulse = (1+Math.sin(now/320))/2;
-    circle(c,119*Math.sin(a),-119*Math.cos(a),30+10*pulse,"#fa555538");
-    c.strokeStyle = "#cf3428";
+    circle(c,r*Math.sin(a),-r*Math.cos(a),30+10*pulse,short ? "#fa555538" : "#2f8dff38");
+    c.strokeStyle = short ? "#cf3428" : "#0d559c";
     c.lineWidth = 3;
     c.stroke();
   }
@@ -1030,8 +1606,23 @@ function paintDial(canvas,t,now) {
   circle(c,-1,-1,5,"#ffd77e");
   c.restore();
 }
-function invite() {
-  return state.level<=2 && !won && !moves && !drag && !$("help").open && !$("levels").open;
+// Pierścień na wskazówce: zaproszenie na początku, odpowiedź na dotknięcie obok albo podpowiedź.
+let glow = {until:0,hands:[]};
+function point(hands,ms = 1500) {
+  glow = {until:performance.now()+ms,hands};
+  redraw();
+}
+function ringed() {
+  if (performance.now()<glow.until) return glow.hands;
+  if (won || moves || drag || $("help").open || $("levels").open) return [];
+  return mission.stiff ? ["minute"] : state.level<=2 ? ["hour"] : [];
+}
+// Dotknięcie, które niczego nie rusza, pokazuje, co tu można ruszyć.
+function nudge() {
+  KidsLab.sfx("tap");
+  if (mission.options) for (const [i,b] of [...document.querySelectorAll("#faces button,#plan button")].entries())
+    b.animate({translate:["0 0","0 -9px","0 0"]},{duration:320,delay:i%3*90});
+  else point(mission.stiff ? ["minute"] : wholeHours() ? ["hour"] : ["hour","minute"]);
 }
 
 // Sky colours interpolate across dawn and dusk, including the midnight wrap.
@@ -1129,6 +1720,7 @@ function redraw() {
   if (frame) return;
   frame = requestAnimationFrame(()=>{
     frame = 0;
+    if (onWheel()) return;
     const skyTime = fullDay() ? day(minutes) : 0;
     if (lastSky !== skyTime) {
       drawSky();
@@ -1138,28 +1730,36 @@ function redraw() {
         paintDial($("to"),mission.to);
       }
     }
-    paintDial(clock,minutes,performance.now());
-    if (invite()) redraw();
+    const now = performance.now();
+    paintDial(clock,minutes,now);
+    mission.options?.forEach((t,i) => paintDial(faces[i],t,now));
+    if (ringed().length) redraw();
   });
 }
 function resize() {
   drag?.cancel();
+  if (onWheel()) return Calendar.layout();
   const dpr = Math.min(2,window.devicePixelRatio || 1);
   sky.width = Math.round(sky.clientWidth*dpr);
   sky.height = Math.round(sky.clientHeight*dpr);
-  clock.width = clock.height = Math.round(clock.clientWidth*dpr);
-  makeFace();
+  for (const canvas of dials) canvas.width = canvas.height = Math.round(canvas.clientWidth*dpr);
+  makeFace(Math.max(...dials.map(canvas => canvas.width)));
   lastSky = undefined;
   redraw();
 }
 
 let audio, lastTick = -Infinity;
-function tick() {
+function openAudio() {
+  if (!window.AudioContext) return;
+  audio ||= new AudioContext();
+  if (audio.state==="suspended") audio.resume();
+}
+function tick(high) {
   if (!audio || audio.currentTime-lastTick < .048) return;
   const t = lastTick = audio.currentTime;
   const o = audio.createOscillator(), gain = audio.createGain();
   o.type="triangle";
-  o.frequency.setValueAtTime(Math.round(minutes)%2 ? 1500 : 1150,t);
+  o.frequency.setValueAtTime(high ? 1500 : 1150,t);
   o.frequency.exponentialRampToValueAtTime(420,t+.019);
   gain.gain.setValueAtTime(.055,t);
   gain.gain.exponentialRampToValueAtTime(.0001,t+.032);
@@ -1176,7 +1776,7 @@ function setTime(value) {
     readout();
   }
   if (old !== Math.round(minutes)) {
-    tick();
+    tick(Math.round(minutes)%2);
     if (fullDay() && (Math.floor(old/60)!==Math.floor(day(minutes)/60) || showDigits)) readout();
   }
   redraw();
@@ -1192,8 +1792,9 @@ function pointer(e,box) {
 }
 clock.onpointerdown = e => {
   if (drag || won || dressing || !e.isPrimary || e.button!==0) return;
+  if (mission.options) return nudge();
   const box = clock.getBoundingClientRect(), start = pointer(e,box);
-  if (start.radius<32 || start.radius>285) return;
+  if (start.radius<32 || start.radius>285) return nudge();
   const initial = minutes, pos = angles(initial);
   // Pick the nearest shaft. When the hands overlap, their tips remain separate.
   function distance(angle,length) {
@@ -1201,13 +1802,11 @@ clock.onpointerdown = e => {
     const along = Math.max(50,Math.min(length,start.radius*Math.cos(a)));
     return Math.hypot(start.radius*Math.sin(a),start.radius*Math.cos(a)-along);
   }
-  const hour = distance(pos.hour,142), minute = distance(pos.minute,228);
-  if (Math.min(hour,minute)>26*600/box.width) return;
+  // Sztywnej krótkiej wskazówki nie da się chwycić: godziny zmienia tylko długa.
+  const hour = mission.stiff ? Infinity : distance(pos.hour,142), minute = distance(pos.minute,228);
+  if (Math.min(hour,minute)>26*600/box.width) return nudge();
   const hourHand = hour<minute || (start.radius<171 && hour<=minute+3);
-  if (window.AudioContext) {
-    audio ||= new AudioContext();
-    if (audio.state==="suspended") audio.resume();
-  }
+  openAudio();
   let previous = start.angle, turn = 0;
   function rotate(ev) {
     const p = pointer(ev,box);
@@ -1217,14 +1816,13 @@ clock.onpointerdown = e => {
     setTime(initial+turn*(hourHand ? 2 : 1/6));
   }
   drag = window.KidsSafeDrag.begin(e,{
-    slop:4,
     onMove(ev,info) { if (info.moved) rotate(ev); },
     onEnd(ev,info) {
       drag = null;
-      if (!info.moved) { redraw(); return; }
+      if (!info.moved) return nudge();
       rotate(ev);
       // The short hand changes whole hours but keeps the minute setting.
-      const step = sandbox() ? 1 : state.level<=2 ? 60 : 5;
+      const step = sandbox() ? 1 : wholeHours() ? 60 : 5;
       const snapped = hourHand ? initial+Math.round(turn/30)*60 : Math.round(minutes/step)*step;
       finishMove(snapped,hourHand ? "hour" : "minute");
     },
@@ -1236,15 +1834,18 @@ clock.onpointerdown = e => {
 };
 clock.onkeydown = e => {
   const sign = {ArrowUp:1,ArrowRight:1,ArrowLeft:-1,ArrowDown:-1}[e.key];
-  if (!sign || won || dressing || drag) return;
+  if (!sign || won || dressing || drag || mission.options) return;
   e.preventDefault();
-  finishMove(minutes+sign*(e.shiftKey || state.level<=2 ? 60 : sandbox() ? 1 : 5),"key");
+  finishMove(minutes+sign*(e.shiftKey || wholeHours() ? 60 : sandbox() ? 1 : 5),"key");
 };
 start(course.gap ?? state.level);
 const observer = new ResizeObserver(resize);
 observer.observe(clock);
+observer.observe($("faces"));
 observer.observe(sky);
 observer.observe($("task"));
+observer.observe($("wheel"));
+observer.observe($("window"));
 resize();
 </script>
 </body>

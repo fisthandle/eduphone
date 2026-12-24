@@ -25,7 +25,8 @@ main { height:100%; display:grid; grid-template-areas:"tools" "coach" "board" "p
 #undo { background:#ffc475 }
 #hint { background:#ffda33; font-size:17px }
 #hint.empty { opacity:.55 }
-#undo.retry { outline:3px solid #a84212 }
+#undo.retry { outline:3px solid #a84212; animation:undo .6s ease-in-out infinite alternate }
+@keyframes undo { to { outline-color:#ffd42e; background:#fff3cd; box-shadow:0 0 13px 6px #ff8f2b } }
 #reset { background:#eddbb9; font-size:26px }
 #help, #listen { background:#267dcd; color:white; box-shadow:inset 0 2px 2px #ffffff57,0 3px #105293 }
 .modes { display:grid; grid-template-columns:1.25fr 1fr 1fr; padding:4px; background:#e9d4ad; gap:5px;
@@ -47,23 +48,30 @@ main { height:100%; display:grid; grid-template-areas:"tools" "coach" "board" "p
 .player.active { border-color:#cc9050; color:#4e2d17; background:#fffdf6; box-shadow:0 3px 6px #69371422 }
 .token { width:29px; height:29px; border-radius:50%; line-height:27px; font-style:normal; text-align:center;
   background:radial-gradient(circle at 35% 20%,#ffa38b,#f04137 40%,#ae0b24); box-shadow:inset 0 1px 2px #fff9,0 2px #71121e; color:#fff1b7; font-size:20px }
-#them .token { background:radial-gradient(circle at 35% 20%,#fff7a4,#ffd338 40%,#ef8c00); color:#8d4608; box-shadow:inset 0 1px 2px #fff9,0 2px #995514 }
+.gold { background:radial-gradient(circle at 35% 20%,#fff7a4,#ffd338 40%,#ef8c00); color:#8d4608; box-shadow:inset 0 1px 2px #fff9,0 2px #995514 }
 #score { font-size:16px; color:#81501e }
-.overlay { position:fixed; z-index:5; inset:0; display:grid; padding:56px 10px 14px; place-items:center; background:#fff3d9f5 }
+.overlay { position:fixed; z-index:5; inset:0; display:grid; grid-template-rows:minmax(0,1fr); padding:56px 10px 14px; place-items:center; background:#fff3d9f5 }
 .sheet { display:grid; gap:13px; width:min(100%,460px); max-height:100%; padding:16px; text-align:center;
   background:#fffdf8; border:3px solid #dec18e; border-radius:24px; box-shadow:0 6px #cba870; overflow:auto }
 .sheet strong { font-size:22px }
 #legend, #levels, .actions { display:grid; gap:7px; grid-template-columns:repeat(3,minmax(0,1fr)) }
-#levels { grid-template-columns:repeat(4,minmax(0,1fr)) }
+#pickerOverlay .sheet { grid-template-rows:auto minmax(0,1fr) auto }
+#levels { grid-template-columns:repeat(6,minmax(0,1fr)); padding:3px 3px 5px; overflow:auto; scrollbar-width:none }
+#levels strong { grid-column:1/-1; display:flex; align-items:center; gap:3px; margin-top:5px; font-size:16px; text-align:left }
+#levels .token { width:17px; height:17px; margin-bottom:3px; font-size:13px; line-height:16px }
+#levels .token:last-of-type { margin-right:5px }
+#levels .hole { background:#0a315a; box-shadow:inset 0 2px 2px #031e43,0 1px #69cfff }
+#levels button { padding:0; line-height:1 }
 .sheet button { background-color:#fff1d2; box-shadow:0 3px 0 #d9b985; font-size:18px }
 #legend button { font-size:12px; padding:6px 0; min-height:65px }
 #legend span { display:block; font-size:22px }
 #legend button:focus, #levels .current { outline:3px solid #267dcd; background:#e4f6ff }
 #levels .solved { background:#dcf7dc; color:#176740 }
+#levels .solved::after { content:"★"; display:block; font-size:12px }
 .actions { grid-template-columns:repeat(2,minmax(0,1fr)) }
 @media (max-width:385px) {
   .hud { gap:3px; padding-right:5px; grid-template-columns:1.15fr repeat(5,minmax(44px,1fr)) }
-  .modes button { font-size:14px }
+  #level, .modes button { font-size:14px }
   #say { font-size:14px }
   #task { min-height:94px }
   .sheet { padding:11px }
@@ -87,7 +95,7 @@ main { height:100%; display:grid; grid-template-areas:"tools" "coach" "board" "p
   .overlay { padding:7px 12px 12px 72px }
   .sheet { max-width:650px; width:100%; padding:10px; gap:9px }
   #legend { grid-template-columns:repeat(6,minmax(0,1fr)) }
-  #levels { grid-template-columns:repeat(8,minmax(0,1fr)) }
+  #levels { grid-template-columns:repeat(10,minmax(0,1fr)) }
 }
 @media (max-height:660px) and (orientation:portrait) {
   main, .tools { gap:5px }
@@ -145,7 +153,7 @@ main { height:100%; display:grid; grid-template-areas:"tools" "coach" "board" "p
   <div class="players">
     <div class="player" id="me"><i class="token"></i><span></span></div>
     <strong id="score"></strong>
-    <div class="player" id="them"><i class="token"></i><span></span></div>
+    <div class="player" id="them"><i class="token gold"></i><span></span></div>
   </div>
 </main>
 <div class="overlay" id="helpOverlay" hidden>
@@ -209,13 +217,14 @@ const KB = {
 const LINES = {
   pl: {
     threeGoal: "Ułóż trzy czerwone krzyżyki w linii.",
+    oneGoal: "Dostaw jeden krzyżyk i dokończ linię.",
     fourGoal: "Połącz cztery czerwone żetony.",
     blockGoal: "Nie pozwól Misiowi dokończyć linii.",
     trapGoal: "Przygotuj dwie drogi do wygranej.",
     twoGoal: "Połącz cztery czerwone w dwóch ruchach.",
+    choiceGoal: "Twój ruch. Co teraz jest najważniejsze?",
     title: "Cztery w rzędzie",
     intro: "Grasz czerwonymi. Na małej planszy dotknij pola i ułóż trzy krzyżyki w linii. Na dużej wybierz kolumnę i połącz cztery żetony. Liczą się też skosy! Dotknij obrazków, żeby poznać przyciski.",
-    m1_intro: "Dotknij pustego pola. Ułóż trzy czerwone krzyżyki obok siebie.",
     m2_intro: "Połącz trzy krzyżyki po skosie, od rogu do rogu.",
     m3_intro: "Miś ma dwa kółka. Zajmij pole, na którym postawiłby trzecie!",
     m4_intro: "Zrób widełki! Postaw krzyżyk tak, żeby można było wygrać w dwóch miejscach.",
@@ -267,13 +276,14 @@ const LINES = {
   },
   en: {
     threeGoal: "Line up three red crosses.",
+    oneGoal: "Add one cross to finish the line.",
     fourGoal: "Connect four red discs.",
     blockGoal: "Stop Bear from completing a line.",
     trapGoal: "Find two ways to win.",
     twoGoal: "Connect four reds in two moves.",
+    choiceGoal: "Your move. What matters most right now?",
     title: "Four in a Row",
     intro: "You play red. On the small board, tap a space to line up three crosses. On the big board, pick a column to connect four discs. Diagonals count too! Tap the pictures to hear what the buttons do.",
-    m1_intro: "Tap an empty space. Put three red crosses side by side.",
     m2_intro: "Connect three crosses diagonally, from corner to corner.",
     m3_intro: "Bear has two circles. Take the space where he could put a third one!",
     m4_intro: "Make a fork! Put down a cross so you can win in two different places.",
@@ -468,34 +478,91 @@ function solves(b,i,goal) {
 }
 
 
+// Rozdziały po kolei tworzą trasę. Id jest stałe, bo po nim zapis pamięta zaliczenia i podpowiedzi (16 i 17 mają mecze):
+// nowa zagadka dostaje następne wolne id i dowolne miejsce na trasie.
+// W zagadkach na jeden ruch dobra jest jedna kolumna, a po każdej innej Miś wygrywa albo zasłania linię (tests/bridge_flow.mjs).
 // Każdy zapis to legalna partia od pustej planszy, naprzemiennie dziecko i Miś.
 // Cyfry od zera oznaczają pola w 3×3 albo kolumny w 6×7.
-const LEVELS = [
-  {seed:"1627", small:true, goal:"win"},
-  {seed:"0245", small:true, goal:"win"},
-  {seed:"3215", small:true, goal:"block"},
-  {seed:"3760", small:true, goal:"fork"},
-  {seed:"335531", goal:"fork"},
-  {seed:"1030150226", goal:"fork"},
-  {seed:"1406456556", goal:"fork"},
-  {seed:"55241620465614", goal:"stack"},
-  {seed:"431231361002", goal:"fork"},
-  {seed:"31320300451214", goal:"fork"},
-  {seed:"45664233203501430446", goal:"fork"},
-  {seed:"533325204213", goal:"fork"},
-  {seed:"113302361302", goal:"fork"},
-  {seed:"323301344265", goal:"fork"},
-  {seed:"563165556243", goal:"fork"},
-  {seed:"341341522462", goal:"fork"}
+const CHAPTERS = [
+  {pl:"Małe plansze", en:"Small boards", icon:"×○×", puzzles:[
+    {id:0, goal:"win", seed:"1627", small:true},
+    {id:1, goal:"win", seed:"0245", small:true},
+    {id:2, goal:"block", seed:"3215", small:true}
+  ]},
+  {pl:"Dokończ i zatrzymaj", en:"Finish and block", icon:"rrr.", puzzles:[
+    {id:18, goal:"win", seed:"445232"},
+    {id:19, goal:"win", seed:"161512"},
+    {id:20, goal:"win", seed:"365122"},
+    {id:21, goal:"win", seed:"30040205"},
+    {id:22, goal:"block", seed:"042345"},
+    {id:23, goal:"win", seed:"5655644316"},
+    {id:24, goal:"block", seed:"612101"},
+    {id:25, goal:"block", seed:"516402"},
+    {id:26, goal:"win", seed:"4106001332"},
+    {id:27, goal:"block", seed:"2151031220"},
+    {id:28, goal:"block", seed:"2322153565"},
+    {id:29, goal:"win", seed:"22113034241006"},
+    {id:30, goal:"block", seed:"3253462635"},
+    {id:31, goal:"win", seed:"133454432553"},
+    {id:32, goal:"block", seed:"435426553665"},
+    {id:33, goal:"block", seed:"153546635264"},
+    {id:34, goal:"win", seed:"564632565562"},
+    {id:35, goal:"block", seed:"2431434364"},
+    {id:36, goal:"block", seed:"635452122443"},
+    {id:37, goal:"win", seed:"1342243433"}
+  ]},
+  {pl:"Wygraj czy zatrzymaj?", en:"Win or block?", icon:"r.g", choice:true, puzzles:[
+    {id:38, goal:"win", seed:"4030206665"},
+    {id:39, goal:"block", seed:"13344142"},
+    {id:40, goal:"win", seed:"6063021464"},
+    {id:41, goal:"win", seed:"125255023066"},
+    {id:42, goal:"block", seed:"526012204330"},
+    {id:43, goal:"block", seed:"5433421455"},
+    {id:44, goal:"win", seed:"43310522435460"},
+    {id:45, goal:"block", seed:"236334541126"},
+    {id:46, goal:"block", seed:"534654544215"},
+    {id:47, goal:"win", seed:"441122133424"},
+    {id:48, goal:"block", seed:"34532512512140"},
+    {id:49, goal:"win", seed:"2604132023660332"}
+  ]},
+  {pl:"Łatwe pułapki", en:"Easy traps", icon:".rrr.", puzzles:[
+    {id:3, goal:"fork", seed:"3760", small:true},
+    {id:50, goal:"fork", seed:"403306"},
+    {id:51, goal:"fork", seed:"3161434553"},
+    {id:52, goal:"fork", seed:"464420"},
+    {id:53, goal:"fork", seed:"0033023112"},
+    {id:54, goal:"fork", seed:"5440205635"},
+    {id:55, goal:"fork", seed:"3112451222"},
+    {id:56, goal:"fork", seed:"2331455510"},
+    {id:57, goal:"fork", seed:"6354553453"}
+  ]},
+  {pl:"Trudne pułapki", en:"Hard traps", icon:"g.rrr.g", puzzles:[
+    {id:4, goal:"fork", seed:"335531"},
+    {id:5, goal:"fork", seed:"1030150226"},
+    {id:6, goal:"fork", seed:"1406456556"},
+    {id:7, goal:"stack", seed:"55241620465614"},
+    {id:8, goal:"fork", seed:"431231361002"},
+    {id:9, goal:"fork", seed:"31320300451214"},
+    {id:10, goal:"fork", seed:"45664233203501430446"},
+    {id:11, goal:"fork", seed:"533325204213"},
+    {id:12, goal:"fork", seed:"113302361302"},
+    {id:13, goal:"fork", seed:"323301344265"},
+    {id:14, goal:"fork", seed:"563165556243"},
+    {id:15, goal:"fork", seed:"341341522462"}
+  ]}
 ];
+const PATH = CHAPTERS.flatMap(({puzzles}) => puzzles.map(({id}) => id));
+const LEVELS = [];
+for (const {choice,puzzles} of CHAPTERS) for (const level of puzzles) LEVELS[level.id] = {...level,choice};
+const stepOf = id => PATH.indexOf(id)+1;
 
 
 // Geometria w jednostkach jednego pola, niezależna od orientacji ekranu.
 const $ = id => document.getElementById(id);
 const canvas = $("board"), ctx = canvas.getContext("2d");
 const face = document.createElement("canvas"), plate = face.getContext("2d");
-let unit, ox, oy, pixel, preview = -1, hint = -1, last = -1, line = [];
-let motion = null, frame = 0, drag;
+let unit, ox, oy, pixel, preview = -1, hint = -1, last = -1, trace = -1, line = [];
+let moving = [], frame = 0, drag;
 const tau = Math.PI*2;
 function gradient(c,y,h,...colors) {
   const g = c.createLinearGradient(0,y,0,y+h);
@@ -563,9 +630,9 @@ function resize() {
   }
   draw();
 }
-function disc(x,y,color,scale=1) {
+function disc(x,y,color,scale=1,turn=0) {
   const red = color === 1;
-  ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
+  ctx.save(); ctx.translate(x,y); ctx.rotate(turn); ctx.scale(scale,scale);
   const edge = red ? "#861328" : "#a95809";
   const light = red ? "#ffae85" : "#fff3a0";
   const shade = red ? "#be1c29" : "#df8205";
@@ -613,7 +680,19 @@ function draw() {
       circle(ctx,.5,.5,.415,inset); ctx.restore();
     }
   }
-  if (motion) disc(x(motion.i),motion.y,motion.side,motion.scale);
+  function drawMoving() {
+    for (const {i,side,y,scale,turn,fade=1} of moving) {
+      ctx.globalAlpha = fade;
+      disc(x(i),y,side,scale,turn);
+    }
+    ctx.globalAlpha = 1;
+  }
+  if (rule === LARGE) drawMoving();
+  if (trace >= 0) {
+    ctx.globalAlpha = .18;
+    disc(x(trace),rule === LARGE ? -.78 : y(trace),1);
+    ctx.globalAlpha = 1;
+  }
   if (preview >= 0 && !busy && !ended) {
     ctx.globalAlpha = .42;
     disc(x(preview),y(preview),1);
@@ -637,6 +716,13 @@ function draw() {
     if (!line.length) ring(last,"#ffea64",.065);
     if (message === "counterFork") for (const i of threats(b,-1)) ring(i,"#ffea64",.045);
   }
+  // Po złym polu świecą dwa pionki, którym brakuje trzeciego. Samego pola nie zdradzamy.
+  if (message === "tryWin" || message === "tryBlock") {
+    const side = message === "tryWin" ? 1 : -1, third = threats(b,side)[0];
+    for (const i of winningLine(b.with(third,side),third)) if (i !== third) ring(i,"#fff8a0",.061);
+  }
+  // Na małej planszy żetony kładzie się z przodu, więc z przodu też spadają.
+  if (rule === SMALL) drawMoving();
   if (hint >= 0) {
     ring(hint,"#fff588",.065);
     ctx.save(); ctx.translate(x(hint),rule === LARGE ? -.76 : y(hint));
@@ -671,11 +757,13 @@ function knock(strength) {
 
 // Swobodny spadek w polach/s². Małe kroki zachowują oba odbicia przy wolniejszej klatce.
 function animate(i,side,done) {
+  cancelAnimationFrame(frame);
   const target = Math.floor(i/rule.cols)+.5, drop = rule === LARGE;
   const g = 82, bounce = .33;
   const start = performance.now();
   let prev = start, v = 0, hits = 0;
-  motion = {i,side,y:drop ? -.78 : target,scale:drop ? 1 : .15};
+  const token = {i,side,y:drop ? -.78 : target,scale:drop ? 1 : .15};
+  moving = [token];
   function tick(now) {
     const t = Math.max(0,now-start)/1000;
     let dt = Math.min(.05,(now-prev)/1000);
@@ -683,23 +771,51 @@ function animate(i,side,done) {
     if (drop) {
       while (dt>0 && hits<3) {
         const step = Math.min(dt,1/240);
-        motion.y += v*step + g*step*step/2;
+        token.y += v*step + g*step*step/2;
         v += g*step;
-        if (motion.y >= target) {
-          motion.y = target; v *= -bounce; knock(.45**hits); hits++;
+        if (token.y >= target) {
+          token.y = target; v *= -bounce; knock(.45**hits); hits++;
         }
         dt -= step;
       }
-    } else motion.scale = 1-.85*Math.exp(-t*24)*Math.cos(22*t);
+    } else token.scale = 1-.85*Math.exp(-t*24)*Math.cos(22*t);
     if (drop ? hits===3 : t>=.19) {
       if (!drop) knock(.7);
-      motion = null; b[i] = side; last = i; done();
+      moving = []; b[i] = side; last = i; done();
     } else {
       draw();
       frame = requestAnimationFrame(tick);
     }
   }
   frame = requestAnimationFrame(tick);
+}
+// Żetony schodzą z planszy. Nic nie blokują: następny ruch przerywa ten.
+function leave(tokens,seconds,pose) {
+  cancelAnimationFrame(frame);
+  const start = performance.now();
+  function tick(now) {
+    const t = (now-start)/1000;
+    moving = t<seconds ? tokens.map(token => ({...token,...pose(t,Math.floor(token.i/rule.cols)+.5)})) : [];
+    draw();
+    if (moving.length) frame = requestAnimationFrame(tick);
+  }
+  tick(start);
+}
+// Krzyżyk na złym polu: wpada, chwieje się i spada.
+function reject(i) {
+  knock(.7);
+  leave([{i,side:1}],.62,(t,y) => {
+    const fall = Math.max(0,t-.34);
+    return {y:y+41*fall*fall,scale:1-.85*Math.exp(-t*24)*Math.cos(22*t),turn:.3*Math.sin(36*t)+4*fall,fade:Math.min(1,(.62-t)*10)};
+  });
+}
+// Cofnięte żetony wyjeżdżają górą.
+function lift(red,gold) {
+  tone(300,.05,.22,0,1.7);
+  leave([{i:red,side:1},{i:gold,side:-1}],.4,(t,y) => {
+    const up = (t/.4)**2;
+    return {y:y-up*(rule === LARGE ? y+.78 : 1),fade:Math.min(1,3-3*up)};
+  });
 }
 
 
@@ -711,19 +827,23 @@ state.solved ||= [];
 state.hints ||= {};
 state.matches ||= {};
 let b, rule, mode, idx, puzzle, record, retry, historyStack, hints, hintsAtStart, mistakes, started, busy, ended;
-const course = KidsCourse.track(state,LEVELS.map((_,i) => i),state.solved);
-let message, replyTimer, result, cue, reviewReturn, reviewBack;
+const course = KidsCourse.track(state,PATH,state.solved);
+let message, replyTimer, result, cue, reviewReturn, reviewBack, toMatch;
 const tr = (pl,en) => state.lang === "pl" ? pl : en;
 const levelNumber = () => puzzle ? idx+1 : mode === "small" ? 17 : 18;
 const goal = () => historyStack.length ? "win" : puzzle?.goal;
+const solvedCount = () => PATH.filter(i => state.solved.includes(i)).length;
 function openingGoal() {
-  if (rule === LARGE) return puzzle ? "twoGoal" : "fourGoal";
+  // Tu wybór jest zadaniem, więc ani lektor, ani napis nie mówi, czy wygrać, czy bronić.
+  if (puzzle?.choice) return "choiceGoal";
   if (puzzle?.goal === "block") return "blockGoal";
-  return puzzle?.goal === "fork" ? "trapGoal" : "threeGoal";
+  const [win,trap] = rule === LARGE ? ["fourGoal","twoGoal"] : [puzzle ? "oneGoal" : "threeGoal","trapGoal"];
+  return puzzle && puzzle.goal !== "win" ? trap : win;
 }
 function intro() {
   if (!puzzle) return rule === SMALL ? "match3" : "match4";
-  if (!historyStack.length) return "m"+(idx+1)+"_intro";
+  const own = "m"+(idx+1)+"_intro";
+  if (!historyStack.length) return own in LINES.pl ? own : openingGoal();
   return puzzle.goal === "stack" ? "finishStack" : "finishFork";
 }
 function speak(key) {
@@ -733,12 +853,18 @@ function showMessage(key) {
   message = key;
   render();
 }
+// Po błędzie lektor czyta to, co widać, ale nie powtarza tego przy szybkich próbach.
+function warn(key) {
+  tone(360,.045,.15,0,.78);
+  showMessage(key);
+  if (KidsVoice.remind(LINES[state.lang][key])) speak(key);
+}
 function render() {
   const words = LINES[state.lang];
   document.documentElement.lang = state.lang;
   document.title = words.title;
   window.KIDS_STUDIO_CFG.lang = tr("pl-PL","en-US");
-  $("level").textContent = puzzle ? (idx+1)+"/16" : "★ "+record.strength;
+  $("level").textContent = puzzle ? stepOf(idx)+"/"+PATH.length : "★ "+record.strength;
   $("lang").textContent = state.lang.toUpperCase();
   $("puzzles").textContent = "🧩 "+tr("Zagadki","Puzzles");
   for (const id of ["puzzles","small","large"]) $(id).setAttribute("aria-pressed",id === mode);
@@ -757,7 +883,8 @@ function render() {
   if (puzzle && goal()==="block") title = tr("Zablokuj Misia","Block Bear");
   if (puzzle && goal()==="fork") title = tr("Podwójna pułapka","Double trap");
   if (puzzle && goal()==="stack") title = tr("Żeton na żetonie","Stack the discs");
-  if (puzzle && historyStack.length && !busy) title = tr("Dokończ linię","Finish the line");
+  if (puzzle && (historyStack.length ? !busy : rule===LARGE && goal()==="win")) title = tr("Dokończ linię","Finish the line");
+  if (puzzle?.choice && !historyStack.length) title = tr("Wygraj czy zatrzymaj?","Win or block?");
   if (retry) title = tr("↩ Cofnij ruch","↩ Undo your move");
   if (ended) title = result===1 ? tr("Brawo!","Well done!") : result===0 ? tr("Remis!","A draw!") : tr("Miś wygrywa","Bear wins");
   $("heading").textContent = title;
@@ -769,13 +896,12 @@ function render() {
   $("them").firstElementChild.textContent = rule===SMALL ? "○" : "★";
   $("me").classList.toggle("active",ended ? result===1 : message!=="thinking");
   $("them").classList.toggle("active",ended ? result===-1 : message==="thinking");
-  $("score").textContent = puzzle ? "⭐ "+state.solved.length+" / 16" : record.wins+" : "+record.losses;
+  $("score").textContent = puzzle ? "⭐ "+solvedCount()+" / "+PATH.length : record.wins+" : "+record.losses;
   $("next").hidden = !ended;
-  $("next").textContent = "▶ "+(!puzzle ? tr("Rewanż","Rematch") : toMatch() ? tr("Mecz 6×7","Play 6×7") :
+  $("next").textContent = "▶ "+(!puzzle ? tr("Rewanż","Rematch") : toMatch ? tr("Mecz 6×7","Play 6×7") :
     reviewBack ? tr("Powtórka","Practice") : tr("Dalej","Next"));
   draw();
 }
-const toMatch = () => idx===15 && state.solved.length===16;
 function start(newMode,index,review) {
   clearTimeout(replyTimer);
   cancelAnimationFrame(frame);
@@ -790,28 +916,34 @@ function start(newMode,index,review) {
   b = puzzle ? setup(puzzle) : Array(mode === "small" ? 9 : 42).fill(0);
   rule = game(b);
   historyStack = []; line = [];
-  busy = ended = retry = false; motion = null;
-  last = preview = hint = -1;
+  busy = ended = retry = false; moving = [];
+  last = preview = hint = trace = -1;
   mistakes = 0;
   hints = state.hints[levelNumber()-1] || 0;
   hintsAtStart = hints;
   started = Date.now();
   message = openingGoal();
   KB.save(state);
-  KB.logAction("level_start",{level:levelNumber(),mode,strength:record?.strength});
+  // Jedną dobrą kolumnę da się znaleźć po kolei, więc zagadka na jeden ruch uczy, ale nie liczy się do opanowania.
+  const practice = ["win","block"].includes(puzzle?.goal);
+  KB.logAction("level_start",{level:levelNumber(),mode,strength:record?.strength,...(practice && {scored:false,practice})});
   resize(); render();
-  if (KidsVoice.introduce(message,levelNumber())) speak(message);
+  const fresh = KidsVoice.introduce(message,levelNumber());
+  if (KidsVoice.changedGoal(message) || fresh) speak(message);
 }
 function finish(outcome) {
   result = outcome; ended = true; busy = false;
   let key;
   if (puzzle) {
-    if (!state.solved.includes(idx)) state.solved.push(idx);
-    cue = reviewReturn ?? course.next(idx) ?? (idx+1)%16;
+    const found = !state.solved.includes(idx), step = stepOf(idx), easier = PATH[step-3];
+    if (found) state.solved.push(idx);
+    // Mecz czeka na końcu trasy, a w starym zapisie także po ostatniej brakującej zagadce ze środka.
+    toMatch = solvedCount()===PATH.length && (found || step===PATH.length);
+    cue = reviewReturn ?? course.next(idx) ?? PATH[step%PATH.length];
     reviewBack = undefined;
-    if (reviewReturn == null && idx>=4 && idx<15 && mistakes && state.solved.includes(idx-2) && Math.random()<.2) { reviewBack = cue; cue = idx-2; }
+    if (reviewReturn == null && step>4 && step<PATH.length && mistakes && state.solved.includes(easier) && Math.random()<.2) { reviewBack = cue; cue = easier; }
     state.index = cue;
-    KB.report(state.solved.length,state.solved.length===16);
+    KB.report(solvedCount(),solvedCount()===PATH.length);
     key = {block:"blocked",win:"wellDone",fork:"forkWin",stack:"stackWin"}[puzzle.goal];
   } else {
     record[outcome===1 ? "wins" : outcome===-1 ? "losses" : "draws"]++;
@@ -852,38 +984,50 @@ function respond() {
           const move = historyStack.at(-1).move;
           retry = true;
           mistakes++;
-          KB.logAction("mistake",{level:levelNumber(),i:move,reply:i});
+          KB.logAction("mistake",{level:levelNumber(),i:move,reply:i,failed:true});
           const onTop = rule === LARGE && move-7 === i;
-          showMessage(line.length ? (onTop ? "danger" : "counterWin") :
+          warn(line.length ? (onTop ? "danger" : "counterWin") :
             threats(b,-1).length >= 2 ? "counterFork" : "counterBlock");
           return;
         }
       }
       message = intro(); render();
+      if (puzzle && KidsVoice.introduce(message,idx)) speak(message);
     });
   },360);
 }
 function play(i) {
   if (busy || ended || retry || i<0 || b[i]) return;
   preview = hint = -1;
-  if (puzzle && idx<3 && !solves(b,i,goal())) {
+  const right = puzzle && solves(b,i,goal());
+  if (puzzle && idx<3 && !right) {
     mistakes++;
-    KB.logAction("mistake",{level:levelNumber(),i});
-    tone(360,.045,.15,0,.78);
-    showMessage(goal()==="block" ? "tryBlock" : "tryWin");
+    KB.logAction("mistake",{level:levelNumber(),i,failed:true});
+    reject(i);
+    warn(goal()==="block" ? "tryBlock" : "tryWin");
     return;
   }
   KB.stopSpeak();
-  busy = true;
+  busy = true; trace = -1;
   historyStack.push({board:b.slice(),last,move:i});
   KB.logAction("move",{level:levelNumber(),i});
   message = historyStack.length===1 ? openingGoal() : intro();
   render();
   animate(i,1,() => {
     if (checkEnd()) return;
-    if (puzzle && puzzle.goal === "block") { finish(1); return; }
+    if (right && puzzle.goal === "block") { finish(1); return; }
     respond();
   });
+}
+function undo() {
+  if (busy || ended || !historyStack.length) return;
+  KB.stopSpeak();
+  const reply = last;
+  ({board:b,last,move:trace} = historyStack.pop());
+  retry = false; line = [];
+  hint = preview = -1;
+  lift(trace,reply);
+  KB.logAction("undo",{level:levelNumber()}); showMessage(historyStack.length ? intro() : openingGoal());
 }
 function giveHint() {
   if (busy || ended || retry) return;
@@ -915,7 +1059,10 @@ function hover(event) {
 canvas.onpointermove = event => { if (!event.buttons && event.pointerType==="mouse") hover(event); };
 canvas.onpointerleave = () => hover(null);
 canvas.onpointerdown = event => {
-  if (busy || ended || retry || !event.isPrimary || event.button!==0 || target(event)===null) return;
+  if (busy || ended || !event.isPrimary || event.button!==0) return;
+  // Po złym ruchu cała plansza działa jak ↩. Następne dotknięcie już gra.
+  if (retry) { undo(); return; }
+  if (target(event)===null) return;
   hover(event);
   drag = window.KidsSafeDrag.begin(event,{
     onMove:hover, onCancel:() => hover(null),
@@ -923,7 +1070,7 @@ canvas.onpointerdown = event => {
       hover(null);
       const i = target(ev);
       if (i===null) return;
-      if (i<0) showMessage(rule===SMALL ? "occupied" : "full");
+      if (i<0) warn(rule===SMALL ? "occupied" : "full");
       else play(i);
     }
   });
@@ -933,15 +1080,29 @@ function openPicker() {
   $("pickTitle").textContent = tr("Wybierz zagadkę","Choose a puzzle");
   $("close").textContent = tr("✕ Wróć","✕ Back");
   $("levels").replaceChildren();
-  LEVELS.forEach((level,i) => {
-    const btn = document.createElement("button"), done = state.solved.includes(i);
-    btn.textContent = (i+1)+(done ? " ★" : "");
-    btn.classList.toggle("solved",done);
-    btn.classList.toggle("current",!!puzzle && idx===i);
-    btn.onclick = () => { KB.logAction("level_pick",{level:i+1}); start("puzzles",i); };
-    $("levels").append(btn);
-  });
+  let here;
+  for (const {pl,en,icon,puzzles} of CHAPTERS) {
+    const title = document.createElement("strong");
+    for (const mark of icon) {
+      const token = document.createElement("i");
+      token.className = "token"+({g:" gold","○":" gold",".":" hole"}[mark] || "");
+      if (mark==="×" || mark==="○") token.textContent = mark;
+      title.append(token);
+    }
+    title.append(tr(pl,en));
+    $("levels").append(title);
+    for (const {id} of puzzles) {
+      const btn = document.createElement("button");
+      btn.textContent = stepOf(id);
+      btn.classList.toggle("solved",state.solved.includes(id));
+      btn.classList.toggle("current",!!puzzle && idx===id);
+      btn.onclick = () => { KB.logAction("level_pick",{level:id+1}); start("puzzles",id); };
+      $("levels").append(btn);
+      if (idx===id) here = btn;
+    }
+  }
   $("pickerOverlay").hidden = false;
+  here?.scrollIntoView({block:"center"});
   KB.logAction("picker_open",{level:levelNumber()});
 }
 function openHelp() {
@@ -951,7 +1112,7 @@ function openHelp() {
   $("listen").textContent = tr("🔊 Słuchaj","🔊 Listen");
   $("legend").replaceChildren();
   for (const [icon,key,pl,en] of [
-    ["🧩 1/16","puzzles","Zagadki","Puzzles"],["🎮","small","3×3","3×3"],["🏆","large","6×7","6×7"],
+    ["🧩 1/"+PATH.length,"puzzles","Zagadki","Puzzles"],["🎮","small","3×3","3×3"],["🏆","large","6×7","6×7"],
     ["PL / EN","language","Język","Language"],["↩","undo","Cofnij","Undo"],["💡","bulb","Podpowiedź","Hint"],
     ["↺","reset","Od nowa","Restart"],["?","help","Pomoc","Help"],["🐻","coach","Zadanie","Goal"],
     ["★","rank","Poziom Misia","Bear’s level"],["▶","next","Dalej","Next"],["⬅","back","Wróć","Back"]
@@ -988,18 +1149,12 @@ $("reset").onclick = () => {
   KB.logAction("reset",{level:levelNumber()});
   start(mode,idx,reviewReturn);
 };
-$("undo").onclick = () => {
-  if (busy || ended || !historyStack.length) return;
-  ({board:b,last} = historyStack.pop());
-  retry = false; line = [];
-  hint = preview = -1;
-  KB.logAction("undo",{level:levelNumber()}); showMessage(historyStack.length ? intro() : openingGoal());
-};
+$("undo").onclick = undo;
 $("hint").onclick = giveHint;
 $("next").onclick = () => {
   if (!ended) return;
   if (!puzzle) start(mode,idx);
-  else if (toMatch()) start("large",0);
+  else if (toMatch) start("large",0);
   else start("puzzles",cue,reviewBack);
 };
 document.addEventListener("pointerdown",unlockAudio,{capture:true});

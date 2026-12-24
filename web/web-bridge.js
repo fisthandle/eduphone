@@ -117,6 +117,9 @@
       const host = getHost();
       if (host && host.onProgress) host.onProgress(GAME_ID, Number(score) || 0, !!done);
     },
+    reportCourse(done, total) {
+      getHost()?.onCourse?.(GAME_ID, done, total);
+    },
     loadState() {
       const host = getHost();
       if (host && host.loadGameState) return host.loadGameState(GAME_ID);

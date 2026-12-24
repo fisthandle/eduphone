@@ -1,7 +1,7 @@
 // Krojownia: okrągłe przysmaki kroimy od środka, a nóż zatrzaskuje się według mianownika zadania.
 // Dawniej na pizzy 2/3 cięcia wpadały w 45°, a z ósemek nie da się złożyć 2/3.
 // Każdy zmieniony poziom rozwiązujemy realnymi gestami: cięcie, przełączenie łapki, przeniesienie.
-export async function fractionsCutFlow(browser, {attachKidsEnv, startGame, assert}) {
+export async function fractionsCutFlow(browser, {attachKidsEnv, startGame, goNext, assert}) {
   const ctx = await browser.newContext({viewport: {width: 411, height: 840}});
   try {
     // Zapis sprzed zmiany: gra stoi na pizzy 2/3 (zadanie 10), a obie żarówki są na niej zużyte.
@@ -87,8 +87,22 @@ export async function fractionsCutFlow(browser, {attachKidsEnv, startGame, asser
     await toMove();
     await serve(1/3); await serve(1/3);
     await won(10);
-    await page.click("#btnNext");
-    await page.waitForFunction(() => level === 12);
+    // Najpierw łagodne porównania z częścią znaną z krojenia, dopiero po nich 2/3 i 3/5 (zadanie 12).
+    // Przegrywa ten, kto wybiera po większej cyfrze w napisie albo po liczbie kawałków na torcie.
+    for (const [id, small, big, slices] of [[18, 1/4, 1/2, 1], [19, 1/4, 1/3, 1], [20, 1/2, 1/4, 3]]) {
+      await goNext(page, "#btnNext");
+      const now = await page.evaluate(() => level);
+      assert(now === id, `Po poprzednim zadaniu powinno być ${id}, jest ${now}`);
+      await serve(small);
+      await page.click("#check");
+      assert(await page.evaluate(() => !won && mistakes === 1), `Zadanie ${id}: mniejsza porcja została uznana`);
+      await page.click("#btnReset");
+      for (let i = 0; i < slices; i++) await serve(big);
+      await page.click("#check");
+      await won(id);
+    }
+    await goNext(page, "#btnNext");
+    assert(await page.evaluate(() => level === 12), "Po łatwych porównaniach powinno być 2/3 i 3/5");
     // Każde poprawne rozwiązanie się liczy: połowa i szóstka też dają 2/3.
     await pick(10);
     await across(-90); await ray(-30);
@@ -190,11 +204,11 @@ export async function fractionsCutFlow(browser, {attachKidsEnv, startGame, asser
     assert(!events.pageErrors.length, events.pageErrors.join(" "));
     // Wolna Krojownia wybrana świadomie wraca po ponownym uruchomieniu.
     const free = await ctx.newPage();
-    await attachKidsEnv(free, {stateBox: {raw: JSON.stringify({done: Array.from({length: 16}, (_, i) => i + 1), level: 17})}});
+    await attachKidsEnv(free, {stateBox: {raw: JSON.stringify({done: Array.from({length: 20}, (_, i) => i + 1), level: 17})}});
     await free.goto("https://kids.local/krojownia-ulamki/index.html");
     await startGame(free);
     assert(await free.evaluate(() => level === 17), "Wznowienie zgubiło Wolną Krojownię");
-    return "stary zapis → 3/4, kolejność 11→10→12, pułapka 45°, 2/3 na dwa sposoby, podpowiedzi, zatrzaski, wznowienie L17, poziomy 2, 4, 6, 7, 9, 10, 11, 15, 16";
+    return "stary zapis → 3/4, kolejność 11→10→18→19→20→12, pułapka 45°, 2/3 na dwa sposoby, podpowiedzi, zatrzaski, wznowienie L17, poziomy 2, 4, 6, 7, 9, 10, 11, 15, 16";
   } finally {
     await ctx.close();
   }

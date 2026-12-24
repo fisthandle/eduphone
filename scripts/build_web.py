@@ -178,7 +178,7 @@ def build_public_catalog(lib: dict, include_music: bool, include_voice: bool) ->
     adv = lib.get("adventure") or {}
     return {
         "name": "Misiofon",
-        "maxVisibleGames": int(lib.get("maxVisibleGames") or 7),
+        "maxVisibleGames": int(lib.get("maxVisibleGames") or 3),
         "hasVoicePack": include_voice and (GAMES_SRC / "_shared" / "voice" / "manifest.json").is_file(),
         "hasMusic": bool(music_out),
         "adventure": {
@@ -209,7 +209,7 @@ def main() -> int:
         shutil.rmtree(out)
     out.mkdir(parents=True, exist_ok=True)
 
-    # 1. Zasoby powłoki webowej (index.html, styles.css, voice-key.js, app.js, web-bridge.js)
+    # 1. Zasoby powłoki webowej (index.html, styles.css, voice-key.js, app.js, web-bridge.js) i zeszyt do druku
     shutil.copy2(WEB_SRC / "index.html", out / "index.html")
     (out / "assets").mkdir(parents=True, exist_ok=True)
     shutil.copy2(WEB_SRC / "styles.css", out / "assets" / "styles.css")
@@ -218,6 +218,7 @@ def main() -> int:
     (out / "games" / "_web").mkdir(parents=True, exist_ok=True)
     shutil.copy2(WEB_SRC / "voice-key.js", out / "games" / "_web" / "voice-key.js")
     shutil.copy2(WEB_SRC / "web-bridge.js", out / "games" / "_web" / "web-bridge.js")
+    shutil.copytree(WEB_SRC / "druk", out / "druk")
 
     # 2. Wspólne zasoby gier (_shared: CSS, JS, sprites; opcjonalnie voice/)
     shared_src = GAMES_SRC / "_shared"

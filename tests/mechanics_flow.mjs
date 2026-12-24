@@ -8,7 +8,12 @@ export async function mechanicsFlow(browser, {attachKidsEnv, startGame, assert})
     const {events, persistedState} = await attachKidsEnv(page);
     const pick = async n => {
       await page.click("#btnLevels");
-      await page.locator("#pickerGrid button").nth(n-1).click();
+      await page.locator(`#pickerGrid [data-level="${n}"]`).or(page.locator("#pickerGrid button:not([data-level])").nth(n-1)).click();
+    };
+    // W porcie między misjami są krótkie kursy, więc misję wskazuje jej numer, a nie miejsce na liście.
+    const mission = async n => {
+      await page.click("#btnLevels");
+      await page.click(`#pickerGrid [data-level="${n}"]`);
     };
     const drag = async ([x,y],dx,dy) => {
       await page.mouse.move(x,y);
@@ -18,7 +23,7 @@ export async function mechanicsFlow(browser, {attachKidsEnv, startGame, assert})
     };
     await page.goto("https://kids.local/port-i-dzwig/index.html");
     await startGame(page);
-    await pick(5);
+    await mission(5);
     await page.click("#btnLegs");
     const crane = id => page.evaluate(key => {
       const pt=rig()[key], rect=canvas.getBoundingClientRect();
@@ -41,7 +46,7 @@ export async function mechanicsFlow(browser, {attachKidsEnv, startGame, assert})
     await page.waitForSelector("#btnNext.pulse");
     assert(events.levels.some(e=>e.level===5 && e.success),"Brak zaliczenia po zdjęciu zbędnej przeciwwagi");
     assert(events.speaks.length===2 && !events.speakSeqs.length,"Lektor powinien podać tylko cele poziomów 1 i 5");
-    await pick(17);
+    await mission(17);
     const starts=events.actions.filter(e=>e.action==="level_start").map(e=>JSON.parse(e.detail));
     assert(starts.some(a=>a.level===5 && a.scored) && starts.some(a=>a.level===17 && !a.scored),"Punktować należy misję, a nie wolny port");
 
@@ -55,6 +60,7 @@ export async function mechanicsFlow(browser, {attachKidsEnv, startGame, assert})
     const pump = async direction => drag(await part("pump"),0,direction*135*await page.evaluate(()=>k));
     // A restart before the win keeps both clues spent. Reopening afterwards
     // must count a fresh independent solution without replenishing the clues.
+    await pick(1);
     await page.click("#btnHint");
     await pick(2); await pick(1);
     await page.click("#btnHint"); await page.click("#btnReset");
@@ -120,7 +126,7 @@ export async function mechanicsFlow(browser, {attachKidsEnv, startGame, assert})
           (x-mirror.x)*scale,(y-mirror.y)*scale];
       },[index,x,y]);
       if(dx || dy) await drag(from,dx,dy);
-      else await page.mouse.click(...from);
+      else { await page.mouse.click(...from); turns--; } // samo dotknięcie wybiera lustro i obraca je o krok
       for(let i=0;i<Math.abs(turns);i++) await page.click(turns>0?"#plus":"#minus");
     };
     const flash = async () => {

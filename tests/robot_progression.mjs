@@ -100,20 +100,23 @@ export async function robotProgression(browser, {attachKidsEnv, startGame, goNex
     assert(await page.isVisible("#win"),"Robot nie dotarł do flagi, krok " + board.step + " " + JSON.stringify(solution));
   }
   try {
-    const {page, events} = await open({raw:""});
-    const course = await page.evaluate(() => path.map(id => ({...LEVELS[id], id})));
+    // Gotowe programy do naprawy (210–245) przechodzi repair_flow.mjs. Tu są już zaliczone i gra je omija.
+    const repaired = Array.from({length:36},(_,i) => 210+i);
+    const {page, events} = await open({raw:JSON.stringify({solved:repaired})});
+    const whole = await page.evaluate(() => path.map(id => ({...LEVELS[id], id})));
+    const course = whole.filter(b => !repaired.includes(b.id));
     const solutions = course.map(solve);
-    assert(course.length >= 24 && new Set(course.map(b => b.id)).size === course.length,"Powtarzające się identyfikatory");
-    assert(new Set(course.map(b => b.rows.join("/"))).size === course.length,"Powtarzająca się plansza");
+    assert(course.length >= 24 && new Set(whole.map(b => b.id)).size === whole.length,"Powtarzające się identyfikatory");
+    assert(new Set(whole.map(b => b.rows.join("/"))).size === whole.length,"Powtarzająca się plansza");
     // Dołożone trasy mają numery od 198. Starsze numery są w zapisach dzieci i nie mogą zmienić planszy.
-    assert(await page.evaluate(() => LEVELS.length===210 && LEVELS[74].rows.join("/")==="S*../~##./.G.." && LEVELS[74].step===67 && path.indexOf(198)===60),"Nowe trasy przesunęły dawne numery");
+    assert(await page.evaluate(() => LEVELS.length===246 && LEVELS[74].rows.join("/")==="S*../~##./.G.." && LEVELS[74].step===73 && path.indexOf(198)===60),"Nowe trasy przesunęły dawne numery");
     let largest = 0;
     for (const [i,b] of course.entries()) {
       const s = solutions[i];
       assert(b.rows.every(r => r.length === b.cols) && s, "Niepoprawna trasa " + b.step);
       if (i) largest = Math.max(largest, s.cost-solutions[i-1].cost);
       assert(largest <= 2, "Skok o "+largest+" dotknięcia na kroku " + b.step);
-      assert(s.cost >= 2 && b.step === i+1, "Trywialny lub błędnie ponumerowany krok " + b.step);
+      assert(s.cost >= 2 && whole[b.step-1] === b, "Trywialny lub błędnie ponumerowany krok " + b.step);
       if (b.fnSize) assert(!solve({...b,fnSize:0,fixed:undefined}),"Pominięto F1 na kroku " + b.step);
     }
     for (const [i,b] of course.entries()) {
@@ -121,7 +124,7 @@ export async function robotProgression(browser, {attachKidsEnv, startGame, goNex
         const [width,height] = [[360,740],[411,840],[840,385]][b.lesson%3];
         await page.setViewportSize({width,height});
       }
-      assert(await page.textContent("#lvlBadge")===b.step+"/"+course.length, "Błędny numer widocznej trasy " + b.step);
+      assert(await page.textContent("#lvlBadge")===b.step+"/"+whole.length, "Błędny numer widocznej trasy " + b.step);
       const start = JSON.parse(events.actions.filter(a => a.action === "level_start").at(-1).detail);
       assert(start.level===b.id+1 && start.step===b.step, "Zła tożsamość kroku " + b.step + ": " + JSON.stringify(start));
       if (b.fixed?.length || (!b.fnSize && b.limit===1)) assert(!start.scored,"Samouczek został oceniony");

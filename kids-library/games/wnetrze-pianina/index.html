@@ -176,6 +176,8 @@
   .tool b { font-size: 23px; }
   .tool:active { transform: translateY(2px); }
   .tool.sel { background: #FFF0BB; border-color: #DF9728; box-shadow: 0 3px 0 #AF6619; }
+  .tool.fresh { border-color: #DF9728; animation: tryMe .75s ease-in-out infinite alternate; }
+  @keyframes tryMe { to { background: #FFE07A; box-shadow: 0 0 0 7px #FBD000AA; } }
   #reference {
     position: absolute; left: 10px; top: 8px; width: 62px; height: 56px;
     background: linear-gradient(#b8fff0,#6edcbe); font-size: 26px; border-radius: 17px;
@@ -187,9 +189,7 @@
   }
   @keyframes listenFirst { to { box-shadow: 0 0 0 7px #ffdb7666; } }
   #reference:active, #reference.listening { background: #ffdb76; transform: translateY(2px); }
-  #say[data-pitch]::before { color: #885020; font-size: 20px; margin-right: 6px; }
-  #say[data-pitch="low"]::before { content: "↑"; }
-  #say[data-pitch="high"]::before { content: "↓"; }
+  #say[data-pitch]::before { content: attr(data-pitch); color: #885020; font-size: 20px; margin-right: 6px; }
   @media (orientation: portrait) { .lvl-pill { width: 100%; } }
   .overlay { padding-top: 60px; }
   @media (orientation: landscape) {
@@ -346,7 +346,6 @@ const LINES = {
     matchGoal: "Zagraj taki sam dźwięk jak we wzorze.",
     twoGoal: "Powtórz po kolei dwa dźwięki.",
     waysGoal: "Zagraj tę nutę na dwa sposoby.",
-    bassGoal: "Znajdź niski dźwięk basu.",
     chordGoal: "Czy struny razem brzmią jak wzór?",
     repairGoal: "Które struny trzeba dostroić?",
     createGoal: "Zbuduj własny instrument.",
@@ -420,7 +419,6 @@ const LINES = {
     matchGoal: "Can you match the example note?",
     twoGoal: "Match two notes in order.",
     waysGoal: "Play this note two different ways.",
-    bassGoal: "Find the low bass note.",
     chordGoal: "Match the sound of both strings.",
     repairGoal: "Which strings need tuning?",
     createGoal: "Build your own instrument.",
@@ -545,13 +543,16 @@ const pick = items => items[Math.floor(Math.random()*items.length)];
 const melody = () => !free() && (mode === "pipe" || mode === "piano");
 const hasFret = () => mode === "finger" || mode === "guitar";
 const hasPeg = i => ["peg","repair","guitar"].includes(mode) || (mode === "chord" && i === 1);
-const goalsByLevel = [null,"lowGoal","highGoal","matchGoal","matchGoal","twoGoal","matchGoal",
-  "matchGoal","waysGoal","bassGoal","m10","m11","m12","chordGoal","chordGoal","repairGoal","repairGoal","createGoal"];
+const goalsByLevel = [null,"lowGoal","highGoal","matchGoal","matchGoal","twoGoal","m6",
+  "m7","waysGoal","m9","m10","m11","m12","chordGoal","chordGoal","repairGoal","repairGoal","createGoal"];
 const mission = () => step && state.level === 8 ? "again8" : step && state.level === 5 ? "second" : "m"+state.level;
 let mode, rows, goals, step, won, heardMelody, loud = true;
-let moves, mistakes, started, message, preview, drag, attempts, winTime, slow;
+let moves, mistakes, started, message, preview, drag, attempts, winTime, slow, played, remark;
 let width = 0, height = 0, clock = 0, dirty = true;
 const phrase = [];
+// Nowy uchwyt pulsuje do pierwszego użycia: kołek na planszy 6, grubość na 7. Na 9 grubość to już rozwiązanie.
+const tried = new Set();
+const fresh = (part,n) => state.level === n && !tried.has(part);
 const guard = window.KidsAdaptive.createConfidenceGuard({
   threshold: 3,
   onBounceBack() {
@@ -685,6 +686,7 @@ function tone(hz, kind, position = .32) {
 }
 function stopExample() {
   clearTimeout(referenceTimer);
+  clearTimeout(remark);
   if (preview) for (const v of preview) v.stop();
   preview = null;
   $("reference").classList.remove("listening");
@@ -726,13 +728,21 @@ function example() {
   next();
 }
 function speak(key) {
+  clearTimeout(remark);
   if (preview && melody()) stopExample();
   KB.speak(line(key), window.KIDS_STUDIO_CFG.lang);
+}
+// Ruch uchwytu, który poprawi dźwięk: próg w bok, kołek w górę lub w dół, o ile może się jeszcze obrócić.
+function pitchArrow(key) {
+  if (key === "low") return hasFret() ? "→" : rows[played].T < maxT ? "↑" : "";
+  if (key === "high") return hasFret() ? "←" : rows[played].T > minT ? "↓" : "";
+  return "";
 }
 function tell(key, voice = false) {
   message = key;
   $("say").textContent = line(key);
-  if (key === "low" || key === "high") $("say").dataset.pitch = key;
+  const way = pitchArrow(key);
+  if (way) $("say").dataset.pitch = way;
   else delete $("say").dataset.pitch;
   if (voice) speak(key);
   dirty = true;
@@ -752,12 +762,16 @@ function hint() {
 }
 function miss(key) {
   mistakes++;
+  log("mistake", {reason:key, failed:true});
   guard.recordMiss();
   tell(key);
+  // Najpierw wybrzmiewa struna. Kolejne dotknięcie kasuje uwagę, zanim zaliczy się do powtórek.
+  remark = setTimeout(() => { if (KidsVoice.remind(line(key))) speak(key); },1000);
 }
 function check(i) {
   const n = state.level, s = rows[i], hz = pitch(s);
   if (melody() && !heardMelody) return tell(mission());
+  played = i;
   moves++;
   log("play", {i, hz, step});
   if (won || free()) return;
@@ -969,6 +983,23 @@ function peg(x,y,s) {
   ctx.restore();
   pin(x,y,5);
 }
+// Strzałka przy uchwycie ostatniej struny: pod progiem albo obok kołka. Za nią też można złapać.
+function arrowAt(i,g) {
+  const turn = "→↓←↑".indexOf($("say").dataset.pitch), y = g.top + g.dy*(i+.5);
+  if (i !== played || turn < 0) return null;
+  return hasFret() ? {turn,x:markerX(rows[i],g),y:y+47} : {turn,x:pegX()+48,y};
+}
+function arrow({x,y,turn}) {
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate(turn*TAU/4);
+  ctx.beginPath();
+  for (const [u,v] of [[21,0],[1,-19],[1,-8],[-19,-8],[-19,8],[1,8],[1,19]]) ctx.lineTo(u,v);
+  ctx.closePath();
+  ctx.fillStyle = gold; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = ink; ctx.stroke();
+  ctx.restore();
+}
 function soundboard(g) {
   const {top,h,x0,x1} = g;
   ctx.fillStyle = "#123538";
@@ -1014,6 +1045,12 @@ function drawStrings(g) {
       box(x-8,y-18,x1-x+16,36,17,"#fff4be");
       ctx.globalAlpha = 1;
     }
+    if (fresh("peg",6)) {
+      const t = clock/750%1, r = 27+17*t;
+      ctx.globalAlpha = 1-t;
+      oval(pegX(),y,r,r,"transparent","#fff4be",6);
+      ctx.globalAlpha = 1;
+    }
     wave(x,y,x1,y,s,Math.min(dy*.22,36));
     pin(x1+4,y);
     if (hasPeg(i)) peg(pegX(),y,s);
@@ -1030,6 +1067,8 @@ function drawStrings(g) {
       text(label,width*.35,ty,15,cream);
       text("♪",width*.79,y+Math.min(dy*.28,63),28,cream);
     }
+    const spot = arrowAt(i,g);
+    if (spot) arrow(spot);
   });
 }
 
@@ -1154,7 +1193,7 @@ function draw(now) {
   }
 }
 function frame(now) {
-  const pulse = mode === "choose" && rows.some(s => !s.heard);
+  const pulse = mode === "choose" ? rows.some(s => !s.heard) : fresh("peg",6);
   if (width && height && (dirty || pulse || (won && now-winTime<1650) || rows.some(s => s.hit != null || s.down || s.released != null))) {
     for (const s of rows) {
       if (s.hit != null && now-s.hit > (s.pipe ? 1400 : 5100)) s.hit = null;
@@ -1241,8 +1280,10 @@ canvas.addEventListener("pointerdown",ev => {
     if (p.y > rim+s.L*scale+26) return;
     kind = free() && Math.abs(p.y-rim-s.L*scale)<=26 ? "plug" : "pipe";
   } else {
-    if (Math.abs(p.y-y)>Math.max(28,Math.min(46,g.dy*.42))) return;
-    if (hasPeg(i) && Math.abs(p.x-pegX())<=27) kind = "peg";
+    const spot = arrowAt(i,g);
+    if (spot && Math.hypot(p.x-spot.x,p.y-spot.y)<=27) kind = hasFret() ? "fret" : "peg";
+    else if (Math.abs(p.y-y)>Math.max(28,Math.min(46,g.dy*.42))) return;
+    else if (hasPeg(i) && Math.abs(p.x-pegX())<=27) kind = "peg";
     else if (hasFret() && Math.abs(p.x-x)<=27) kind = "fret";
     else if (p.x < x || p.x > g.x1+12) return;
   }
@@ -1280,6 +1321,7 @@ canvas.addEventListener("pointerdown",ev => {
         adjust(dx,dy);
         if (s.L !== original.L || s.T !== original.T) {
           s.heard = false;
+          tried.add(kind);
           log("adjust",{i,kind});
         }
       } else if (kind === "key") releaseKey(i);
@@ -1341,11 +1383,12 @@ function sync() {
     const s = rows[0];
     tool(tools,"thickness","🧵",s.mu===STEEL ? tr("Na grubą","Thicker") : tr("Na cienką","Thinner"),()=>{
       silence();
+      tried.add("thickness");
       s.mu = s.mu === STEEL ? COPPER : STEEL;
       tell(mission());
       log("thickness",{mu:s.mu});
       sync();
-    });
+    },fresh("thickness",7) ? "fresh" : "");
   }
   tools.hidden = won || (!free() && n !== 7 && n !== 9);
   if (free()) {

@@ -23,14 +23,54 @@ header button { min-width:46px; min-height:46px }
 #btnHelp,#listen { background:#227dc1; color:white; font-size:20px }
 main { min-height:0; min-width:0; position:relative; overflow:hidden; border-radius:22px 22px 0 0 }
 canvas { display:block; width:100%; height:100%; touch-action:none; cursor:default }
-#scroll { position:absolute; inset:12px 4% auto; padding:8px 14px 12px; text-align:center; pointer-events:none; border:3px solid #794326; border-radius:18px; background:linear-gradient(100deg,#efc682,#fff3cb 11%,#fff9de 53%,#fff3cb 89%,#edc27a); box-shadow:inset 0 0 0 2px #ffe4a0, inset 0 0 0 4px #d8a861,0 5px 0 #9e6030,0 9px 14px #2c24394d }
+#scroll { position:absolute; inset:12px 4% auto; padding:8px 14px 12px; text-align:center; cursor:pointer; touch-action:manipulation; border:3px solid #794326; border-radius:18px; background:linear-gradient(100deg,#efc682,#fff3cb 11%,#fff9de 53%,#fff3cb 89%,#edc27a); box-shadow:inset 0 0 0 2px #ffe4a0, inset 0 0 0 4px #d8a861,0 5px 0 #9e6030,0 9px 14px #2c24394d }
 #chapter { color:#85522c; letter-spacing:2px; font-size:12px; text-transform:uppercase; margin:2px 0 4px }
 #words { font:900 46px/1.14 "Trebuchet MS",Arial,sans-serif; letter-spacing:.025em; text-wrap:balance }
 #words span { display:inline-block; white-space:nowrap }
-#words i { font-style:normal; color:#15558a }
+#words i { font-style:normal; color:#15558a; border-radius:9px }
 #words i:nth-child(even) { color:#be4032 }
+#words.read i { animation:light .5s calc(var(--i)*.25s) }
+@keyframes light { 40%,60% { background:#ffd23f } }
 #words .complete { color:#347451; text-decoration:line-through; text-decoration-thickness:2px }
 #words .current { background:#ffdf8870; border-radius:9px }
+#seals { position:absolute; left:50%; bottom:-22px; display:flex; gap:12px; transform:translateX(-50%) }
+#seals b { position:relative; width:32px; height:32px; border:2px dashed #9e6030b0; border-radius:50%; background:#f6dfab }
+#seals b::after { content:""; position:absolute; inset:-3px; border-radius:46% 54% 50% 50%/53% 47% 54% 46%; opacity:0; background:radial-gradient(circle at 34% 28%,#ffb09c,#d8392f 38%,#8f1522 78%); box-shadow:inset 0 0 0 4px #b8242899,inset 0 0 0 5px #ff9a8570,0 2px 3px #3a101090 }
+#seals .set::after { opacity:1; animation:stamp .3s ease-in }
+#seals .lost::after { animation:lose .6s ease-in }
+@keyframes stamp { 0% { transform:scale(2.1); opacity:0 } 70% { transform:scale(.9); opacity:1 } }
+@keyframes lose { 0% { opacity:1 } 30% { transform:rotate(-14deg); opacity:1 } to { transform:translateY(54px) rotate(38deg); opacity:0 } }
+/* Książka: twarda okładka, plik kartek i zwykłe litery od lewej. Listy i znaki mają inny papier. */
+.book #scroll { padding:8px 16px 11px 26px; text-align:left; border:0; border-radius:4px 11px 11px 4px; background:linear-gradient(90deg,#5a3a224d,#5a3a220a 15px,#0000 24px),#fffaf0; box-shadow:3px 3px 0 #fff6e2,3px 3px 0 1px #cbb48a,6px 6px 0 #fff6e2,6px 6px 0 1px #cbb48a,2px 3px 0 10px var(--cover),2px 11px 14px 9px #2c243959 }
+.book #chapter { display:flex; justify-content:space-between; gap:12px; margin:0 0 3px; color:#7d5a35; font-size:14px; letter-spacing:0; text-transform:none }
+.book #words { font:400 26px/1.32 Stronica,sans-serif; letter-spacing:0; text-wrap:wrap }
+.book p { margin:0 }
+#words mark { color:inherit; background:linear-gradient(#0000 17%,#ffe069 17% 84%,#0000 84%); -webkit-box-decoration-break:clone; box-decoration-break:clone }
+.quiz #scroll { top:56px }
+.quiz #seals { bottom:-17px }
+#tabs { position:absolute; top:10px; left:calc(4% + 22px); display:flex; gap:7px }
+#tabs button { width:52px; height:46px; border-radius:12px 12px 0 0; font-size:20px; color:#5b3b1d; background:linear-gradient(#ffe3a0,#f0bd62); box-shadow:none }
+#tabs button:active { transform:none }
+#tabs .open { background:#fffaf0 }
+.ask,.leaves { display:grid }
+.ask { align-items:center; margin:0 0 6px -8px; padding:2px 10px; border-radius:3px 3px 12px 3px; background:#ffe98a; box-shadow:0 2px 3px #6b4a2059 }
+.ask p,.leaves>* { grid-area:1/1; visibility:hidden }
+.leaves { position:relative }
+.leaves canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:8px }
+.ask .open,.leaves>.open { visibility:visible }
+.book .letter { padding:7px 13px 9px; border-radius:3px; background:linear-gradient(#fffdf6,#fffdf6) padding-box,repeating-linear-gradient(135deg,#d8443d 0 11px,#fff 11px 20px,#2f7fb2 20px 31px,#fff 31px 40px) border-box; border:6px solid #0000; box-shadow:0 6px 12px #2c243966 }
+.letter p:last-child { text-align:right }
+.book .note { margin:9px 8px 7px; padding:15px 8px 6px; text-align:center; border-radius:2px; background:radial-gradient(circle at 50% 9px,#ffb1a1 0 2px,#d5342b 3px 7px,#7d141a59 8px 10px,#0000 11px),linear-gradient(#fff7b8,#ffe98a); box-shadow:0 0 0 7px #a8683a,0 0 0 8px #5f3820,0 9px 12px 4px #2c243966 }
+.note p:first-child { color:#b3261e }
+.book .recipe { padding:17px 12px 7px 16px; border-radius:10px; background:repeating-conic-gradient(#d8443d 0 25%,#fff3ec 0 50%) 0 0/14px 14px repeat-x,#fffdf6; box-shadow:0 0 0 2px #d9b98c,0 6px 12px #2c243966 }
+.recipe { counter-reset:step }
+.recipe p:first-child { color:#a5371d; border-bottom:2px solid #e6b48a }
+.recipe p:not(:first-child) { counter-increment:step; padding-left:1.15em }
+.recipe p:not(:first-child)::before { content:counter(step)"."; float:left; width:1.15em; margin-left:-1.15em; color:#a5371d }
+.book .sign { padding:0 2px 6px; border-radius:0; background:linear-gradient(90deg,#6d4326,#a9713f 40%,#5b361f) 50% 0/22px 100% no-repeat; box-shadow:none }
+.book .sign p { margin-bottom:4px; padding:1px 22px 2px 10px; line-height:1.24; color:#3c2413; background:linear-gradient(#f3cf93,#dda55f); clip-path:polygon(0 0,calc(100% - 20px) 0,100% 50%,calc(100% - 20px) 100%,0 100%) }
+.book .sign p:nth-child(2) { padding:1px 10px 2px 24px; clip-path:polygon(20px 0,100% 0,100% 100%,20px 100%,0 50%) }
+.book .sign p:last-child { margin:0; padding:2px 10px; background:#fffaf0; clip-path:none; border-radius:4px }
 #cue,#message,#next { position:absolute; bottom:14px; left:50%; transform:translateX(-50%); text-align:center; width:max-content; max-width:94%; padding:10px 18px; border-radius:20px }
 #cue,#message { border:2px solid #90613d; background:#fff4d8; box-shadow:0 3px 8px #33251866; pointer-events:none }
 .green { color:white; background:linear-gradient(#319b50,#137344); box-shadow:0 4px #094c38 }
@@ -41,8 +81,16 @@ h2 { font-size:20px; margin:0 0 10px }
 nav { margin-top:14px }
 #legend button { font-size:14px; padding:5px }
 #legend b { display:block; font-size:21px }
-#pickerGrid { grid-template-columns:1.55fr repeat(4,1fr); align-items:center; font-size:14px }
-#pickerGrid button { font-size:17px }
+#places button { display:grid; gap:2px; padding:4px 4px 5px; font-size:13px; line-height:1.15 }
+#places,#shelf { grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px }
+#places canvas,#shelf canvas { width:100%; height:auto; border-radius:10px }
+#shelf { margin-top:11px; padding-bottom:4px; border-bottom:7px solid #a9683a; border-radius:3px }
+#shelf button { position:relative; display:grid; align-content:start; gap:3px; padding:5px 5px 6px 11px; border-radius:3px 9px 9px 3px; color:white; font-size:12.5px; line-height:1.12; background:linear-gradient(90deg,#0004,#0000 8px),var(--cover); box-shadow:inset -3px 0 0 -1px #fff5,0 2px 3px #3c241380 }
+#shelf canvas { border-radius:2px 6px 6px 2px }
+#shelf .done::before { content:""; position:absolute; top:-5px; right:0; width:30px; height:30px; border:3px solid #fffef6; border-radius:50%; background:#1d8a4d; box-shadow:0 2px 4px #0006 }
+#shelf .done::after { content:""; position:absolute; top:1px; right:11px; width:8px; height:14px; border:solid white; border-width:0 4px 4px 0; transform:rotate(42deg) }
+#pickerGrid { grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px; margin-top:12px }
+#pickerGrid button { font-size:17px; padding:0 }
 .done { color:#116b47; background:#c5f3c9 }
 .active { outline:3px solid #bb7527; background:#ffda61 }
 #close { width:100%; margin-top:14px }
@@ -53,11 +101,19 @@ nav { margin-top:14px }
   #btnLevels { margin:0; padding:0 2px }
   main { border-radius:20px 0 0 20px }
   #scroll { inset:7px 8% auto; padding:5px 15px 7px }
+  .book #scroll { inset:14px auto auto 14px; width:46% }
+  .quiz #scroll { top:56px; width:52% }
+  #seals { left:auto; right:16px; bottom:50%; transform:translateY(50%) }
+  .quiz #seals { right:auto; left:50%; bottom:-15px; transform:translateX(-50%) }
   #cue,#message,#next { bottom:7px; padding:6px 18px }
+  .book :is(#cue,#message,#next) { left:74%; max-width:50% }
   #chapter { display:none }
+  #tabs { left:34px }
   dialog { width:min(80%,640px); padding:9px 14px }
   #legend { grid-template-columns:repeat(4,minmax(0,1fr)) }
-  #pickerGrid { gap:6px }
+  #places,#shelf { grid-template-columns:repeat(8,minmax(0,1fr)); gap:6px }
+  #places button,#shelf button { font-size:11px }
+  #pickerGrid { grid-template-columns:repeat(12,minmax(0,1fr)); margin-top:9px }
   h2 { margin-bottom:6px }
   #close,nav { margin-top:9px }
 }
@@ -73,7 +129,8 @@ nav { margin-top:14px }
 </header>
 <main>
   <canvas id="scene"></canvas>
-  <div id="scroll"><div id="chapter"></div><div id="words"></div></div>
+  <div id="scroll"><div id="chapter"></div><div id="words"></div><div id="seals"><b></b><b></b><b></b></div></div>
+  <div id="tabs" hidden></div>
   <div id="cue"></div>
   <div id="message" role="status" hidden></div>
   <button id="next" class="green" hidden></button>
@@ -83,7 +140,7 @@ nav { margin-top:14px }
   <nav><button id="listen"></button><button id="play" class="green"></button></nav>
 </dialog>
 <dialog id="pickerOverlay">
-  <h2 id="pickerTitle"></h2><div class="grid" id="pickerGrid"></div>
+  <h2 id="pickerTitle"></h2><div class="grid" id="places"></div><div class="grid" id="shelf"></div><div class="grid" id="pickerGrid"></div>
   <button id="close" class="green"></button>
 </dialog>
 <script>
@@ -91,8 +148,10 @@ nav { margin-top:14px }
 window.KIDS_STUDIO_CFG = { gameId:"czytanie-przygoda", quickRound:false, lang:"pl-PL", quietPerTap:true, quietWinCheer:true };
 const KB = {
   load() {
-    try { return JSON.parse(window.KidsBridge?.loadState?.() ?? localStorage.getItem("czytanie-przygoda")) || {}; }
-    catch { return {}; }
+    try {
+      const saved=JSON.parse(window.KidsBridge?.loadState?.() ?? localStorage.getItem("czytanie-przygoda"));
+      return saved && typeof saved==="object" && !Array.isArray(saved)?saved:{};
+    } catch { return {}; }
   },
   save(state) {
     const json=JSON.stringify(state);
@@ -119,6 +178,7 @@ const KB = {
 };
 </script>
 <script src="/_shared/kids-studio.js"></script>
+<script src="books.js"></script>
 <script>
 "use strict";
 // STEM Objective Tag: Literacy · decoding words, modifiers, verbs and spatial relations · 5–7
@@ -143,7 +203,16 @@ const LINES = {
     second: "Pierwszy krok gotowy. Co dalej?",
     end: "Skarb odnaleziony! Wybierz na mapie kolejną przygodę.",
     cat: "kot", fish: "ryba", owl: "sowa",
+    wheel: "koło", mug: "kubek", lamp: "lampa", basket: "kosz", dragon: "smok", apple: "jabłko",
+    hammer: "młotek", key: "klucz", jug: "dzban", door: "drzwi", chest: "skrzynia", book: "książka",
+    "fish-small": "Mała ryba", "owl-small": "Mała sowa", "lamp-big": "Duża lampa", "lamp-small": "Mała lampa",
+    "owl-big": "Duża sowa", "fish-big": "Duża ryba", "cat-big": "Duży kot", "dragon-big": "Duży smok",
+    "key-small": "Mały klucz", "key-big": "Duży klucz", "dragon-small": "Mały smok", "cat-small": "Mały kot",
+    "mug-white": "Biały kubek", "basket-white": "Biały kosz", "basket-blue": "Niebieski kosz", "basket-wood": "Brązowy kosz",
+    "mug-wood": "Brązowy kubek", "mug-blue": "Niebieski kubek", "apple-green": "Zielone jabłko", "door-green": "Zielone drzwi",
+    "door-red": "Czerwone drzwi", "door-gold": "Złote drzwi", "apple-gold": "Złote jabłko", "apple-red": "Czerwone jabłko",
     goal: "Przeczytaj słowo i wskaż obrazek.",
+    pair: "Przeczytaj oba słowa i wskaż obrazek.",
     q1: "Czerwony klucz", q2: "Zielony kubek", q3: "Mały młotek",
     q4: "Włóż jabłko do niebieskiego kosza.",
     q5: "Otwórz skrzynię złotym kluczem.",
@@ -158,6 +227,16 @@ const LINES = {
     q14: "Najpierw otwórz niebieską skrzynię złotym kluczem, potem daj sowie klejnot ze skrzyni.",
     q15: "Najpierw daj smokowi jabłko, które NIE jest czerwone, potem napraw koło obok kota młotkiem.",
     q16: "Najpierw weź niebieski klucz ze stołu, potem otwórz nim małą skrzynię obok sowy.",
+    q41: "Daj rybę sowie.", q42: "Daj kubek kotu.",
+    q43: "Daj jabłko smokowi.", q44: "Napraw duże koło.",
+    q45: "Daj klucz sowie.", q46: "Daj kosz kotu.",
+    q47: "Zapal czerwoną lampę.", q48: "Daj lampę smokowi.",
+    q49: "Daj książkę kotu.", q50: "Otwórz dużą skrzynię.",
+    q51: "Daj młotek smokowi.", q52: "Otwórz niebieskie drzwi.",
+    q53: "Daj dużą rybę smokowi.", q54: "Włóż klucz do kubka.",
+    q55: "Daj małe jabłko sowie.", q56: "Włóż rybę do kosza.",
+    q57: "Daj złoty klucz smokowi.", q58: "Włóż klejnot do dzbana.",
+    q59: "Daj niebieską lampę kotu.", q60: "Włóż młotek do skrzyni.",
     h1: "Jedno słowo mówi, jaki ma być kolor. Drugie mówi, czego szukasz.",
     h2: "Przyjrzyj się uchwytom. Sprawdź też kolor.",
     h3: "Porównaj wielkość narzędzi tego samego rodzaju.",
@@ -173,7 +252,51 @@ const LINES = {
     h13: "Przeczytaj pierwszy krok. Do czego odnosi się słowo mały?",
     h14: "Co pokaże się pod wiekiem? Sprawdź, do kogo ma trafić.",
     h15: "Sprawdź kolor owocu, a później poszukaj sąsiada.",
-    h16: "Dotknij wybranego klucza. Sprawdź rozmiar i sąsiedztwo skrzyni, zanim go przeciągniesz."
+    h16: "Dotknij wybranego klucza. Sprawdź rozmiar i sąsiedztwo skrzyni, zanim go przeciągniesz.",
+    page: "Przeczytaj stronę. Co trzeba zrobić?",
+    recall: "Pamiętasz? Możesz zajrzeć do książki.",
+    again: "Przeczytaj jeszcze raz to zdanie.",
+    bookIntro: "Przeczytaj całą stronę, od pierwszego zdania do ostatniego. Dopiero wszystkie razem mówią, co zrobić. Zakładki otwierają wcześniejsze strony, gdy chcesz coś sprawdzić.",
+    s61: "Smok jest głodny. Nie lubi ryb. Nakarm go.",
+    s62: "Kot też chce jeść. Duża ryba jest dla sowy. Daj kotu jego rybę.",
+    s63: "Po jedzeniu chce się pić. Woda jest w dzbanie. Daj pić smokowi.",
+    s64: "Sowa już zjadła swoją rybę. Teraz chce czytać. Daj jej to, co trzeba.",
+    s65a: "Kto nie lubi ryb?", s65b: "Kto dostał małą rybę?", s65c: "Co dostała sowa?",
+    s66: "Kot szuka klucza. Jego klucz leży obok książki. Podaj mu go.",
+    s67: "Kot ma skrzynię. Nie jest czerwona. Otwórz ją kluczem.",
+    s68: "W skrzyni był klejnot. Kot go nie chce. Smok kocha klejnoty. Komu go dasz?",
+    s69: "Smok niesie klejnot do domu. Jego zielona lampa zgasła. Zapal ją.",
+    s70a: "Obok czego leżał klucz kota?", s70b: "Co było w skrzyni?", s70c: "Kto dostał klejnot?",
+    s71: "W wieży jest ciemno. Mała lampa się zepsuła. Zrób sowie światło.",
+    s72: "Sowa czyta o skarbie. Skarb leży za drzwiami. Te drzwi nie są złote. Otwórz je.",
+    s73: "Za drzwiami są dwie skrzynie. Duża jest pusta. Otwórz tę drugą.",
+    s74: "W skrzyni był tylko młotek. Ale sowa się cieszy! Zepsuło się jej małe koło. Napraw je.",
+    s75a: "Która lampa się zepsuła?", s75b: "Co było w skrzyni?", s75c: "Co naprawił młotek?",
+    s76: "Sowa ma dziś urodziny. Kot szuka dla niej kubka. Ona nie lubi czerwonego. Daj kotu dobry kubek.",
+    s77: "Smok też chce dać prezent. Sowa ma już lampę. Bardzo lubi czytać. Podaj smokowi dobry prezent.",
+    s78: "Robi się ciemno. Smok chce zapalić lampę ogniem z paszczy. Sowa woła, że nie wolno. Zapal lampę inaczej.",
+    s79: "Na stole są dwa jabłka. Zielone jest dla kota. Drugie jest dla smoka. Daj smokowi jego jabłko.",
+    s80a: "Kto dał sowie książkę?", s80b: "Jakiego kubka nie lubi sowa?", s80c: "Kto dostał zielone jabłko?",
+    s81: "Wóz nie pojedzie. Jedno koło jest zepsute. Małe jest całe. Napraw to drugie.",
+    s82: "Kot i smok są głodni. Kot musi poczekać. Zanim dasz mu rybę, daj smokowi jabłko.",
+    s83: "Zapadła noc. Smok nie je po ciemku. Nakarm go, ale najpierw zapal lampę.",
+    s84: "Rano kot płynie na wyspę. Klucz ma płynąć w koszu. Klejnot ma płynąć w dzbanie. Najpierw spakuj klejnot, potem klucz.",
+    s85a: "Kto nie je po ciemku?", s85b: "W czym płynie klucz?", s85c: "W czym płynie klejnot?",
+    s86: "Na wyspie stoją dwie skrzynie. W jednej jest skarb, a w drugiej śpi wąż. Wąż śpi w czerwonej. Nie budź go! Otwórz skrzynię ze skarbem.",
+    s87: "Ta skrzynia ma dwa zamki. Złoty klucz otworzył pierwszy. Czerwony klucz się złamał. Spróbuj trzecim kluczem.",
+    s88: "W skrzyni leży klejnot. Dostanie go ten, kto pomagał. Sowa spała cały dzień. Smok nosił bagaże. Komu dasz klejnot?",
+    s89: "Wszyscy wrócili do domu. Smok jest głodny. Sowa chce poczytać. Kot już śpi. Najpierw pomóż sowie, potem smokowi.",
+    s90a: "Jaki klucz otworzył drugi zamek?", s90b: "Kto nosił bagaże?", s90c: "Kto spał cały dzień?",
+    s91: "Kot detektyw szuka ryby. Smok nie lubi ryb. Sowa spała. Nikt więcej tu nie był. Kto zjadł rybę?",
+    s92: "Na stole są trzy kubki. Sowa pije z czerwonego. Biały jest kota. Daj smokowi jego kubek.",
+    s93: "Kot ma trzy klucze. Czerwony jest do skrzyni. Złoty jest do wieży. Otwórz drzwi tym, który został.",
+    s94: "Ktoś schował klejnot. W koszu go nie ma. Skrzynia jest pusta. Kubek jest za mały. Gdzie jest klejnot?",
+    s95a: "Kto zjadł rybę?", s95b: "Z jakiego kubka pije smok?", s95c: "Gdzie był klejnot?",
+    s96: "Drogi Kocie! Wracam dziś w nocy. Zielone światło znaczy, że mogę wejść. Czerwone znaczy, że mam czekać. Zapal mi dobrą lampę! Twoja Sowa",
+    s97: "Uwaga! Tu śpi smok. Nie otwieraj! Kot chce go obudzić. Oddaj klucz komuś innemu.",
+    s98: "Napój dla smoka. Weź dzban, bo kubek przecieka. Wrzuć do niego jabłko. Ryb nie dodawaj!",
+    s99: "Zielone drzwi prowadzą do lochu. Czerwone prowadzą do ogrodu. Niebieskie są tylko namalowane. Kot chce powąchać kwiaty. Otwórz mu dobre drzwi.",
+    s100a: "Kto napisał list?", s100b: "Kto spał za drzwiami?", s100c: "Co przecieka?"
   },
   en: {
     title: "Reading Opens My World",
@@ -195,7 +318,16 @@ const LINES = {
     second: "First step done. What comes next?",
     end: "You found the treasure! Pick another adventure on the map.",
     cat: "cat", fish: "fish", owl: "owl",
+    wheel: "wheel", mug: "mug", lamp: "lamp", basket: "basket", dragon: "dragon", apple: "apple",
+    hammer: "hammer", key: "key", jug: "jug", door: "door", chest: "chest", book: "book",
+    "fish-small": "Small fish", "owl-small": "Small owl", "lamp-big": "Big lamp", "lamp-small": "Small lamp",
+    "owl-big": "Big owl", "fish-big": "Big fish", "cat-big": "Big cat", "dragon-big": "Big dragon",
+    "key-small": "Small key", "key-big": "Big key", "dragon-small": "Small dragon", "cat-small": "Small cat",
+    "mug-white": "White mug", "basket-white": "White basket", "basket-blue": "Blue basket", "basket-wood": "Brown basket",
+    "mug-wood": "Brown mug", "mug-blue": "Blue mug", "apple-green": "Green apple", "door-green": "Green door",
+    "door-red": "Red door", "door-gold": "Golden door", "apple-gold": "Golden apple", "apple-red": "Red apple",
     goal: "Read the word and tap its picture.",
+    pair: "Read both words and tap the picture.",
     q1: "Red key", q2: "Green mug", q3: "Small hammer",
     q4: "Put the apple in the blue basket.",
     q5: "Open the chest with the golden key.",
@@ -210,6 +342,16 @@ const LINES = {
     q14: "First open the blue chest with the golden key, then give the gem inside it to the owl.",
     q15: "First give the dragon the apple that is NOT red, then use the hammer to fix the wheel next to the cat.",
     q16: "First take the blue key from the table, then use it to open the small chest next to the owl.",
+    q41: "Give the fish to the owl.", q42: "Give the mug to the cat.",
+    q43: "Give the apple to the dragon.", q44: "Fix the big wheel.",
+    q45: "Give the key to the owl.", q46: "Give the basket to the cat.",
+    q47: "Light the red lamp.", q48: "Give the lamp to the dragon.",
+    q49: "Give the book to the cat.", q50: "Open the big chest.",
+    q51: "Give the hammer to the dragon.", q52: "Open the blue door.",
+    q53: "Give the big fish to the dragon.", q54: "Put the key in the mug.",
+    q55: "Give the small apple to the owl.", q56: "Put the fish in the basket.",
+    q57: "Give the golden key to the dragon.", q58: "Put the gem in the jug.",
+    q59: "Give the blue lamp to the cat.", q60: "Put the hammer in the chest.",
     h1: "One word gives the color. The other names the thing.",
     h2: "Look at the handles. Check the color too.",
     h3: "Compare the sizes of the tools of the same kind.",
@@ -225,12 +367,56 @@ const LINES = {
     h13: "Read the first step. Which thing does small describe?",
     h14: "What will appear under the lid? Who should get it?",
     h15: "Check the color of the fruit, then look for a neighbor.",
-    h16: "Tap the key you choose. Check the size of the chest and its neighbor before dragging the key."
+    h16: "Tap the key you choose. Check the size of the chest and its neighbor before dragging the key.",
+    page: "Read the page. What should you do?",
+    recall: "Remember? You can look in the book.",
+    again: "Read this sentence again.",
+    bookIntro: "Read the whole page, from the first sentence to the last. Only together do they tell you what to do. The tabs open the earlier pages when you want to check something.",
+    s61: "The dragon is hungry. He does not like fish. Feed him.",
+    s62: "The cat wants to eat too. The big fish is for the owl. Give the cat his fish.",
+    s63: "Food makes you thirsty. The water is in the jug. Give the dragon a drink.",
+    s64: "The owl has eaten her fish. Now she wants to read. Give her what she needs.",
+    s65a: "Who does not like fish?", s65b: "Who got the small fish?", s65c: "What did the owl get?",
+    s66: "The cat is looking for his key. It is next to the book. Give it to him.",
+    s67: "The cat has a chest. It is not red. Open it with the key.",
+    s68: "There was a gem in the chest. The cat does not want it. The dragon loves gems. Who should get it?",
+    s69: "The dragon takes the gem home. His green lamp has gone out. Light it.",
+    s70a: "What was the cat's key next to?", s70b: "What was in the chest?", s70c: "Who got the gem?",
+    s71: "It is dark in the tower. The small lamp is broken. Make some light for the owl.",
+    s72: "The owl reads about a treasure. It is behind a door. That door is not gold. Open it.",
+    s73: "There are two chests behind the door. The big one is empty. Open the other one.",
+    s74: "There was only a hammer in the chest. But the owl is happy! Her small wheel is broken. Fix it.",
+    s75a: "Which lamp was broken?", s75b: "What was in the chest?", s75c: "What did the hammer fix?",
+    s76: "It is the owl's birthday. The cat wants a mug for her. She does not like red. Give the cat a good mug.",
+    s77: "The dragon wants to give a present too. The owl already has a lamp. She loves to read. Hand the dragon a good present.",
+    s78: "It is getting dark. The dragon wants to light the lamp with his breath. The owl says no. Light the lamp another way.",
+    s79: "There are two apples on the table. The green one is for the cat. The other one is for the dragon. Give the dragon his apple.",
+    s80a: "Who gave the owl a book?", s80b: "Which mug does the owl not like?", s80c: "Who got the green apple?",
+    s81: "The cart cannot go. One wheel is broken. The small one is fine. Fix the other one.",
+    s82: "The cat and the dragon are hungry. The cat has to wait. Before you give him the fish, give the dragon an apple.",
+    s83: "Night has come. The dragon does not eat in the dark. Feed him, but light the lamp first.",
+    s84: "In the morning the cat sails to an island. The key goes in the basket. The gem goes in the jug. Pack the gem first, then the key.",
+    s85a: "Who does not eat in the dark?", s85b: "What is the key packed in?", s85c: "What is the gem packed in?",
+    s86: "There are two chests on the island. One has a treasure, and a snake sleeps in the other. The snake sleeps in the red one. Do not wake him! Open the treasure chest.",
+    s87: "This chest has two locks. The gold key opened the first one. The red key broke. Try the third key.",
+    s88: "There is a gem in the chest. It goes to the one who helped. The owl slept all day. The dragon carried the bags. Who gets the gem?",
+    s89: "Everyone is home again. The dragon is hungry. The owl wants to read. The cat is already asleep. Help the owl first, then the dragon.",
+    s90a: "Which key opened the second lock?", s90b: "Who carried the bags?", s90c: "Who slept all day?",
+    s91: "Detective Cat is looking for a fish. The dragon does not like fish. The owl was asleep. Nobody else was here. Who ate the fish?",
+    s92: "There are three mugs on the table. The owl drinks from the red one. The white one is the cat's. Give the dragon his mug.",
+    s93: "The cat has three keys. The red one is for the chest. The gold one is for the tower. Open the door with the one that is left.",
+    s94: "Someone hid the gem. It is not in the basket. The chest is empty. The mug is too small. Where is the gem?",
+    s95a: "Who ate the fish?", s95b: "Which mug does the dragon drink from?", s95c: "Where was the gem?",
+    s96: "Dear Cat! I am coming back tonight. A green light means I can come in. A red light means I have to wait. Please light the right lamp! Your Owl",
+    s97: "Careful! A dragon is asleep in here. Do not open the door! The cat wants to wake him up. Give the key to someone else.",
+    s98: "A drink for the dragon. Take the jug, because the mug leaks. Drop an apple in it. No fish, please!",
+    s99: "The green door leads to the dungeon. The red door leads to the garden. The blue door is only painted. The cat wants to smell the flowers. Open the right door for him.",
+    s100a: "Who wrote the letter?", s100b: "Who slept behind the door?", s100c: "What leaks?"
   }
 };
 const syllables = {
-  pl: "RY-BA SO-WA CZER-WO-NY ZIE-LO-NY KU-BEK MA-ŁY MŁO-TEK JABŁ-KO NIE-BIE-SKIE-GO KO-SZA O-TWÓRZ SKRZY-NIĘ ZŁO-TYM KLU-CZEM ZA-PAL ZIE-LO-NĄ LAM-PĘ PO-CHOD-NIĄ NA-PRAW MA-ŁE KO-ŁO DU-ŻYM MŁOT-KIEM RY-BĘ KO-TU O-BOK SO-WY MIĘ-DZY DZBA-NEM KSIĄŻ-KĄ KLO-CEK KTÓ-RY O-KRĄ-GŁY KSIĄŻ-KI KTÓ-RA CZER-WO-NA NAJ-PIERW PO-TEM SMO-KO-WI KSIĄŻ-KĘ MA-ŁE-GO DU-ŻĄ NIE-BIE-SKĄ KLEJ-NOT SO-WIE CZER-WO-NE KO-TA NIE-BIE-SKI STO-ŁU MA-ŁĄ",
-  en: "HAM-MER AP-PLE BAS-KET O-PEN GOLD-EN BE-TWEEN BE-LOW DRAG-ON TA-BLE"
+  pl: "RY-BA SO-WA CZER-WO-NY ZIE-LO-NY KU-BEK MA-ŁY MŁO-TEK JABŁ-KO NIE-BIE-SKIE-GO KO-SZA O-TWÓRZ SKRZY-NIĘ ZŁO-TYM KLU-CZEM ZA-PAL ZIE-LO-NĄ LAM-PĘ PO-CHOD-NIĄ NA-PRAW MA-ŁE KO-ŁO DU-ŻYM MŁOT-KIEM RY-BĘ KO-TU O-BOK SO-WY MIĘ-DZY DZBA-NEM KSIĄŻ-KĄ KLO-CEK KTÓ-RY O-KRĄ-GŁY KSIĄŻ-KI KTÓ-RA CZER-WO-NA NAJ-PIERW PO-TEM SMO-KO-WI KSIĄŻ-KĘ MA-ŁE-GO DU-ŻĄ NIE-BIE-SKĄ KLEJ-NOT SO-WIE CZER-WO-NE KO-TA NIE-BIE-SKI STO-ŁU MA-ŁĄ SKRZY-NI KTÓ-RE LAM-PA SKRZY-NIA KSIĄŻ-KA MA-ŁA DU-ŻA DU-ŻY DU-ŻE BIA-ŁY BRĄ-ZO-WY ZIE-LO-NE ZŁO-TE ZŁO-TY CZER-WO-NĄ NIE-BIE-SKIE KUB-KA DZBA-NA A-LE BA-GA-ŻE BAR-DZO BY-ŁO CA-ŁE CA-ŁY CIEM-KU CIEM-NO CIE-SZY CZE-GO CZE-KAĆ CZER-WO-NE-GO CZER-WO-NEJ CZY-TA CZY-TAĆ DE-TEK-TYW DO-BRĄ DO-BRE DO-BRY DO-DA-WAJ DO-MU DO-STAŁ DO-STA-ŁA DO-STA-NIE DRO-GI DRU-GĄ DRU-GI DRU-GIE DRU-GIEJ DRZWIA-MI DZBA-NIE GŁOD-NI GŁOD-NY I-NA-CZEJ IN-NE-MU JABŁ-KA JA-KI JA-KIE-GO JED-NEJ JED-NO JE-DZE-NIU JE-GO KLEJ-NO-TY KLU-CZA KLU-CZE KO-CHA KO-CIE KO-MU KO-MUŚ KO-SZU KUB-KI KWIA-TY LE-ŻAŁ LE-ŻY LO-CHU LU-BI MO-GĘ MU-SI NA-KARM NA-MA-LO-WA-NE NA-PI-SAŁ NA-PÓJ NA-PRA-WIŁ NIE-GO NIE-SIE NO-CY NO-SIŁ O-BU-DZIĆ OD-DAJ O-GNIEM O-GRO-DU O-NA O-TWIE-RAJ O-TWO-RZYŁ PASZ-CZY PIERW-SZY PI-JE PŁY-NĄĆ PŁY-NIE PO-CZE-KAĆ PO-CZY-TAĆ PO-DAJ PO-JE-DZIE PO-MA-GAŁ PO-MÓŻ PO-WĄ-CHAĆ PRE-ZENT PRO-WA-DZĄ PRZE-CIE-KA PU-STA RA-NO RO-BI RY-BY SCHO-WAŁ SKAR-BEM SKAR-BIE SKRZY-NIE SMO-KA SPA-KUJ SPA-ŁA SPRÓ-BUJ STO-JĄ STO-LE SWO-JĄ SZU-KA ŚWIA-TŁO TE-RAZ TRZE-BA TRZE-CIM TWO-JA TYL-KO U-RO-DZI-NY U-WA-GA WIE-ŻY WIĘ-CEJ WO-DA WOL-NO WO-ŁA WRA-CAM WRÓ-CI-LI WSZYS-CY WYS-PĘ WYS-PIE ZA-MEK ZAM-KI ZA-NIM ZA-PAD-ŁA ZA-PA-LIĆ ZE-PSU-ŁA ZE-PSU-ŁO ZE-PSU-TE ZGAS-ŁA ZIE-LO-NA ZJAD-ŁA ZŁA-MAŁ ZNA-CZY ZO-STAŁ",
+  en: "HAM-MER AP-PLE BAS-KET O-PEN GOLD-EN BE-TWEEN BE-LOW DRAG-ON TA-BLE IN-SIDE A-BOUT A-GAIN AL-READ-Y AN-OTH-ER AP-PLES A-SLEEP BE-CAUSE BE-FORE BE-HIND BIRTH-DAY BRO-KEN CAN-NOT CARE-FUL CAR-RIED COM-ING DE-TEC-TIVE DUN-GEON EAT-EN EMP-TY EV-ERY-ONE FLOW-ERS GAR-DEN GET-TING HAP-PY HUN-GRY IS-LAND LET-TER LOOK-ING MORN-ING NO-BOD-Y ON-LY O-PENED OTH-ER PAINT-ED PRES-ENT SEC-OND SOME-ONE THIRST-Y TO-NIGHT TOW-ER TREAS-URE WA-TER"
 };
 for(const lang of ["pl","en"]) {
   syllables[lang]=Object.fromEntries(syllables[lang].split(" ").map(s=>[s.replaceAll("-",""),s.split("-")]));
@@ -238,12 +424,36 @@ for(const lang of ["pl","en"]) {
 const MAX_HINTS = 2;
 const $=id=>document.getElementById(id);
 const canvas=$("scene"), ctx=canvas.getContext("2d");
+const range=(from,to)=>Array.from({length:to-from+1},(_,i)=>from+i);
+// Droga dziecka, miejsce po miejscu. Numer planszy w zapisie i dzienniku zostaje na zawsze,
+// a licznik na ekranie pokazuje, która to plansza po drodze.
+const places=[
+  {pl:"Polana",en:"Meadow",ids:range(17,28),paint:meadow,live:mill,stand:stump,gift:flower},
+  {pl:"Zamek",en:"Castle",ids:range(1,3),paint:()=>landscape(),live:sparkles},
+  {pl:"Chatka",en:"Cottage",ids:range(29,40),paint:cottage,shelves:true,gift:pennant},
+  {pl:"Jaskinia",en:"Cave",ids:range(41,52),paint:cave,live:sparkles,stand:stone,gift:crystal},
+  {pl:"Wieża",en:"Tower",ids:[...range(53,60),4],paint:terrace,live:sparkles,stand:stone,gift:lantern},
+  {pl:"Warsztat",en:"Workshop",ids:range(5,8),paint:workshop,shelves:true},
+  {pl:"Port",en:"Harbour",ids:range(9,12),paint:()=>landscape("sea"),live:waves,shelves:true},
+  {pl:"Las Skarbów",en:"Treasure Wood",ids:range(13,16),paint:()=>landscape("forest"),live:sparkles}
+];
+// Za zwojami są książki. Każda dzieje się w jednym z tych miejsc.
+books.forEach((book,i)=>{
+  const {paint,live,stand,shelves}=places.find(p=>p.pl===book.where);
+  Object.assign(book,{paint,live,stand,shelves,ids:range(61+5*i,65+5*i)});
+});
+const lands=[...places,...books];
+const ORDER=lands.flatMap(place=>place.ids);
+const stepOf=id=>ORDER.indexOf(id)+1;
 const state=KB.load();
-state.lang=state.lang==="en"?"en":"pl";
-state.hints ??= {};
-state.attempts ??= {};
-state.reviewWords ??= {};
-state.done ??= 0;
+// Angielski obowiązuje do wyjścia z gry: dziecko, które dopiero uczy się czytać, samo by go nie wyłączyło.
+state.lang="pl";
+for(const key of ["hints","hintsAtWin","attempts","reviewWords","reviews"])
+  if(!state[key] || typeof state[key]!=="object") state[key]={};
+if(!Array.isArray(state.flow?.history)) delete state.flow;
+// Przy 16 zwojach zaliczenia były bitami jednej liczby, a 60 się w niej nie zmieści.
+// Stary zapis czytamy tak samo jak dawna gra, a dalej trzymamy listę numerów.
+state.done=ORDER.filter(id=>Array.isArray(state.done)?state.done.includes(id):id<=16 && state.done & 1<<(id-1));
 const tr=(pl,en)=>state.lang==="pl"?pl:en;
 const line=key=>LINES[state.lang][key];
 function say(key,slow=false) {
@@ -253,12 +463,11 @@ function say(key,slow=false) {
     window.KidsBridge.speakSeq(JSON.stringify([{text,lang:"pl-PL"},{text:echo,lang:"en-US"}]));
   } else KB.speak(text,KIDS_STUDIO_CFG.lang,slow);
 }
-const names=()=>tr(["Zamek","Warsztat","Port","Las Skarbów"],["Castle","Workshop","Harbour","Treasure Wood"]);
 // A row is a physical shelf. Mirror whole shelves together to preserve "below".
 const beside=(p,type)=>props.some(q=>q.type===type && p.row===q.row && Math.abs(p.col-q.col)===1);
 const below=(p,type)=>props.some(q=>q.type===type && p.col===q.col && p.row===q.row+1);
 const animals=["cat","fish","owl"];
-const firstWord=()=>state.reviewWords[level]||animals[level-1];
+const firstWord=()=>animals.includes(state.reviewWords[level])?state.reviewWords[level]:animals[level-1];
 const matchWord=p=>p.id===firstWord();
 const levels=[
   {items:"cat fish owl key-red key-blue mug-red", steps:[[matchWord],["key-red"]]},
@@ -281,85 +490,188 @@ const levels=[
    steps:[[p=>p.type==="apple" && p.color!=="red","dragon"],["hammer",p=>p.type==="wheel" && beside(p,"cat")]]},
   {rows:["key-blue chest-small owl chest","key-blue key chest-small"],table:1,
    steps:[[p=>p.type==="key" && p.color==="blue" && p.row===mission().table],
-          [p=>p===held,p=>p.type==="chest" && p.small && beside(p,"owl")]]}
+          [p=>p===held,p=>p.type==="chest" && p.small && beside(p,"owl")]]},
+  // 17–40: jedno słowo, potem cecha i rzecz. Zwój pyta o trzy pierwsze obrazki, pozostałe różnią się od nich jednym słowem.
+  ...[
+    "wheel owl fish cat",
+    "mug fish cat basket",
+    "lamp wheel mug owl",
+    "basket cat owl wheel",
+    "dragon owl fish lamp",
+    "apple wheel cat mug",
+    "hammer mug cat basket",
+    "key basket fish wheel",
+    "jug key cat owl lamp basket",
+    "door jug fish owl dragon apple",
+    "chest dragon cat owl mug hammer",
+    "book cat key basket wheel mug",
+    "fish-small owl-small fish-big owl-big",
+    "lamp-big lamp-small fish-small fish-big",
+    "owl-big fish-big fish-small owl-small lamp-small lamp-big",
+    "cat-big dragon-big cat-small dragon-small",
+    "key-small key-big cat-big cat-small",
+    "dragon-small cat-small cat-big dragon-big key-big key-small",
+    "mug-white basket-white mug-wood basket-wood",
+    "basket-blue basket-wood mug-wood mug-blue",
+    "mug-wood mug-blue mug-white basket-white basket-wood basket-blue",
+    "apple-green door-green apple-gold door-gold",
+    "door-red door-gold apple-gold apple-red",
+    "apple-gold apple-red apple-green door-green door-gold door-red"
+  ].map(items=>({items,ask:items.split(" ").slice(0,3),steps:[[p=>p.id===asked]]})),
+  // 41–60: polecenia z trzech i czterech słów. Rzecz, dokąd ma trafić i co jeszcze stoi obok.
+  ...[
+    ["fish","owl","apple mug cat dragon"],
+    ["mug","cat","key basket owl dragon"],
+    ["apple","dragon","lamp fish owl cat"],
+    ["hammer","wheel-big","key wheel-small door-big door-small"],
+    ["key","owl","wheel book cat dragon"],
+    ["basket","cat","mug wheel owl dragon"],
+    ["torch","lamp-red","key lamp-blue chest-red chest-blue"],
+    ["lamp","dragon","fish book owl cat"],
+    ["book","cat","key mug owl dragon"],
+    ["key","chest-big","torch chest-small lamp-big lamp-small"],
+    ["hammer","dragon","apple mug owl cat"],
+    ["key","door-blue","hammer door-green wheel-blue wheel-green"],
+    ["fish-big","dragon","fish-small book-big book-small cat"],
+    ["key","mug","gem book basket jug"],
+    ["apple-small","owl","apple-big wheel-small wheel-big dragon"],
+    ["fish","basket","lamp book mug jug"],
+    ["key-gold","dragon","key-green mug-gold mug-green owl"],
+    ["gem","jug","key apple basket chest-open"],
+    ["lamp-blue","cat","lamp-red book-blue book-red owl"],
+    ["hammer","chest-open","fish gem basket mug"]
+  ].map(([from,to,rest])=>({items:from+" "+to+" "+rest,steps:[[from,to]]})),
+  ...books.flatMap(book=>book.pages)
 ];
-let level,realm,props,won,mistakes,moves,elapsed,wonAt,noticeUntil,step,held,drag,gesture,miss;
+let level,place,props,won,mistakes,moves,elapsed,wonAt,noticeUntil,step,held,drag,gesture,miss;
+// Zwój do wskazywania: słowo, o które pyta, i trafienia z rzędu.
+let asked,streak;
 // Zgadywanie: kolejne pudła szybciej, niż da się przeczytać polecenie. Wtedy gra na chwilę
 // przechodzi do krótszego zwoju i po jego odczytaniu wraca do odłożonej zagadki.
 const RUSH_MS=5000, RUSH_LIMIT=4;
 let rush,triedAt,leaveAt;
+// Tekst, w którym widać już sylaby, i chwila, w której pierwsze słowo przestaje brzmieć.
+let split,readUntil,lit;
 let now=0,W,H,size,wide,ground;
 const mission=()=>levels[level-1];
 const guard=KidsAdaptive.createConfidenceGuard({threshold:3});
-const flow=KidsFlow.create({kind:"mission",max:levels.length,state:state.flow,allowSkip:state.done===(1<<levels.length)-1});
-const doneLevels=()=>levels.map((_,i)=>i+1).filter(n=>state.done & 1<<(n-1));
-const course=KidsCourse.track(state,levels.length,doneLevels);
-if(course.gap) delete state.detour;
+const flow=KidsFlow.create({kind:"mission",max:ORDER.length,state:state.flow,allowSkip:state.done.length===ORDER.length});
+const course=KidsCourse.track(state,ORDER,state.done,{review:true});
+if(course.gap || !ORDER.includes(state.detour?.back)) delete state.detour;
 // Najpierw rozpoznaj znane słowo z Pociągu, potem połącz nazwę i cechę.
 const warmup=()=>level<=3 && step===0;
 const needsDrag=()=>mission().steps[step].length===2;
-const question=()=>warmup()?firstWord():"q"+level;
-const used=()=>state.hints[level]||0;
+const question=()=>warmup()?firstWord():mission().ask?asked:place.pages?"s"+level+(mission().quiz?"abc"[step]:""):"q"+level;
+const used=()=>Math.min(MAX_HINTS,Math.max(0,Math.floor(state.hints[level])||0));
 const aided=()=>used()>(state.hintsAtWin?.[level]||0);
-function makeScene() {
-  const {items,rows}=mission();
-  if(rows) {
-    const mirror=Math.random()<.5;
-    const shelves=(level===8||level===9) && Math.random()<.5?[...rows].reverse():rows;
-    return shelves.flatMap((s,row)=>{
-      const ids=s.split(" ");
-      if(mirror) ids.reverse();
-      return ids.map((id,col)=>prop(id,row,col));
-    });
-  }
-  const ids=items.split(" ");
+function shuffle(ids) {
   for(let i=ids.length-1;i>0;i--) {
     const j=Math.floor(Math.random()*(i+1));
     [ids[i],ids[j]]=[ids[j],ids[i]];
   }
-  return ids.map(id=>prop(id));
+  return ids;
+}
+function makeScene() {
+  const {items,rows,table}=mission();
+  if(rows) {
+    const mirror=Math.random()<.5;
+    const shelves=[8,9,66].includes(level) && Math.random()<.5?[...rows].reverse():rows;
+    return shelves.flatMap((s,row)=>{
+      const ids=s.split(" ");
+      if(mirror) ids.reverse();
+      if(table && place.pages) shuffle(ids);
+      return ids.map((id,col)=>prop(id,row,col));
+    });
+  }
+  return shuffle(items.split(" ")).map(id=>prop(id));
 }
 function prop(id,row,col) {
   const [type,tint]=id.split("-");
-  const color=tint && tint!=="small"?tint:type==="apple"?"red":"gold";
-  return {id,type,color,small:tint==="small",row,col};
+  const color=colors[tint]?tint:{apple:"red",book:"red",door:"wood"}[type]||"gold";
+  return {id,type,color,small:tint==="small",open:tint==="open",asleep:tint==="asleep",row,col};
 }
+// Szczeble od najkrótszych zwojów: pierwszy numer i ile ich jest. Zgadujący schodzi o jeden.
+const RUNGS=[[17,3],[20,9],[29,12],[41,12],[53,8],[4,4],[8,9]];
 function shorterLevel() {
-  const base=level>=8?4:1, count=level>=8?4:3;
-  return base+(level+(state.detours??0))%count;
+  // Z książki schodzi się na stronę poprzedniej, a z pierwszej do zwojów z wieży.
+  const lower=level>65?[place.ids[0]-5,4]:level>60?[53,8]:RUNGS[RUNGS.findIndex(([from,count])=>level>=from && level<from+count)-1];
+  return lower && lower[0]+(level+(state.detours|0))%lower[1];
+}
+// Kolejne słowo jest losowe, ale inne niż przed chwilą: trafić trzeba trzy razy z rzędu, a po dwóch nie wiadomo, co przyjdzie.
+function nextWord() {
+  const words=mission().ask?.filter(id=>id!==asked);
+  return words?.[Math.floor(Math.random()*words.length)];
 }
 function start(n) {
   gesture?.cancel();
   KB.stopSpeak();
   state.level=level=n;
-  realm=Math.floor((n-1)/4);
+  place=lands.find(p=>p.ids.includes(n));
+  asked=nextWord();
   props=makeScene();
   guard.reset();
   won=false;
-  step=rush=0;
-  leaveAt=null;
+  step=rush=streak=opened=0;
+  leaveAt=split=readUntil=null;
   if(state.detour?.at!==n) delete state.detour;
-  ({mistakes=0,moves=0,elapsed=0}=state.attempts[level]||{});
+  ({mistakes=0,moves=0,elapsed=0,good=[]}=state.attempts[level]||{});
+  if(mission().quiz) step=moves%3; // powrót w środku „Pamiętasz?” zaczyna od następnego pytania
   triedAt=elapsed; // czas samej zabawy, bez karty startowej i pomocy
   held=miss=null;
   $("message").hidden=$("next").hidden=true;
+  for(const seal of $("seals").children) seal.className="";
   sync();
   KB.save(state);
-  KB.logAction("level_start",{level,lang:state.lang});
-  const cue=warmup()?"goal":needsDrag()?"drag":"take";
-  if((KidsStart.goal(line(cue),state.lang) || warmup()) && KidsVoice.introduce(cue,level)) say(cue);
+  KB.logAction("level_start",{level,step:stepOf(level),lang:state.lang});
+  const cue=mission().quiz?"recall":place.pages?"page":needsDrag()?"drag":level===16?"take":asked?.includes("-")?"pair":"goal";
+  KidsStart.goal(line(cue),state.lang);
+  if(KidsVoice.introduce(cue,level)) say(cue);
 }
 function sync() {
   const lang=state.lang;
   KIDS_STUDIO_CFG.lang=tr("pl-PL","en-US");
   document.documentElement.lang=lang;
   document.title=line("title");
-  $("btnLevels").textContent=level+"/16";
+  $("btnLevels").textContent=stepOf(level)+"/"+ORDER.length;
   $("btnLang").textContent=lang.toUpperCase();
   $("btnHint").textContent="💡"+(MAX_HINTS-used());
   $("btnHint").setAttribute("aria-disabled",used()>=MAX_HINTS||won);
   for(const [id,title] of Object.entries(labels())) $(id).setAttribute("aria-label",title);
-  $("chapter").textContent="◆  "+names()[realm]+"  ·  "+((level-1)%4+1)+" / 4  ◆";
+  $("words").className="";
+  document.querySelector("main").className=place.pages?"book"+(mission().quiz?" quiz":""):"";
+  if(place.pages) writePage(); else writeScroll();
+  const action=mission().steps[step];
+  $("cue").textContent=action?.length===1?tr("Dotknij","Tap"):tr("Przeciągnij","Drag");
+  $("cue").hidden=won||!$("message").hidden;
+  $("next").textContent=level===ORDER.at(-1) && ORDER.every(id=>id===level || state.done.includes(id))?tr("★ Mapa","★ Map"):tr("Dalej ➜","Next ➜");
+  // Po stronie książki lektor czyta długo. Dziecko, które już ją przeczytało, idzie dalej od razu, a gra sama kartki nie przewraca.
+  $("next").dataset.kidsNoAuto=place.pages?"1":"";
+  const {ask,quiz}=mission();
+  $("seals").hidden=!ask && !quiz;
+  [...$("seals").children].forEach((seal,i)=>{ seal.className=(quiz?good.includes(i):i<streak)?"set":seal.className==="set"?"lost":""; });
+  resize();
+}
+// Słowo na kartce: całe albo w sylabach. Znak przestankowy zostaje przy ostatniej.
+function spell(word,cut) {
+  const span=document.createElement("span");
+  if(!cut) {
+    span.textContent=word;
+    return span;
+  }
+  const stem=word.replace(/[.,!?]+$/,"");
+  let at=0;
+  for(const {length} of syllables[state.lang][stem.toUpperCase()]||[stem]) {
+    const i=document.createElement("i");
+    i.textContent=stem.slice(at,at+=length);
+    i.style.setProperty("--i",lit++);
+    span.append(i);
+  }
+  span.append(word.slice(stem.length));
+  return span;
+}
+function writeScroll() {
+  $("tabs").hidden=true;
+  $("chapter").textContent="◆  "+tr(place.pl,place.en)+"  ·  "+(place.ids.indexOf(level)+1)+" / "+place.ids.length+"  ◆";
   $("words").replaceChildren();
   const task=line(question()).toUpperCase();
   const parts=task.split(tr(", POTEM ",", THEN "));
@@ -367,31 +679,27 @@ function sync() {
     parts[0]+=",";
     parts[1]=tr("POTEM ","THEN ")+parts[1];
   }
+  lit=0;
   parts.forEach((part,index)=>{
     const clause=document.createElement("div");
-    if(index<step) clause.className="complete";
+    if(index<step && !won) clause.className="complete";
     if(index===step && parts.length>1) clause.className="current";
     for(const word of part.split(" ")) {
-      const span=document.createElement("span");
-      const stem=word.replace(/[.,]$/,"");
-      if(aided()||mistakes>=3) {
-        for(const part of syllables[lang][stem]||[stem]) {
-          const i=document.createElement("i");
-          i.textContent=part;
-          span.append(i);
-        }
-        span.append(word.slice(stem.length));
-      } else span.textContent=word;
       if(clause.childElementCount) clause.append(" ");
-      clause.append(span);
+      clause.append(spell(word,aided()||mistakes>=3||split===question()));
     }
     $("words").append(clause);
   });
-  const action=mission().steps[step];
-  $("cue").textContent=action?.length===1?tr("Dotknij","Tap"):tr("Przeciągnij","Drag");
-  $("cue").hidden=won||!$("message").hidden;
-  $("next").textContent=level===16 && !course.next(level)?tr("★ Mapa","★ Map"):tr("Dalej ➜","Next ➜");
-  resize();
+}
+// Sylaby zapalają się po kolei, w tempie lektora.
+function sweep() {
+  split=question();
+  sync();
+  $("words").className="read";
+}
+function readAloud() {
+  say(question());
+  sweep();
 }
 function message(text) {
   $("cue").hidden=true;
@@ -400,7 +708,7 @@ function message(text) {
   noticeUntil=now+2100;
 }
 function hint() {
-  if(won||leaveAt) return;
+  if(won||leaveAt||readUntil) return;
   if(used()>=MAX_HINTS) {
     KB.logAction("hint_blocked",{level,hintsUsed:used()});
     message(tr("Teraz Twoja kolej!","Your turn now!"));
@@ -409,91 +717,121 @@ function hint() {
   state.hints[level]=used()+1;
   KB.save(state);
   KB.logAction("hint",{level,hints:used()});
+  if(place.pages) return pageHint();
   sync();
-  if(used()===1) say(warmup()?"easier":"h"+level);
+  if(used()===1) say(warmup()||level>16?"easier":"h"+level);
   else say(question(),true);
 }
 function matches(p,rule) {
   return typeof rule==="function"?rule(p):p.id===rule;
 }
 function attempt(from,to) {
-  const [source,target]=mission().steps[step];
-  const correct=matches(from,source) && (target?!!to && matches(to,target):!to);
+  const [source,target]=mission().steps[step], {ask,quiz,aside,inside}=mission();
+  // Rzecz do zwierzęcia albo zwierzę do rzeczy: polecenie wykonane tak samo.
+  if(to && matches(to,source) && matches(from,target)) [from,to]=[to,from];
+  const correct=matches(from,source) && (!to||matches(to,target));
+  // Ruch rozsądny, ale jeszcze nie rozwiązanie: woda przelana do kubka zostaje, a reszta wraca na miejsce bez pomyłki.
+  if(!correct && aside?.some(([a,b])=>matches(from,a) && matches(to,b) || matches(to,a) && matches(from,b))) {
+    const mug=[from,to].find(p=>p.type==="mug");
+    if(mug) mug.full=true;
+    else miss={from,to,at:now};
+    sound(mug?"step":"try");
+    return;
+  }
+  const quick=elapsed-triedAt<RUSH_MS;
+  triedAt=elapsed;
   moves++;
-  KB.logAction(to?"drop":"choose",{level,step:step+1,object:from.id,target:to?.id,correct,lang:state.lang});
+  KB.logAction(to?"drop":"choose",{level,step:step+1,asked:ask?asked:quiz && question(),object:from.id,target:to?.id,correct,lang:state.lang,
+    ...place.pages && {failed:!correct}}); // po trzech wspólna nakładka pokazuje wyjście
   if(!correct) {
     mistakes++;
-    state.attempts[level]={mistakes,moves,elapsed};
-    KB.save(state);
+    keep();
     miss={from,to,at:now};
     sound("try");
     const bounce=guard.recordMiss().bounceBack;
-    if(to) {
-      rush=elapsed-triedAt<RUSH_MS?rush+1:0;
-      triedAt=elapsed;
-    }
-    if(rush>=RUSH_LIMIT && level>3) {
-      shorten();
-      message(line("easier"));
-      if(KidsVoice.remind("easier")) say("easier");
-      return;
-    }
-    if(!aided() && mistakes===3) {
-      KB.logAction("adapt",{level,reason:"syllables"});
-      sync();
-    }
-    let key=warmup()?"rebound":level===16?"take":"tryAgain";
-    if(target) key="drag";
-    if(to) key=to.type==="chest"?"locked":"rebound";
-    if(bounce) key="easier";
-    message(line(key));
-    if(bounce && KidsVoice.remind(key)) say(key);
+    rush=quick?rush+1:0;
+    streak=0;
+    const guessing=rush>=RUSH_LIMIT && shorterLevel();
+    if(guessing) shorten();
+    else if(!aided() && mistakes===3) KB.logAction("adapt",{level,reason:"syllables"});
+    sync();
+    let key=warmup()||place.pages?"rebound":level===16?"take":"tryAgain";
+    if(to) key=to.type==="chest" && from.type==="key"?"locked":"rebound";
+    if(bounce||guessing) key="easier";
+    // Złe pytanie wraca po dwóch innych.
+    if(quiz && !guessing) readUntil=now+1600;
+    // Na krótkim zwoju wskazana rzecz pokazuje swój napis: dziecko porówna oba, zamiast czytać komunikat.
+    if(!ask || key==="easier") message(quiz && key!=="easier"?tr("To pytanie wróci.","This question will come back."):line(key));
+    if(key==="easier" && KidsVoice.remind(key)) say(key);
     return;
   }
   guard.recordWin();
-  rush=0;
-  triedAt=elapsed;
+  // Szybkie trafienie między szybkimi pudłami też mogło być zgadnięte.
+  if(!ask && !quiz || !quick) rush=0;
   miss=null;
   $("message").hidden=true;
   const dest=to||from;
   dest.at=now;
-  if(to && ["basket","dragon","owl","cat"].includes(to.type)) {
+  if(from.type==="dragon" && to) from.at=now; // smok zapala lampę ogniem z paszczy
+  if(to && (to.open || ["basket","mug","jug","dragon","owl","cat"].includes(to.type))) {
     dest.cargo=from;
     from.delivered=true;
   }
-  step++;
-  if(step<mission().steps.length) {
+  if(quiz) {
+    if(!good.includes(step)) good.push(step);
+    opened=0;
+    keep();
+  }
+  if(warmup() || ask && ++streak<3 || quiz && good.length<3) {
+    // Słowo zostaje na zwoju, dopóki brzmi. Polecenie albo następne słowo przychodzi po nim, a w książce następne pytanie.
+    sound(ask||quiz?"seal":"step");
+    readAloud();
+    readUntil=now+600+250*$("words").querySelectorAll("i").length;
+    return;
+  }
+  if(!quiz && ++step<mission().steps.length) {
     if(!to && level===16) held=from;
     if(to?.type==="chest") {
       // Picking up the gem leaves the open chest on its shelf.
       Object.assign(to,prop("gem",to.row,to.col),{openChest:to.color});
     }
     sound("step");
-    if(level>3 && KidsVoice.introduce("second",level)) say("second");
+    if(KidsVoice.introduce("second",level)) say("second");
     sync();
     return;
   }
   won=true;
   wonAt=now;
   held=null;
+  if(inside) dest.cargo=prop(inside);
   delete state.attempts[level];
   if(level<=3) {
     // Po sukcesie zmienia się wyraz, po resecie tylko położenie obrazków.
     const others=animals.filter(id=>id!==firstWord());
     state.reviewWords[level]=others[Math.floor(Math.random()*others.length)];
   }
-  state.done |= 1<<(level-1);
+  if(!state.done.includes(level)) state.done.push(level);
   const timeSec=elapsed/1000;
   const hints=KidsHints.finish(state,level,used(),true);
+  // Po jednym złym obrazku zostaje ich kilka i dobry można zgadnąć, więc na krótkim zwoju to już dwie pomyłki.
+  const misses=(ask||quiz) && mistakes===1?2:mistakes;
   if(state.detour) state.level=state.detour.back;
-  else state.flow=flow.record({level,success:true,mistakes,hints,timeSec}).state;
+  else state.flow=flow.record({level:stepOf(level),success:true,mistakes:misses,hints,timeSec}).state;
   KB.save(state);
-  KB.logLevel(level,true,mistakes,hints,moves,timeSec);
-  const score=doneLevels().length;
-  KB.report(score,score===levels.length);
+  KB.logLevel(level,true,misses,hints,moves,timeSec);
+  KB.report(state.done.length,state.done.length===ORDER.length);
   sound(dest.type);
-  if(level===16 && !course.next(level)) say("end");
-  sync();
+  readAloud();
+}
+function keep() {
+  state.attempts[level]={mistakes,moves,elapsed,...mission().quiz && {good}};
+  KB.save(state);
+}
+// Stuknięcie albo puszczenie obok to jeszcze nie odpowiedź: rzecz podskakuje i można spróbować dalej.
+function hop(p) {
+  p.hop=now;
+  sound("scroll");
+  message(line("drag"));
 }
 function shorten() {
   const back=state.detour?.back??level, at=shorterLevel();
@@ -501,7 +839,7 @@ function shorten() {
   KB.logAction("adapt",{level,to:at,reason:"guessing"});
   // Próba jest już oceniona. Zapis od razu wskazuje krótszy zwój, także gdy dziecko teraz wyjdzie.
   delete state.attempts[level];
-  state.detours=(state.detours??0)+1;
+  state.detours=(state.detours|0)+1;
   state.detour={at,back};
   state.level=at;
   leaveAt=now+2400;
@@ -517,9 +855,11 @@ function help() {
   gesture?.cancel();
   $("helpTitle").textContent=tr("Jak grać?","How to play");
   $("legend").replaceChildren();
-  const icons=["1/16","PL / EN","💡","↺","?","➜","⬅","▶"];
-  const keys=["levels","language","hint","reset","help","next","back","play"];
-  [...Object.values(labels()),tr("Wstecz","Back"),tr("Graj","Play")].forEach((label,i)=>{
+  const icons=["1/100","PL / EN","💡","↺","?","➜","⬅","▶","1 2 3 4"];
+  const keys=["levels","language","hint","reset","help","next","back","play","recall"];
+  const names=[...Object.values(labels()),tr("Wstecz","Back"),tr("Graj","Play")];
+  if(mission().quiz) names.push(tr("Zakładki","Tabs"));
+  names.forEach((label,i)=>{
     const b=document.createElement("button"),icon=document.createElement("b");
     icon.textContent=icons[i];
     b.append(icon,label);
@@ -529,27 +869,40 @@ function help() {
   $("listen").textContent=tr("🔊 Słuchaj","🔊 Listen");
   $("play").textContent=tr("▶ GRAJ!","▶ PLAY!");
   $("helpOverlay").showModal();
-  say("intro");
+  $("listen").onclick();
   KB.logAction("help",{level});
+}
+// Mapa: obrazki ośmiu miejsc, półka z ośmioma książkami, a pod nimi numery plansz z wybranego miejsca albo książki.
+function showPlace(shown) {
+  function button(...content) {
+    const b=document.createElement("button");
+    b.append(...content);
+    return b;
+  }
+  const passed=id=>state.done.includes(id);
+  const tile=p=>{
+    const b=button(p.pages?p.front??=miniature(p,150,170,p.hero):miniature(p),tr(p.pl,p.en));
+    b.classList.toggle("done",p.ids.every(passed));
+    b.classList.toggle("active",p===shown);
+    if(p.pages) b.style.setProperty("--cover",p.cover);
+    b.onclick=()=>showPlace(p);
+    return b;
+  };
+  $("places").replaceChildren(...places.map(tile));
+  $("shelf").replaceChildren(...books.map(tile));
+  $("pickerGrid").replaceChildren(...shown.ids.map(id=>{
+    const b=button(stepOf(id));
+    b.classList.toggle("done",passed(id));
+    b.classList.toggle("active",id===level);
+    b.onclick=()=>{ $("pickerOverlay").close(); start(id); };
+    return b;
+  }));
 }
 function picker() {
   gesture?.cancel();
   KB.stopSpeak();
   $("pickerTitle").textContent=tr("Mapa przygody","Adventure map");
-  $("pickerGrid").replaceChildren();
-  for(let n=1;n<=16;n++) {
-    if(n%4===1) {
-      const label=document.createElement("span");
-      label.textContent=names()[(n-1)/4];
-      $("pickerGrid").append(label);
-    }
-    const b=document.createElement("button");
-    b.textContent=n;
-    if(state.done & 1<<(n-1)) b.classList.add("done");
-    if(n===level) b.classList.add("active");
-    b.onclick=()=>{ $("pickerOverlay").close(); start(n); };
-    $("pickerGrid").append(b);
-  }
+  showPlace(place);
   $("close").textContent=tr("✕ Zamknij","✕ Close");
   $("pickerOverlay").showModal();
   KB.logAction("levels",{level});
@@ -564,17 +917,28 @@ $("btnLang").onclick=()=>{
   sync();
 };
 $("btnHint").onclick=hint;
-$("btnReset").onclick=()=>{ start(level); KB.logAction("reset",{level}); };
+$("btnReset").onclick=()=>{
+  delete state.attempts[level]?.good; // znowu trzy pytania, a pomyłki zostają
+  start(level);
+  KB.logAction("reset",{level});
+};
+// Dotknięty zwój pokazuje sylaby, ale nie czyta ich za dziecko.
+$("scroll").onclick=()=>{
+  KB.logAction("scroll",{level,step:step+1});
+  unlock();
+  sound("scroll");
+  sweep();
+};
 $("btnHelp").onclick=help;
 $("play").onclick=()=>$("helpOverlay").close();
 $("helpOverlay").onclose=()=>KB.stopSpeak();
-$("listen").onclick=()=>say("intro");
+$("listen").onclick=()=>say(place.pages?"bookIntro":"intro");
 $("close").onclick=()=>$("pickerOverlay").close();
 $("next").onclick=()=>{
   if(state.detour) start(state.detour.back);
   else if(course.next(level)) start(course.next(level));
-  else if(level===16) picker();
-  else start(flow.next().level);
+  else if(level===ORDER.at(-1)) { picker(); say("end"); }
+  else start(ORDER[flow.next().level-1]);
 };
 
 // Scene coordinates are CSS pixels. Props use a shared 160-unit drawing space.
@@ -624,16 +988,20 @@ function resize() {
     paint.setTransform(ratio,0,0,ratio,0,0);
     paint.lineJoin=paint.lineCap="round";
   }
-  const words=$("words");
-  let font=wide?36:Math.min(50,Math.round(W*.135));
-  const maxHeight=wide?Math.min(83,H*.23):Math.min(178,H*.27);
+  const words=$("words"), sheet=$("scroll"), book=!!place.pages;
+  let font=book||wide?36:Math.min(50,Math.round(W*.135));
+  // Książka sięga w pionie do 45% ekranu, a w poziomie stoi obok sceny.
+  const maxHeight=book?(wide?H-26:innerHeight*.45)-(mission().quiz?46:0)-(sheet.offsetHeight-words.offsetHeight):wide?Math.min(83,H*.23):Math.min(178,H*.27);
   do {
     words.style.fontSize=font+"px";
     if(words.scrollWidth<=words.clientWidth && words.offsetHeight<=maxHeight) break;
-  } while(--font>=14);
-  const top=$("scroll").offsetTop+$("scroll").offsetHeight+14;
+  } while(--font>=(book?21:14));
+  const left=book && wide?sheet.offsetLeft+sheet.offsetWidth+12:0, width=W-left;
+  const top=left?8:sheet.offsetTop+sheet.offsetHeight+(mission().ask||mission().quiz?22:14);
   const bottom=H-(wide?54:68);
-  const cols=(wide||props.length>6)?Math.ceil(props.length/2):2;
+  // Obok książki kolumn jest tyle, żeby rzeczy wyszły jak największe.
+  const fit=cols=>Math.min(width/cols*.91,(bottom-top)/Math.ceil(props.length/cols)*.89);
+  const cols=book?[2,3,4].reduce((a,b)=>fit(b)>fit(a)?b:a):wide && props.length<5?props.length:wide||props.length>6?Math.ceil(props.length/2):2;
   const rows=mission().rows?.length||Math.ceil(props.length/cols);
   const gap=(bottom-top)/rows;
   if(!mission().rows) props.forEach((p,i)=>{
@@ -641,10 +1009,10 @@ function resize() {
     p.col=i%cols;
   });
   const counts=Array.from({length:rows},(_,row)=>props.filter(p=>p.row===row).length);
-  size=Math.min(W/Math.max(...counts)*.91,gap*.89,wide?148:188);
+  size=Math.min(width/Math.max(...counts)*.91,gap*.89,wide?148:188);
   ground=top+gap*.53;
   props.forEach(p=>{
-    p.x=W*(p.col+.5)/counts[p.row];
+    p.x=left+width*(p.col+.5)/counts[p.row];
     p.y=top+gap*(p.row+.5);
   });
   c=background.getContext("2d");
@@ -683,25 +1051,40 @@ function tower(x,y,s) {
     oval(0,-227,3,3,"#ffcf6e");
   });
 }
-function landscape() {
-  const sea=realm===2,forest=realm===3;
-  const sky=forest?["#214348","#78b583","#f8efad"]:sea?["#4189ba","#8ed6e0","#ffdcac"]:["#478aca","#98dbed","#ffe9c2"];
-  rect(0,0,W,H,0,grad(0,0,0,ground,...sky));
-  glow(W*.7,ground*.6,ground*.5,"#fffccaee");
-  if(!forest) {
-    for(let i=0;i<6;i++) local(W*(i*.21-.04),ground*(.45+(i%3)*.1),Math.min(1,W/500),()=>{
-      path("M-65 0 Q-60 -14 -40 -11 C-34 -40 -10 -32 0 -26 Q18 -54 42 -18 Q68 -22 76 1 Q5 8 -65 0","#fff7e79e");
-    });
-  }
-  for(let i=0;i<3;i++) {
+function clouds(color) {
+  for(let i=0;i<6;i++) local(W*(i*.21-.04),ground*(.45+(i%3)*.1),Math.min(1,W/500),()=>{
+    path("M-65 0 Q-60 -14 -40 -11 C-34 -40 -10 -32 0 -26 Q18 -54 42 -18 Q68 -22 76 1 Q5 8 -65 0",color);
+  });
+}
+function hills(colors) {
+  colors.forEach((color,i)=>{
     c.beginPath(); c.moveTo(0,ground+40);
     for(let x=0;x<=W+4;x+=4) {
       const h=.16*Math.sin(x*.018+i*4)+.04*Math.sin(x*.064+i)+.012*Math.cos(x*.17);
       c.lineTo(x,ground*(.73+i*.102+h*(1-i*.25)));
     }
     c.lineTo(W,ground+40);
-    finish((forest?["#7db492","#509982","#306b67"]:["#82acc4","#598daa","#417a83"])[i]);
+    finish(color);
+  });
+}
+function turf() {
+  for(let i=0;i<120;i++) {
+    const x=i*157.85%W,y=ground+(i*57.64)%(H-ground);
+    local(x,y,.46+i%4*.16,()=>{
+      path("M0 0 Q-5 -8 -9 -8 L-2 -5 L-3 -15 L2 -4 L9 -11 L4 0","#23472b50");
+      if(i%6===0) {
+        oval(-5,-6,5,2,"#fff3cd"); oval(-5,-6,2,5,"#fff3cd"); oval(-5,-6,2,2,"#f1a127");
+      }
+    });
   }
+}
+function landscape(kind) {
+  const sea=kind==="sea",forest=kind==="forest";
+  const sky=forest?["#214348","#78b583","#f8efad"]:sea?["#4189ba","#8ed6e0","#ffdcac"]:["#478aca","#98dbed","#ffe9c2"];
+  rect(0,0,W,H,0,grad(0,0,0,ground,...sky));
+  glow(W*.7,ground*.6,ground*.5,"#fffccaee");
+  if(!forest) clouds("#fff7e79e");
+  hills(forest?["#7db492","#509982","#306b67"]:["#82acc4","#598daa","#417a83"]);
   if(sea) {
     const water=ground*.84;
     rect(0,water,W,H-water,0,grad(0,water,0,H,"#42bac0","#126489","#163e64"));
@@ -747,15 +1130,7 @@ function landscape() {
         c.restore();
       }
     }
-    for(let i=0;i<120;i++) {
-      const x=i*157.85%W,y=ground+(i*57.64)%(H-ground);
-      local(x,y,.46+i%4*.16,()=>{
-        path("M0 0 Q-5 -8 -9 -8 L-2 -5 L-3 -15 L2 -4 L9 -11 L4 0","#23472b50");
-        if(i%6===0) {
-          oval(-5,-6,5,2,"#fff3cd"); oval(-5,-6,2,5,"#fff3cd"); oval(-5,-6,2,2,"#f1a127");
-        }
-      });
-    }
+    turf();
   }
 }
 function gear(x,y,r) {
@@ -797,9 +1172,215 @@ function boards(y,h) {
   }
   rect(0,y+h,W,9,2,"#643623");
 }
+function meadow() {
+  rect(0,0,W,H,0,grad(0,0,0,ground,"#46a3df","#a5dcf1","#fff3c8"));
+  glow(W*.2,ground*.66,ground*.6,"#fffbd2");
+  clouds("#ffffffb8");
+  hills(["#a5d3b4","#82c188","#5fa862"]);
+  local(W*.74,ground+4,ground/265,()=>{
+    path("M-31 6 Q-23 -50 -19 -104 H19 Q23 -50 31 6Z",grad(-30,0,30,0,"#d9c4a2","#fffaf0","#f3e2c6","#a98f77"),"#7d6654",2);
+    for(const y of [-22,-52,-80]) path("M"+(-28+(-y)*.09)+" "+y+" Q0 "+(y+6)+" "+(28+y*.09)+" "+y,null,"#8d745a3d",1.5);
+    path("M-10 5 V-19 A10 10 0 0 1 10 -19 V5Z","#8a5230","#5e3826",2);
+    rect(-6,-68,12,15,5,"#4d5f7c","#fff3d8",2);
+    path("M-24 -101 Q-20 -131 0 -134 Q20 -131 24 -101 Q0 -95 -24 -101",grad(-24,0,24,0,"#8d2f2c","#df5a43","#7a2530"),"#5e2430",2);
+  });
+  for(const [x,k] of [[.03,1.15],[.17,.78],[.5,.6],[.93,1.05]]) tree(W*x,ground+9,ground/250*k);
+  rect(0,ground,W,H,0,grad(0,ground,0,H,"#cfe46f","#93c451","#4d8a45"));
+  path("M"+W*.7+" "+ground+" Q"+W*.72+" "+(ground+(H-ground)*.3)+" "+W*.44+" "+(ground+(H-ground)*.5)+" T"+W*.3+" "+H+" H"+W*.6+" Q"+W*.5+" "+(ground+(H-ground)*.75)+" "+W*.68+" "+(ground+(H-ground)*.5)+" T"+W*.75+" "+ground,"#ffeeb873");
+  turf();
+}
+function tree(x,y,s) {
+  local(x,y,s,()=>{
+    path("M-7 4 Q-2 -20 -7 -48 H7 Q2 -20 9 4Z",grad(-8,0,8,0,"#6b4327","#a8713f","#573722"));
+    for(const [a,b,r,color] of [[-25,-55,24,"#37803f"],[25,-54,24,"#2f7439"],[0,-50,24,"#37803f"],[-15,-77,24,"#4b9a48"],[15,-79,23,"#438f45"],[-3,-88,20,"#5fb053"]])
+      oval(a,b,r,r*.9,color);
+    path("M-35 -63 Q-31 -80 -19 -84 M-14 -100 Q-4 -107 7 -101",null,"#a3dc8a80",5);
+  });
+}
+function mill() {
+  local(W*.74,ground+4-ground/265*112,ground/265,()=>{
+    for(let i=0;i<4;i++) {
+      c.rotate(TAU/4);
+      rect(-2.5,-84,5,84,2,"#7b4c2e","#4d2f22",1);
+      rect(2,-81,19,59,2,"#fff7e2","#80614a",1.5);
+      for(let y=-69;y<-25;y+=12) segment(3,y,20,y,"#b99a7a",1.2);
+      segment(11.5,-80,11.5,-23,"#b99a7a",1.2);
+    }
+    oval(0,0,6,6,brass,ink,2);
+  },now/2600);
+}
+const scatter=k=>Math.abs(Math.sin(k*12.9898)*43758.5453)%1;
+function cottage() {
+  rect(0,0,W,H,0,grad(0,0,0,H,"#fbeccb","#f3d9a8","#dcb47f"));
+  for(let i=0;i<60;i++) path("M"+scatter(i)*W+" "+scatter(i+99)*H+" q"+(8+i%9)+" -4 "+(19+i%17)+" 1",null,"#c99d6238",2);
+  const w=Math.min(W*.3,ground*.6),h=ground*.62,y=ground*.36;
+  local(W/2,y,1,()=>{
+    for(const side of [-1,1]) {
+      // Okiennica z wyciętym sercem.
+      rect(side*w*1.02-(side<0?w*.5:0),-6,w*.5,h+12,4,grad(0,0,0,h,"#4b9cc7","#2b74a6"),"#1d4f78",3);
+      for(let i=1;i<4;i++) segment(side*w*1.02+side*w*.125*i,0,side*w*1.02+side*w*.125*i,h,"#1d4f7855",1.5);
+      local(side*w*1.27,h*.3,w/120,()=>path("M0 14 C-25 -6 -11 -20 0 -8 C11 -20 25 -6 0 14","#fdf2d6"));
+    }
+    c.save();
+    c.beginPath(); c.roundRect(-w,0,2*w,h,5); c.clip();
+    rect(-w,0,2*w,h,0,grad(0,0,0,h,"#7cc8ee","#d9f2f4"));
+    oval(-w*.4,h*.98,w*.9,h*.34,"#93c97f"); oval(w*.55,h*1.04,w*.8,h*.46,"#6fb268");
+    tree(w*.52,h*.8,h/190);
+    glow(-w*.45,h*.28,h*.5,"#fffbd2");
+    c.restore();
+    rect(-w,0,2*w,h,5,null,"#2f7fb2",11);
+    segment(0,4,0,h-4,"#2f7fb2",7); segment(-w+4,h*.45,w-4,h*.45,"#2f7fb2",6);
+    rect(-w-5,-5,2*w+10,h+10,8,null,"#1d4f78",2);
+    // Firanka w kratkę i doniczka na parapecie.
+    for(let i=0;i<8;i++) path("M"+(-w+i*w/4)+" -2 h"+w/4+" v"+h*.2+" q"+(-w/8)+" "+h*.09+" "+(-w/4)+" 0Z",i%2?"#fff6e4":"#e2574c","#a83c3a",1);
+    rect(-w-14,h+2,2*w+28,11,4,grad(0,h,0,h+13,"#f0c184","#a9683a"),"#6f4124",2);
+    local(-w*.55,h+2,h/170,()=>{
+      for(const [a,b,color] of [[-13,-40,"#e8524a"],[2,-51,"#f2a93b"],[15,-38,"#e8524a"]]) { segment(0,-14,a,b,"#3f8a45",3); oval(a,b,8,8,color); oval(a,b,3,3,"#fff2b8"); }
+      path("M-15 -20 H15 L10 0 H-10Z",grad(-15,0,15,0,"#a3512f","#dd8452","#93452a"),"#66331f",2);
+    });
+  });
+  // Belki domu zostają na wierzchu ściany.
+  const beam=(x,y,X,Y)=>rect(x,y,X,Y,3,X>Y?grad(0,y,0,y+Y,"#a96b3e","#6d3f25"):grad(x,0,x+X,0,"#a96b3e","#7d4a2b"),"#4e2c1c",2);
+  beam(-4,-4,W+8,ground*.2); beam(-5,0,15,H); beam(W-10,0,15,H);
+}
+function cave() {
+  rect(0,0,W,H,0,grad(0,0,0,ground*1.05,"#2f5fb4","#54b9dc","#c8f7ff"));
+  glow(W*.5,ground*.98,ground*.8,"#ffffffd0");
+  // Trzy skalne wejścia, jedno w drugim: im bliżej, tym ciemniej. Z każdego zwisają sople.
+  ["#4d63b0","#343f86","#22264f"].forEach((color,i)=>{
+    c.beginPath(); c.rect(0,0,W,H);
+    const open=.3+i*.09, tall=.6+i*.15;
+    for(let a=0;a<=TAU+.01;a+=TAU/72) {
+      const rough=1+.05*Math.sin(a*7+i*2)+.035*Math.sin(a*13+i)+.02*Math.cos(a*29);
+      const x=W*.5+Math.cos(a)*W*open*rough, y=ground*1.02+Math.sin(a)*ground*tall*rough;
+      a?c.lineTo(x,y):c.moveTo(x,y);
+    }
+    c.fillStyle=color; c.fill("evenodd");
+    for(let j=0;j<6+i;j++) {
+      const x=W*((j+.3+i*.2)/(6+i)), side=Math.abs(x/W-.5)*2, r=9+(j*7+i*5)%8, long=ground*(.56+.3*side+((j*37+i*11)%10)/60);
+      path("M"+(x-r*2.6)+" 0 Q"+(x-r*.9)+" "+long*.72+" "+x+" "+long+" Q"+(x+r)+" "+long*.72+" "+(x+r*2.6)+" 0Z",color);
+      segment(x-r*.45,long*.4,x-1.5,long*.88,"#b9ccff30",2.5);
+    }
+  });
+  c.beginPath(); c.moveTo(0,H);
+  for(let x=0;x<=W+6;x+=6) c.lineTo(x,ground*(1.02+.018*Math.sin(x*.023)+.008*Math.sin(x*.09)));
+  c.lineTo(W,H);
+  finish(grad(0,ground,0,H,"#6a70bd","#403f86","#24244f"));
+  for(let i=0;i<34;i++) {
+    const x=i*149.3%W,y=ground*1.08+(i*71.7)%(H-ground);
+    path("M"+x+" "+y+" q"+(12+i%14)+" -6 "+(26+i%21)+" 1 q-9 5 "+(-26-i%21)+" -1",i%3?"#1f1f4840":"#a5b1ec4d");
+  }
+  for(const [x,k] of [[-.01,1],[.13,.62],[.89,.7],[1.02,1.1]]) local(W*x,ground*1.12,ground/230*k,()=>{
+    oval(4,7,46,10,"#1b1c4460");
+    path("M-34 4 Q-15 -10 -8 -66 Q0 -88 6 -62 Q13 -12 33 4 Q0 16 -34 4",grad(-20,0,24,0,"#8d9be0","#5560ae","#2b2f68"));
+  });
+}
+function terrace() {
+  rect(0,0,W,H,0,grad(0,0,0,ground,"#141a47","#3b3f8f","#a86aa0","#f7b98a"));
+  for(let i=0;i<70;i++) oval(scatter(i)*W,scatter(i+70)*ground*.8,.7+i%3*.5,.7+i%3*.5,"#fff6dcd0");
+  local(W*.5,ground*.62,ground/330,()=>{
+    glow(0,0,110,"#fff3c4b0");
+    oval(0,0,38,38,"#fff4cf","#e4cf9c",2);
+    for(const [x,y,r] of [[-12,-9,8],[11,5,10],[-7,15,5],[14,-17,4]]) oval(x,y,r,r*.9,"#ecd9a8");
+  });
+  hills(["#5a4f8f","#453f7c","#312f63"]);
+  for(let i=0;i<16;i++) rect(i*61.7%W,ground*(.84+(i*7%10)/90),4,5,1,"#ffd977");
+  // Blanki i kamienna posadzka tarasu.
+  const wall=ground*.93,tooth=Math.max(34,W/11);
+  for(let x=-tooth*.3;x<W;x+=tooth*1.55) {
+    rect(x,wall-tooth*.62,tooth,tooth*.8,4,grad(x,0,x+tooth,0,"#8f88b4","#c5b9d3","#776f9f"),"#4d4775",2);
+    rect(x-3,wall-tooth*.68,tooth+6,8,3,"#d3c7dc","#4d4775",1.5);
+  }
+  rect(-4,wall,W+8,H,0,grad(0,wall,0,H,"#a79dc0","#726b9b","#4a4675"),"#4d4775",2);
+  for(let row=0,y=wall+13;y<H;row++) {
+    const h=18+row*7;
+    segment(0,y,W,y,"#3c386955",2);
+    for(let x=(row%2?0:h)-h;x<W+h;x+=h*2.1) segment(W/2+(x-W/2)*(1-9/h),y,x,y+h,"#3c386955",2);
+    y+=h;
+  }
+}
+// Każdy odczytany zwój coś w tym miejscu zostawia, przy brzegach i między rzeczami.
+const tallSpots=[[.05,.17],[.95,.21],[.5,.12],[.06,.5],[.94,.53],[.5,.44],[.05,.81],[.95,.84],[.5,.76],[.18,.95],[.82,.96],[.33,.99]];
+const wideSpots=[[.03,.24],[.97,.28],[.25,.97],[.75,.98],[.97,.66],[.03,.62],[.64,.97],[.36,.99],[.335,.2],[.665,.25],[.665,.64],[.335,.6]];
+function spot(i,drawing) {
+  const [x,y]=(wide?wideSpots:tallSpots)[i];
+  local(W*x,ground+(H-ground)*y,Math.max(.62,Math.min(1,W/520)),drawing);
+}
+function flower(i) {
+  const color=["#e8473f","#7a5bd6","#ff9c2f","#f06fae"][i%4];
+  spot(i,()=>{
+    path("M0 0 Q-3 -20 1 -39 M0 -9 Q-14 -13 -18 -25 Q-3 -25 0 -9 M0 -14 Q14 -18 17 -30 Q3 -29 0 -14","#4c9440","#2c6a33",2.5);
+    for(let k=0;k<6;k++) local(1,-43,1,()=>oval(0,-11,7,10,color,"#0002",1),k*TAU/6);
+    oval(1,-43,7,7,"#ffd84f","#b9771f",1.5);
+  });
+}
+// Girlanda pod pierwszą półką: po jednej chorągiewce z malowanym kwiatem.
+function pennant(i) {
+  const color=["#d8443d","#2f7fb2","#ef9a2e","#4f9a4a"][i%4],w=W/12;
+  local(w*(i+.5),ground+size*.46+7,1,()=>{
+    path("M"+-w/2+" 0 Q0 9 "+w/2+" 0",null,"#6d3f25",2.5);
+    path("M-13 3 Q0 7 13 3 L0 35Z",color,"#5b3428",1.5);
+    for(let k=0;k<5;k++) local(0,14,1,()=>oval(0,-4,2.4,3.4,"#fff6e0"),k*TAU/5);
+    oval(0,14,2.2,2.2,"#ffd84f");
+  });
+}
+function crystal(i) {
+  const [light,mid,dark]=[["#d6fbff","#4ed0ec","#1f7fbf"],["#ffe0fb","#ea7fdc","#9a3fb0"],["#fff3bd","#ffc648","#cf7d1c"],["#d9ffd9","#6fe08c","#2a9a63"]][i%4];
+  spot(i,()=>{
+    glow(0,-22,52,mid+"66");
+    for(const [x,h,turn] of [[-15,34,-.42],[16,38,.38],[0,56,.04]]) local(x,0,1,()=>{
+      path("M-9 0 V"+(-h+12)+" L0 "+-h+" L9 "+(-h+12)+" V0Z",mid,dark,2);
+      path("M-9 0 V"+(-h+12)+" L0 "+-h+" L-2 "+(-h+15)+" V0Z",light);
+      path("M4 0 V"+(-h+16)+" L9 "+(-h+12)+" V0Z",dark+"80");
+    },turn);
+  });
+}
+function lantern(i) {
+  spot(i,()=>{
+    glow(0,-23,60,["#ffd977a0","#ffb36ba0","#fff0a8a0"][i%3]);
+    path("M-12 -42 Q0 -66 12 -42",null,"#2f2c4c",3);
+    path("M-13 -5 L-10 -38 H10 L13 -5Z","#ffe9a3","#2f2c4c",3);
+    path("M0 -10 Q-9 -16 0 -33 Q9 -16 0 -10","#ff9d2e");
+    path("M-15 -38 L0 -49 L15 -38Z M-16 -5 H16 V1 H-16Z","#4b4672","#2f2c4c",2);
+  });
+}
+function stump(x,y,s) {
+  local(x,y,s,()=>{
+    oval(0,14,80,18,"#25433145");
+    path("M-66 -3 Q-68 13 -76 19 Q-40 27 0 25 Q42 27 75 19 Q67 13 66 -3Z",grad(-70,0,70,0,"#6a4329","#a9713f","#7d4f2e","#563521"),"#452a1c",2);
+    for(const x of [-48,-24,3,27,50]) segment(x,9,x-2,21,"#452a1c66",2);
+    oval(0,-4,68,17,grad(0,-21,0,13,"#ffe6b4","#dba765"),"#5f3b23",2);
+    for(const r of [.72,.45,.2]) oval(-3,-4,68*r,17*r,null,"#a56f3b80",1.6);
+  });
+}
+function stone(x,y,s) {
+  local(x,y,s,()=>{
+    oval(0,6,79,18,"#25433152");
+    oval(0,1,76,19,"#867564","#514f47",2);
+    oval(0,-4,76,18,grad(0,-23,0,13,"#fff0c7","#c4ac87"),"#81644d",1.5);
+    path("M-59 -15 L-49 -7 L-49 10 M31 13 L25 6 L35 0 M-4 -21 L-11 -16 L-7 -11",null,"#997e6180");
+  });
+}
+function gifts(p) {
+  if(p.gift) p.ids.filter(id=>state.done.includes(id)).forEach((_,i)=>p.gift(i));
+}
+// Obrazek miejsca na mapę, malowany tym samym pędzlem co plansza. Na okładce książki stoi też jej bohater.
+function miniature(p,w=270,h=150,hero="") {
+  const view=document.createElement("canvas"),kept=[c,W,H,ground,size];
+  view.width=w; view.height=h;
+  c=view.getContext("2d");
+  c.scale(.6,.6);
+  [W,H,ground,size]=[w/.6,h/.6,h*1.1,0];
+  p.paint(); gifts(p); p.live?.();
+  if(hero) hero.split(" ").forEach((id,i)=>local(W*(i?.8:.44),H*(i?.8:.6),Math.min(W,H)/(i?330:190),()=>{
+    oval(0,57,60,9,"#29152852");
+    drawProp(prop(id));
+  }));
+  [c,W,H,ground,size]=kept;
+  return view;
+}
 function paintWorld() {
-  if(realm===1) workshop();
-  else landscape();
+  place.paint();
   for(const p of props) {
     if(p.row===mission().table) {
       if(!p.col) {
@@ -808,17 +1389,12 @@ function paintWorld() {
           rect(x-9,y,18,size*.64,5,"#ac5a2a","#562c27",3);
         boards(y,size*.23);
       }
-    } else if(realm===1||realm===2) {
+    } else if(place.shelves) {
       if(!p.col) boards(p.y+size*.24,size*.22);
-    } else {
-      local(p.x,p.y+size*.39,size/160,()=>{
-        oval(0,6,79,18,"#25433152");
-        oval(0,1,76,19,"#867564","#514f47",2);
-        oval(0,-4,76,18,grad(0,-23,0,13,"#fff0c7","#c4ac87"),"#81644d",1.5);
-        path("M-59 -15 L-49 -7 L-49 10 M31 13 L25 6 L35 0 M-4 -21 L-11 -16 L-7 -11",null,"#997e6180");
-      });
-    }
+    } else (place.stand||stone)(p.x,p.y+size*.39,size/160);
   }
+  gifts(place);
+  if(mission().dusk) rect(0,0,W,H,0,mission().dusk);
 }
 const ink="#412b30",brass="#ffce56";
 const colors={
@@ -835,7 +1411,7 @@ function key(color) {
   rect(-5,-13,10,26,4,metal,ink,3);
   oval(-37,-28,8,4,"#fff9");
 }
-function chest(color,a) {
+function chest(color,a,coins=true) {
   const body=enamel(color);
   rect(-58,1,116,57,6,body,ink,4);
   for(let i=0;i<3;i++) {
@@ -847,8 +1423,10 @@ function chest(color,a) {
   for(const x of [-41,41]) oval(x,52,2.4,2.4,ink);
   if(a) {
     oval(0,2,56,13,"#56332f",ink,3);
-    for(let i=0;i<18;i++) oval(Math.sin(i*53)*41,1-(i%5)*4,8,5,"#ffd853","#b77520",1);
-    glow(0,-10,86*a,"#fff9a3");
+    if(coins) {
+      for(let i=0;i<18;i++) oval(Math.sin(i*53)*41,1-(i%5)*4,8,5,"#ffd853","#b77520",1);
+      glow(0,-10,86*a,"#fff9a3");
+    }
   }
   c.save();
   c.translate(0,-a*45); c.scale(1,1-a*.22);
@@ -901,7 +1479,7 @@ function light(color,a) {
   rect(-47,34,94,25,7,metal,ink,4);
   segment(-35,41,33,41,"#fff9",3);
 }
-function animal(owl) {
+function animal(owl,asleep) {
   const fur=owl?"#985432":"#e58636";
   if(!owl) path("M9 29 Q45 37 39 7",null,ink,14);
   if(!owl) path("M9 29 Q45 37 39 7",null,fur,8);
@@ -920,9 +1498,12 @@ function animal(owl) {
     path("M-22 -28 L-15 -23 L-22 -19Z M22 -28 L15 -23 L22 -19Z","#ffb5a2");
   }
   for(const x of [-11,11]) {
-    oval(x,-7,owl?13:9,owl?14:10,owl?"#fff3c9":"#c3ee9c",ink,2);
-    oval(x,-6,owl?7:4,now%3600<130?1:8,"#242234");
-    if(now%3600>=130) oval(x+2,-9,2,2,"white");
+    if(asleep) path("M"+(x-8)+" -8 Q"+x+" 2 "+(x+8)+" -8",null,ink,3);
+    else {
+      oval(x,-7,owl?13:9,owl?14:10,owl?"#fff3c9":"#c3ee9c",ink,2);
+      oval(x,-6,owl?7:4,now%3600<130?1:8,"#242234");
+      if(now%3600>=130) oval(x+2,-9,2,2,"white");
+    }
     oval(x,36,7,4,brass,ink);
   }
   if(owl) path("M-6 2 H6 L0 10Z",brass,ink,2);
@@ -932,14 +1513,14 @@ function animal(owl) {
     path("M-7 7 Q-4 11 0 6 Q4 11 7 7 M-11 5 L-35 1 M-12 8 L-33 12 M11 5 L35 1 M12 8 L33 12",null,ink,2);
   }
 }
-function door(a) {
+function door(color,a) {
   const arch="M-48 61 V-16 A48 48 0 0 1 48 -16 V61Z";
   path(arch,"#ffda78","#483742",23);
   path(arch,"#fff9bf",grad(-51,0,51,0,"#918883","#f7dfb4","#a0918c"),15);
   if(a) glow(0,0,105*a,"#fff89c");
   c.save(); c.translate(-48,0); c.scale(1-a*.92,1); c.translate(48,0);
-  path(arch,grad(-45,0,46,0,"#6d3322","#c27739","#92461e"),ink,4);
-  for(let x=-32;x<=32;x+=16) segment(x,-13-Math.sqrt(44*44-x*x),x,59,"#5a2c20",2);
+  path(arch,color==="wood"?grad(-45,0,46,0,"#6d3322","#c27739","#92461e"):enamel(color),ink,4);
+  for(let x=-32;x<=32;x+=16) segment(x,-13-Math.sqrt(44*44-x*x),x,59,color==="wood"?"#5a2c20":"#2a1c2c70",2);
   for(const y of [-12,36]) {
     rect(-48,y,37,9,4,"#354451",ink);
     oval(-40,y+4,2,2,brass);
@@ -1010,21 +1591,28 @@ function vessel(color,jug) {
 }
 function drawProp(p,a=0) {
   const {type,color}=p;
+  // Smok patrzy do środka planszy, żeby ogień nie uciekał za ekran.
+  const turn=type==="dragon" && p.x>W*.6?-1:1;
   switch(type) {
     case "key": local(0,1-a*5,.99,()=>key(color),-.77+a*.9); break;
-    case "chest": chest(color,a); break;
+    // W książkach otwarta skrzynia jest pusta albo leży w niej to, o czym mówi tekst.
+    case "chest": chest(color,p.open?1:a,!place.pages || !p.open && !mission().inside); break;
     case "wheel":
       wheel(color,a);
-      if(!a && (level===7||level===15)) path("M-19 -58 L-7 -42 L-18 -35 L-1 -18",null,ink,6);
+      // Pęknięcie widać tylko przy zwojach: w książce to tekst mówi, które koło jest zepsute.
+      if(!a && !place.pages && mission().steps.some(([tool])=>tool==="hammer")) path("M-19 -58 L-7 -42 L-18 -35 L-1 -18",null,ink,6);
       break;
     case "torch": torch(); break;
-    case "door": door(a); break;
-    case "dragon": dragon(a); break;
+    case "door": door(color,a); break;
+    case "dragon": local(0,0,1,()=>{ c.scale(turn,1); dragon(a); }); break;
     case "hammer": local(0,0,.94,()=>hammer(color),.41+a*.77); break;
     case "lamp": light(color,a); break;
-    case "owl": case "cat": local(0,-a*4,1.42,()=>animal(type==="owl"),-.09*a); break;
+    case "owl": case "cat": local(0,-a*4,1.42,()=>animal(type==="owl",p.asleep),-.09*a); break;
     case "apple": fruit(color); break;
-    case "mug": case "jug": vessel(color,type==="jug"); break;
+    case "mug": case "jug":
+      vessel(color,type==="jug");
+      if(p.full) oval(-5,-36,38,8,"#6cc9f3","#2f93cf",2);
+      break;
     case "basket": basket(color,false); break;
     case "fish":
       path("M-30 0 L-68 -34 Q-54 0 -68 34Z","#ffc04d",ink,4);
@@ -1035,10 +1623,10 @@ function drawProp(p,a=0) {
       break;
     case "book":
       local(0,0,1,()=>{
-        rect(-45,-51,91,117,6,"#703247",ink,4);
+        rect(-45,-51,91,117,6,color==="red"?"#703247":colors[color][2],ink,4);
         rect(-40,44,84,15,4,"#fff5cd",ink,3);
-        rect(-47,-62,93,106,7,enamel("red"),ink,4);
-        segment(-31,-59,-31,42,"#782731",5);
+        rect(-47,-62,93,106,7,enamel(color),ink,4);
+        segment(-31,-59,-31,42,color==="red"?"#782731":"#1a2f6b",5);
         rect(-20,-47,53,74,3,null,brass,4);
         path("M7 -33 L23 -10 L7 13 L-9 -10Z",brass);
         path("M14 48 H29 V72 L22 66 L14 72Z","#3f9995",ink,2);
@@ -1052,34 +1640,55 @@ function drawProp(p,a=0) {
       path("M-54 -13 H54 M-28 -42 L-21 -13 L0 47 L21 -13 L28 -42 M-21 -13 L0 -42 L21 -13",null,"#d4fffc",3);
       break;
   }
-  if(p.cargo) local(type==="basket"?0:28,type==="basket"?-19:33,.55,()=>drawProp(p.cargo));
+  if(p.cargo) {
+    // Z kubka, dzbana i skrzyni rzecz wystaje: resztę zasłania przednia ścianka.
+    const [x,y,r]={basket:[0,-19],mug:[-5,-37,35],jug:[-11,-55,33],chest:[0,2,54]}[type]||[28*turn,33];
+    c.save();
+    if(r) { c.beginPath(); c.rect(-90,-200,180,200+y); c.ellipse(x,y,r,r*.24,0,0,TAU); c.clip(); }
+    // To, co było w skrzyni, rośnie razem z podnoszonym wiekiem.
+    local(x,r?y-10:y,.55*(type==="chest" && !p.open?a:1),()=>drawProp(p.cargo));
+    c.restore();
+  }
   if(type==="basket") basket(color,true);
 }
 function sparkle(x,y,r) {
   local(x,y,r,()=>path("M0 -1 Q.1 -.1 1 0 Q.1 .1 0 1 Q-.1 .1 -1 0 Q-.1 -.1 0 -1","#fffaca"));
 }
+function waves() {
+  for(let i=0;i<20;i++) {
+    const t=now/770+i*37;
+    segment((i*81)%W,ground*.9+9*Math.sin(t),(i*81)%W+13+8*Math.cos(t),ground*.9+9*Math.sin(t),"#fffadedb",2);
+  }
+}
+function sparkles() {
+  for(let i=0;i<18;i++) {
+    const t=now/1300+i*83;
+    const x=(W*(i+.4)/18)+8*Math.sin(t),y=(i*157)%H+19*Math.cos(t);
+    sparkle(x,y,2.4+2.2*Math.sin(2*t));
+  }
+}
+// Kartka z nazwą wskazanej rzeczy: ślad próby do porównania ze zwojem.
+function tag(text) {
+  const words=text.toUpperCase().split(" "),y=70-words.length*30;
+  c.font='900 27px "Trebuchet MS",Arial,sans-serif';
+  c.textAlign="center"; c.textBaseline="middle";
+  const w=Math.max(...words.map(word=>c.measureText(word).width))+26;
+  rect(-w/2,y,w,words.length*30+8,8,"#fff6da","#8a552f",3);
+  c.fillStyle="#183e4c";
+  words.forEach((word,i)=>c.fillText(word,0,y+20+i*30));
+}
 function draw() {
   c.drawImage(background,0,0,W,H);
-  if(realm===2) {
-    for(let i=0;i<20;i++) {
-      const t=now/770+i*37;
-      segment((i*81)%W,ground*.9+9*Math.sin(t),(i*81)%W+13+8*Math.cos(t),ground*.9+9*Math.sin(t),"#fffadedb",2);
-    }
-  }
-  if(realm===3||realm===0) {
-    for(let i=0;i<18;i++) {
-      const t=now/1300+i*83;
-      const x=(W*(i+.4)/18)+8*Math.sin(t),y=(i*157)%H+19*Math.cos(t);
-      sparkle(x,y,2.4+2.2*Math.sin(2*t));
-    }
-  }
+  place.live?.();
   for(const p of props) {
     if(p.openChest) local(p.x,p.y+size*.1,size/205,()=>chest(p.openChest,1));
     if(p.delivered) continue;
     const age=miss?now-miss.at:Infinity;
     const wobble=(miss?.to||miss?.from)===p;
     const dx=wobble && age<410?Math.sin(age*.055)*size*.06*(1-age/410):0;
-    const t=p.at===undefined?0:Math.min(1,(now-p.at)/620);
+    // Trafiona rzecz gaśnie, gdy zwój pyta o drugie słowo.
+    const t=p.at!==undefined?Math.min(1,(now-p.at)/620):p.off?Math.max(0,1-(now-p.off)/300):0;
+    const jump=now-p.hop<420?22*Math.sin((now-p.hop)/420*Math.PI):0;
     const a=t*t*(3-2*t);
     local(p.x+dx,p.y,size/160,()=>{
       oval(0,57,p.small?35:60,9,"#29152852");
@@ -1093,7 +1702,8 @@ function draw() {
       if(a) glow(0,0,100*a,"#ffef7a");
       if(drag?.p===p && drag.moved) return;
       if(miss?.from===p && miss.to && age<430) return;
-      local(0,p.small?20:p.openChest?-22:0,p.small ? .64 : p.openChest ? .72 : 1,()=>drawProp(p,a));
+      local(0,(p.small?20:p.openChest?-22:0)-jump,p.small ? .64 : p.openChest ? .72 : 1,()=>drawProp(p,a));
+      if(wobble && mission().ask) tag(line(p.id));
       if(a && t<1) for(let j=0;j<10;j++) {
         const angle=j*TAU/10+now/2000;
         sparkle(Math.cos(angle)*73,Math.sin(angle)*70,5+Math.sin(j*19+now/150)*3);
@@ -1122,6 +1732,14 @@ function frame(stamp) {
     if(!won&&!document.getElementById("kidsStart")) elapsed+=dt;
     if(won&&now-wonAt>=950) $("next").hidden=false;
     if(leaveAt && now>=leaveAt) start(state.detour.at);
+    if(readUntil && now>=readUntil) {
+      readUntil=null;
+      const {ask,quiz}=mission();
+      if(ask) asked=nextWord();
+      else step=quiz?moves%3:step+1;
+      if(ask||quiz) for(const p of props) if(p.at!==undefined) { p.at=undefined; p.off=now; }
+      sync();
+    }
     if(!$("message").hidden && now>noticeUntil) {
       $("message").hidden=true;
       $("cue").hidden=won;
@@ -1149,7 +1767,9 @@ function sound(type) {
     osc.connect(gain).connect(audio.destination);
     osc.start(t); osc.stop(t+duration);
   }
+  if(type==="scroll") { tone(440,440,0,.12); return; }
   if(type==="step") { tone(523,659,0,.24); return; }
+  if(type==="seal") { tone(170,62,.16,.14,"triangle",.16); tone(523,659,.2,.26); return; }
   if(type==="try") { tone(380,310,0,.26); return; }
   if(type==="chest") {
     tone(86,45,0,.68,"triangle",.09);
@@ -1167,6 +1787,11 @@ canvas.addEventListener("pointerdown",e=>{
   const p=hit(e);
   if(!p) return;
   unlock();
+  if(readUntil) {
+    // Drugie stuknięcie w trafiony obrazek to nie nowa próba. Inny obrazek od razu odsłania polecenie.
+    if(p.at===undefined) readUntil=now;
+    return;
+  }
   const canDrag=needsDrag();
   miss=null;
   drag={p,moved:false};
@@ -1179,10 +1804,13 @@ canvas.addEventListener("pointerdown",e=>{
     onEnd(event,{moved}) {
       const target=hit(event);
       drag=null;
-      if(!target) return;
-      if(target===p) {
-        if(!moved || !canDrag) attempt(p,null);
-      } else if(canDrag && moved) attempt(p,target);
+      if(!canDrag) {
+        if(target===p) attempt(p,null);
+      } else if(moved && target && target!==p) attempt(p,target);
+      else {
+        hop(p);
+        if(!moved && KidsVoice.remind("drag")) say("drag");
+      }
     },
     onCancel() { drag=null; }
   });
@@ -1194,7 +1822,7 @@ document.addEventListener("visibilitychange",()=>{
   previous=undefined;
   if(document.hidden) { gesture?.cancel(); KB.stopSpeak(); }
 });
-start(course.gap ?? (Number.isInteger(state.level)&&state.level>=1&&state.level<=16?state.level:1));
+start(course.gap ?? (ORDER.includes(state.level)?state.level:1));
 new ResizeObserver(resize).observe(canvas);
 requestAnimationFrame(frame);
 </script>

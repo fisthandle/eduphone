@@ -57,7 +57,7 @@ export async function glassFlow(browser,{attachKidsEnv,startGame,goNext,assert})
       const element=document.querySelector(sel);
       if (!element || element.disabled) return;
       const r=element.getBoundingClientRect(), x=r.x+r.width/2, y=r.y+r.height/2;
-      if (r.width>=44 && r.height>=44 && element.contains(document.elementFromPoint(x,y))) return [x,y];
+      if (element.offsetWidth>=44 && element.offsetHeight>=44 && element.contains(document.elementFromPoint(x,y))) return [x,y]; // wciśnięty przycisk jest przez chwilę mniejszy
     },selector);
     if (!xy) throw Error("Niedostępny przycisk "+selector+" na obrazku "+await p.textContent("#lvlLabel"));
     await p.touchscreen.tap(...xy);

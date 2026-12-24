@@ -139,12 +139,19 @@
   }
   #rules { min-height:44px; top:7px; background:#fffcf0f5; color:#43311e; padding:4px 12px; font-size:clamp(16px,4.9vw,21px); line-height:1.35; border:2px solid #e8ca83; border-radius:16px; box-shadow:0 3px 0 #64462838; }
   #bubble { top:9%; width:max-content; max-width:94%; padding:8px 14px; background:#fffbe9; border:3px solid #edac3e; border-radius:18px; font-size:16px; white-space:normal; box-shadow:0 4px 8px #33231238; pointer-events:none; }
+  #rules .hot { padding:0 5px; border-radius:10px; background:#ffd9cf; box-shadow:0 0 0 3px #d7302f; }
   #go { bottom:14px; font-size:23px; padding:9px 24px; color:white; background:linear-gradient(#79d94d,#309535); text-shadow:0 2px #1e7625; border:3px solid #fff9db; border-radius:24px; box-shadow:0 5px 0 #1e692b,0 8px 14px #14332750; }
   #easier { position:absolute; bottom:10px; left:6px; background:#fff3bd; font-size:14px; }
   #go:active { transform:translate(-50%,3px); }
   #go.lit { outline:5px solid #ffdb28; }
   #go:disabled { filter:saturate(.6); }
-  .picker-grid { grid-template-columns:repeat(4,1fr); max-width:400px; }
+  .picker { padding-inline:8px; }
+  .picker-grid { grid-template-columns:minmax(0,1fr); max-width:400px; gap:4px; }
+  .chapter { display:grid; grid-template-columns:repeat(7,minmax(44px,1fr)); gap:3px; align-items:center; text-align:center; font-size:15px; font-weight:900; white-space:nowrap; }
+  .chapter .p-btn { height:44px; padding:1px; gap:0; justify-content:center; font-size:16px; line-height:1.1; border-width:2px; border-radius:12px; }
+  .chapter .p-btn span + span { font-size:11px; }
+  #rules.fresh { animation:fresh 1s ease-in-out 3; }
+  @keyframes fresh { 50% { background:#ffe27a; box-shadow:0 0 0 6px #ffcf13; } }
   .v-demo { font-size:27px; white-space:nowrap; }
   .v-title { font-size:19px; }
   .v-play,.v-speak { padding:12px 9px; font-size:18px; white-space:nowrap; }
@@ -153,7 +160,7 @@
     .app { padding-inline:5px; }
     .btns,.badges { gap:3px; }
     .badge { font-size:13px; padding-inline:3px; }
-    .hud { padding-left:61px; }
+    .hud { padding-left:63px; }
   }
   @media(orientation:landscape) {
     .app { flex-direction:row; padding:6px 10px 8px; gap:8px; }
@@ -163,7 +170,7 @@
     .btn { font-size:20px; }
     .badge { font-size:16px; padding:3px; }
     .picker { padding:8px 16px 8px 70px; gap:9px; }
-    .picker-grid { grid-template-columns:repeat(8,1fr); max-width:660px; }
+    .picker-grid { grid-template-columns:repeat(2,minmax(0,1fr)); max-width:740px; column-gap:16px; }
     .v-legend { grid-template-columns:repeat(4,1fr); }
     .v-item { padding:4px; }
     #rules { top:5px; font-size:18px; }
@@ -179,7 +186,7 @@
   <div class="side">
     <div class="hud">
       <div class="badges">
-        <button class="badge" id="lvlLabel">1/16</button>
+        <button class="badge" id="lvlLabel">1</button>
         <div class="badge moves" id="moveLabel">0</div>
       </div>
       <div class="btns">
@@ -224,7 +231,7 @@ const KB = {
   }
 };
 
-function openLevelPicker(total, curIdx, state, onPick) {
+function openLevelPicker(curIdx, state, onPick) {
   let el = document.getElementById("lvlPicker");
   if (!el) {
     el = document.createElement("div");
@@ -236,19 +243,25 @@ function openLevelPicker(total, curIdx, state, onPick) {
   }
   const grid = document.getElementById("lvlPickerGrid");
   grid.innerHTML = "";
-  const maxU = Math.min(total - 1, Math.max(0, state.maxUnlocked || 0));
+  const open = stepOf(state.maxUnlocked) + 2; // trudną planszę można ominąć
   const doneSet = new Set(state.solved || []);
-  for (let i = 0; i < total; i++) {
-    const b = document.createElement("button");
-    const isDone = doneSet.has(i);
-    const unlocked = i <= maxU;
-    b.disabled = !unlocked;
-    b.className = "p-btn" + (isDone ? " done" : "") + (i === curIdx ? " cur" : "") + (!unlocked ? " locked" : "");
-    b.innerHTML = "<span>" + (i + 1) + "</span><span style='font-size:14px'>" + (isDone ? "⭐" : unlocked ? "▶" : "🔒") + "</span>";
-    if (unlocked) {
-      b.onclick = () => { el.classList.remove("show"); KB.logAction("level_pick", { level: i + 1 }); onPick(i); };
+  for (const [icon, boards] of CHAPTERS) {
+    const row = document.createElement("div");
+    row.className = "chapter";
+    row.innerHTML = '<span aria-hidden="true">' + icon + "</span>";
+    grid.appendChild(row);
+    for (const i of boards) {
+      const b = document.createElement("button");
+      const isDone = doneSet.has(i);
+      const unlocked = stepOf(i) <= open;
+      b.disabled = !unlocked;
+      b.className = "p-btn" + (isDone ? " done" : "") + (i === curIdx ? " cur" : "") + (!unlocked ? " locked" : "");
+      b.innerHTML = "<span>" + stepOf(i) + "</span><span>" + (isDone ? "⭐" : unlocked ? "▶" : "🔒") + "</span>";
+      if (unlocked) {
+        b.onclick = () => { el.classList.remove("show"); KB.logAction("level_pick", { level: i + 1 }); onPick(i); };
+      }
+      row.appendChild(b);
     }
-    grid.appendChild(b);
   }
   el.classList.add("show");
 }
@@ -259,39 +272,88 @@ const icons = {
   grain:"🌾", dog:"🐶", cat:"🐱", mouse:"🐭", cheese:"🧀", knight:"🛡️", dragon:"🐲",
   kid:"🧒", hiker:"🧑‍🌾", farmer:"👨‍🌾"
 };
-const classRule = "Pary z krzyżykiem nie mogą zostać bez rolnika. Czasem trzeba zabrać kogoś z powrotem.";
-function farm(names, cap = 1, warnings = []) {
-  return { names, cap, warnings, farmer:true, speech:warnings.length ? classRule + (cap===2 ? " Możesz zabrać dwóch pasażerów." : " Zabierz jednego pasażera.") :
-    "Dotknij zwierzątka, a potem naciśnij Płyń. Rolnik może wrócić sam po następne zwierzątko." };
+// Lektor mówi tylko całe zdania z tej tabeli, bo tylko takie da się nagrać.
+const LINES = {
+  pl: {
+    first: "Przepraw wszystkich na drugi brzeg!",
+    how: "Przeciągnij zwierzę do łódki, a potem łódkę na drugi brzeg.",
+    pairs: "Przepraw wszystkich. Pary z krzyżykiem potrzebują rolnika.",
+    swap: "Kogo zabrać z powrotem?",
+    swapHow: "Ta para nie może zostać sama. Rolnik musi zabrać kogoś z powrotem.",
+    two: "Teraz łódka ma dwa miejsca!",
+    twoHow: "Łódka ma dwa miejsca. Rolnik może zabrać dwoje naraz.",
+    crew: "Rolnik odpoczywa. Ktoś musi wiosłować!",
+    crewHow: "Łódka ma dwa miejsca i nie popłynie pusta. Ktoś musi nią wrócić po resztę.",
+    load: "Przepraw wszystkich. Nie przeciąż łódki!",
+    weigh: "Liczby pokazują ciężar w grze. Łódka ma dwa miejsca i uniesie razem tyle, ile pokazuje waga na górze.",
+    max10: "Dotknij pasażerów. Liczby pokazują ich ciężar w grze. Łódka ma dwa miejsca i uniesie razem najwyżej dziesięć. Kto przywiezie łódkę z powrotem?",
+    max12: "Dotknij pasażerów. Liczby pokazują ich ciężar w grze. Łódka ma dwa miejsca i uniesie razem najwyżej dwanaście. Kto przywiezie łódkę z powrotem?",
+    cat: "Tam, gdzie są koty, psów nie może być więcej niż kotów.",
+    knight: "Tam, gdzie są rycerze, smoków nie może być więcej niż rycerzy.",
+    bridge: "Zdążcie z latarnią przez most. Para idzie w tempie wolniejszej osoby.",
+
+    wolf_goat: "Wilk goni kozę!",
+    goat_cabbage: "Koza chce zjeść kapustę!",
+    fox_goose: "Lis goni gęś!",
+    goose_grain: "Gęś podjada ziarno!",
+    dog_cat: "Pies goni kota!",
+    cat_mouse: "Kot goni mysz!",
+    mouse_cheese: "Mysz podjada ser!",
+    dog: "Psów jest więcej niż kotów!",
+    dragon: "Smoków jest więcej niż rycerzy!",
+
+    back: "Wróć po resztę!",
+    away: "Tutaj nie ma łódki!",
+    lampAway: "Latarnia jest po drugiej stronie!",
+    full: "Brakuje miejsca. Co możesz zmienić?",
+    row: "Kto będzie wiosłować?",
+    lamp: "Kto weźmie latarnię?",
+    heavy: "Za ciężko! Łódka by zatonęła.",
+    late: "Latarnia zgaśnie w połowie mostu!",
+    dark: "Zabraknie światła. Cofnij ruch i spróbuj inaczej.",
+    alone: "Niech rolnik popłynie sam!",
+    ready: "Gotowe! Ruszaj!",
+    marked: "Złote kółko pokazuje, kogo dotknąć.",
+    last: "Został ostatni krok. Teraz twoja kolej!",
+
+    levels: "Biały przycisk otwiera wybór poziomów.",
+    undo: "Pomarańczowa strzałka wysadza pasażerów lub cofa przeprawę. Przycisk Łatwiej prowadzi do poprzedniej zagadki.",
+    hint: "Żarówka zaznaczy, kogo dotknąć. Masz dwie podpowiedzi na poziom.",
+    reset: "Strzałka w kółku zabiera wszystkich na start.",
+    go: "Zielony przycisk zaczyna rejs albo przejście przez most. Po wygranej zabierze cię dalej.",
+    help: KidsStart.pl.help,
+    exit: "Strzałka w lewym górnym rogu wraca do wszystkich gier."
+  }
+};
+// Bit i = 1, gdy postać i stoi na prawym brzegu. Rolnik lub latarnia zawsze zmienia brzeg.
+const start = { right:0, side:0, minutes:0 };
+// Kto kogo goni, gdy obok nie ma rolnika.
+const CHASE = { wolf:"goat", goat:"cabbage", fox:"goose", goose:"grain", dog:"cat", cat:"mouse", mouse:"cheese" };
+// over: kto jest już na drugim brzegu, razem z rolnikiem i łódką.
+function farm(names, cap = 1, over = 0) {
+  const fights = names.map((name,i) => [i, names.indexOf(CHASE[name])]).filter(([,prey]) => prey >= 0);
+  const [goal,help] = over ? ["swap","swapHow"] : fights.length ? ["pairs","pairs"] : cap===2 ? ["two","twoHow"] : ["first","how"];
+  return { names, cap, fights, farmer:true, goal, help, practice:!fights.length, begin:over ? { right:over, side:1, minutes:0 } : start };
 }
-const FIRST_GOAL = "Przepraw wszystkich na drugi brzeg!";
-const HELP_SPEECH = "Przepraw wszystkich. Nie przeciąż łódki!";
-const HELP_LEGEND = [
-  {rule:"pairs", say:"Przepraw wszystkich. Pary z krzyżykiem potrzebują rolnika."},
-  {rule:"cat", say:"Tam, gdzie są koty, psów nie może być więcej niż kotów."},
-  {rule:"knight", say:"Tam, gdzie są rycerze, smoków nie może być więcej niż rycerzy."},
-  {rule:"bridge", say:"Zdążcie z latarnią przez most. Para idzie w tempie wolniejszej osoby."},
-  {limit:10, say:"Dotknij pasażerów. Liczby pokazują ich ciężar w grze. Łódka ma dwa miejsca i uniesie razem najwyżej dziesięć. Kto przywiezie łódkę z powrotem?"},
-  {limit:12, say:"Dotknij pasażerów. Liczby pokazują ich ciężar w grze. Łódka ma dwa miejsca i uniesie razem najwyżej dwanaście. Kto przywiezie łódkę z powrotem?"}
-];
+function crew(names) {
+  return { names, cap:2, goal:"crew", help:"crewHow", practice:true };
+}
 function ferry(weights, limit, names) {
-  return { names, cap:2, weights, limit, speech:HELP_LEGEND.find(rule=>rule.limit===limit).say };
+  return { names, cap:2, weights, limit, goal:"load", help:limit<10 ? "weigh" : "max"+limit };
 }
 function team(keepers, wild, a, b) {
-  return { names:[...Array(keepers).fill(a), ...Array(wild).fill(b)], cap:2, keepers,
-    speech:(a === "cat" ? "Tam, gdzie są koty, psów może być najwyżej tyle, ile kotów. Same psy są bezpieczne." :
-      "Tam, gdzie są rycerze, smoków może być najwyżej tyle, ile rycerzy. Same smoki są bezpieczne.") + " Łódka zabiera jednego lub dwóch pasażerów." };
+  return { names:[...Array(keepers).fill(a), ...Array(wild).fill(b)], cap:2, keepers, goal:a, help:a, practice:wild<2 };
 }
 function bridge(times, limit) {
-  return { names:["kid","hiker","knight","bear","farmer"].slice(0,times.length), cap:2, times, limit,
-    speech:"Przeprowadź wszystkich przez most w " + limit + " minut. Latarnia świeci jednej lub dwóm postaciom. Para idzie w tempie wolniejszej postaci. Pamiętaj, ktoś musi wrócić z latarnią!" };
+  return { names:["kid","hiker","knight","bear","farmer"].slice(0,times.length), cap:2, times, limit, goal:"bridge", help:"bridge" };
 }
+// Numer planszy zostaje w zapisie i raportach, więc nowe dopisujemy na końcu, a kolejność podają rozdziały.
 const LEVELS = [
   farm(["bunny","bear"]),
   farm(["goose","bunny","goat"]),
-  farm(["wolf","goat","cabbage"],1,["Wilk chciał pogonić kozę!", "Koza ma ochotę na kapustę!"]),
-  farm(["fox","goose","grain"],1,["Lis goni gęś!", "Gęś podjada ziarno!"]),
-  farm(["dog","cat","mouse","cheese"],2,["Pies goni kota!", "Kot goni mysz!", "Mysz podjada ser!"]),
+  farm(["wolf","goat","cabbage"]),
+  farm(["fox","goose","grain"]),
+  farm(["dog","cat","mouse","cheese"],2),
   ferry([2,3,8],10,["bunny","goat","bear"]),
   ferry([3,5,10],10,["kid","hiker","knight"]),
   ferry([2,3,8,10],10,["bunny","kid","bear","knight"]),
@@ -302,11 +364,52 @@ const LEVELS = [
   team(3,3,"knight","dragon"),
   bridge([1,2,3,6],13),
   bridge([1,2,5,10],17),
-  bridge([1,2,5,8,12],25)
+  bridge([1,2,5,8,12],25),
+  farm(["wolf","goat","goose"]),
+  farm(["dog","cat","bunny","goat"],2),
+  farm(["bear","mouse","dragon"]), // 18
+  farm(["dog","cat","bunny"]),
+  farm(["fox","goose","bear"]),
+  farm(["cat","mouse","goat","bear"]),
+  farm(["fox","goose","grain"],1,0b110), // 22: łódka stoi już po drugiej stronie
+  farm(["dog","cat","mouse"],1,0b011),
+  farm(["wolf","goat","cabbage"],1,0b110),
+  farm(["dog","cat","mouse"]), // 25
+  farm(["cat","mouse","cheese"]),
+  farm(["bunny","goat","bear"],2), // 27
+  farm(["goose","mouse","dragon","bear"],2),
+  farm(["fox","goose","grain","bear"],2),
+  farm(["wolf","goat","cabbage","bear","bunny"],2),
+  crew(["kid","hiker","knight"]), // 31
+  crew(["bunny","cat","goat","bear"]),
+  crew(["kid","knight","dragon","mouse","bunny"]),
+  ferry([1,2,3],4,["mouse","cat","dog"]), // 34
+  ferry([1,1,2],2,["mouse","mouse","bunny"]),
+  ferry([1,2,4],4,["mouse","bunny","bear"]),
+  ferry([1,2,3,4],5,["mouse","bunny","goat","bear"]),
+  team(2,1,"cat","dog"), // 38
+  team(3,2,"cat","dog"),
+  team(4,2,"knight","dragon"),
+  bridge([1,2,3],8), // 41
+  bridge([1,2,4],7),
+  bridge([1,2,3,4],12)
 ];
+// Każdy rozdział wprowadza jedną nową rzecz i ćwiczy ją na co najmniej trzech planszach.
+const CHAPTERS = [
+  ["🚣", [0,1,18]],             // jedno miejsce, trzeba wracać po resztę
+  ["❌", [19,16,20,21]],        // jedna kłótnia
+  ["🔁", [22,23,24]],           // sama końcówka: ktoś musi wrócić
+  ["❌❌", [2,3,25,26]],        // dwie kłótnie
+  ["🪑🪑", [27,28,17,29,4,30]], // drugie miejsce: najpierw bez kłótni
+  ["👥", [31,32,33]],           // bez rolnika
+  ["⚖️", [34,35,36,37]],        // ciężary do 5
+  ["⚖️10", [5,6,7,8,9]],        // ciężary do 10
+  ["🐱🐶", [38,10,39,11,40,12]],
+  ["🏮", [41,42,43,13,14,15]]
+];
+const PATH = CHAPTERS.flatMap(([,boards]) => boards);
+const stepOf = i => PATH.indexOf(i)+1;
 
-// Bit i = 1, gdy postać i stoi na prawym brzegu. Rolnik lub latarnia zawsze zmienia brzeg.
-const start = { right:0, side:0, minutes:0 };
 const all = l => (1 << l.names.length) - 1;
 const bank = (l, s) => s.side ? s.right : all(l) ^ s.right;
 function count(mask) {
@@ -326,24 +429,20 @@ function crossing(l, s, passengers) {
 }
 function danger(l, s) {
   const unattended = all(l) ^ bank(l,s);
-  if (l.farmer) {
-    for (let i=0; i<l.warnings.length; i++) {
-      const pair = 3 << i;
-      if ((unattended & pair) === pair) return { mask:pair, text:l.warnings[i] };
-    }
+  for (const [hunter,prey] of l.fights || []) {
+    const mask = 1<<hunter | 1<<prey;
+    if ((unattended & mask) === mask) return { mask, hunter, prey, line:l.names[hunter]+"_"+l.names[prey] };
   }
   if (l.keepers) {
     for (const group of [s.right, all(l) ^ s.right]) {
       const guards = count(group & ((1 << l.keepers)-1));
-      if (guards && count(group) > 2*guards) {
-        return { mask:group, text:l.names[0] === "cat" ? "Za dużo psów przy kotach!" : "Smoków jest więcej niż rycerzy!" };
-      }
+      if (guards && count(group) > 2*guards) return { mask:group, line:l.names.at(-1) };
     }
   }
   return null;
 }
 // BFS po liczbie przepraw. Dla mostu czas należy do stanu, także przy szukaniu podpowiedzi.
-function solveBFS(l, initial = start) {
+function solveBFS(l, initial = l.begin || start) {
   const key = s => (s.minutes * 2 + s.side) * (all(l)+1) + s.right;
   const seen = new Set([key(initial)]);
   const queue = [{ s:initial, first:null, steps:0 }];
@@ -367,12 +466,18 @@ for (const l of LEVELS) l.opt = solveBFS(l).steps;
 const $ = id => document.getElementById(id);
 const state = KB.load() || {};
 if (!Array.isArray(state.solved)) state.solved = [];
-state.maxUnlocked = Math.min(LEVELS.length-1, Math.max(state.maxUnlocked|0, 1));
+state.maxUnlocked ??= PATH[1]; // numer najdalszej otwartej planszy na trasie
 state.hints = state.hints || {};
-const course = KidsCourse.track(state, LEVELS.map((_, i) => i), state.solved);
-state.maxUnlocked = Math.min(LEVELS.length - 1, Math.max(state.maxUnlocked, ...state.solved.map(i => i + 1)));
+const course = KidsCourse.track(state, PATH, state.solved);
+function unlockAfter(i) {
+  const next = PATH[stepOf(i)] ?? i;
+  if (stepOf(next) > stepOf(state.maxUnlocked)) state.maxUnlocked = next;
+}
+state.solved.forEach(unlockAfter);
 let levelIdx, level, pos, selected, moves, mistakes, hintsUsed, hintsAtStart, startedAt, won;
 let hint, trip, jump, bubbleUntil, guard, sound;
+// Gest: who to numer niesionego pasażera, a -1 to łódka z rolnikiem albo latarnia. Puszczona za blisko łódka wraca (glide).
+let gesture, drag, glide, boatAt, rock=0, tilt=0;
 const past = [];
 const scene = $("scene"), ctx = scene.getContext("2d");
 const log = (action, data={}) => KB.logAction(action,{level:levelIdx+1,...data});
@@ -393,14 +498,16 @@ function beep(...notes) {
 function say(text) {
   try { window.KidsBridge?.speak(text); } catch (_) {}
 }
-function bubble(text, duration=2200) {
+function bubble(key, duration=2200) {
+  const text=LINES.pl[key];
   $("bubble").textContent=text;
-  $("bubble").hidden=!text;
+  $("bubble").hidden=false;
   bubbleUntil=performance.now()+duration;
-  if (text) say(text);
+  if (KidsVoice.remind(text)) say(text);
 }
+const hush=()=>{ $("bubble").hidden=true; };
 function updateHud() {
-  $("lvlLabel").textContent=(levelIdx+1)+"/"+LEVELS.length;
+  $("lvlLabel").textContent=stepOf(levelIdx)+"/"+PATH.length;
   $("moveLabel").textContent=past.length;
   $("hintBtn").textContent="💡"+(MAX_HINTS-hintsUsed);
   $("hintBtn").style.opacity=hintsUsed===MAX_HINTS ? ".5" : "1";
@@ -408,6 +515,8 @@ function updateHud() {
   $("go").classList.toggle("lit",hint===selected && !trip);
   const dir=pos.side ? "← " : "";
   $("go").textContent=dir+(level.times ? "🏮 Idź!" : "⛵ Płyń!")+(pos.side ? "" : " →");
+  // Złamana reguła świeci się w pasku tak długo, jak widać ją na brzegu.
+  const mark=(text,broken)=>broken ? '<span class="hot">'+text+'</span>' : text;
   let rule;
   if (level.times) {
     const cost=amount(level.times,selected,Math.max);
@@ -415,88 +524,92 @@ function updateHud() {
   } else if (level.weights) rule="⚖️ max "+level.limit+"　•　👥 2";
   else if (level.keepers) {
     const a=icons[level.names[0]], b=icons[level.names.at(-1)];
-    rule=b+" ≤ "+a+"　lub　0 "+a+"　•　👥 2";
-  } else {
-    rule=level.warnings.map((_,i)=>icons[level.names[i]]+"✕"+icons[level.names[i+1]]).join("　");
+    rule=mark(b+" ≤ "+a,trip?.warned)+"　lub　0 "+a+"　•　👥 2";
+  } else if (!level.farmer) rule="🏁 →　👥 2";
+  else {
+    rule=level.fights.map(([a,b])=>mark(icons[level.names[a]]+"✕"+icons[level.names[b]],trip?.warned && trip.problem.hunter===a)).join("　");
     rule=(rule ? rule+"　" : "🏁 →　")+"🪑×"+level.cap;
   }
   $("rules").innerHTML=rule.replaceAll("✕",'<span style="color:#d7302f">✕</span>');
-  $("rules").setAttribute("aria-label",level.speech);
+  $("rules").setAttribute("aria-label",LINES.pl[level.help]);
 }
 function loadLevel(i) {
-  levelIdx=i; level=LEVELS[i]; pos=start; selected=0; past.length=0;
+  gesture?.cancel();
+  levelIdx=i; level=LEVELS[i]; pos=level.begin || start; selected=0; past.length=0;
   moves=mistakes=0; hintsUsed=state.hints[i] || 0;
   hintsAtStart = hintsUsed;
-  startedAt=Date.now(); won=false; trip=jump=hint=null;
+  startedAt=Date.now(); won=false; trip=jump=hint=glide=null;
   guard?.reset();
   $("easier").hidden=true;
   $("win").classList.remove("show");
   state.curLevel=i; KB.save(state);
-  log("level_start",{opt:level.opt});
-  bubble(""); updateHud(); resize();
-  const rule=level.times ? "bridge" : level.keepers ? level.names[0] : level.warnings?.length ? "pairs" : null;
-  const goal=level.weights ? HELP_SPEECH : rule ? HELP_LEGEND.find(item=>item.rule===rule).say : FIRST_GOAL;
+  log("level_start",{step:stepOf(i),opt:level.opt,scored:!level.practice,practice:!!level.practice});
+  // Na pierwszej planszy rozdziału pasek reguł mruga: tu jest coś nowego.
+  $("rules").classList.toggle("fresh",i>0 && CHAPTERS.some(([,boards])=>boards[0]===i));
+  hush(); updateHud(); resize();
+  const goal=LINES.pl[level.goal];
   KidsStart.goal(goal);
   if (KidsVoice.introduce(goal,i)) say(goal);
 }
 function finish() {
   won=true;
   if (!state.solved.includes(levelIdx)) state.solved.push(levelIdx);
-  state.maxUnlocked=Math.max(state.maxUnlocked, Math.min(LEVELS.length-1,levelIdx+1));
-  state.curLevel=course.next(levelIdx) ?? (levelIdx+1)%LEVELS.length;
+  unlockAfter(levelIdx);
+  state.curLevel=course.next(levelIdx) ?? PATH[stepOf(levelIdx)%PATH.length];
   const used=KidsHints.finish(state,levelIdx,hintsUsed,true);
   KB.save(state);
   KB.logLevel(levelIdx+1,true,mistakes,used,moves,elapsed());
-  KB.report(state.solved.length,state.solved.length===LEVELS.length);
+  KB.report(state.solved.length,state.solved.length===PATH.length);
   $("winHero").textContent="Wszyscy na miejscu!";
   $("winInfo").textContent=(past.length===level.opt ? "⭐⭐⭐" : "⭐⭐")+"　"+past.length+" / "+level.opt;
-  $("nextBtn").textContent=state.curLevel || !state.solved.includes(0) ? "Dalej ▶" : "↺ Jeszcze raz";
+  $("nextBtn").textContent=state.curLevel!==PATH[0] || !state.solved.includes(PATH[0]) ? "Dalej ▶" : "↺ Jeszcze raz";
   $("win").classList.add("show");
   beep(523,659,784,1046);
 }
-function mistake(text, reason) {
+function mistake(key, reason) {
   guard ||= window.KidsAdaptive?.createConfidenceGuard({onBounceBack:()=>{
-    if (levelIdx>0) $("easier").hidden=false;
+    if (stepOf(levelIdx)>1) $("easier").hidden=false;
   }});
   mistakes++; guard?.recordMiss();
-  log("mistake",{reason,selected}); beep(392,330); bubble(text);
+  log("mistake",{reason,selected,failed:true}); beep(392,330); bubble(key);
 }
-function board(mask) {
-  jump=mask===selected ? null : {from:selected, at:performance.now()};
+// spot to miejsce, w którym palec puścił zwierzę: stamtąd skacze do łódki, na brzeg albo z powrotem.
+function board(mask, spot) {
+  jump=mask===selected && !spot ? null : {from:selected, at:performance.now(), spot};
   selected=mask; updateHud();
 }
-function toggle(i) {
-  if (trip || jump || won) return;
+function refuse(key, spot) {
+  if (spot) board(selected,spot);
+  beep(262,220); bubble(key);
+}
+function toggle(i, spot) {
+  if (trip || won) return;
   const bit=1<<i;
-  if (!(bank(level,pos)&bit)) {
-    bubble(level.times ? "Latarnia jest po drugiej stronie!" : "Tutaj nie ma łódki!");
-    return;
-  }
+  if (!(bank(level,pos)&bit)) return refuse(level.times ? "lampAway" : "away",spot);
   const next=selected^bit;
-  if (count(next)>level.cap) {
-    bubble("Brakuje miejsca. Dotknij pasażera, żeby wysiadł."); return;
-  }
-  bubble(""); board(next);
+  if (count(next)>level.cap) return refuse("full",spot);
+  hush(); board(next,spot);
   log(next&bit ? "board" : "leave",{item:i,selected});
   beep(next&bit ? 587 : 440);
 }
-function sail() {
+// Łódka puszczona w części q drogi płynie dalej od tego miejsca.
+function sail(q=0) {
   if (trip || won || pos.right===all(level) || (jump && !selected)) return;
   const next=crossing(level,pos,selected);
   if (!next) {
-    if (!selected) bubble(level.times ? "Kto weźmie latarnię?" : "Kto będzie wiosłować?");
-    else if (level.times) mistake("Potrzeba więcej czasu. Cofnij krok i spróbuj innej pary.","time");
-    else mistake("Za ciężko! Ktoś lżejszy może popłynąć.","weight");
+    if (!selected) refuse(level.times ? "lamp" : "row");
+    else if (level.times) mistake("late","time");
+    else mistake("heavy","weight");
     return;
   }
-  bubble(""); hint=null;
-  trip={at:jump ? jump.at+HOP : performance.now(),next,problem:danger(level,next)};
+  hush(); hint=null;
+  trip={at:jump && !q ? jump.at+HOP : performance.now()-SAIL*(.5-sin(Math.asin(1-2*q)/3)),next,problem:danger(level,next)};
   log("cross",{selected,from:pos.side});
   updateHud(); beep(330,494);
 }
 function undo() {
   if (won || jump || trip) return;
-  hint=null; bubble("");
+  hint=null; hush();
   if (selected) { board(0); log("unboard_all"); return; }
   if (!past.length) { updateHud(); return; }
   const next=past.pop();
@@ -506,7 +619,8 @@ function undo() {
 }
 function advance(t) {
   if (jump && t-jump.at>=HOP) jump=null;
-  if (!$("bubble").hidden && t>bubbleUntil) $("bubble").hidden=true;
+  if (glide && t-glide.at>=GLIDE) glide=null;
+  if (t>bubbleUntil) hush();
   if (!trip) {
     if (!jump && !won && pos.right===all(level)) finish();
     return;
@@ -515,8 +629,8 @@ function advance(t) {
   if (dt<SAIL) return;
   if (trip.problem) {
     if (!trip.warned) {
-      mistake("Ojej! "+trip.problem.text+" Wracamy!", "pair");
       trip.warned=true;
+      mistake(trip.problem.line,"pair"); updateHud();
     }
     if (dt<SAIL*2+PAUSE) return;
   } else {
@@ -526,24 +640,28 @@ function advance(t) {
     }
     pos=trip.next;
   }
+  const undone=trip.undo;
   trip=null; board(0);
-  if (level.times && !solveBFS(level,pos)) bubble("Zabraknie światła. Cofnij ruch i spróbuj innej drogi!",3600);
-  else if (levelIdx<2 && pos.side && pos.right!==all(level)) bubble("Wróć samą łódką po resztę!");
+  if (level.times && !solveBFS(level,pos)) {
+    // Ruch, po którym zabraknie światła, to pomyłka. Dalsze ruchy tylko przypominają o cofnięciu.
+    if (!undone && solveBFS(level,past.at(-1))) mistake("dark","light");
+    bubble("dark",3600);
+  }
+  else if (stepOf(levelIdx)<=3 && pos.side && pos.right!==all(level) && KidsVoice.introduce("back",levelIdx)) bubble("back");
 }
 function doHint() {
   if (trip || jump || won || hint!==null) return;
   if (hintsUsed>=MAX_HINTS) { log("hint_blocked"); return; }
   const sol=solveBFS(level,pos);
-  if (!sol) { bubble("Cofnij ruch. Potrzebujemy więcej światła!"); return; }
-  if (sol.steps<=1) { bubble("Ostatni krok należy do ciebie!"); return; }
+  if (!sol) { bubble("dark"); return; }
+  if (sol.steps<=1) { bubble("last"); return; }
   hint=sol.first; state.hints[levelIdx]=++hintsUsed;
   KB.save(state);
   log("hint",{mask:hint,used:hintsUsed}); beep(660);
-  bubble(!hint ? "Niech rolnik popłynie sam!" :
-    (selected===hint ? "Już gotowe. Ruszaj!" : "Dotknij postaci ze złotą obwódką."));
+  bubble(!hint ? "alone" : selected===hint ? "ready" : "marked");
   updateHud();
 }
-$("lvlLabel").onclick=()=>openLevelPicker(LEVELS.length,levelIdx,state,loadLevel);
+$("lvlLabel").onclick=()=>openLevelPicker(levelIdx,state,loadLevel);
 $("undoBtn").onclick=undo;
 $("hintBtn").onclick=doHint;
 $("resetBtn").onclick=()=>{
@@ -552,16 +670,19 @@ $("resetBtn").onclick=()=>{
   if (!won && (moves || mistakes || hintsUsed > hintsAtStart)) KB.logLevel(levelIdx+1,false,mistakes,used,moves,elapsed());
   loadLevel(levelIdx);
 };
-$("go").onclick=sail;
-$("rules").onclick=()=>say(level.speech);
+$("go").onclick=()=>sail();
+$("rules").onclick=()=>say(LINES.pl[level.help]);
 $("nextBtn").onclick=()=>loadLevel(state.curLevel);
-$("easier").onclick=()=>{ log("adapt",{from:levelIdx+1,to:levelIdx}); loadLevel(levelIdx-1); };
+$("easier").onclick=()=>{
+  const easier=PATH[stepOf(levelIdx)-2];
+  log("adapt",{from:levelIdx+1,to:easier+1}); loadLevel(easier);
+};
 
 
 // Miniatury malujemy raz w dużej rozdzielczości. Rzeka, skoki i wiosła poruszają się niezależnie.
-let g=ctx, W, H, wide, size, hull, deck, ratio;
+let g=ctx, W, H, wide, size, hull, deck, span, ratio;
 const sin=Math.sin, cos=Math.cos, PI=Math.PI, ink="#492e32";
-const HOP=310, SAIL=1060, PAUSE=900;
+const HOP=310, SAIL=1060, PAUSE=1300, GLIDE=250;
 const mix=(a,b,p)=>a+(b-a)*p;
 const clamp=x=>Math.max(0,Math.min(1,x));
 function ease(x) { x=clamp(x); return x*x*(3-2*x); }
@@ -710,6 +831,7 @@ g=ctx;
 
 const backdrop=document.createElement("canvas");
 function resize() {
+  gesture?.cancel();
   W=scene.clientWidth; H=scene.clientHeight;
   if (!W || !H) return;
   ratio=Math.min(2,window.devicePixelRatio || 1);
@@ -719,6 +841,7 @@ function resize() {
   size=wide ? Math.min(W*.135,H*.205) : Math.min(W*.244,H*(level.names.length>4 ? .104 : .14));
   hull=wide ? Math.min(W*.32,H*.62) : W*.47;
   deck=H*.545;
+  span=W-2*W*(wide ? .234 : .187)-hull;
   g=backdrop.getContext("2d"); g.scale(ratio,ratio);
   g.lineJoin=g.lineCap="round";
   landscape();
@@ -874,7 +997,7 @@ function boat(x,y,t,moving) {
     oval(0,d*.65,a*(.86+.25*p),d*(.6+.64*p),null,"#f3ffff",2);
   }
   g.globalAlpha=1;
-  g.scale(hull/200,hull/200);
+  g.rotate(tilt); g.scale(hull/200,hull/200);
   shape("M-99 -9 Q0 -29 99 -9 L77 13 H-74Z","#8b4526","#592e24",3);
   shape("M-99 -8 Q-84 26 -68 28 Q0 37 68 28 Q84 26 99 -8 Q0 4 -99 -8Z",grad(-8,41,"#f3ae4c","#a24e27"),"#582e23",3);
   shape("M-89 7 Q0 20 89 7 M-80 17 Q0 30 80 17",null,"#a05429",2);
@@ -921,8 +1044,8 @@ function home(i,side) {
 }
 function seat(index,x,y) {
   const seats=level.cap+(level.farmer?1:0);
-  const step=hull*.86/seats, z=Math.min(size,step*1.12);
-  return {x:x+(index-(seats-1)/2)*step, y:y-z*(level.weights ? .55 : .422)-3, z};
+  const step=hull*.86/seats, z=Math.min(size,step*1.12), dx=(index-(seats-1)/2)*step;
+  return {x:x+dx, y:y-z*(level.weights ? .55 : .422)-3+dx*tilt, z};
 }
 function place(i,mask,x,y) {
   if (!(mask&(1<<i))) return home(i,(pos.right>>i)&1);
@@ -953,39 +1076,100 @@ function character(k,p,t,i,mask,wobble,walking) {
   }
   g.restore();
 }
+// Krzyżyk z paska reguł nad tymi, którzy się pokłócili.
+function quarrel(p) {
+  const mates=targets.filter((_,i)=>trip.problem.mask&(1<<i)), r=size*.25*p;
+  const x=mates.reduce((sum,m)=>sum+m.x,0)/mates.length, y=Math.min(...mates.map(m=>m.y))-size*.62;
+  oval(x,y,r,r,"#fffdf4","#d7302f",4);
+  for (const d of [-1,1]) line(x-r*.42,y-r*.42*d,x+r*.42,y+r*.42*d,"#d7302f",r*.3);
+}
 let targets=[];
 function draw(t) {
   g.drawImage(backdrop,0,0,W,H); current(t);
-  const dt=trip ? t-trip.at : 0;
-  const phase=ease(dt/SAIL)-ease((dt-SAIL-PAUSE)/SAIL);
+  const dt=trip ? t-trip.at : 0, dir=pos.side ? -1 : 1;
+  const phase=trip ? ease(dt/SAIL)-ease((dt-SAIL-PAUSE)/SAIL) :
+    drag?.q ?? (glide ? glide.q*(1-ease((t-glide.at)/GLIDE)) : 0);
   const travel=pos.side?1-phase:phase;
-  const moving=trip && phase>0 && phase<1;
-  const x=W/2+(travel-.5)*(W-2*(wide ? W*.234 : W*.187)-hull);
-  const y=deck+(level.times ? 7 : sin(t*.003)*2+sin(phase*PI)*H*.064);
+  const moving=(trip || drag) && phase>0 && phase<1;
+  // W pierwszym rozdziale łódka z pasażerem albo po drugiej stronie wychyla się i zaprasza do rejsu.
+  const inviting=stepOf(levelIdx)<=3 && !trip && !drag && (selected || pos.side);
+  rock=mix(rock,inviting ? 1 : 0,.15);
+  tilt=rock*.07*sin(t*.006);
+  const x=W/2+(travel-.5)*span+rock*dir*5*(1-cos(t*.006));
+  const y=deck+(level.times ? 7 : sin(t*.003)*2+sin(clamp(phase)*PI)*H*.064);
+  boatAt={x,y};
   if (!level.times) boat(x,y,t,moving);
   if (level.farmer) character("farmer",seat(0,x,y),t,-1,0,false,false);
-  targets=[];
-  for (let i=0;i<level.names.length;i++) {
-    const bit=1<<i, p=place(i,selected,x,y);
+  // Niesione zwierzę rysujemy na wierzchu.
+  for (const i of [...level.names.keys()].sort((a,b)=>(a===drag?.who)-(b===drag?.who))) {
+    const bit=1<<i, hunting=trip?.problem?.hunter===i;
+    let p=place(i,selected,x,y);
     if (jump) {
-      const old=place(i,jump.from,x,y), a=ease((t-jump.at)/HOP);
+      const old=jump.spot?.who===i ? jump.spot : place(i,jump.from,x,y), a=ease((t-jump.at)/HOP);
       p.x=mix(old.x,p.x,a); p.y=mix(old.y,p.y,a); p.z=mix(old.z,p.z,a);
       if ((jump.from^selected)&bit) p.y-=sin(a*PI)*Math.min(56,H*.1);
     }
+    if (drag?.who===i) p={...drag};
+    if (hunting) {
+      const prey=place(trip.problem.prey,selected,x,y), a=phase*(1-size*.7/Math.hypot(p.x-prey.x,p.y-prey.y));
+      p.x=mix(p.x,prey.x,a); p.y=mix(p.y,prey.y,a);
+    }
     const wobble=trip?.problem && dt>=SAIL && dt<SAIL+PAUSE && (trip.problem.mask&bit);
-    character(level.names[i],p,t,i,selected,wobble,level.times && moving && (selected&bit));
-    targets.push(p);
+    character(level.names[i],p,t,i,selected,wobble,moving && (hunting || level.times && (selected&bit)));
+    targets[i]=p;
   }
+  targets.length=level.names.length;
+  if (trip?.problem && dt>=SAIL && dt<SAIL+PAUSE) quarrel(Math.min(1,(dt-SAIL)/160));
   if (level.times) lantern(x,y+24+sin(t*.006)*2);
 }
-scene.addEventListener("click",event=>{
-  const r=scene.getBoundingClientRect();
-  let best=-1, distance=Infinity;
-  targets.forEach((p,i)=>{
-    const d=Math.hypot(event.clientX-r.left-p.x,event.clientY-r.top-p.y);
-    if (d<Math.max(25,p.z*.56) && d<distance) {best=i; distance=d;}
+// Najbliższa postać pod palcem. Łódka ma też burty, a most samą latarnię.
+function touched(x,y) {
+  const crew=targets.map((p,who)=>({...p,who}));
+  if (level.farmer) crew.push({...seat(0,boatAt.x,boatAt.y),who:-1});
+  let best, distance=Infinity;
+  for (const p of crew) {
+    const d=Math.hypot(x-p.x,y-p.y);
+    if (d<Math.max(25,p.z*.56) && d<distance) {best=p.who; distance=d;}
+  }
+  const dx=Math.abs(x-boatAt.x), dy=y-boatAt.y;
+  return best ?? ((level.times ? Math.hypot(dx,dy-24)<44 : dx<hull*.54 && dy>-size*.7 && dy<hull*.24) ? -1 : undefined);
+}
+function release(done) {
+  const spot=drag;
+  gesture=drag=null;
+  if (!spot) return;
+  if (spot.who<0) {
+    if (done && spot.q>=.25) sail(spot.q); else if (done) beep(330);
+    if (!trip) glide={q:spot.q, at:performance.now()};
+    return;
+  }
+  // Zwierzę wsiada, gdy palec puści je za linią wody, a wysiada, gdy puści je na brzegu.
+  const {who,x,y}=spot, aboard=!!(selected>>who&1), ashore=pos.right>>who&1 ? x>W-shore(y) : x<shore(y);
+  if (done && aboard===ashore) toggle(who,spot);
+  else { board(selected,spot); if (done) beep(330); }
+}
+scene.addEventListener("pointerdown",event=>{
+  if (gesture || trip || won) return;
+  const r=scene.getBoundingClientRect(), x=event.clientX-r.left, y=event.clientY-r.top;
+  const who=touched(x,y);
+  if (who===undefined) return;
+  let boating=who<0;
+  gesture=KidsSafeDrag.begin(event,{captureEl:scene,
+    onMove(_,{dx,dy,moved}) {
+      if (!moved) return;
+      const ahead=pos.side ? -dx : dx;
+      // Pasażer pociągnięty na drugi brzeg zabiera łódkę ze sobą.
+      if (!drag) boating ||= selected>>who&1 && ahead>Math.abs(dy);
+      // W złą stronę łódka tylko szturcha pomost.
+      drag=boating ? {who:-1,q:Math.max(-.1,Math.min(1,ahead/span))} : {who,x:x+dx,y:y+dy,z:size*1.1};
+    },
+    onEnd(_,{moved}) {
+      if (moved) return release(true);
+      gesture=null;
+      if (who<0) sail(); else toggle(who);
+    },
+    onCancel() { release(false); }
   });
-  if (best>=0) toggle(best);
 });
 function frame(t) {
   if (!document.querySelector(".v-intro.show, .picker.show, .win.show")) {
@@ -993,7 +1177,7 @@ function frame(t) {
   }
   requestAnimationFrame(frame);
 }
-loadLevel(course.gap ?? Math.max(0,Math.min(state.curLevel|0,state.maxUnlocked)));
+loadLevel(course.gap ?? state.curLevel ?? PATH[0]);
 new ResizeObserver(resize).observe(scene);
 requestAnimationFrame(frame);
 // === UNIFIED_VOICE_JS_START ===
@@ -1002,16 +1186,16 @@ requestAnimationFrame(frame);
 
     title: "Przeprawa przez Rzekę",
     demo: "🐐 ⛵",
-    get speech() { if (level.weights) return level.speech; return "Przepraw wszystkich na prawy brzeg! Dotknij postaci, żeby wsiadła albo wysiadła. " + level.speech + " Naciśnij zielony przycisk, żeby grać!"; },
+    get speech() { return LINES.pl[level.help]; },
     legend: [
-      { icon: "1/16", bg: "#FFFFFF", fg: "#3E2A14", label: "Poziomy", say: "Biały przycisk otwiera mapę szesnastu przepraw." },
-      { icon: "↩", bg: "#F29F32", fg: "#FFFFFF", label: "Cofnij", say: "Pomarańczowa strzałka wysadza pasażerów lub cofa przeprawę. Przycisk Łatwiej prowadzi do poprzedniej zagadki." },
-      { icon: "💡2", bg: "#FBD000", fg: "#3E2A14", label: "Podpowiedź", say: "Żarówka zaznaczy, kogo dotknąć. Masz dwie podpowiedzi na poziom." },
-      { icon: "↺", bg: "#EAD9B7", fg: "#3E2A14", label: "Od nowa", say: "Strzałka w kółku zabiera wszystkich na start." },
-      { icon: "⛵", bg: "#43B047", fg: "#FFFFFF", label: "Ruszaj", say: "Zielony przycisk zaczyna rejs albo przejście przez most. Po wygranej zabierze cię dalej." },
-      { icon: "🪑", bg: "#FFF2B8", fg: "#3E2A14", label: "Zasady", get say() { return level.speech; } },
-      { icon: "?", bg: "#2D88D8", fg: "#FFFFFF", label: "Pomoc", say: KidsStart.pl.help },
-      { icon: "⬅", bg: "#EAD9B7", fg: "#3E2A14", label: "Wróć", say: "Strzałka w lewym górnym rogu wraca do wszystkich gier." }
+      { icon: "1/" + PATH.length, bg: "#FFFFFF", fg: "#3E2A14", label: "Poziomy", say: LINES.pl.levels },
+      { icon: "↩", bg: "#F29F32", fg: "#FFFFFF", label: "Cofnij", say: LINES.pl.undo },
+      { icon: "💡2", bg: "#FBD000", fg: "#3E2A14", label: "Podpowiedź", say: LINES.pl.hint },
+      { icon: "↺", bg: "#EAD9B7", fg: "#3E2A14", label: "Od nowa", say: LINES.pl.reset },
+      { icon: "⛵", bg: "#43B047", fg: "#FFFFFF", label: "Ruszaj", say: LINES.pl.go },
+      { icon: "🪑", bg: "#FFF2B8", fg: "#3E2A14", label: "Zasady", get say() { return LINES.pl[level.help]; } },
+      { icon: "?", bg: "#2D88D8", fg: "#FFFFFF", label: "Pomoc", say: LINES.pl.help },
+      { icon: "⬅", bg: "#EAD9B7", fg: "#3E2A14", label: "Wróć", say: LINES.pl.exit }
     ]
   };
   function kbSpeak(txt) {

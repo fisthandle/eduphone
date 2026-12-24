@@ -1,8 +1,20 @@
-# Co zrobić po grze, filmie albo słuchowisku
+# Co robić razem, z dala od telefonu
+
+## Miesiąc przy stole
+
+To jest najważniejsza część planu. Telefon nie słyszy, czy dziecko przeczytało słowo, więc czytanie sprawdza kartka i ktoś obok. Wszystko mieści się na stronie 16 [Zeszytu przy stole](../../web/druk/index.html), do powieszenia na lodówce.
+
+- **Codziennie 5 minut: karty.** Pięć znanych słów i dwa nowe ze stron 12–15, po kolei, z rozdziałów, do których dojechał „Pociąg”. Rozdziały są na liście stacji w grze.
+- **Dwa razy w tygodniu: liczby.** „Kto pierwszy w domu” ze strony 6 albo „Ile brakuje do dziesięciu?” na palcach.
+- **Raz w tygodniu: jedna zabawa z telefonu.** Podpowiada ją karta „Co dziecko robiło” pod PIN-em rodzica.
+- **W niedzielę: dziesięć kart.** Dziecko czyta bez pomocy, a dorosły zapisuje, ile było dobrze od razu. Osiem i więcej to znak, żeby dołożyć następne karty.
+- **Gdy dziecko czyta już krótkie zdania: książeczki.** [Osiem historii](../../web/druk/ksiazeczki.html), każda z dwóch kartek. Dziecko czyta stronę i łączy kreską to, o czym mówi tekst.
+
+## Po grze, filmie albo słuchowisku
 
 Wybierzcie **jedno pytanie**. Daj dziecku chwilę na pokazanie pomysłu. Sprawdźcie go razem. Jeśli chcecie wrócić do tematu innego dnia, zmieńcie jeden warunek. Można zacząć od przedmiotów na stole i na tym zakończyć.
 
-## Dziewięć wypraw z domowej biblioteki
+## Dodatek: dziewięć wypraw z domowej biblioteki
 
 [W katalogu](../library.json) każda wyprawa łączy grę z filmem lub słuchowiskiem. Poniżej są propozycje wspólnej zabawy. Film i gra mogą pokazywać różne części tego samego zagadnienia. Nie trzeba ich uruchamiać razem.
 
@@ -16,14 +28,14 @@ Wybierzcie **jedno pytanie**. Daj dziecku chwilę na pokazanie pomysłu. Sprawd�
 | Kosmodrom i Orbity | SciShow Kids, „How Do Rockets Fly” | Film dotyczy napędu. W grze obserwujcie, co dzieje się po starcie. Zostawcie ten sam kierunek, zmieńcie szybkość i pokażcie palcem, w którym miejscu tory się rozchodzą. |
 | Sekret Ciała i Rośliny | „Układ pokarmowy — jak działa brzuszek?” | Wybierzcie scenę z biegaczem. Którędy wędruje łyk wody, a którędy wdychane powietrze? Pokażcie obie drogi na rysunku sylwetki. Wskaźniki w grze przedstawiają zmiany w przyspieszonym tempie. |
 | Czytam i Otwieram Świat | „Chata w lesie” | Narysujcie dom i las. Przygotujcie podpisy DOM i LAS. Gdzie pasuje DOM? Zamień podpisy i pozwól dziecku poprawić dorosłego. |
-| Misje Inżyniera LEGO | „Karolek i podróż pociągiem — dworzec” | W pierwszej misji pod mostem przejeżdża autko. Teraz ustawcie pod mostem wyższy wagonik z klocków. Jak podnieść przejazd, zachowując jego szerokość? |
+| Misje poza ekranem | „Karolek i podróż pociągiem — dworzec” | W pierwszej misji pod mostem przejeżdża autko. Teraz ustawcie pod mostem wyższy wagonik z klocków. Jak podnieść przejazd, zachowując jego szerokość? |
 
 Wersja WWW pokazuje pytania i otwiera gry. Prywatne filmy i słuchowiska zostają w bibliotece domowej. Na komputerze `make coach` dobiera wyprawę do ostatnich gier lub kolejnego dostępnego zadania. Tytuł odcinka podaje tylko wtedy, gdy kolejność serii i zapis ukończeń pozwalają go wybrać. Na telefonie materiały znajdziesz w „Filmach” i „Słuchaniu”.
 
 ## Jak wrócić do zabawy
 
-- [Przewodnik dla rodzica](../../docs/solutions/edukacja-5-7.md) pokazuje krok po kroku, jak zacząć, uprościć albo utrudnić zabawę. [Mapa tematów i kryteria odbioru](../../docs/kids-quality-bar.md) obejmują 52 gry.
-- Na telefonie wybór ogranicza dzienna półka. Terminy otwarcia i wcześniejszy dostęp po rozwiązaniu powiązanych zadań wynikają z katalogu. Dziecko zaczyna od planszy i krótkiego celu. Pod 🔊 może poprosić o więcej informacji.
+- [Przewodnik dla rodzica](../../docs/solutions/edukacja-5-7.md) pokazuje krok po kroku, jak zacząć, uprościć albo utrudnić zabawę. [Mapa tematów i kryteria odbioru](../../docs/kids-quality-bar.md) obejmują 61 gier.
+- Na telefonie wybór ogranicza dzienna półka. Terminy otwarcia i wcześniejszy dostęp po przejściu połowy powiązanej gry wynikają z katalogu. Dziecko zaczyna od planszy i krótkiego celu. Pod 🔊 może poprosić o więcej informacji.
 - Obserwuj, czy dziecko przewiduje efekt zmiany, zauważa różnicę albo poprawia pomysł. Krótki czas gry sam w sobie nie jest miarą umiejętności.
 - Do pierwszych prób po angielsku wybierz znaną czynność. Poproś „Show me three”, pozwól odpowiedzieć ułożeniem klocków, zmień ich kolor i spróbujcie ponownie.
 

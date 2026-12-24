@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Koparka hydrauliczna · 2.0</title>
 <link rel="stylesheet" href="/_shared/kids-studio.css">
-<script src="/_shared/kids-start.js" data-pictures="🚜 🪨"></script>
+<script src="/_shared/kids-start.js" data-pictures="🪨"></script>
 <style>
 * { box-sizing:border-box; touch-action:none; user-select:none; -webkit-tap-highlight-color:transparent }
 body { margin:0; height:100dvh; display:grid; grid-template-rows:58px 54px minmax(0,1fr);
@@ -27,22 +27,25 @@ header { background:#20434a; color:white; gap:8px }
 #btnReplaySay { background:none; box-shadow:none; border:none; font-size:15px; flex:1; text-align:left }
 #chapter { color:#ffce6c; letter-spacing:2px; font:italic 900 22px Georgia }
 canvas { display:block; width:100%; height:100%; min-width:0; min-height:0 }
+#helpLegend canvas,#kidsStartPictures canvas { display:inline-block; vertical-align:middle; width:auto; height:40px }
 dialog { width:min(94vw,420px); padding:14px; color:inherit; border:2px solid #224550;
   background:#fbf4df; border-radius:22px; max-height:96dvh }
 dialog::backdrop { background:#122f39a8 }
 dialog footer,#helpLegend,#pickerGrid { display:grid; gap:8px; grid-template-columns:repeat(4,1fr) }
 dialog footer { margin-top:14px; grid-template-columns:1fr 2fr }
-#pickerGrid { grid-template-columns:repeat(3,1fr) }
-#pickerGrid button { font-size:17px }
-#pickerGrid button:last-child,#btnPickerClose { grid-column:1/-1; width:100% }
-#btnPickerClose { margin-top:10px }
+#pickerGrid { grid-template-columns:repeat(5,1fr); gap:6px }
+#pickerGrid button { font-size:15px; min-width:0 }
+#pickerGrid .done { background:#bfe8cd }
+#pickerGrid .active { background:#187b60 }
+#pickerGrid button:last-child { grid-column:span 2 }
+#btnPickerClose { width:100%; margin-top:10px }
 @media (max-width:380px) { nav { padding-right:3px; gap:2px } }
 @media (orientation:landscape) {
   body { grid-template-columns:62px minmax(0,1fr); grid-template-rows:50px minmax(0,1fr) }
   nav { grid-row:1/3; flex-direction:column; padding:56px 4px 4px }
   nav button { width:48px }
-  #pickerGrid { grid-template-columns:repeat(5,1fr) }
-  #pickerGrid button:last-child { grid-column:auto }
+  #pickerOverlay { width:min(94vw,700px) }
+  #pickerGrid { grid-template-columns:repeat(12,1fr) }
   dialog { margin:56px auto auto; max-height:calc(100dvh - 60px) }
 }
 </style>
@@ -64,11 +67,14 @@ window.KIDS_STUDIO_CFG = { gameId:"koparka-hydrauliczna", quickRound:false, lang
 </script>
 <!-- Studio bundles KidsSafeDrag, KidsAdaptive, KidsFlow and KidsBilingual. -->
 <script src="/_shared/kids-lab-kit.js"></script>
+<script>const KB = KidsLab.bridge("koparka-hydrauliczna");</script>
 <script src="/_shared/kids-studio.js"></script>
+<script src="digs.js"></script>
+<script src="dig-play.js"></script>
+<script src="dig-view.js"></script>
 <script>
 "use strict";
 // STEM Objective Tag: hydraulic pressure, volume displacement, check and relief valves, articulated machinery.
-const KB = KidsLab.bridge("koparka-hydrauliczna");
 const LINES = {
   pl: {
     g1:"Podnieś kamień do zielonej kreski.", g2:"Podnieś skrzynię do kreski.", g3:"Unieś most za murem.",
@@ -77,6 +83,12 @@ const LINES = {
     g9:"Wyrównaj most i unieś ciężarówkę.", g10:"Załaduj ziemię na wywrotkę.",
     g11:"Przenieś kamienie, omijając niebieską rurę.", g12:"Odłóż głaz delikatnie na platformę.",
     g13:"Wypróbuj własną maszynę.",
+    stone:"Załaduj kamień na wywrotkę.", stones:"Załaduj oba kamienie.", chest:"Wydobądź skarb spod ziemi.",
+    pond:"Wykop staw wzdłuż kreski.", load:"Załaduj wywrotkę do pełna.",
+    dig:"Ciągnij łyżkę, a potem jej dotknij.", swap:"Dotknij drugiej łyżki, żeby ją zmienić.",
+    here:"Spróbuj nabrać tutaj.", last:"To weź na końcu.",
+    tank:"Tyle razy możesz jeszcze nabrać.", crate:"Tyle klocków uniesie wywrotka.",
+    empty:"Zapas się skończył. Spróbuj jeszcze raz.", heavy:"Za ciężko! Spróbuj jeszcze raz.",
     a1:"Popatrz na bąbelki pod tłokiem.", b1:"Przenieś olejarkę do wlewu i pchnij tłok.",
     a2:"Spójrz na bąbel w kolanku.", b2:"Odkręć korek i dolej oleju.",
     a3:"Znajdź dwa końce rury.", b3:"Połącz je wężem i dolej oleju.",
@@ -104,6 +116,12 @@ const LINES = {
     g9:"Level the bridge and raise the truck.", g10:"Load soil onto the dump truck.",
     g11:"Move the stones above the blue pipe.", g12:"Lower the rock gently onto the platform.",
     g13:"Try your own machine.",
+    stone:"Load the stone onto the truck.", stones:"Load both stones.", chest:"Dig up the buried treasure.",
+    pond:"Dig the pond along the line.", load:"Fill the truck right up.",
+    dig:"Drag the bucket, then tap it.", swap:"Tap the other bucket to switch.",
+    here:"Try scooping here.", last:"Take this one last.",
+    tank:"You can scoop this many more times.", crate:"The truck can carry this many blocks.",
+    empty:"The tank is empty. Try again.", heavy:"Too heavy! Try again.",
     a1:"Watch the bubbles under the piston.", b1:"Move the oil can to the inlet and push the piston.",
     a2:"Look at the bubble in the bend.", b2:"Open the vent and add oil.",
     a3:"Find the two pipe ends.", b3:"Connect the hose and add oil.",
@@ -130,16 +148,26 @@ const clamp = (x,lo=0,hi=1) => Math.min(hi,Math.max(lo,x));
 const saved = KB.load() || {};
 const store = {
   lang:saved.lang==="en"?"en":"pl", hints:{...saved.hints}, hintsAtWin:{...saved.hintsAtWin},
-  level:clamp(saved.level|0,1,13), last:clamp(saved.last|0,1,12),
+  level:[...PATH,13].includes(saved.level)?saved.level:PATH[0], last:PATH.includes(saved.last)?saved.last:PATH[0],
   courseSig:saved.courseSig,
-  done:Array.isArray(saved.done)?saved.done.filter(n=>n>=1 && n<=12):[]
+  done:Array.isArray(saved.done)?saved.done.filter(n=>PATH.includes(n)):[]
 };
-const course = KidsCourse.track(store,12,store.done);
+const course = KidsCourse.track(store,PATH,store.done);
+const stepOf = n => PATH.indexOf(n)+1;
 const phrase = key => LINES[store.lang][key];
 const speak = key => KB.speak(phrase(key),window.KIDS_STUDIO_CFG.lang);
 const icons = ["🪨","📦","🌉","🪨","🚩","🚗","🚙","🔒","🚛","🚜","💦","🏗️","🛠️"];
-const legend = {levels:"▦",workshop:"🛠️",language:"PL",hint:"💡",reset:"↺",help:"?",
-  repeat:"◖",next:"➜",pump:"↕",tap:"🔴",arm:"🚜",parts:"🔧"};
+const digGoal = n => {
+  const {ground,pond}=DIGS[n], many=ground.split("*").length-1;
+  return pond?"pond":!many?"load":stepOf(n)>stepOf(21)?"chest":many>1?"stones":"stone";
+};
+const goalKey = n => DIGS[n]?digGoal(n):"g"+n;
+const iconOf = n => icons[n-1] ?? {stone:"🪣",stones:"🪣",chest:"💎",pond:"🌊",load:"⚖️"}[digGoal(n)];
+const legend = {levels:"▦",workshop:"🛠️",language:"PL",hint:"💡",reset:"↺",help:"?",repeat:"◖",next:"➜"};
+// Nazwy z PICTURES to rysunki z gry, reszta to napisy.
+const legendHere = ()=>({...legend,...s.dig
+  ? {dig:"narrow",...s.dig.wide && {swap:"wide"},...s.dig.fuel && {tank:"tank"},...s.dig.load && {crate:"crate"}}
+  : {pump:"↕",tap:"🔴",arm:"narrow",parts:"🔧"}});
 const cylinders = ["c1","c2","c4"], springs = ["s2","s4","s8"];
 // [load, weight, travel]. Stroke length is 124, output piston area is four.
 const loads = {
@@ -154,6 +182,7 @@ const shelves = {
   12:["oil","check",...springs],
   13:["mode","weight","glass","oil","air","hose",...cylinders,"check",...springs]
 };
+const partsHere = ()=>s.dig?s.dig.wide?["narrow","wide"]:[]:shelves[s.n];
 let s, drag, ghost, guard, now=0;
 function machine(n,arm) {
   return {
@@ -163,56 +192,60 @@ function machine(n,arm) {
     area:n<=4?4:n===5?2:1, check:n>=4 && ![6,9,12].includes(n),
     spring:[7,8,9,12].includes(n)?2:8, glass:n===8, broken:false, route:0,
     stroke:0, flow:0, flap:0, relief:0, resist:0, drain:false, pressure:0,
-    x:224, y:n===11?180:218, curl:0, carrying:false, delivered:false, drop:null, fx:null
+    x:224, y:n===11?180:218, curl:0, carrying:false, delivered:false, drop:null, fx:null,
+    ...DIGS[n] && digState(n)
   };
 }
-function sync(key="g"+s.n) {
+function sync(key=goalKey(s.n)) {
   document.documentElement.lang=store.lang;
   window.KIDS_STUDIO_CFG.lang=store.lang==="en"?"en-US":"pl-PL";
-  $("btnLevels").textContent=s.n+"/13";
+  $("btnLevels").textContent=s.free?"🛠️":stepOf(s.n)+"/"+PATH.length;
   $("btnLang").textContent=store.lang.toUpperCase();
   $("btnHint").hidden=s.free;
   $("btnHint").textContent="💡"+(2-(store.hints[s.n]||0));
   $("btnSandbox").classList.toggle("active",s.free);
   $("btnReplaySay").textContent=(s.won?"✓ ":"◖ ")+phrase(key);
   $("btnNext").hidden=!s.won;
-  $("chapter").textContent=["I","II","III","IV","∞"][Math.floor((s.n-1)/3)];
+  $("chapter").textContent=s.dig?iconOf(s.n):["I","II","III","IV","∞"][Math.floor((s.n-1)/3)];
   for(const [i,id] of ["Levels","Sandbox","Lang","Hint","Reset","Help","ReplaySay","Next"].entries())
     $("btn"+id).setAttribute("aria-label",phrase(Object.keys(legend)[i]));
 }
 function cancel() { drag?.cancel(); }
-function load(n,voice=true,arm=n>=10 && n<=12) {
+function load(n,voice=true,arm=n>=10 && n!==13) {
   cancel(); KB.stopSpeak();
+  const past=s?.n===n && (s.scoops?.length?s.scoops:s.past);
   s=machine(n,arm);
+  if(past) s.past=past;
   store.level=n;
   if(!s.free) store.last=n;
   guard=KidsAdaptive.createConfidenceGuard({onBounceBack:()=>{s.invite=now+4;}});
   KB.save(store);
   KB.logAction("level_start",{level:n,mode:s.free?"sandbox":"puzzle",scored:!s.free});
   sync(); resize();
-  if(voice) speak("g"+n);
+  if(voice && KidsVoice.changedGoal(goalKey(n))) speak(goalKey(n));
 }
 function finish() {
   if(s.won || s.free || drag) return;
   s.won=true;
   if(!store.done.includes(s.n)) store.done.push(s.n);
   const used=KidsHints.finish(store,s.n,store.hints[s.n],true);
-  KB.save(store); KB.report(store.done.length,store.done.length===12);
+  KB.save(store); KB.report(store.done.length,store.done.length===PATH.length);
   KB.logLevel(s.n,true,s.mistakes,used,s.moves,(Date.now()-s.start)/1000);
   sync(); sound("bell");
 }
-function miss(reason) {
+function miss(reason,failed=true) {
   s.mistakes++; guard.recordMiss();
-  KB.logAction("try_again",{level:s.n,reason});
+  KB.logAction("try_again",{level:s.n,reason,failed});
 }
 $("btnLevels").onclick=()=>{
   cancel(); KB.stopSpeak();
-  $("pickerGrid").replaceChildren(...icons.map((icon,i)=>{
+  $("pickerGrid").replaceChildren(...[...PATH,13].map(n=>{
     const b=document.createElement("button");
-    b.textContent=(i+1)+" "+icon+(store.done.includes(i+1)?" ✓":"");
-    b.setAttribute("aria-label",phrase("g"+(i+1)));
-    if(i+1===s.n) b.className="active";
-    b.onclick=()=>{ $("pickerOverlay").close(); load(i+1); };
+    b.dataset.level=n;
+    b.textContent=n===13?"🛠️":stepOf(n)+" "+iconOf(n);
+    b.setAttribute("aria-label",phrase(goalKey(n)));
+    b.classList.toggle("active",n===s.n); b.classList.toggle("done",store.done.includes(n));
+    b.onclick=()=>{ $("pickerOverlay").close(); load(n); };
     return b;
   }));
   $("pickerOverlay").showModal();
@@ -220,32 +253,33 @@ $("btnLevels").onclick=()=>{
 $("btnPickerClose").onclick=()=>$("pickerOverlay").close();
 $("btnSandbox").onclick=()=>load(s.free?store.last:13);
 $("btnReset").onclick=()=>{ KB.logAction("reset",{level:s.n}); load(s.n,false,s.arm); };
-$("btnNext").onclick=()=>load(course.next(s.n) ?? s.n+1);
+$("btnNext").onclick=()=>load(course.next(s.n) ?? PATH[stepOf(s.n)] ?? 13);
 $("btnLang").onclick=()=>{
   cancel(); KB.stopSpeak(); store.lang=store.lang==="pl"?"en":"pl";
   KB.save(store); KB.logAction("lang_toggle",{lang:store.lang}); sync();
 };
-$("btnReplaySay").onclick=()=>{ sync(); speak("g"+s.n); };
+$("btnReplaySay").onclick=()=>{ sync(); speak(goalKey(s.n)); };
 $("btnHint").onclick=()=>{
   cancel();
   const used=store.hints[s.n]||0;
   if(s.free) return;
   if(used>=2) { KB.logAction("hint_blocked",{level:s.n}); return; }
+  const key=s.dig?digHint(!used):(used?"b":"a")+s.n;
+  if(!key) return;
   store.hints[s.n]=used+1; KB.save(store);
   KB.logAction("hint",{level:s.n,used:used+1});
-  const key=(used?"b":"a")+s.n;
   sync(key); speak(key);
 };
 $("btnHelp").onclick=()=>{
   cancel();
-  $("helpLegend").replaceChildren(...Object.entries(legend).map(([key,icon])=>{
+  $("helpLegend").replaceChildren(...Object.entries(legendHere()).map(([key,icon])=>{
     const b=document.createElement("button");
-    b.textContent=icon; b.setAttribute("aria-label",phrase(key)); b.onclick=()=>speak(key); return b;
+    b.append(PICTURES[icon]?.() ?? icon); b.setAttribute("aria-label",phrase(key)); b.onclick=()=>speak(key); return b;
   }));
   $("btnHelpPlay").textContent=store.lang==="pl"?"▶ GRAJ!":"▶ PLAY!";
-  $("helpOverlay").showModal(); speak("intro");
+  $("helpOverlay").showModal(); $("btnHelpListen").onclick();
 };
-$("btnHelpListen").onclick=()=>speak("intro");
+$("btnHelpListen").onclick=()=>speak(s.dig?"dig":"intro");
 $("btnHelpPlay").onclick=()=>$("helpOverlay").close();
 $("helpOverlay").onclose=()=>KB.stopSpeak();
 
@@ -255,7 +289,9 @@ function sound(type) {
   const [from,to,time,volume]={
     blub:[135,410,.17,.08],clack:[550,65,.075,.09],boing:[425,76,.33,.09],
     bell:[660,880,.4,.06],splash:[1800,290,.48,.12],crack:[4900,620,.13,.22],
-    whoosh:[720,220,.25,.055],hiss:[2600,880,.39,.09]
+    whoosh:[720,220,.25,.055],hiss:[2600,880,.39,.09],groan:[165,92,.34,.07],
+    scoop:[1500,420,.24,.2],trickle:[3400,1500,.42,.09],thud:[118,52,.19,.2],zap:[2100,140,.22,.05],
+    rustle:[5200,2400,.4,.12],horn:[392,392,.3,.05]
   }[type];
   const t=audio.currentTime, gain=audio.createGain();
   gain.gain.setValueAtTime(.0001,t);
@@ -263,7 +299,7 @@ function sound(type) {
   gain.gain.exponentialRampToValueAtTime(.0001,t+time);
   gain.connect(audio.destination);
   let src, pitch;
-  if(["splash","crack","whoosh","hiss"].includes(type)) {
+  if(["splash","crack","whoosh","hiss","scoop","trickle","rustle"].includes(type)) {
     const buffer=audio.createBuffer(1,Math.ceil(audio.sampleRate*time),audio.sampleRate);
     const data=buffer.getChannelData(0);
     for(let i=0;i<data.length;i++) data[i]=Math.random()*2-1;
@@ -271,7 +307,7 @@ function sound(type) {
     const filter=audio.createBiquadFilter(); filter.type="bandpass";
     src.connect(filter); filter.connect(gain); pitch=filter.frequency;
   } else {
-    src=audio.createOscillator(); src.type=type==="clack"?"square":"sine";
+    src=audio.createOscillator(); src.type={clack:"square",groan:"sawtooth",zap:"sawtooth",horn:"triangle"}[type] || "sine";
     src.connect(gain); pitch=src.frequency;
   }
   pitch.setValueAtTime(from,t); pitch.exponentialRampToValueAtTime(to,t+time);
@@ -530,7 +566,7 @@ function diggerBase() {
   for(let i=0;i<4;i++) line(29+i*9,217,25+i*9,226,ink,3);
   for(let i=0;i<4;i++) line(31+i*10,236,25+i*10,249,"#ffcb34",5);
 }
-function backdrop() {
+function backdrop(truckShadow=352) {
   rect(-900,-600,2300,1000,0,gradient(0,-60,0,380,"#8ed1ef","#d6f1fa","#ffefca"));
   dot(383,86,30,"#fff6b8");
   for(const [x,y,k] of [[35,80,0.84],[293,86,0.71],[414,138,0.8]]) {
@@ -545,12 +581,13 @@ function backdrop() {
     const x=(i*173)%490,y=326+(i*61)%86;
     line(x,y,x+3+i%9,y-1,i%2 ? "#86502e55" : "#ffda9480",3);
   }
-  for(const x of [83,352]) {
+  for(const x of [83,truckShadow]) {
     c.beginPath();c.ellipse(x,317,84,7,0,0,2*Math.PI);paint("#70442369");
   }
 
 }
-const canvas=$("scene"), c=canvas.getContext("2d",{alpha:false});
+const canvas=$("scene");
+let c=canvas.getContext("2d",{alpha:false});
 const ink="#23394b", steel="#55738a",white="#fffdf4", gold="#ffb629", teal="#087d73";
 let W,H,k,height,base,view,shelf,targets=[];
 function resize() {
@@ -559,24 +596,41 @@ function resize() {
   W=box.width; H=box.height;
   canvas.width=Math.round(W*dpr); canvas.height=Math.round(H*dpr);
   c.setTransform(dpr,0,0,dpr,0,0); c.lineCap=c.lineJoin="round";
-  const wide=W>H, count=shelves[s.n].length;
+  const wide=W>H, count=partsHere().length;
   const cols=wide?Math.max(1,Math.ceil(count/Math.floor((H-16)/62))):Math.floor((W-12)/64);
   const rows=Math.ceil(count/cols);
   const sw=wide && count?Math.max(108,cols*65+16):0;
   const sh=!wide && count?rows*67+26:0;
   shelf={x:wide?W-sw:0,y:wide?0:H-sh,w:wide?sw:W,h:wide?H:sh,cols,rows,wide};
   const w=W-sw,h=H-sh;
-  k=Math.min(w/480,h/(s.arm?475:436));
-  height=Math.min(h/k,s.arm?620:660);
-  base=height-191;
-  view={x:(w-480*k)/2,y:(h-height*k)/2,w,h};
+  if(s.dig) digFit(w,h);
+  else {
+    k=Math.min(w/480,h/(s.arm?475:436));
+    height=Math.min(h/k,s.arm?620:660);
+    base=height-191;
+    view={x:(w-480*k)/2,y:(h-height*k)/2,w,h};
+  }
   draw();
 }
-function target(id,x,y,part=false) {
-  targets.push({id,x:part?x:view.x+k*x,y:part?y:view.y+k*y,part});
+function target(id,x,y,part=false,i=0) {
+  targets.push({id,x:part?x:view.x+k*x,y:part?y:view.y+k*y,part,i});
 }
-function invite(x,y,r=31) {
-  dot(x,y,r+3*Math.sin(now*4),"#fff5b429","#fcb526",3);
+// Dotknięty ładunek albo pusty wlew pokazuje, czego brakuje. Stałe zaproszenia wtedy gasną, żeby
+// było widać jedno miejsce. Korek na 9 i części z półki od 4. planszy to już zagadka, więc świeci uchwyt.
+const cueTime=3;
+function showMissing(x,y,slot=s.oil?"pump":s.bubble?"vent":s.hose || s.free?"inlet":"coupler") {
+  s.cue=now+cueTime; s.cueFrom={x,y}; s.selected=""; s.cueSlot=slot;
+}
+const cued=()=>now<s.cue && !s.won && !s.selected && !ghost;
+function invite(x,y,r=31) { if(!cued()) dot(x,y,r+3*Math.sin(now*4),"#fff5b429","#fcb526",3); }
+function cues() {
+  if(!cued()) return;
+  const {x,y}=s.cueFrom, fly=1-(1-clamp((now-s.cue+cueTime)/.45))**3;
+  for(const t of targets) {
+    if(t.part?s.cueSlot==="pump" || !fits(t.id,s.cueSlot):t.id!==s.cueSlot) continue;
+    const r=(t.part?32:k*(t.id==="pump"?40:31))+3*Math.sin(now*4);
+    for(const [color,w] of [[white,7],["#fcb526",4]]) dot(x+(t.x-x)*fly,y+(t.y-y)*fly,r,null,color,w);
+  }
 }
 function bubble(x,y,r,squash=1) {
   c.save(); c.translate(x,y); c.scale(1,squash);
@@ -619,6 +673,9 @@ function part(id,x,y) {
   if(id==="oil") can(x-2,y);
   if(id==="air") { bubble(x-7,y+6,11); bubble(x+9,y-9,8); bubble(x-10,y-14,4); }
   if(id==="hose") hose(x,y);
+  if(id==="narrow" || id==="wide") {
+    c.save(); c.translate(x+(id==="wide"?0:4),y-14); c.scale(id==="wide"?.52:1.1,id==="wide"?.8:1.1); drawBucket(id==="wide"); c.restore();
+  }
   if(id==="check") flap(x,y,.55);
   const n=+id[1];
   if(cylinders.includes(id)) {
@@ -641,18 +698,16 @@ function rack() {
   if(!rows) return;
   rect(x,y,w,h,0,gradient(x,y,wide?w:0,wide?0:h,"#183945","#315664","#203d46"));
   for(let i=12;i<w;i+=16) for(let j=12;j<h;j+=16) dot(x+i,y+j,2,"#112e38");
-  const parts=shelves[s.n], step=Math.min(76,(w-8)/cols), rise=Math.min(73,(h-10)/rows);
+  const parts=partsHere(), step=Math.min(76,(w-8)/cols), rise=Math.min(73,(h-10)/rows);
   parts.forEach((id,i)=>{
     const row=Math.floor(i/cols), count=Math.min(cols,parts.length-row*cols);
     const u=x+w/2+(i%cols-(count-1)/2)*step, v=y+h/2+(row-(rows-1)/2)*rise;
-    const active=s.selected===id || ghost?.id===id;
+    const active=s.selected===id || ghost?.id===id || s.dig && s.wide===(id==="wide");
     const size=Math.min(step-5,rise-5,65);
     rect(u-size/2,v-size/2+3,size,size,12,"#112f37");
     rect(u-size/2,v-size/2,size,size,12,active?"#ffdb75":"#fff7dd",active?"#ffb325":"#b9ccbf",2);
-    // L1–L2: olejarka zaprasza, dopóki dziecko jej nie weźmie. Stuknięcie w puste gniazdo
-    // pokazuje na chwilę, skąd wziąć część, zamiast milczeć.
-    const first=s.n<=2 && id==="oil" && !s.oil && !s.bubble && !s.selected && !ghost;
-    if(first || (now<s.cue && fits(id,s.cueSlot) && !s.selected && !ghost)) invite(u,v,size/2);
+    // L1–L2: olejarka zaprasza, dopóki dziecko jej nie weźmie.
+    if(s.n<=2 && id==="oil" && !s.oil && !s.bubble && !s.selected && !ghost) invite(u,v,size/2);
     part(id,u,v); target(id,u,v,true);
   });
 }
@@ -743,12 +798,14 @@ function actuator(l,x,i) {
     if(aligned(l)) text("✓",x+57,goal,13,white);
   }
   rect(x-54,y-5,108,14,5,metal(x-54,108),ink,3);
-  c.save(); c.translate(x,y-5);
-  if(s.lifts.length===2) c.scale(.81,.81);
+  const size=s.lifts.length===2?.81:1;
+  const shake=s.strain?.i===i?3*Math.sin(now*64)*clamp(1-(now-s.strain.at)):0;
+  for(const dx of [-45,0,45]) target("load",x+dx*size,y-5-28*size,false,i);
+  c.save(); c.translate(x+shake,y-5); c.rotate(shake*.012); c.scale(size,size);
   if(l.kind==="truck") { c.translate(-407,-315); truck(); }
   else cargo(0,0,l.kind);
   c.restore();
-  tag("⚖️ "+l.weight,x,y-(l.kind==="flag"?19:42),55);
+  tag("⚖️ "+l.weight,x+shake,y-(l.kind==="flag"?19:42),55);
   if(s.n===5 && !i && !aligned(l)) tag(s.stroke && !s.route?"○ 1":"● 1",x-41,goal-28,44,teal);
   if(s.n===8 && !i) {
     const z=locked()?x:x-59;
@@ -946,6 +1003,39 @@ function payload(x,y) {
     stone(x-10,y,10); stone(x+9,y-4,12);
   } else stone(x,y,22);
 }
+const boomPivot={x:142,y:236};
+// Inverse kinematics of the two rigid links. The bucket hinge follows the hand.
+function elbowOf(b) {
+  const a=boomPivot, d=Math.hypot(b.x-a.x,b.y-a.y);
+  const angle=Math.atan2(b.y-a.y,b.x-a.x)-Math.acos(clamp((d*d+172**2-143**2)/(344*d),-1,1));
+  return {x:a.x+172*Math.cos(angle),y:a.y+172*Math.sin(angle)};
+}
+// Dwa ramiona koparki, siłowniki i węże. Łyżkę rysuje `shovel` w miejscu zawiasu b.
+function boom(b,shovel,top=0) {
+  const a=boomPivot, elbow=elbowOf(b);
+  beam(a,elbow,35); beam(elbow,b,28);
+  const joint=mix(elbow,b,.24,-25), port=mix(elbow,b,.42,-27);
+  const feed=mix(a,elbow,.7,-22);
+  c.save(); c.scale(.5,.5);
+  pipe([[128,472],[a.x*2,a.y*2],[feed.x*2,feed.y*2],[elbow.x*2,elbow.y*2],[joint.x*2,joint.y*2]],s.flow);
+  if(s.hose) pipe([[joint.x*2,joint.y*2],[port.x*2,port.y*2]],s.flow);
+  c.restore();
+  if(!s.hose) {
+    const x=Math.min(447,joint.x+68),y=joint.y+66;
+    path("M"+joint.x+" "+joint.y+" Q"+x+" "+(joint.y-20)+" "+x+" "+y,null,ink,10);
+    rect(x-10,y-9,20,18,4,gold,ink); target("loose",x,y+top);
+    socket("coupler",port.x,port.y,17,top);
+  } else if(s.free) target("coupler",port.x,port.y+top);
+  ram({x:180,y:251},mix(a,elbow,.69,20),85);
+  const lever={x:b.x+32*Math.cos(s.curl*1.45),y:b.y-32*Math.sin(s.curl*1.45)};
+  ram(port,lever,59);
+  line(b.x,b.y,lever.x,lever.y,ink,8);
+  pin(a,11); pin(elbow,12);
+  const grip=mix(a,elbow,.48);
+  if(!s.dig) { dot(grip.x,grip.y,22,teal,ink,3); text("✥",grip.x,grip.y,26,white); }
+  target("arm",grip.x,grip.y+top); target("arm",elbow.x,elbow.y+top);
+  c.save(); c.translate(b.x,b.y); shovel(); c.restore();
+}
 function site() {
   const pad=height-53, top=(height-475)*.6;
   c.save(); c.translate(0,top);
@@ -966,38 +1056,14 @@ function site() {
   if(!s.carrying && !s.drop && !s.delivered) payload(224,267);
   if(platform() || s.free) tag("⚖️ "+(s.free?s.lifts[0].weight:6),227,308,54);
   diggerBase();
-  // Inverse kinematics of the two rigid links. The bucket hinge follows the hand.
-  const a={x:142,y:236}, b={x:s.x,y:s.y}, d=Math.hypot(b.x-a.x,b.y-a.y);
-  const angle=Math.atan2(b.y-a.y,b.x-a.x)-Math.acos(clamp((d*d+172**2-143**2)/(344*d),-1,1));
-  const elbow={x:a.x+172*Math.cos(angle),y:a.y+172*Math.sin(angle)};
-  beam(a,elbow,35); beam(elbow,b,28);
-  const joint=mix(elbow,b,.24,-25), port=mix(elbow,b,.42,-27);
-  const feed=mix(a,elbow,.7,-22);
-  c.save(); c.scale(.5,.5);
-  pipe([[128,472],[a.x*2,a.y*2],[feed.x*2,feed.y*2],[elbow.x*2,elbow.y*2],[joint.x*2,joint.y*2]],s.flow);
-  if(s.hose) pipe([[joint.x*2,joint.y*2],[port.x*2,port.y*2]],s.flow);
-  c.restore();
-  if(!s.hose) {
-    const x=Math.min(447,joint.x+68),y=joint.y+66;
-    path("M"+joint.x+" "+joint.y+" Q"+x+" "+(joint.y-20)+" "+x+" "+y,null,ink,10);
-    rect(x-10,y-9,20,18,4,gold,ink); target("loose",x,y+top);
-    socket("coupler",port.x,port.y,17,top);
-  } else if(s.free) target("coupler",port.x,port.y+top);
-  ram({x:180,y:251},mix(a,elbow,.69,20),85);
-  const lever={x:b.x+32*Math.cos(s.curl*1.45),y:b.y-32*Math.sin(s.curl*1.45)};
-  ram(port,lever,59);
-  line(b.x,b.y,lever.x,lever.y,ink,8);
-  pin(a,11); pin(elbow,12);
-  const grip=mix(a,elbow,.48);
-  dot(grip.x,grip.y,22,teal,ink,3); text("✥",grip.x,grip.y,26,white);
-  target("arm",grip.x,grip.y+top); target("arm",elbow.x,elbow.y+top);
-  c.save(); c.translate(b.x,b.y); c.rotate((1-s.curl)*-.94);
-  path("M-8 -4 L14 -3 Q39 34 14 49 Q-9 58 -37 39 L-44 30 L-14 32 Q-3 22 -8 -4Z",
-    gradient(0,0,0,52,"#aec2cc","#526172","#283946"),ink,3);
-  line(-37,34,-23,41,"#f7be31",5); line(-20,42,5,45,"#97b4bd",3);
-  c.restore();
-  if(s.carrying) payload(b.x-6,b.y+18);
-  pin(b,10); target("bucket",b.x,b.y+top+23); target("bucket",b.x,b.y+top);
+  boom({x:s.x,y:s.y},()=>{
+    c.rotate((1-s.curl)*-.94);
+    path("M-8 -4 L14 -3 Q39 34 14 49 Q-9 58 -37 39 L-44 30 L-14 32 Q-3 22 -8 -4Z",
+      gradient(0,0,0,52,"#aec2cc","#526172","#283946"),ink,3);
+    line(-37,34,-23,41,"#f7be31",5); line(-20,42,5,45,"#97b4bd",3);
+  },top);
+  if(s.carrying) payload(s.x-6,s.y+18);
+  pin(s,10); target("bucket",s.x,s.y+top+23); target("bucket",s.x,s.y+top);
   if(s.drop) payload(s.drop.x,s.drop.y);
   c.restore();
   const service=s.n===12 || s.free;
@@ -1024,16 +1090,18 @@ function site() {
 function draw() {
   if(!s || !W) return;
   targets=[];
-  rect(0,0,W,H,0,"#f8f2df");
+  if(!s.dig) rect(0,0,W,H,0,"#f8f2df");
   c.save(); c.beginPath(); c.rect(0,0,view.w,view.h); c.clip();
   c.translate(view.x,view.y); c.scale(k,k);
   if(!s.arm) {
     for(let i=-500;i<1000;i+=22) line(i,-300,i,1200,"#e3dfce",1);
     for(let i=-250;i<1100;i+=22) line(-500,i,1000,i,"#e3dfce",1);
     workshop(); inspection();
-  } else site();
+  } else if(s.dig) digScene();
+  else site();
   particles(); c.restore();
-  rack();
+  if(s.dig) { drawGauge(); drawCargo(); drawRack(); } else rack();
+  cues();
   if(ghost) {
     c.save(); c.translate(ghost.x,ghost.y); c.scale(1.2,1.2);
     dot(0,0,32,"#fff4dbee",teal,2); part(ghost.id,0,0); c.restore();
@@ -1096,22 +1164,26 @@ canvas.addEventListener("pointerdown",e=>{
   if(drag || !e.isPrimary || s.won || s.drop || e.button!==0) return;
   const box=canvas.getBoundingClientRect(), x=e.clientX-box.left,y=e.clientY-box.top;
   const t=nearest(x,y);
-  if(!t) { s.selected=""; return; }
+  if(!t && !s.dig) { s.selected=""; return; }
   if(!audio && window.AudioContext) audio=new AudioContext();
   if(audio?.state==="suspended") audio.resume();
-  const start=structuredClone(s), id=t.id;
+  if(s.dig) { digTouch(e,x,y,t); return; }
+  const id=t.id;
+  // Ładunku nie da się unieść palcem, ale dotknięty ma od razu odpowiedzieć.
+  if(id==="load") { s.strain={i:t.i,at:now}; showMissing(x,y); sound("groan"); }
+  const start=structuredClone(s);
   const removing=(id==="spring" && s.spring>0) || (id==="valve" && s.free && s.check);
   const item=id==="loose"?"hose":t.part && !["weight","mode","glass"].includes(id)?id:"";
   let moving=false;
   function motion({dx,dy,moved}) {
     if(!moved || s.hit) return;
+    if(id==="load") { s.strain.at=now; return; }
     if(!moving && ["arm","pump","bucket"].includes(id)) sound(!s.oil || s.bubble?"blub":"whoosh");
     moving=true;
     if(removing) ghost={id:id==="spring"?"s"+s.spring:"check",x:x+dx,y:y+dy};
     else if(item) ghost={id:item,x:x+dx,y:y+dy};
     else if(id==="pump") pump(clamp(start.stroke+dy/k,0,124));
-    else if(id==="arm") moveArm(start.x+dx/k,start.y+dy/k);
-    else if(id==="bucket") bucket(clamp(start.curl+(-dx+dy*.5)/(58*k)));
+    else if(id==="arm" || id==="bucket") moveArm(start.x+dx/k,start.y+dy/k);
   }
   drag=window.KidsSafeDrag.begin(e,{
     captureEl:canvas,
@@ -1132,10 +1204,8 @@ canvas.addEventListener("pointerdown",e=>{
       } else if(!g.moved) {
         if(s.selected && fits(s.selected,id)) { fit(s.selected); s.selected=""; }
         else if(id==="bucket") bucket(s.curl>.5?0:1);
-        else if(id==="inlet" && !s.oil && !s.bubble) {
-          // Bez węża olej nie wejdzie (fit), więc wtedy półka wskazuje najpierw wąż.
-          s.cue=now+1.6; s.cueSlot=s.hose || s.free ? "inlet" : "coupler"; sound("blub");
-        }
+        else if(id==="inlet" && !s.oil) { showMissing(x,y); sound("blub"); }
+        else if(id==="inlet" && s.n===1 && s.oil) { control(id); showMissing(x,y,"pump"); }
         else control(id);
       }
       if(s.hit || (s.broken && !start.broken) || (moving && (s.resist || s.relief))) miss(s.hit?"water":id);
@@ -1149,10 +1219,13 @@ canvas.addEventListener("pointerdown",e=>{
 let last=0;
 function frame(ts) {
   now=ts/1000;
-  tick(clamp(now-last,0,.05)); last=now; draw(); requestAnimationFrame(frame);
+  const dt=clamp(now-last,0,.05);
+  if(s.dig) digTick(dt); else tick(dt);
+  last=now; draw(); requestAnimationFrame(frame);
 }
 new ResizeObserver(resize).observe(canvas);
 load(course.gap ?? store.level);
+$("kidsStartPictures")?.prepend(PICTURES.narrow()," ");
 requestAnimationFrame(frame);
 </script>
 </body>

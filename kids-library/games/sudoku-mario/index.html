@@ -65,6 +65,7 @@
   }
   .cell.err { background: #FFE2CF; }
   .cell.err.duplicate:not(.sel) { background: #FFBEB1; outline: 4px solid #B43324; outline-offset: -5px; }
+  .cell.sel.duplicate { background: #FFBEB1 !important; }
   .cell.hint-pop {
     outline: 4px solid #E88900; outline-offset: -5px;
     background: #FFF4A3 !important; animation: hintPulse 0.7s ease-in-out infinite;
@@ -87,6 +88,13 @@
     flex: 1; min-width: 0; max-width: 78px; aspect-ratio: 1; border-radius: 16px;
     background: #fff; border: 3px solid #D9C39A; box-shadow: 0 4px 0 #C5AD82;
     display: flex; align-items: center; justify-content: center; padding: 5px;
+    touch-action: none;
+  }
+  .tray .pick { transition: translate 0.12s ease-out, scale 0.12s ease-out, transform 0.09s ease; }
+  .pick[aria-pressed="true"] { translate: 0 -9px; scale: 1.05; background: #D8ECFF; border-color: #2478E5; }
+  #ghost {
+    position: fixed; left: 0; top: 0; z-index: 40; width: 74px; height: 74px; pointer-events: none;
+    font-size: 44px; line-height: 74px; text-align: center; color: #7B5C34;
   }
   .pick.erase { font-size: 26px; font-weight: 900; color: #7B5C34; background: #F4E6CA; max-width: 58px; }
   .pick svg { width: 100%; height: 100%; pointer-events: none; }
@@ -98,6 +106,8 @@
   .win.show { display: flex; }
   .win-hero { display: flex; gap: 12px; align-items: center; }
   .win-hero svg { width: 84px; height: 84px; }
+  /* W poziomie karta wygranej jest wąska: trzy postacie mają się w niej zmieścić. */
+  @media (max-height: 450px) { #win #winHero { zoom: 0.48; transform: none; margin: 0 !important; } }
   .next-btn {
     border: none; border-radius: 22px; padding: 18px 44px;
     font-size: 28px; font-weight: 900; background: #43B047; color: #fff; box-shadow: 0 5px 0 #267829;
@@ -122,6 +132,7 @@
     }
     .pick { flex: 1 1 0; min-height: 0; overflow: hidden; max-height: 54px; width: 100%; max-width: 72px; aspect-ratio: auto; padding: 4px; }
     .pick.erase { max-height: 44px; max-width: 72px; font-size: 20px; }
+    .pick[aria-pressed="true"] { translate: -5px 0; }
   }
   
   .picker {
@@ -276,6 +287,7 @@
     <div class="tray" id="tray"></div>
   </div>
 </div>
+<div id="ghost" hidden></div>
 <div class="picker" id="lvlPicker">
   <div class="picker-grid" id="lvlPickerGrid"></div>
   <button class="p-close" id="lvlPickerClose" aria-label="Zamknij">✕</button>
@@ -495,7 +507,9 @@ if (state.courseSig !== COURSE_SIG) {
   levelIdx = KidsCourse.firstUnsolved(path, state.solved);
   state.maxUnlocked = path.indexOf(levelIdx);
 }
-let cur = null, board = [], units = [], selectedCell = -1, activeHint = null;
+KidsCourse.follow(path, () => state.solved);
+// Czeka wybrane pole albo uniesiona postać z paska (0 to gumka), nigdy oboje naraz.
+let cur = null, board = [], units = [], selectedCell = -1, held = null, drag = null, activeHint = null;
 let mistakes = 0, hintsUsed = 0, hintsAtStart = 0, moves = 0;
 let startedAt = Date.now(), won = false, winTimer = null, audioCtx = null;
 
@@ -560,7 +574,8 @@ function sizeBoard() {
 
 const FIRST_GOAL = "Kogo tu jeszcze brakuje?";
 function loadLevel(idx) {
-  activeHint = null;
+  drag?.cancel();
+  activeHint = held = null;
   if (winTimer) { clearTimeout(winTimer); winTimer = null; }
   levelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
   cur = LEVELS[levelIdx];
@@ -601,39 +616,85 @@ function loadLevel(idx) {
 function renderTray() {
   const tray = document.getElementById("tray");
   tray.innerHTML = "";
-  for (let v = 1; v <= cur.n; v++) {
-    const b = document.createElement("button");
-    b.className = "pick";
-    b.dataset.value = v;
-    b.innerHTML = SPRITES[v];
-    b.onclick = () => placeValue(v);
+  for (let v = 1; v <= cur.n + 1; v++) {
+    const val = v > cur.n ? 0 : v, b = document.createElement("button");
+    b.className = val ? "pick" : "pick erase";
+    b.dataset.value = val;
+    b.innerHTML = val ? SPRITES[val] : "⌫";
+    b.onpointerdown = (e) => carry(e, val, b);
+    b.onclick = (e) => { if (e.detail === 0) take(val); }; // palec obsługuje już carry
     tray.appendChild(b);
   }
-  const er = document.createElement("button");
-  er.className = "pick erase";
-  er.textContent = "⌫";
-  er.onclick = () => {
-    if (won) return;
-    if (selectedCell >= 0 && cur.puzzle[selectedCell] === 0 && board[selectedCell] !== 0) {
-      activeHint = null;
-      board[selectedCell] = 0;
-      selectedCell = -1;
-      beep([300], 0.06);
-      renderBoard();
-    }
-  };
-  tray.appendChild(er);
 }
 
-function placeValue(val) {
-  if (won || selectedCell < 0) return;
-  const idx = selectedCell;
-  activeHint = null;
+// Dotknięta postać staje na wybranym polu, a bez pola unosi się i czeka, także po podwójnym dotknięciu.
+function take(val) {
+  if (won) return;
+  if (selectedCell >= 0) return put(selectedCell, val);
+  if (!val && !board.some((v, i) => v && !cur.puzzle[i])) return beep([190], 0.06);
+  held = val;
+  beep([420], 0.05);
+  renderBoard();
+}
+
+function carry(ev, val, pick) {
+  if (won || drag) return;
+  const ghost = document.getElementById("ghost"), before = [held, selectedCell];
+  const under = (e) => document.elementFromPoint(e.clientX, e.clientY);
+  const putBack = () => {
+    ghost.hidden = true;
+    drag = null;
+    [held, selectedCell] = before;
+    renderBoard();
+  };
+  drag = window.KidsSafeDrag.begin(ev, {
+    slop: 12,
+    onMove(e, { moved }) {
+      if (!moved) return;
+      if (ghost.hidden) {
+        ghost.innerHTML = pick.innerHTML;
+        ghost.hidden = false;
+        held = val;
+        selectedCell = -1;
+        renderBoard();
+      }
+      ghost.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -60%)`;
+      document.querySelector(".cell.sel")?.classList.remove("sel");
+      under(e)?.closest(".cell:not(.fixed)")?.classList.add("sel");
+    },
+    onCancel: putBack,
+    onEnd(e, { moved }) {
+      putBack();
+      const target = under(e);
+      if (!moved || pick.contains(target)) return take(val);
+      // Upuszczona poza wolnym polem nie znika: czeka uniesiona na dotknięcie.
+      held = val;
+      selectedCell = -1;
+      put(+target?.closest(".cell")?.dataset.idx, val);
+    }
+  });
+}
+
+// Ruch to postać i pole, obojętnie w jakiej kolejności. Gdy pole odmawia, postać czeka dalej.
+// Ta sama postać drugi raz na tym samym polu to nie ruch ani nowa pomyłka.
+function put(idx, val) {
+  if (cur.puzzle[idx] !== 0 || board[idx] === val) {
+    beep([190], 0.06);
+    renderBoard();
+    return;
+  }
+  activeHint = held = null;
   selectedCell = -1;
-  moves++;
   board[idx] = val;
+  if (!val) {
+    beep([300], 0.06);
+    renderBoard();
+    return;
+  }
+  moves++;
   if (conflictsAt(idx, val).length) {
     mistakes++;
+    selectedCell = idx; // pole czeka na poprawkę: następna postać od razu zastąpi złą
     KB.logAction("mistake", { level: levelIdx + 1, cell: idx, val });
     beep([230, 190], 0.11);
     renderBoard();
@@ -668,7 +729,8 @@ function renderBoard() {
       }
     }
   });
-  const guide = errors.size ? [] : guideCells();
+  // Z uniesioną postacią pole wybiera dziecko, więc gra nie wskazuje wtedy żadnej grupy.
+  const guide = errors.size || (held !== null && !activeHint) ? [] : guideCells();
   const grid = document.getElementById("grid");
   const n = cur.n, br = cur.br, bc = cur.bc;
   grid.className = cur.cols ? "grid strips " + (cur.vertical ? "cols" : "rows") : "grid";
@@ -680,23 +742,25 @@ function renderBoard() {
     const boxAlt = br && ((Math.floor(r / br) + Math.floor(c / bc)) % 2) === 1;
     const fixed = cur.puzzle[i] !== 0;
     const cell = document.createElement("button");
-    cell.disabled = fixed;
     if (!board[i]) cell.setAttribute("aria-label", "Wolne pole " + (i+1));
     let cls = "cell";
     if (boxAlt) cls += " box-alt";
     if (fixed) cls += " fixed";
-    if (i === selectedCell && !fixed) cls += " sel";
+    if (i === selectedCell) cls += " sel";
     if (guide.includes(i)) cls += " guide";
     if (errors.has(i)) cls += duplicates.has(i) ? " err duplicate" : " err";
     if (i === activeHint?.cell && selectedCell < 0) cls += " hint-pop";
-    if ((cur.n <= 3 || cur.blanks <= 2) && !board[i] && guide.includes(i) && !errors.size && selectedCell < 0 && !activeHint) cls += " invite";
+    const easy = cur.n <= 3 || cur.blanks <= 2;
+    const invite = held ? !board[i] : held === 0 ? board[i] && !fixed : easy && !board[i] && guide.includes(i) && selectedCell < 0;
+    if (invite && !activeHint) cls += " invite";
     if (bc && (c + 1) % bc === 0 && c + 1 < n) cls += " b-right";
     if (br && (r + 1) % br === 0 && r + 1 < n) cls += " b-bottom";
     cell.className = cls;
     cell.dataset.idx = String(i);
     if (board[i]) cell.innerHTML = SPRITES[board[i]] + (fixed ? '<span class="dot-lock"></span>' : '');
     cell.onclick = () => {
-      if (won || fixed) return;
+      if (won) return;
+      if (fixed || held !== null) return put(i, held);
       if (activeHint?.cell !== i) activeHint = null;
       selectedCell = i;
       beep([420], 0.04);
@@ -704,6 +768,7 @@ function renderBoard() {
     };
     grid.appendChild(cell);
   }
+  document.querySelectorAll(".pick").forEach(b => b.setAttribute("aria-pressed", +b.dataset.value === held));
   sizeBoard();
 }
 
@@ -743,6 +808,7 @@ document.getElementById("hintBtn").onclick = () => {
   }
   activeHint = findHint();
   if (!activeHint) return;
+  held = null;
   selectedCell = -1;
   hintsUsed++;
   state.hintsUsedByLevel[levelIdx] = hintsUsed;
@@ -795,7 +861,7 @@ document.getElementById("similar").onclick = () => {
 };
 document.getElementById("resume").onclick = () => changeBoard(state.returnTo, "return");
 document.getElementById("nextBtn").onclick = () => loadLevel(state.curLevel);
-window.addEventListener("resize", sizeBoard);
+window.addEventListener("resize", () => { drag?.cancel(); sizeBoard(); });
 if (window.ResizeObserver) new ResizeObserver(sizeBoard).observe(document.getElementById("boardWrap"));
 
 loadLevel(levelIdx);

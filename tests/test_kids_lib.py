@@ -1,20 +1,28 @@
+import argparse
+from array import array
+import base64
 import contextlib
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import io
 import json
+import math
 import os
 from pathlib import Path
+import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from unittest import mock
+import wave
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "kids"))
 
 import kids_lib  # noqa: E402
+import radio_pack  # noqa: E402
 import voice_pack  # noqa: E402
 
 # Udaje telefon: /sdcard leży w $FAKE_PHONE, a zbyt długie polecenie kończy się błędem jak w adb shell.
@@ -348,12 +356,67 @@ class KidsLibTest(unittest.TestCase):
         )
         self.assertIn("Szybkie rozwiązania", brief)
         self.assertIn("Dostępne bez sesji w tym okresie** — Szachy Odkrywcy", brief)
-        self.assertIn("Najbliższe premiery** — Podróże po Świecie (2026-12-22)", brief)
+        self.assertIn("co drugi dzień jedna** — Szachy Odkrywcy, Podróże po Świecie\n", brief)
         self.assertIn("Jak działa koparka", brief)
         self.assertIn("Zabawa poza ekranem", brief)
-        self.assertIn("Brak zapisanej oceny podstaw", brief)
+        self.assertIn("Telefon nie podał jeszcze, ile plansz jest zaliczonych.", brief)
         self.assertIn("Zapis gier obejmuje tylko jeden dzień", brief)
-        self.assertNotIn("Opanowane podstawy", brief)
+        self.assertNotIn("Za półmetkiem", brief)
+
+    def test_coach_opens_with_the_game_where_child_got_stuck(self) -> None:
+        now = datetime.now(timezone.utc)
+        card = {"goal": "Cel.", "observe": "Patrz.", "challenge": "Trudniej."}
+        manifest = {"games": [
+            {"id": gid, "title": title, "learning": {**card, "home": f"Dom: {title}."}}
+            for gid, title in (("most", "Mosty"), ("waga", "Waga"), ("rzeka", "Rzeka"), ("farby", "Farby"))
+        ]}
+
+        def ev(minute: int, gid: str, **rest) -> dict:
+            return {"ts": (now - timedelta(minutes=90 - minute)).isoformat(), "id": gid, **rest}
+
+        def board(minute: int, gid: str, level: int, success: bool, **rest) -> dict:
+            return ev(minute, gid, type="game_level", level=level, success=success, **rest)
+
+        def top(events: list[dict]) -> str:
+            brief = kids_lib.build_coach_brief("\n".join(map(json.dumps, events)), {}, 7, now, manifest)
+            return brief.split("## 2.")[0]
+
+        lost = [e for m in (1, 2, 3) for e in (ev(m, "most", type="game_action", action="level_start"), board(m, "most", 3, False))]
+        solo = [board(10 + n, "waga", n, True, moves=3, timeSec=20) for n in (1, 2, 3)]
+        first = top(lost + solo)
+        self.assertIn("Dom: Mosty.", first)
+        self.assertIn("Plansza 3: 3 podejścia z rzędu bez wygranej", first)
+        self.assertIn("Radzi sobie samo** — Waga (3 plansze)", first)
+        # Późniejsza wygrana na tej planszy kończy sprawę: wraca ostatnia gra.
+        self.assertIn("Dom: Waga.", top(lost + [board(4, "most", 3, True)] + solo))
+        # Plansza porzucona trzy razy po dłuższej zabawie też jest trudna. Wyjście po nieudanym sprawdzeniu to nadal to samo podejście.
+        def quits(sec: int) -> list[dict]:
+            return [board(m, "most", 3, False, scored=False, reason=why, timeSec=sec) for m, why in ((1, "switch"), (2, "exit"), (3, "exit"))]
+
+        quit_after = quits(35)
+        starts = [ev(m, "most", type="game_action", action="level_start") for m in (1, 2, 3)]
+        self.assertIn("Plansza 3: 3 podejścia z rzędu bez wygranej", top([e for pair in zip(starts, quit_after) for e in pair] + solo))
+        self.assertNotIn("Plansza 3:", top([e for pair in zip(starts, quits(6)) for e in pair] + solo), "krótkie zajrzenie to nie próba")
+        self.assertIn("Dom: Waga.", top([e for m in (0, 1) for e in (starts[m], board(m + 1, "most", 3, False), quit_after[m])] + solo))
+        # Trzy wejścia bez ukończonej planszy to też utknięcie, ale nie w zabawie bez plansz.
+        visits = [ev(m, gid, type="game", durationSec=20) for gid in ("rzeka", "farby") for m in (20, 21, 22)]
+        left = [board(m, "rzeka", 1, False, reason="exit") for m in (20, 21, 22)]
+        first = top(solo + left + visits)
+        self.assertIn("Dom: Rzeka.", first)
+        self.assertIn("3 wejścia i żadnej ukończonej planszy", first)
+        self.assertNotIn("Farby (", first)
+
+        # Terminal pokazuje samą górę. Reszta zostaje w pliku, bo inaczej wypychała ją poza ekran.
+        with tempfile.TemporaryDirectory() as td:
+            lib = Path(td)
+            (lib / "reports").mkdir()
+            (lib / "library.json").write_text(json.dumps({"version": 1, **manifest}), encoding="utf-8")
+            (lib / "reports" / "events.jsonl").write_text("\n".join(map(json.dumps, lost + solo)), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()) as shown:
+                kids_lib.cmd_coach(argparse.Namespace(library=lib, days=7))
+            self.assertIn("Dom: Mosty.", shown.getvalue())
+            self.assertNotIn("## 2.", shown.getvalue())
+            self.assertIn("## 2.", (lib / "reports" / "coach-brief.md").read_text(encoding="utf-8"))
 
     def test_reports_distinguish_returns_attempts_and_progress(self) -> None:
         now = datetime(2026, 12, 19, 14, 0, tzinfo=timezone.utc)
@@ -449,7 +512,8 @@ class KidsLibTest(unittest.TestCase):
 
     def test_coach_uses_phone_snapshot_and_picks_related_unlocked_expedition(self) -> None:
         now = datetime(2026, 12, 19, 14, 0, tzinfo=timezone.utc)
-        snapshot = {"masteryV2": {"g1": {"mastered": True}, "g2": {"ready": True, "mastered": False}}}
+        snapshot = {"course": {"g1": [12, 24], "g2": [3, 40, 1], "g3": [0, 15], "dawna-gra": [9, 9]},
+                    "rotation": {"games": {"g2": {"lastPlayed": "2026-12-18"}}}}
         manifest = {
             "games": [
                 {"id": "g1", "title": "Pierwsza"},
@@ -467,11 +531,10 @@ class KidsLibTest(unittest.TestCase):
             "audio": [{"tracks": [{"id": "t1", "title": "Szum wody"}]}],
         }
         brief = kids_lib.build_coach_brief("", snapshot, 7, now, manifest)
-        self.assertIn("Opanowane podstawy w grze** — Pierwsza\n", brief)
+        self.assertIn("Za półmetkiem** — Pierwsza (12 z 24)\n- **W drodze** — Druga (3 z 40, w tym przeczytane: 1)\n", brief)
         self.assertIn("Właściwa wyprawa", brief)
         self.assertNotIn("Późniejsza wyprawa", brief)
-        self.assertNotIn("Druga (2027", brief)
-        self.assertIn("Trzecia (2027", brief)
+        self.assertIn("co drugi dzień jedna** — Trzecia\n", brief)
         self.assertIn("Szum wody", brief)
         self.assertNotIn("Film o rzece", brief)
         snapshot["completedVideos"] = {"e1": "2026-12-19"}
@@ -765,10 +828,30 @@ class KidsLibTest(unittest.TestCase):
         # Ścieżka dłuższa od limitu nie ginie ani nie blokuje pozostałych.
         self.assertEqual(list(kids_lib.chunk_shell_args(["a", "b" * 50, "c"], max_chars=10)), [["a"], ["b" * 50], ["c"]])
 
+    def _sync(self, lib: Path, phone: Path) -> str:
+        """Uruchamia prawdziwe `kids_lib.py sync` z atrapą adb i zwraca wypisany tekst."""
+        bindir = phone.parent / "bin"
+        bindir.mkdir(exist_ok=True)
+        (bindir / "adb").write_text(FAKE_ADB, encoding="utf-8")
+        (bindir / "adb").chmod(0o755)
+        env = {
+            **os.environ,
+            "PATH": f"{bindir}:{os.environ['PATH']}",
+            "KIDS_ADB_SERIAL": "fake",
+            "FAKE_PHONE": str(phone),
+            "PYTHONDONTWRITEBYTECODE": "1",
+        }
+        res = subprocess.run(
+            [sys.executable, str(ROOT / "kids" / "kids_lib.py"), "--library", str(lib), "sync"],
+            env=env, capture_output=True, text=True,
+        )
+        self.assertEqual(res.returncode, 0, res.stdout[-500:] + res.stderr)
+        return res.stdout
+
     def test_sync_splits_mass_delete_and_mkdir_into_small_adb_commands(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
-            lib, phone, bindir = root / "lib", root / "phone", root / "bin"
+            lib, phone = root / "lib", root / "phone"
             kids_lib.init_library_layout(lib)
             game = lib / "games" / "demo"
             for i in range(150):
@@ -786,21 +869,7 @@ class KidsLibTest(unittest.TestCase):
             for path in stale:
                 path.write_bytes(b"old")
 
-            bindir.mkdir()
-            (bindir / "adb").write_text(FAKE_ADB, encoding="utf-8")
-            (bindir / "adb").chmod(0o755)
-            env = {
-                **os.environ,
-                "PATH": f"{bindir}:{os.environ['PATH']}",
-                "KIDS_ADB_SERIAL": "fake",
-                "FAKE_PHONE": str(phone),
-                "PYTHONDONTWRITEBYTECODE": "1",
-            }
-            res = subprocess.run(
-                [sys.executable, str(ROOT / "kids" / "kids_lib.py"), "--library", str(lib), "sync"],
-                env=env, capture_output=True, text=True,
-            )
-            self.assertEqual(res.returncode, 0, res.stdout[-500:] + res.stderr)
+            self._sync(lib, phone)
 
             commands = (phone / "shell.log").read_text(encoding="utf-8").split("\0")
             for prefix, total in (("rm -f ", 260), ("mkdir -p ", 151)):
@@ -820,6 +889,38 @@ class KidsLibTest(unittest.TestCase):
             saved = json.loads((remote / kids_lib.SYNC_MANIFEST).read_text(encoding="utf-8"))
             self.assertEqual(saved, expected)
             self.assertTrue(all((remote / rel).is_file() for rel in expected))
+
+    def test_sync_keeps_progress_when_reinstalled_phone_comes_back_empty(self) -> None:
+        def progress(*games: str) -> str:
+            return json.dumps({"rotation": {"games": {gid: {"sessions": 2} for gid in games}}})
+
+        with tempfile.TemporaryDirectory() as td:
+            lib, phone = Path(td) / "lib", Path(td) / "phone"
+            kids_lib.init_library_layout(lib)
+            (lib / "games" / "demo").mkdir(parents=True)
+            (lib / "games" / "demo" / "index.html").write_text("<html></html>", encoding="utf-8")
+            data = kids_lib.load_manifest(lib)
+            data["games"] = [{"id": "demo", "title": "Demo", "entry": "games/demo/index.html"}]
+            kids_lib.write_json_atomic(lib / "library.json", data)
+            reports, state = lib / "reports", Path(f"{phone}{kids_lib.REMOTE_STATE}")
+            for folder in (reports, state):
+                (folder / "games").mkdir(parents=True, exist_ok=True)
+                (folder / "progress.json").write_text(progress("demo", "inna"), encoding="utf-8")
+                (folder / "games" / "demo.json").write_text('{"done": [1, 2, 3]}', encoding="utf-8")
+
+            self.assertNotIn("mniej gier", self._sync(lib, phone))
+            self.assertEqual(list(reports.glob("postep-*")), [])
+
+            (state / "progress.json").write_text(progress("demo"), encoding="utf-8")
+            (state / "games" / "demo.json").write_text('{"done": [1]}', encoding="utf-8")
+            self.assertIn("mniej gier", self._sync(lib, phone))
+            [kept] = reports.glob("postep-*")
+            for folder, games, done in ((kept, ("demo", "inna"), [1, 2, 3]), (reports, ("demo",), [1])):
+                self.assertEqual((folder / "progress.json").read_text(encoding="utf-8").strip(), progress(*games))
+                self.assertEqual(json.loads((folder / "games" / "demo.json").read_text(encoding="utf-8")), {"done": done})
+
+            self.assertNotIn("mniej gier", self._sync(lib, phone))
+            self.assertEqual(list(reports.glob("postep-*")), [kept])
 
     def test_voice_pack_credentials_come_only_from_env_and_user_config(self) -> None:
         source = (ROOT / "kids" / "voice_pack.py").read_text(encoding="utf-8")
@@ -915,6 +1016,116 @@ class KidsLibTest(unittest.TestCase):
                     self.assertNotEqual(code, 0)
                     self.assertIn("limit dla silnika google to 20", err)
         self.assertEqual(voice_pack.DEFAULT_MAX_CHARS, {"google": 50_000, "edge": 0})
+
+    def test_radio_pack_reaches_library_only_complete_and_with_real_voice(self) -> None:
+        def run(*argv: object) -> str:
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+                code = radio_pack.main([str(arg) for arg in argv])
+            self.assertEqual(code, 0, out.getvalue())
+            return out.getvalue()
+
+        # Prawdziwe scenariusze: każda rola ma głos, a każda wskazówka dźwięku wpis ze źródłem i licencją.
+        self.assertEqual(len(re.findall(r"(?m)^\d\d ", run("check"))), 9)
+        # Nazwa pliku wskazuje Wyprawę, do której trafi nagranie.
+        expeditions = [exp["id"] for exp in kids_lib.load_manifest(ROOT / "kids-library")["expeditions"]]
+        self.assertEqual([path.stem[3:] for path in sorted((ROOT / "kids-library/radio").glob("0*.md"))], expeditions)
+        if not (shutil.which("ffmpeg") and shutil.which("espeak-ng")):
+            self.skipTest("złożenie nagrania wymaga ffmpeg i espeak-ng")
+
+        def tone(seconds: float, rate: int = 24_000) -> bytes:
+            buf = io.BytesIO()
+            with wave.open(buf, "wb") as wav:
+                wav.setparams((1, 2, rate, 0, "NONE", ""))
+                wav.writeframes(array("h", (int(9000 * math.sin(i / 8)) for i in range(int(seconds * rate)))).tobytes())
+            return buf.getvalue()
+
+        def google(request, timeout=None) -> io.BytesIO:
+            body = json.loads(request.data)
+            sent.append((body["voice"]["name"], body["input"]["text"]))
+            audio = base64.b64encode(tone(0.05 * len(sent[-1][1]))).decode()
+            return io.BytesIO(json.dumps({"audioContent": audio}).encode())
+
+        sent: list[tuple[str, str]] = []
+        with tempfile.TemporaryDirectory() as tmp:
+            lib = Path(tmp) / "kids-library"
+            for folder in ("radio", "audio/_dzwieki", "audio/stare", "games/g"):
+                (lib / folder).mkdir(parents=True)
+            (lib / "audio/stare/001.m4a").write_bytes(b"stare")
+            (lib / "games/g/index.html").write_text("<html></html>", encoding="utf-8")
+            (lib / "audio/_dzwieki/stuk.wav").write_bytes(tone(1.0))
+            (lib / "radio/cover.jpg").write_bytes(b"okladka")
+            (lib / "radio/01-pierwsza.md").write_text(
+                "# 01. Stuk\n\n## Scenariusz\n\n[dźwięk: stuk]\n\nNARRATORKA: Coś stuknęło w szafie.\n\n"
+                "[cisza: 3 s]\n\nMIŚ: To tylko moja latarka.\n\n## Fakty\n",
+                encoding="utf-8",
+            )
+            second = lib / "radio/02-druga.md"
+            second.write_text("# 02. Cisza\n\n## Scenariusz\n\nOLA: Teraz jest cicho.\n\n## Fakty\n", encoding="utf-8")
+            kids_lib.write_json_atomic(lib / "radio/dzwieki.json", {
+                "wskazowki": {"stuk": {"sam": 1.0, "warstwy": [{"plik": "stuk.wav", "od": 0, "do": 1, "glosnosc": -6}]}},
+                "pliki": {"stuk.wav": {"adres": "https://example.org/1", "autor": "Autor", "licencja": "CC BY 4.0"}},
+            })
+            kids_lib.write_json_atomic(lib / "library.json", {
+                "version": 1,
+                "games": [{"id": "g", "title": "G", "entry": "games/g/index.html"}],
+                "audio": [{"id": "stare", "title": "S", "tracks": [{"id": "s1", "title": "S1", "file": "audio/stare/001.m4a"}]}],
+                "expeditions": [
+                    {"id": "pierwsza", "title": "P", "gameId": "g"},
+                    {"id": "druga", "title": "D", "gameId": "g", "trackId": "s1"},
+                ],
+            })
+            untouched = (lib / "library.json").read_bytes(), sorted(lib.rglob("*"))
+            env = {"HOME": tmp, "GOOGLE_TTS_CREDENTIALS": str(lib / "library.json")}  # dowolny plik udaje klucz
+            with (
+                mock.patch.dict(os.environ, env),
+                mock.patch.object(voice_pack, "_get_google_access_token", return_value="token"),
+                mock.patch("urllib.request.urlopen", side_effect=google),
+            ):
+                run("--library", lib, "build")
+                trial = Path(tmp) / ".cache/misiofon/radio/proba-espeak/01-stuk.flac"
+                decoded = subprocess.run(
+                    ["ffmpeg", "-v", "error", "-i", trial, "-f", "s16le", "-"], check=True, capture_output=True
+                )
+                samples = array("h", decoded.stdout)
+                peaks = [max(map(abs, samples[i : i + 441])) / 32768 for i in range(0, len(samples), 441)]
+                quiet = max(map(len, re.findall("0+", "".join("0" if peak < 0.001 else "1" for peak in peaks))))
+                self.assertAlmostEqual(quiet / 100, 3.0, delta=0.15)  # cisza z tekstu, a nie urwane nagranie
+                self.assertTrue(6 < len(peaks) / 100 < 12, len(peaks))
+                self.assertLess(max(peaks[40:130]), max(peaks[150:]) / 1.4)  # dźwięk wyraźnie ciszej niż mowa
+                spoken = subprocess.run(
+                    ["ffmpeg", "-ss", "1.4", "-i", trial, "-af", "loudnorm=print_format=json", "-f", "null", "-"],
+                    check=True, capture_output=True, text=True,
+                ).stderr  # fmt: skip
+                self.assertAlmostEqual(float(re.search(r'"input_i" : "(.+?)"', spoken)[1]), -19, delta=1)
+
+                self.assertIn("61 znaków", run("--library", lib, "build", "--provider", "google", "--dry-run"))
+                self.assertEqual(sent, [])
+                run("--library", lib, "build", "01", "--provider", "google")
+                self.assertEqual(((lib / "library.json").read_bytes(), sorted(lib.rglob("*"))), untouched)
+
+                run("--library", lib, "build", "--provider", "google")
+                self.assertEqual(len({voice for voice, _ in sent}), 3)
+                published = kids_lib.load_manifest(lib)
+                self.assertEqual(kids_lib.validate_manifest(lib, published), [])
+                story = published["audio"][1]
+                self.assertEqual((story["title"], story["group"]), ("Miś i Ola sprawdzają", "swiat"))
+                self.assertIn("Autor (CC BY 4.0)", story["credit"])
+                self.assertEqual([track["title"] for track in story["tracks"]], ["Stuk", "Cisza"])
+                self.assertEqual([e["trackId"] for e in published["expeditions"]], [story["tracks"][0]["id"], "s1"])
+                stream = subprocess.run(
+                    ["ffprobe", "-v", "error", "-show_entries", "stream=codec_name,sample_rate,channels", "-of", "csv=p=0",
+                     lib / story["tracks"][0]["file"]], check=True, capture_output=True, text=True,
+                ).stdout  # fmt: skip
+                self.assertEqual(stream.strip(), "aac,44100,1")
+
+                # Poprawka jednego zdania kosztuje jedno zdanie i nie mnoży wpisów.
+                second.write_text(second.read_text(encoding="utf-8").replace("cicho", "głośno"), encoding="utf-8")
+                self.assertEqual(len(sent), 3)
+                run("--library", lib, "build", "--provider", "google")
+                self.assertEqual([text for _, text in sent[3:]], ["Teraz jest głośno."])
+                self.assertEqual([s["id"] for s in kids_lib.load_manifest(lib)["audio"]], ["stare", story["id"]])
+                self.assertEqual(kids_lib.load_manifest(lib)["audio"][1]["tracks"][0], story["tracks"][0])
 
 
 if __name__ == "__main__":

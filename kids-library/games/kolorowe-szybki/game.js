@@ -127,7 +127,7 @@ function start(index,{reset=false,announce=true}={}) {
   started=Date.now();
   KB.save(state);
   // W pierwszym rozdziale dziecko poznaje nakładanie i zdejmowanie szybek.
-  log("level_start",{lesson:task.chapter+1,scored:task.chapter>0});
+  log("level_start",{lesson:task.chapter+1,scored:task.chapter>0,practice:!task.chapter});
   const goal=task.rotate?"turnGoal":"goal";
   if (announce && KidsVoice.introduce(goal,lvl)) speak(goal);
 }

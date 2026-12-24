@@ -38,13 +38,24 @@ main > * { min-width:0; min-height:0 }
 #tray { grid-area:tray; display:grid; align-content:center; justify-content:center;
   grid-template-columns:repeat(var(--cols),minmax(48px,80px)); grid-auto-rows:minmax(48px,1fr);
   gap:6px; padding:6px; border-radius:18px; background:#ddc8a4; box-shadow:inset 0 3px 4px #69481731 }
-.piece-btn { min-width:0; min-height:0; padding:2px; max-height:84px; align-self:center; height:100%; background:#fffaf0; border-radius:12px }
+.piece-btn { position:relative; min-width:0; min-height:0; padding:2px; max-height:84px; align-self:center; height:100%; background:#fffaf0; border-radius:12px }
 .piece-btn:disabled { background:#c5ab80; box-shadow:inset 0 2px 4px #56360444; cursor:default }
 .piece-btn.selected { outline:3px solid #163e78; background:#d6edff }
-.piece-btn svg { width:100%; height:100%; display:block; pointer-events:none }
+.piece-btn svg { width:100%; height:100%; display:block; pointer-events:none; overflow:visible }
 #ghost { position:fixed; top:0; left:0; pointer-events:none; opacity:.87; will-change:transform; filter:drop-shadow(0 5px 3px #14263e50) }
 @keyframes invite { 50% { box-shadow:inset 0 0 0 3px #f4a31c,0 3px #0002 } }
 .invite .piece-btn { animation:invite 1.6s ease-in-out infinite }
+.brick { transform-box:fill-box; transform-origin:center }
+@keyframes hop { 40% { transform:translateY(-9px) } 75% { transform:translateY(3px) } }
+.hop .piece-btn svg { animation:hop .42s }
+@keyframes shake { 15%,45%,75% { transform:translateX(-9%) } 30%,60%,90% { transform:translateX(9%) } }
+.shake .brick { animation:shake .42s }
+@keyframes sway { 18%,58% { transform:rotate(-15deg) } 38%,78% { transform:rotate(15deg) } }
+.sway { z-index:1 }
+.sway .brick { animation:sway 1.1s }
+@keyframes arc { 15%,80% { opacity:1 } }
+.sway::before { content:""; position:absolute; inset:-14px 4px auto; height:34px; opacity:0; animation:arc 1.1s;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 46' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 37Q47-15 87 30M67 34l21-2 1-20' stroke='white' stroke-width='17'/%3E%3Cpath d='M9 37Q47-15 87 30M67 34l21-2 1-20' stroke='%23163e78' stroke-width='8'/%3E%3C/svg%3E") center/contain no-repeat }
 @keyframes pulse { 50% { opacity:.35 } }
 .focus { animation:pulse .85s ease-in-out 4 }
 @keyframes compare { 50% { box-shadow:inset 0 0 0 4px #ed9430 } }
@@ -77,7 +88,7 @@ main > * { min-width:0; min-height:0 }
   #legend { grid-template-columns:repeat(4,1fr) }
   #levels { grid-template-columns:repeat(8,1fr) }
 }
-@media (prefers-reduced-motion:reduce) { .invite .piece-btn,.focus,.compare { animation:none } }
+@media (prefers-reduced-motion:reduce) { .invite .piece-btn,.focus,.compare,.hop .piece-btn svg,.shake .brick,.sway .brick,.sway::before { animation:none } }
 </style>
 </head>
 <body>
@@ -281,9 +292,10 @@ if (Array.isArray(state.solvedKeys)) {
   state.solvedKeys = state.solvedKeys.map(k => LEGACY_KEY_MAP.get(k) || k);
 }
 KidsCourse.reconcilePack(state, LEVEL_KEYS);
+KidsCourse.follow(LEVEL_INDICES, () => state.solved);
 const flow = KidsFlow.create({kind:"mission", max:LEVELS.length});
 const confidence = KidsAdaptive.createConfidenceGuard();
-let lvl, cols, rows, model, target, pieces, selected, drag, base, moves, mistakes, started, won;
+let lvl, cols, rows, model, target, pieces, selected, drag, base, moves, mistakes, started, won, series, nudged;
 const hints = () => state.hintsUsedByLevel[lvl] || 0;
 const speak = key => KB.speak(LINES.pl[key], "pl-PL");
 function log(action,detail={}) {
@@ -302,11 +314,14 @@ function fit() {
   tray.style.gridTemplateRows = "repeat("+lines+",minmax(48px,1fr))";
 }
 
-function render() {
-  $("rotateBtn").disabled = won || !selected || (selected.w===selected.h && selected.cells.length===selected.w*selected.h);
+const square = p => p.w===p.h && p.cells.length===p.w*p.h;
+// motion: jednorazowy ruch wybranego klocka ("shake", "sway") albo całego pudełka ("hop").
+function render(motion) {
+  $("rotateBtn").disabled = won || !selected || square(selected);
   $("checkBtn").disabled = won;
   $("hintBtn").textContent = "💡"+(2-hints());
   tray.classList.toggle("invite",lvl<2 && !selected && !moves);
+  tray.classList.toggle("hop",motion==="hop");
   board.innerHTML = base;
   tray.replaceChildren();
   for (const p of pieces) {
@@ -322,6 +337,7 @@ function render() {
       btn.innerHTML = `<svg viewBox="-.11 -.11 ${p.w+.22} ${p.h+.22}">${brick(p)}</svg>`;
       btn.onpointerdown = e => begin(e,p,btn);
     }
+    if (motion && p===selected) (btn.disabled ? board.lastElementChild : btn).classList.add(motion);
     tray.append(btn);
   }
 }
@@ -340,7 +356,7 @@ function loadLevel(i) {
   }
   if (lvl>=4) {
     // Jeden niesymetryczny klocek ma unikatowy kolor, więc jego obrotu nie zastąpi zamiana.
-    const rotatable = pieces.slice(0,model.length).filter(p => p.h!==p.w || p.cells.length!==p.h*p.w);
+    const rotatable = pieces.slice(0,model.length).filter(p => !square(p));
     const first = rotatable.find(p => pieces.filter(q => q.color===p.color).length===1);
     for (const p of rotatable) {
       const turns = p===first ? 1 : Math.floor(Math.random()*4);
@@ -379,10 +395,51 @@ function fits(piece,proposal) {
   return positions(proposal).every(([x,y]) =>
     x>=0 && y>=0 && x<cols && y<rows && !others.has([x,y].join()));
 }
+function lay(p,{x,y}) {
+  log(p.x==null ? "place" : "move",{x,y});
+  Object.assign(p,{x,y});
+  moves++;
+  KidsLab.sfx("tap");
+}
+// Wybrany klocek ma zakryć dotknięte pole. O miejscu decyduje tylko palec, nigdy wzór ani kolor:
+// najpierw najbliższe ułożenie, a kolejne dotknięcia tego pola pokazują następne.
+function tapBoard(e) {
+  const p = selected;
+  if (!p) {
+    KidsLab.sfx("tap");
+    return render("hop");
+  }
+  const r = board.getBoundingClientRect();
+  const fx = (e.clientX-r.left)/r.width*cols, fy = (e.clientY-r.top)/r.height*rows;
+  const cx = Math.floor(fx), cy = Math.floor(fy), cell = cx+","+cy, last = series?.done.at(-1);
+  if (series?.cell!==cell || last?.cells!==p.cells || last.x!==p.x || last.y!==p.y) series = {cell,done:[]};
+  const far = q => Math.hypot(q.x+p.w/2-fx,q.y+p.h/2-fy);
+  const options = p.cells.map(([x,y]) => ({...p,x:cx-x,y:cy-y})).filter(q => fits(p,q)).sort((a,b) => far(a)-far(b));
+  const fresh = q => ![p,...series.done].some(o => o.x===q.x && o.y===q.y);
+  const next = options.find(fresh) || (series.done=[],options.find(fresh));
+  if (!next) {
+    KidsLab.sfx("bump");
+    return render("shake");
+  }
+  series.done.push(next);
+  lay(p,next);
+  render();
+}
 function begin(e,p,source) {
   if (drag || won || !e.isPrimary || e.button!==0) return;
   // KidsSafeDrag przechwytuje też blur kontrolki tracącej fokus po wyłączeniu obrotu.
   document.activeElement?.blur();
+  if (!p) {
+    drag = window.KidsSafeDrag.begin(e,{
+      slop:12,
+      onCancel() { drag = null; },
+      onEnd(_,{moved}) {
+        drag = null;
+        if (!moved) tapBoard(e);
+      }
+    });
+    return;
+  }
   const r = board.getBoundingClientRect(), unit = r.width/cols;
   const placed = p.x!=null;
   const dx = placed ? e.clientX-r.left-p.x*unit : p.w*unit/2;
@@ -398,6 +455,7 @@ function begin(e,p,source) {
     drag = null;
   }
   drag = window.KidsSafeDrag.begin(e,{
+    slop:12,
     onMove(ev,{moved}) {
       if (!moved) return;
       if (ghost.hasAttribute("hidden")) {
@@ -415,30 +473,36 @@ function begin(e,p,source) {
     onCancel:clear,
     onEnd(ev,{moved}) {
       clear();
+      if (!moved && p===selected) {
+        if (placed) return tapBoard(e);
+        if (lvl>=4 && !square(p)) return rotate();
+      }
       selected = p;
+      let motion;
       if (!moved) {
         log("select");
+        KidsLab.sfx("tap");
+        // Na pierwszej planszy z obracaniem wybrany klocek raz sam pokazuje, że się kręci.
+        if (lvl===4 && !placed && !square(p) && !nudged) {
+          nudged = true;
+          motion = "sway";
+        }
       } else if (inside(ev,r)) {
         const [x,y] = origin(ev);
-        if (fits(p,{...p,x,y})) {
-          Object.assign(p,{x,y});
-          moves++;
-          log(placed ? "move" : "place",{x,y});
-          KidsLab.sfx("tap");
-        } else {
-          KidsLab.sfx("bump");
-        }
+        if (fits(p,{...p,x,y})) lay(p,{x,y});
+        else KidsLab.sfx("bump");
       } else if (placed && inside(ev,tray.getBoundingClientRect())) {
         p.x = p.y = null;
         moves++;
         log("return");
       }
-      render();
+      render(motion);
     }
   });
 }
+$("work").onpointerdown = e => begin(e);
 
-$("rotateBtn").onclick = () => {
+const rotate = $("rotateBtn").onclick = () => {
   if (won || !selected || drag || lvl<4) return;
   const rotated = turn(selected);
   if (selected.x!=null) {
@@ -519,7 +583,7 @@ $("lvlLabel").onclick = () => {
   LEVELS.forEach(([name],i) => {
     const b = document.createElement("button");
     const done = state.solved.includes(i);
-    b.disabled = i>(state.maxUnlocked || 0);
+    b.disabled = i>(state.maxUnlocked || 0)+2; // trudną planszę można ominąć
     b.className = (done ? "done " : "")+(i===lvl ? "current" : "");
     b.textContent = (i+1)+(done ? "★" : b.disabled ? "🔒" : "");
     b.setAttribute("aria-label",name);

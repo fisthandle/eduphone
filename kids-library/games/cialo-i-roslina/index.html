@@ -34,9 +34,12 @@ nav button{font-size:19px}
 #stage{position:relative;overflow:hidden}
 #scene{width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
 #vitals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:8px 12px;background:white;font-size:12px}
-#vitals>div{text-align:center}
+#vitals>div{text-align:center;white-space:nowrap}
+#vitals svg{width:18px;height:18px;margin:-3px 3px -4px 0}
 .meter{height:13px;border-radius:8px;margin-top:5px;position:relative}
 .meter div{position:absolute;width:6px;top:-2px;bottom:-2px;border-radius:4px;box-shadow:0 0 0 1px white}
+.bad .meter{outline:3px solid #b33821;animation:alarm .5s 4}
+@keyframes alarm{50%{scale:1.05 1.5}}
 button[aria-pressed=true],#nextBtn,#btnPlay{color:white;background:#178055;box-shadow:0 3px #0f6242}
 #overlay{position:fixed;inset:0;z-index:10;background:#153b48a8;display:grid;place-items:center;padding:57px 10px 10px}
 article{width:min(550px,100%);height:fit-content;max-height:100%;min-height:0;background:#f8f6e8;border-radius:22px;padding:12px;display:flex;flex-direction:column;gap:10px}
@@ -500,7 +503,7 @@ function finish(problem){
     s.moves=previous.moves;s.time=previous.time;s.trace=previous.trace;
     build();log("observation",{goal:s.goal});speak(s.goal);return;
   }
-  s.phase=problem?"lost":"won";s.menu=false;
+  s.phase=problem?"lost":"won";s.menu=false;s.ended=s.time;
   s.result=problem||({1:"alive",13:"seeded",14:"cycle",16:"together"}[s.level]||
     (s.plant?"green":s.plan?"race":"balanced"));
   if(problem)s.trace=s.plan?[s.meal,...Array(s.bottle).fill("drink"),s.level===6?"":"coat"].filter(Boolean):s.actions.slice();
@@ -703,16 +706,17 @@ function build(){
     $(name).setAttribute("aria-pressed",String(s.plant===(name==="plant")));
   }
   $("btnHint").hidden=s.level===17;
-  const gauges=s.plant?[["soil","soil"],["mineral","mineral"],["sugar","sugar"],["air","rootAir"]]:
-    [["lungs","oxygen"],["energy","energy"],["water","water"],["heat","heat"]];
+  // Znak przed nazwą jest tym, co widać na planszy: iskra to energia i cukier, kropla w ziemi to wilgoć.
+  const gauges=s.plant?[["soil","soil","soil"],["mineral","mineral","mineral"],["sugar","sugar","spark"],["air","rootAir","air"]]:
+    [["lungs","oxygen","breath"],["energy","energy","spark"],["water","water","drink"],["heat","heat","heat"]];
   if(s.level===16)gauges.splice(1,1,["CO₂","carbon"]);
   $("vitals").replaceChildren();
-  meters=gauges.map(([key,field])=>{
+  meters=gauges.map(([key,field,sign])=>{
     const el=document.createElement("div");
-    el.innerHTML=(tr(key)||key)+'<div class="meter"><div></div></div>';
+    el.innerHTML=(sign?icon(sign):"")+(tr(key)||key)+'<div class="meter"><div></div></div>';
     $("vitals").append(el);
     const lo={soil:SOIL_MIN,heat:.24,oxygen:.25,mineral:.25,sugar:.13,rootAir:.2,carbon:0}[field]??.22;
-    const hi={soil:SOIL_MAX,heat:.72}[field]??1;
+    const hi={soil:SOIL_MAX,heat:.72,water:1.08}[field]??1;
     el.lastChild.style.background="linear-gradient(to right,#fce0be "+lo*100+"%,#b1e6be 0 "+hi*100+"%,#fce0be 0)";
     return {field,bar:el.lastChild.firstChild,lo,hi};
   });
@@ -733,9 +737,10 @@ function refresh(){
   $("btnHint").textContent="💡"+(MAX_HINTS-used());
   $("btnHint").setAttribute("aria-disabled",String(used()>=MAX_HINTS||won));
   for(const m of meters){
-    const value=s[m.field]??0;
+    const value=s[m.field]??0,bad=value<m.lo||value>m.hi;
     m.bar.style.left="calc("+clamp(value)*100+"% - 3px)";
-    m.bar.style.background=value<m.lo||value>m.hi?"#b33821":"#166a63";
+    m.bar.style.background=bad?"#b33821":"#166a63";
+    m.bar.parentNode.parentNode.classList.toggle("bad",lost&&bad);
   }
 }
 function overlay(help){
@@ -795,6 +800,11 @@ const drawings={
   drain:'<path stroke="#308bcc" d="M6 10H34M6 16H34" stroke-width="4"/><path fill="#9e6843" d="M4 20H36V26H4Z"/><path stroke="#276fad" stroke-width="4" fill="none" d="M20 20V35M14 29L20 35L26 29"/>',
   sun:'<circle cx="20" cy="19" r="11" fill="#ffb715"/><circle cx="20" cy="19" r="16" stroke="#f59b19" fill="none" stroke-width="5" stroke-dasharray="3 7"/>',
   night:'<path fill="#5663aa" d="M25 2A17 17 0 1 0 37 25A16 16 0 0 1 25 2"/><path fill="#f3bc21" d="M27 5L30 12L37 14L30 16L27 23L25 16L18 14L25 12Z"/>',
+  spark:'<path d="M20 1Q22 17 38 19Q22 21 20 37Q18 21 2 19Q18 17 20 1" fill="#ffd21f" stroke="#c98a00" stroke-width="2"/>',
+  heat:'<path d="M20 6V25" stroke="#8a4a3c" stroke-width="13"/><circle cx="20" cy="29" r="9" fill="#8a4a3c"/><path d="M20 6V25" stroke="#fffdf3" stroke-width="8"/><circle cx="20" cy="29" r="6.5" fill="#e23f2f"/><path d="M20 15V28" stroke="#e23f2f" stroke-width="4"/>',
+  soil:'<path d="M2 20Q20 10 38 20V36H2Z" fill="#9e6843"/><path d="M2 20Q20 10 38 20" stroke="#5da474" stroke-width="4" fill="none"/><path d="M20 15C17 21 13 24 13 28A7 7 0 0 0 27 28C27 24 23 21 20 15" fill="#73d3f6" stroke="#397ca1" stroke-width="1.5"/>',
+  mineral:'<g fill="#ffdf67" stroke="#945827" stroke-width="2.5"><circle cx="12" cy="12" r="8"/><circle cx="29" cy="17" r="7"/><circle cx="16" cy="30" r="6"/></g>',
+  air:'<g fill="#edfffb" stroke="#249ca3" stroke-width="2.5"><circle cx="13" cy="24" r="11"/><circle cx="30" cy="12" r="8"/><circle cx="32" cy="31" r="4.5"/></g>',
   bee:'<ellipse cx="15" cy="11" rx="8" ry="8" fill="#bce6f5" stroke="#7195ae"/><ellipse cx="19" cy="23" rx="16" ry="10" fill="#ffbc23"/><path stroke="#5d4534" stroke-width="5" d="M12 14V32M21 13V33"/><circle cx="30" cy="21" r="3" fill="#42342d"/>'
 };
 function icon(key){
@@ -902,14 +912,15 @@ function face(){
   for(const side of [-1,1]){
     c.save();c.scale(side,1);
     oval(31,-135,10,5,"#f6897280");
-    path("M12 -162Q20 -167 28 -163",null,"#714431",3);
+    path(s.phase==="lost"?"M12 -167Q20 -165 29 -158":"M12 -162Q20 -167 28 -163",null,"#714431",3);
     const blink=fract(s.time*.26)>.965;
     oval(20,-149,5.1,blink?1:7,"#433433");
     if(!blink)oval(18,-152,1.8,2,"white");
     c.restore();
   }
   path("M0 -147Q-5 -139 2 -139",null,"#dc8b67",2);
-  if(s.air>.74)oval(0,-127,4,5,"#8e4a43");
+  if(s.phase==="lost")oval(0,-125,8,3+5*s.air,"#8e4a43","#7a3b36",1.5);
+  else if(s.air>.74)oval(0,-127,4,5,"#8e4a43");
   else path("M-10 -129Q0 -118 11 -130",null,"#8b463d",2.7);
   if(s.heat>.53)for(let j=0;j<3;j++){
     const f=fract(s.time*.8+j/3);oval(42+j*4,-157+42*f,2.5,4,"#78d2ef");
@@ -957,6 +968,10 @@ function drawChild(){
   path("M-45 47Q0 54 45 47",null,"#7ad7c3",4);
   path("M0 -94Q-50 -98 -42 -43L-36 32Q0 42 36 32L42 -43Q50 -98 0 -94",gradient(-90,125,"#983f46","#d97662","#f19775"),"#ffdbb0",3);
   digestive(0,-6,.82);lungs(0,-61,1.04);
+  if(s.phase==="lost"&&s.result==="breathless"){
+    const pulse=29+4*Math.sin(s.time*8);
+    oval(0,-61,pulse,pulse*.82,"#ffd84f2b","#ffd84f",4);
+  }
   const red="#dd233e",blue="#236baa";
   for(const {side,x,y} of legs){
     c.save();c.translate(x,y-23);c.rotate(side*.08);
@@ -995,8 +1010,7 @@ function anatomy(){
     path("M-54 -168Q-52 -224 0 -220Q53 -222 53 -168Q0 -186 -54 -168",gradient(-220,55,"#ffd76c","#e56a42"),"#b34b3a",2);
     path("M-54 -170Q0 -188 54 -170",null,"#bd473a",10);
   }
-  const beatX=130;
-  heart(beatX,-60,1.04);label(Math.round(s.bpm)+" / min",beatX,-23,14);
+  heart(130,-60,1.04);
   if(s.plan||s.live){
     const high=stage()==="hill"||stage()==="summit",cold=stage()==="dawn";
     c.save();c.translate(-125,s.level===16?-198:-180);
@@ -1370,9 +1384,14 @@ function hit(p){
   }
 }
 canvas.onpointerdown=e=>{
-  if(paused()||drag||!e.isPrimary||!(s.phase==="edit"||s.live&&s.phase==="test"))return;
+  if(paused()||drag||!e.isPrimary)return;
   const p=point(e),key=hit(p);
-  if(s.level===16&&near(p,...(s.plant?[128,1]:[-128,-66]),39)){$(s.plant?"body":"plant").click();return}
+  // Po nieudanej próbie dotknięte narzędzie od razu zaczyna następną. Dopiero po podniesieniu palca,
+  // bo nowa próba zmienia wysokość planszy, a to przerywa trwający gest.
+  const again=s.phase==="lost"&&s.time-s.ended>1;
+  if(again&&!key)$("nextBtn").animate({scale:[1,1.15,1]},300);
+  if(!(again||s.phase==="edit"||s.live&&s.phase==="test"))return;
+  if(!again&&s.level===16&&near(p,...(s.plant?[128,1]:[-128,-66]),39)){$(s.plant?"body":"plant").click();return}
   if(!key){s.menu=false;return}
   soundOn();
   const bee=key==="bee"||s.beeTo&&key==="bud"+s.beeTo;
@@ -1383,14 +1402,15 @@ canvas.onpointerdown=e=>{
     onCancel(){drag=preview=null;log("drag_cancel")},
     onEnd(ev){
       const q=point(ev),tap=near(q,...p,22);
+      const act=key=>{if(again){log("reset");start(s.level,s.plant,true)}interact(key)};
       drag=preview=null;
       if(bee&&!tap){
         const i=[1,2].find(i=>near(q,...flowers[i],46));
-        if(i)interact("visit"+i);
-      }else if(key==="can"&&(tap||q[1]>65))interact("can");
-      else if(key==="sun"&&(tap||Math.abs(q[0]-p[0])>32))interact("sun");
+        if(i)act("visit"+i);
+      }else if(key==="can"&&(tap||q[1]>65))act("can");
+      else if(key==="sun"&&(tap||Math.abs(q[0]-p[0])>32))act("sun");
       else if(tap&&key!=="bee"){
-        interact(key);
+        act(key);
       }
     }
   });

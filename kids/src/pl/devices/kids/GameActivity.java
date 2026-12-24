@@ -61,8 +61,12 @@ public class GameActivity extends Activity {
     private File sharedRoot;
     private WebView webView;
     private TextView timeWarnPill;
+    /** Przez ostatnie 5 minut kurczy się u góry ekranu, więc koniec czasu widać bez czytania. */
+    private View lastMinutesBar;
+    private long screenEndsAtMs = 0;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final Runnable checkTimeWarningTask = this::checkTimeWarning;
+    private final Runnable shrinkBarTask = this::shrinkLastMinutesBar;
     private final Runnable hideTimeWarnTask = () -> {
         if (timeWarnPill != null) {
             timeWarnPill.animate().alpha(0f).setDuration(350)
@@ -296,6 +300,13 @@ public class GameActivity extends Activity {
         blp.topMargin = Ui.dp(this, 8);
         root.addView(backBtn, blp);
 
+        lastMinutesBar = new View(this);
+        lastMinutesBar.setBackgroundColor(0xFFE88B28);
+        lastMinutesBar.setPivotX(0f);
+        lastMinutesBar.setVisibility(View.GONE);
+        root.addView(lastMinutesBar, new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 5), Gravity.TOP));
+
         // Delikatny baner 5-minutowego ostrzeżenia (pojawia się raz pod koniec czasu i sam znika).
         timeWarnPill = new TextView(this);
         timeWarnPill.setText("⏳ Jeszcze 5 minut zabawy");
@@ -528,7 +539,7 @@ public class GameActivity extends Activity {
         MediaPlayer mp = new MediaPlayer();
         try {
             mp.setAudioAttributes(new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ASSISTANT)
+                .setUsage(AudioAttributes.USAGE_MEDIA) // jeden suwak głośności z muzyką i syntezą
                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                 .build());
             mp.setDataSource(clipFile.getAbsolutePath());
@@ -725,6 +736,14 @@ public class GameActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void reportCourse(int done, int total, int read) {
+            if (game == null || sessionParentMode || Policy.parentMode(GameActivity.this)) return;
+            if (!Policy.GUEST_PROFILE.equals(sessionProfileId)) {
+                Library.recordCourse(GameActivity.this, sessionProfileId, game.id, done, total, read);
+            }
+        }
+
+        @JavascriptInterface
         public String loadState() {
             return game != null ? Library.loadGameState(GameActivity.this, sessionProfileId, game.id) : "{}";
         }
@@ -805,7 +824,7 @@ public class GameActivity extends Activity {
                     activeLevelMistakes = 0;
                     activeLevelHints = 0;
                 }
-            } else if ("mistake".equals(safeAction)) {
+            } else if ("mistake".equals(safeAction) || parsedDetail != null && parsedDetail.optBoolean("failed")) {
                 synchronized (statsLock) {
                     activeLevelMistakes++;
                 }
@@ -1025,18 +1044,25 @@ public class GameActivity extends Activity {
             remMs = Policy.remainingMs(this, now, blocks);
             quotaTag = Library.todayKey() + ":" + blocks.tag();
         }
-        if (remMs <= 30_000L) return;
-        long warnThresholdMs = ScreenBlocks.WARNING_MS;
-        if (remMs <= warnThresholdMs) {
+        screenEndsAtMs = now + remMs;
+        shrinkLastMinutesBar();
+        if (ScreenBlocks.aboutFiveMinutes(remMs)) {
             String prefKey = "warn5mTag_" + sessionProfileId;
             if (!quotaTag.equals(Policy.prefs(this).getString(prefKey, ""))) {
                 Policy.prefs(this).edit().putString(prefKey, quotaTag).apply();
                 showFiveMinWarning();
             }
-            return;
         }
-        long waitMs = Math.min(60_000L, Math.max(2000L, remMs - warnThresholdMs + 500L));
-        scheduleTimeWarningCheck(waitMs);
+        long untilWarning = remMs - ScreenBlocks.WARNING_MS + 500L;
+        scheduleTimeWarningCheck(untilWarning > 0 ? Math.min(60_000L, Math.max(2000L, untilWarning)) : 60_000L);
+    }
+
+    private void shrinkLastMinutesBar() {
+        mainHandler.removeCallbacks(shrinkBarTask);
+        float left = (float) (screenEndsAtMs - System.currentTimeMillis()) / ScreenBlocks.WARNING_MS;
+        lastMinutesBar.setVisibility(left <= 1f ? View.VISIBLE : View.GONE);
+        lastMinutesBar.setScaleX(Math.max(0f, Math.min(1f, left)));
+        if (left > 0f && left <= 1f) mainHandler.postDelayed(shrinkBarTask, 5000L);
     }
 
     private void showFiveMinWarning() {
@@ -1064,6 +1090,7 @@ public class GameActivity extends Activity {
     protected void onPause() {
         activityVisible = false;
         mainHandler.removeCallbacks(checkTimeWarningTask);
+        mainHandler.removeCallbacks(shrinkBarTask);
         mainHandler.removeCallbacks(hideTimeWarnTask);
         if (timeWarnPill != null) {
             timeWarnPill.animate().cancel();

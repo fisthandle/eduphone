@@ -207,7 +207,7 @@ final class Policy {
         long now = System.currentTimeMillis();
         prefs(c).edit()
             .putLong("bonusDay", at(now, 0, 0))
-            .putInt("bonusMin", bonusToday(c, now) + min)
+            .putInt("bonusMin", Math.max(0, bonusToday(c, now) + min))
             .apply();
     }
 
@@ -342,6 +342,15 @@ final class Policy {
                 return DEFAULT_PROFILE;
             }
             return id;
+        }
+    }
+
+    /** Profil dziecka, także w czasie pokazu dla gościa. */
+    static String childProfileId(Context c) {
+        synchronized (PROFILE_LOCK) {
+            String id = activeProfileId(c);
+            return GUEST_PROFILE.equals(id)
+                ? ProfileRules.restoreTargetAfterGuest(prefs(c).getString("guestPrevProfile", DEFAULT_PROFILE)) : id;
         }
     }
 
@@ -509,6 +518,14 @@ final class Policy {
         p.edit().putLong("pinLockedUntil", now + Math.min(remaining, PIN_LOCK_DURATION))
             .putInt("pinLockBoot", boot).apply();
         return true;
+    }
+
+    /** Ile minut potrwa jeszcze blokada PIN-u po trzech pomyłkach. 0 oznacza, że można próbować. */
+    static int pinLockMinutes(Context c) {
+        SharedPreferences p = prefs(c);
+        long now = SystemClock.elapsedRealtime();
+        if (!pinLocked(p, now, bootCount(c))) return 0;
+        return (int) ((p.getLong("pinLockedUntil", 0) - now + 59_999) / 60_000);
     }
 
     /** Po 3 błędach PIN jest zablokowany na 5 minut. */

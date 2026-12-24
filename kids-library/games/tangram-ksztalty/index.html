@@ -291,6 +291,11 @@ function intersection(poly, clip) {
   return Math.abs(signedArea(poly));
 }
 function area(poly) { return Math.abs(signedArea(poly)); }
+// Czy punkt leży w wypukłym wielokącie albo na jego brzegu.
+function covers(poly,point) {
+  const sign=Math.sign(signedArea(poly));
+  return poly.every((a,i)=>sign*cross(a,poly[(i+1)%poly.length],point)>=-EPS);
+}
 function inside(poly, target) {
   return Math.abs(target.reduce((sum,t)=>sum+intersection(poly,t),0)-area(poly)) < EPS;
 }
@@ -315,6 +320,8 @@ const state={
 const course=KidsCourse.track(state,19,state.done);
 let pieces=[], targets=[], outlines=[], selected, drag, hint, won, startTime, moves, mistakes, hintsUsed;
 let view, frame, flash, animation, background;
+let picked, series, nudged=false;
+const MOTION={turn:185,flip:185,shake:420,sway:1100};
 const free=()=>state.level===20;
 const tr=key=>LINES[state.lang][key];
 const locale=()=>state.lang==="en" ? "en-US" : "pl-PL";
@@ -372,13 +379,14 @@ function onBoard(except) { return pieces.filter(p=>p.placed && p!==except).map(v
 function clearOf(poly,others) { return others.every(t=>intersection(poly,t)<EPS); }
 
 // Dopasowanie jest translacją rzeczywistego obrysu. Nie zależy od koloru ani nazwy klocka.
-function magnet(piece,pose) {
+// Dotknięcie zamiast granicy odległości podaje warunek `wanted`.
+function magnet(piece,pose,wanted) {
   const poly=vertices(pose), others=onBoard(piece);
   const reach=Math.min((generous ? 43 : 30)/view.scale, generous ? .94 : .74);
   const candidates=[], seen=new Set();
   function offer(dx,dy,rank) {
-    const d=Math.hypot(dx,dy);
-    if (d>reach || (rank>0 && d>reach*.69)) return;
+    const d=Math.hypot(dx,dy), far=wanted && (!free() || rank===3);
+    if (!far && (d>reach || (rank>0 && d>reach*.69))) return;
     const key=Math.round(dx*1e6)+":"+Math.round(dy*1e6);
     if (seen.has(key)) return;
     seen.add(key);
@@ -387,8 +395,7 @@ function magnet(piece,pose) {
   for (const t of outlines) {
     if (Math.abs(area(t)-area(poly))>EPS) continue;
     const [x,y]=center(t), [cx,cy]=center(poly);
-    if (Math.hypot(x-cx,y-cy)<=reach && intersection(vertices(at(pose,x,y)),t)>area(t)-EPS)
-      offer(x-cx,y-cy,0);
+    if (intersection(vertices(at(pose,x,y)),t)>area(t)-EPS) offer(x-cx,y-cy,0);
   }
   const sources=others.concat(outlines);
   for (const [x,y] of poly) {
@@ -406,10 +413,14 @@ function magnet(piece,pose) {
       offer(v*offset,-u*offset,2);
     }
   }
-  if (free()) for (const [x,y] of poly) offer(Math.round(x*2)/2-x,Math.round(y*2)/2-y,3);
+  // Pod palcem sprawdzamy też dalsze kropki, bo przy brzegu maty i obok sąsiada najbliższa bywa za ciasna.
+  const dots=wanted ? 5 : 0;
+  if (free()) for (const [x,y] of poly) for (let i=-dots;i<=dots;i++) for (let j=-dots;j<=dots;j++)
+    offer((Math.round(x*2)+i)/2-x,(Math.round(y*2)+j)/2-y,3);
   candidates.sort((a,b)=>a.score-b.score);
   for (const c of candidates) {
     const candidate={...pose,x:pose.x+c.dx,y:pose.y+c.dy}, outline=vertices(candidate);
+    if (wanted && !wanted(candidate,outline)) continue;
     if (fitsBoard(outline) && clearOf(outline,others) && (free() || inside(outline,outlines))) return candidate;
   }
   return null;
@@ -432,7 +443,7 @@ function loadLevel(level,announce=true) {
   }));
   // Kolejność na tacce jest stała, niezależna od kolejności rysowania sylwetki.
   pieces.sort((a,b)=>Object.keys(palette).indexOf(a.id)-Object.keys(palette).indexOf(b.id));
-  selected=pieces[0]; won=0; hint=flash=animation=null;
+  selected=pieces[0]; picked=false; won=0; hint=flash=animation=null;
   moves=mistakes=0; hintsUsed=free() ? 0 : Math.min(MAX_HINTS, Number(state.hints[level]) || 0); generous=false; guard.reset(); startTime=performance.now();
   KB.save(state);
   resize(); syncUi();
@@ -481,8 +492,39 @@ function transformPiece(flip) {
     const snapped=magnet(p,pose);
     if (!place(p,snapped || pose,!!snapped)) Object.assign(p,pose,{placed:false});
   } else Object.assign(p,pose);
-  animation={piece:p,start,flip};
+  animation={piece:p,start,kind:flip ? "flip" : "turn"};
   syncUi(); redraw();
+}
+function choose(p) {
+  selected=p; picked=true;
+  speak(p.type); action("select",{piece:p.id});
+  // Na pierwszej planszy z obracaniem wybrany klocek raz sam pokazuje, że się kręci.
+  if (state.level===3 && !p.placed && !nudged) {
+    nudged=true;
+    animation={piece:p,start:performance.now(),kind:"sway"};
+  }
+}
+// Wybrany klocek ma zakryć dotknięte miejsce. Kolejne dotknięcia pokazują tam jego następne ułożenia.
+function tapBoard(x,y,near) {
+  const p=selected, point=world(x,y), target=free() || outlines.some(t=>covers(t,point));
+  if (near && !target) return choose(near);
+  const last=series?.poses.at(-1);
+  if (!last || !p.placed || p.x!==last.x || p.y!==last.y || p.r!==last.r || Math.hypot(x-series.x,y-series.y)>24)
+    series={x,y,poses:[]};
+  const start=at(p,...point);
+  const fresh=(pose,outline)=>covers(outline,point) &&
+    ![...series.poses,...(p.placed ? [p] : [])].some(old=>Math.hypot(old.x-pose.x,old.y-pose.y)<.3);
+  const pose=magnet(p,start,fresh) || (series.poses=[],magnet(p,start,fresh));
+  if (pose) {
+    series.poses.push(pose); moves++;
+    place(p,pose,true);
+    return;
+  }
+  animation={piece:p,start:performance.now(),kind:"shake"};
+  sound("drop");
+  action("piece_drop",{piece:p.id,valid:false,fit:false,snap:false});
+  // Klocek z tacki w złej luce to próba. Gdy już leży na macie albo palec jest poza cieniem, tylko się trzęsie.
+  if (target && !free() && !p.placed) { mistakes++; guard.recordMiss(); }
 }
 function giveHint() {
   if (free() || won || drag || hint) return;
@@ -559,8 +601,8 @@ function hitPiece(x,y) {
       if (x>=c.x && y>=c.y && x<=c.x+c.w && y<=c.y+c.h) return p;
       continue;
     }
-    const poly=vertices(p).map(screen), sign=Math.sign(signedArea(poly));
-    if (poly.every((a,i)=>sign*cross(a,poly[(i+1)%poly.length],[x,y])>=-EPS)) return p;
+    const poly=vertices(p).map(screen);
+    if (covers(poly,[x,y])) return p;
     for (let i=0;i<poly.length;i++) {
       const a=poly[i], b=poly[(i+1)%poly.length], dx=b[0]-a[0], dy=b[1]-a[1];
       const t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy)));
@@ -574,15 +616,29 @@ scene.addEventListener("pointerdown",e=>{
   if (won || drag || e.isPrimary===false || e.button!==0) return;
   const rect=scene.getBoundingClientRect();
   const x=e.clientX-rect.left,y=e.clientY-rect.top,p=hitPiece(x,y);
-  if (!p) return;
   const prev=selected;
-  selected=p; animation=null;
+  animation=null;
+  if (!p) {
+    drag={handle:window.KidsSafeDrag.begin(e,{
+      captureEl:scene,slop:12,
+      onCancel(){ drag=null; },
+      onEnd:(_,{moved})=>{
+        drag=null;
+        if (!moved) tapBoard(x,y);
+        syncUi(); redraw();
+      }
+    })};
+    return;
+  }
+  // Tuż obok klocka palec może celować w lukę, więc wybór rozstrzyga się dopiero po puszczeniu.
+  const near=p.placed && !covers(vertices(p),world(x,y));
+  if (!near) selected=p;
   const home=trayView(p);
   const [sx,sy]=p.placed ? screen(center(vertices(p))) : [home.x,home.y];
   const d=drag={p,pose:p,snap:null,moved:false,scale:p.placed ? view.scale : home.scale};
   function track({dx,dy,moved}) {
     if (!moved) return;
-    d.moved=true;
+    d.moved=true; selected=p;
     const t=Math.min(1,Math.hypot(dx,dy)/50);
     const lift=e.pointerType==="mouse" ? 0 : 21;
     const px=sx+dx+(x-sx)*t, py=sy+dy+(y-sy-lift)*t;
@@ -592,7 +648,7 @@ scene.addEventListener("pointerdown",e=>{
     redraw();
   }
   d.handle=window.KidsSafeDrag.begin(e,{
-    captureEl:scene,slop:5,
+    captureEl:scene,slop:12,
     onMove:(_,info)=>track(info),
     onCancel(){
       selected=prev; drag=null;
@@ -602,9 +658,11 @@ scene.addEventListener("pointerdown",e=>{
       track(info);
       drag=null;
       if (!d.moved) {
-        speak(p.type); action("select",{piece:p.id});
+        if (near || (p.placed && p===prev)) tapBoard(x,y,near && p);
+        else if (!p.placed && p===prev && picked && state.level>2) transformPiece(false);
+        else choose(p);
       } else {
-        moves++;
+        moves++; picked=true;
         const [cx,cy]=screen(center(vertices(d.pose)));
         if (view.wide ? cx>=view.tray.x-6 : cy>=view.tray.y-6) {
           p.placed=false; action("return",{piece:p.id}); sound("drop");
@@ -713,9 +771,11 @@ function drawPiece(p,pose,scale,x,y,lift,now) {
   const b=bounds(pts);
   g.save(); g.translate(x,y);
   if (animation?.piece===p) {
-    const t=Math.min(1,(now-animation.start)/185);
-    if (animation.flip) g.scale(1,Math.max(.05,Math.abs(Math.cos(t*Math.PI))));
-    else g.rotate(-STEP*(1-t)**3);
+    const {kind,start}=animation, t=Math.min(1,(now-start)/MOTION[kind]), wave=Math.sin(t*6*Math.PI)*(1-t);
+    if (kind==="flip") g.scale(1,Math.max(.05,Math.abs(Math.cos(t*Math.PI))));
+    else if (kind==="turn") g.rotate(-STEP*(1-t)**3);
+    else if (kind==="shake") g.translate(wave*9,0);
+    else g.rotate(wave*.34);
   }
   g.lineJoin="round";
   const bevel=Math.min(4,scale*.1);
@@ -742,6 +802,19 @@ function drawPiece(p,pose,scale,x,y,lift,now) {
     g.lineWidth=bevel*2; g.stroke();
   }
   g.restore(); g.restore();
+}
+// Znak ↻ nad klockiem, który się kołysze.
+function turnSign(cell,t) {
+  const g=ctx, x=cell.x+cell.w/2, y=cell.y+cell.h/2, r=Math.min(cell.w,cell.h)/2-8, end=-.2*Math.PI;
+  const tx=x+r*Math.cos(end), ty=y+r*Math.sin(end);
+  g.save();
+  g.globalAlpha=Math.max(0,Math.min(1,7*t,7*(1-t))); g.lineCap=g.lineJoin="round";
+  for (const [width,color] of [[11,"#fffdf2"],[5,"#1d6f64"]]) {
+    g.beginPath(); g.arc(x,y,r,-.8*Math.PI,end);
+    g.moveTo(tx-13,ty-3); g.lineTo(tx,ty); g.lineTo(tx+1,ty-13);
+    g.lineWidth=width; g.strokeStyle=color; g.stroke();
+  }
+  g.restore();
 }
 function shine(point,t) {
   for (let i=0;i<6;i++) {
@@ -793,7 +866,7 @@ function draw(now) {
   ctx.fillText(title,mid,32,b.w-62);
   const delta=Math.min(ctx.measureText(title).width,b.w-62)/2+17;
   for (const d of [-delta,delta]) star(ctx,mid+d,32,6,"#ffcf65");
-  if (animation && now-animation.start>=185) animation=null;
+  if (animation && now-animation.start>=MOTION[animation.kind]) animation=null;
   if (flash && now-flash.time>=420) flash=null;
   if (drag?.snap) {
     path(ctx,vertices(drag.snap).map(screen));
@@ -815,6 +888,7 @@ function draw(now) {
       drawPiece(p,p,home.scale,home.x,home.y,false,now);
     }
   }
+  if (animation?.kind==="sway") turnSign(cells[pieces.indexOf(animation.piece)],(now-animation.start)/MOTION.sway);
   if (won) decorate(now);
   ctx.restore();
   if (hint) {

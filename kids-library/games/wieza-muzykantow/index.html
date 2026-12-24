@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://kids.local; style-src 'self' 'unsafe-inline' https://kids.local; img-src 'self' https://kids.local data: blob:; media-src 'self' https://kids.local data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Wieża Muzykantów</title>
+<link rel="stylesheet" href="/_shared/kids-studio.css">
+<script src="/_shared/kids-start.js" data-pictures="👂 🐓 🎵"></script>
+<style>
+* { box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent }
+[hidden] { display:none !important }
+body { margin:0; color:#3a2438; font:800 17px/1.2 system-ui,sans-serif; touch-action:none; overflow:hidden }
+button {
+  background:linear-gradient(#fffdf4,#f8ecd0); border:0; border-radius:15px; color:inherit; font:inherit;
+  font-size:22px; min-width:44px; min-height:44px; padding:0 6px; cursor:pointer;
+  box-shadow:inset 0 2px 1px #fff8,0 3px #2a1a3a66,0 5px 10px #1a102a40;
+}
+button:active:not(:disabled) { transform:translateY(2px) }
+button:focus-visible { outline:4px solid #145999; outline-offset:2px }
+button:disabled { opacity:.5; cursor:default }
+
+#stage { position:fixed; inset:0; overflow:hidden; background:#4d5fa3 }
+#stage canvas { position:absolute; inset:0; width:100%; height:100%; cursor:default }
+
+.hud { position:fixed; top:8px; left:68px; right:6px; height:46px; display:flex; gap:6px; z-index:20 }
+.hud button { flex:1 }
+#btnLang { color:#fff; font-size:18px; background:linear-gradient(#198682,#11605f) }
+#hintBtn { background:linear-gradient(#ffe785,#ffca42); flex:1.2; font-size:19px; padding:0 2px }
+#hintBtn.asleep { background:#e6dcc6; color:#756b5b }
+#resetBtn { background:linear-gradient(#ffefce,#f0d7ab); font-size:29px }
+
+/* Dymki: jeden na każde zdanie. Obrazek i napis pojawiają się tylko tam, gdzie nie zdradzają zdania. */
+#clues { position:absolute; left:4px; right:4px; top:66px; display:flex; justify-content:center; gap:8px; z-index:10; pointer-events:none }
+#stage .clue { position:relative; width:66px; height:62px; padding:0; background:none; box-shadow:none; pointer-events:auto; transform-origin:60% 100%; touch-action:manipulation }
+#stage .slip {
+  width:min(114px,31vw); height:78px; margin:0 -2px; padding:0; border-radius:6px; display:grid; align-content:center; font:900 20px/1.12 system-ui,sans-serif;
+  background:linear-gradient(170deg,#fffdf2,#f6e7c2); box-shadow:0 3px 9px #1a102a80; transform-origin:50% 0;
+}
+.slip:nth-child(odd) { rotate:-2.5deg } .slip:nth-child(even) { rotate:2deg }
+#stage .slip canvas { inset:auto 2px -22px auto; width:34px; height:34px }
+.slip.good { background:linear-gradient(170deg,#fffbe0,#ffe59a) } .slip.bad { background:linear-gradient(170deg,#fff4f0,#f0cfc6) }
+
+.beast { position:absolute; left:0; top:0; padding:0; background:none; box-shadow:none; pointer-events:none; touch-action:none }
+.beast:active:not(:disabled) { transform:none }
+.beast i { position:absolute; pointer-events:auto; touch-action:none }
+#window { position:absolute; padding:0; background:none; box-shadow:none; border-radius:16px; touch-action:manipulation }
+#window:active:not(:disabled) { transform:none }
+
+.overlay { position:fixed; inset:0; background:#20163a8c; z-index:100; display:grid; place-items:center; padding:59px 6px 7px }
+.panel {
+  width:min(520px,100%); background:#fff6de; border-radius:23px; padding:13px; max-height:100%;
+  display:flex; flex-direction:column; gap:12px; text-align:center; overflow:auto; touch-action:pan-y;
+}
+.tools { display:flex; gap:8px; align-items:center; justify-content:center }
+.tools button { min-width:48px; padding:0 10px }
+.green { color:white; background:linear-gradient(#36b37a,#11744e); box-shadow:inset 0 2px 1px #fff5,0 4px #115139 }
+#vPlayBtn { flex:1 }
+#lesson { flex:1; height:84px; display:grid; place-items:center }
+#lesson canvas { width:112px; height:84px; border-radius:14px }
+#legend { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; padding:2px 0 6px }
+#legend button { width:calc(25% - 7px); min-height:64px; display:grid; place-items:center }
+#legend canvas { width:60px; height:56px }
+#levels { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; padding:3px }
+#levels button { min-height:52px; font-size:20px }
+#levels .won { background:linear-gradient(#e4f8e9,#bfe8cb) }
+#levels .here { outline:3px solid #0b8176 }
+
+#win { display:flex }
+#prize canvas { display:block; width:190px; height:52px }
+
+@media (orientation:landscape) {
+  .hud { top:56px; left:6px; right:auto; bottom:6px; width:52px; height:auto; flex-direction:column }
+  .hud button,#hintBtn { flex:0 1 60px }
+  #clues { left:84px; right:auto; top:13px }
+  #stage .slip { height:72px; font-size:18px }
+  .overlay { padding:6px 7px 8px 68px }
+  .panel { width:min(640px,100%); gap:9px; padding:10px }
+  #lesson { height:60px } #lesson canvas { width:80px; height:60px }
+  #legend button { min-height:60px; width:calc(20% - 7px) }
+  #levels { grid-template-columns:repeat(8,1fr); gap:6px }
+  #levels button { min-height:46px }
+  #prize canvas { width:120px; height:33px }
+}
+@keyframes glow { 50% { box-shadow:0 0 0 5px #ffe07a,0 0 34px 14px #ffd25aa6 } }
+#window.ready { box-shadow:0 0 0 3px #ffe07a,0 0 16px 5px #ffd25a88; animation:glow 1.2s ease-in-out infinite }
+@keyframes sway { 0%,100% { transform:rotate(-6deg) scale(1.08) } 50% { transform:rotate(7deg) scale(1.16) } }
+.clue.say { animation:sway .62s ease-in-out infinite }
+@keyframes beg { 0%,56%,100% { transform:none } 14%,42% { transform:rotate(-8deg) scale(1.12) } 28% { transform:rotate(8deg) scale(1.12) } }
+.clue.tip { animation:beg 1.5s ease-in-out infinite; filter:drop-shadow(0 0 9px #ffe07a) }
+/* Kartka kołysze się dołem, jak na pinezce, więc nie wchodzi pod przyciski. */
+@keyframes dangle { 0%,100% { transform:rotate(-3deg) } 50% { transform:rotate(3deg) scale(1.03) } }
+.slip.say,.slip.tip { animation-name:dangle }
+@keyframes shake { 25% { transform:translateX(-5px) } 75% { transform:translateX(5px) } }
+.shake { animation:shake .25s }
+</style>
+</head>
+<body>
+<div class="hud">
+  <button id="lvlLabel"></button><button id="btnLang"></button><button id="hintBtn"></button>
+  <button id="resetBtn">↺</button><button id="helpBtn" aria-label="Jak grać?">?</button>
+</div>
+<main id="stage">
+  <canvas id="back"></canvas><canvas id="front"></canvas>
+  <button id="window"></button>
+  <div id="beasts"></div>
+  <div id="clues"></div>
+</main>
+<div id="win" hidden><div id="prize"><canvas></canvas></div><button id="nextBtn">▶</button></div>
+<div class="overlay" id="picker" hidden>
+  <div class="panel">
+    <div class="tools"><button id="prev">◀</button><span id="lesson"><canvas></canvas></span><button id="more">▶</button><button id="closeBtn">✕</button></div>
+    <div id="levels"></div>
+  </div>
+</div>
+<div class="overlay" id="helpOverlay" hidden>
+  <div class="panel">
+    <div id="intro"></div><div id="legend"></div>
+    <div class="tools"><button id="vSpeakBtn">🔊</button><button id="vPlayBtn" class="green"></button></div>
+  </div>
+</div>
+<script src="rules.js"></script>
+<script src="boards.js"></script>
+<script src="/_shared/kids-lab-kit.js"></script>
+<script>
+window.KIDS_STUDIO_CFG = { gameId:"wieza-muzykantow", quickRound:false, lang:"pl-PL" };
+const KB = KidsLab.bridge("wieza-muzykantow");
+// Klucz wskazówki jest zarazem regułą planszy (rules.js). Każde zdanie jest osobne i całe, bez sklejania.
+const LINES = {
+  pl: {
+    // zdania pl
+    c_above_g:"Kot stoi gdzieś wyżej niż gęś.", c_above_h_below_d:"Kot stoi wyżej niż pies, ale niżej niż osioł.",
+    c_above_h_below_r:"Kot stoi wyżej niż pies, ale niżej niż kogut.", c_above_r:"Kot stoi gdzieś wyżej niż kogut.", c_after_r:"Kot idzie tuż za kogutem.",
+    c_ahead_h:"Kot idzie tuż przed psem.", c_amid_dg:"Kot idzie między osłem a gęsią.", c_apart_h:"Kot i pies się nie dotykają.", c_below_g:"Kot stoi gdzieś niżej niż gęś.",
+    c_below_r:"Kot stoi gdzieś niżej niż kogut.", c_first:"Kot idzie pierwszy.", c_high:"Kot stoi na samej górze.", c_last:"Kot idzie ostatni.",
+    c_low:"Kot stoi na samym dole.", c_mid_hd:"Kot stoi między psem a osłem.", c_notlow:"Kot nie stoi na samym dole.", c_on_d:"Kot stoi tuż nad osłem.",
+    c_on_h:"Kot stoi tuż nad psem.", c_on_r:"Kot stoi tuż nad kogutem.", c_sleeps:"Kot dziś śpi.", c_under_g:"Kot stoi tuż pod gęsią.",
+    c_under_h:"Kot stoi tuż pod psem.", d_above_g:"Osioł stoi gdzieś wyżej niż gęś.", d_above_h_below_r:"Osioł stoi wyżej niż pies, ale niżej niż kogut.",
+    d_above_r:"Osioł stoi gdzieś wyżej niż kogut.", d_after_h:"Osioł idzie tuż za psem.", d_after_r:"Osioł idzie tuż za kogutem.",
+    d_ahead_h:"Osioł idzie tuż przed psem.", d_apart_c:"Osioł i kot się nie dotykają.", d_apart_g:"Osioł i gęś się nie dotykają.", d_apart_h:"Osioł i pies się nie dotykają.",
+    d_below_c:"Osioł stoi gdzieś niżej niż kot.", d_below_g:"Osioł stoi gdzieś niżej niż gęś.", d_below_h:"Osioł stoi gdzieś niżej niż pies.",
+    d_first:"Osioł idzie pierwszy.", d_high:"Osioł stoi na samej górze.", d_last:"Osioł idzie ostatni.", d_low:"Osioł stoi na samym dole.",
+    d_mid_gc:"Osioł stoi między gęsią a kotem.", d_mid_hr:"Osioł stoi między psem a kogutem.", d_nothigh:"Osioł nie stoi na samej górze.",
+    d_on_c:"Osioł stoi tuż nad kotem.", d_on_h:"Osioł stoi tuż nad psem.", d_on_r:"Osioł stoi tuż nad kogutem.", d_sleeps:"Osioł dziś śpi.",
+    d_under_h:"Osioł stoi tuż pod psem.", d_under_r:"Osioł stoi tuż pod kogutem.", g_above_r:"Gęś stoi gdzieś wyżej niż kogut.",
+    g_above_r_below_h:"Gęś stoi wyżej niż kogut, ale niżej niż pies.", g_after_r:"Gęś idzie tuż za kogutem.", g_ahead_c:"Gęś idzie tuż przed kotem.",
+    g_ahead_d:"Gęś idzie tuż przed osłem.", g_ahead_h:"Gęś idzie tuż przed psem.", g_below_h:"Gęś stoi gdzieś niżej niż pies.", g_first:"Gęś idzie pierwsza.",
+    g_high:"Gęś stoi na samej górze.", g_last:"Gęś idzie ostatnia.", g_low:"Gęś stoi na samym dole.", g_mid_ch:"Gęś stoi między kotem a psem.",
+    g_mid_dr:"Gęś stoi między osłem a kogutem.", g_nothigh:"Gęś nie stoi na samej górze.", g_on_d:"Gęś stoi tuż nad osłem.", g_sleeps:"Gęś dziś śpi.",
+    g_under_c:"Gęś stoi tuż pod kotem.", g_under_d:"Gęś stoi tuż pod osłem.", g_under_h:"Gęś stoi tuż pod psem.", g_under_r:"Gęś stoi tuż pod kogutem.",
+    h_above_c:"Pies stoi gdzieś wyżej niż kot.", h_above_c_below_d:"Pies stoi wyżej niż kot, ale niżej niż osioł.",
+    h_above_c_below_g:"Pies stoi wyżej niż kot, ale niżej niż gęś.", h_above_r:"Pies stoi gdzieś wyżej niż kogut.", h_after_r:"Pies idzie tuż za kogutem.",
+    h_ahead_c:"Pies idzie tuż przed kotem.", h_ahead_g:"Pies idzie tuż przed gęsią.", h_amid_gr:"Pies idzie między gęsią a kogutem.",
+    h_below_d:"Pies stoi gdzieś niżej niż osioł.", h_below_g:"Pies stoi gdzieś niżej niż gęś.", h_first:"Pies idzie pierwszy.", h_high:"Pies stoi na samej górze.",
+    h_last:"Pies idzie ostatni.", h_low:"Pies stoi na samym dole.", h_mid_gd:"Pies stoi między gęsią a osłem.", h_mid_rc:"Pies stoi między kogutem a kotem.",
+    h_nothigh:"Pies nie stoi na samej górze.", h_notlow:"Pies nie stoi na samym dole.", h_on_d:"Pies stoi tuż nad osłem.", h_on_r:"Pies stoi tuż nad kogutem.",
+    h_sleeps:"Pies dziś śpi.", h_under_c:"Pies stoi tuż pod kotem.", h_under_g:"Pies stoi tuż pod gęsią.",
+    r_above_g_below_d:"Kogut stoi wyżej niż gęś, ale niżej niż osioł.", r_above_h:"Kogut stoi gdzieś wyżej niż pies.", r_after_d:"Kogut idzie tuż za osłem.",
+    r_after_g:"Kogut idzie tuż za gęsią.", r_amid_dc:"Kogut idzie między osłem a kotem.", r_apart_c:"Kogut i kot się nie dotykają.", r_first:"Kogut idzie pierwszy.",
+    r_high:"Kogut stoi na samej górze.", r_last:"Kogut idzie ostatni.", r_low:"Kogut stoi na samym dole.", r_mid_dc:"Kogut stoi między osłem a kotem.",
+    r_notlow:"Kogut nie stoi na samym dole.", r_on_c:"Kogut stoi tuż nad kotem.", r_on_g:"Kogut stoi tuż nad gęsią.", r_on_h:"Kogut stoi tuż nad psem.",
+    r_sleeps:"Kogut dziś śpi.", r_under_c:"Kogut stoi tuż pod kotem.", r_under_g:"Kogut stoi tuż pod gęsią.",
+    // koniec pl
+    goal:"Posłuchaj i ustaw muzykantów.",
+    march:"Ustaw orszak tak, jak słyszysz.",
+    read:"Teraz przeczytaj kartki.",
+    intro:"Zwierzęta chcą zagrać koncert. Dotknij dymka i posłuchaj, kto gdzie stoi. Ustaw muzykantów i dotknij okna.",
+    drag:"Przeciągnij zwierzę na wieżę. Możesz je przestawić albo zdjąć.",
+    clue:"Dotknij dymka, żeby posłuchać jeszcze raz.",
+    broken:"Pęknięta nuta stoi przy zdaniu, które się nie zgadza.",
+    window:"Dotknij okna, żeby zacząć koncert.",
+    few:"Kogoś jeszcze brakuje.",
+    level:"Tu wybierasz rozdział i planszę. Krzyżyk zamyka wybór.",
+    lang:"Tu zmieniasz język.",
+    hint:"Żarówka czyta jedno zdanie i pokazuje je cieniami. Potem kołysze dymkiem, od którego najłatwiej zacząć. Masz dwie podpowiedzi.",
+    reset:"Ustaw planszę od początku.",
+    next:"Po sukcesie strzałka prowadzi dalej.",
+    help:KidsStart.pl.help
+  },
+  en: {
+    // zdania en
+    c_above_g:"The cat is somewhere above the goose.", c_above_h_below_d:"The cat is above the dog but below the donkey.",
+    c_above_h_below_r:"The cat is above the dog but below the rooster.", c_above_r:"The cat is somewhere above the rooster.",
+    c_after_r:"The cat walks right behind the rooster.", c_ahead_h:"The cat walks right in front of the dog.",
+    c_amid_dg:"The cat walks between the donkey and the goose.", c_apart_h:"The cat and the dog are not touching.", c_below_g:"The cat is somewhere below the goose.",
+    c_below_r:"The cat is somewhere below the rooster.", c_first:"The cat goes first.", c_high:"The cat is at the very top.", c_last:"The cat goes last.",
+    c_low:"The cat is at the very bottom.", c_mid_hd:"The cat is between the dog and the donkey.", c_notlow:"The cat is not at the bottom.",
+    c_on_d:"The cat is right above the donkey.", c_on_h:"The cat is right above the dog.", c_on_r:"The cat is right above the rooster.",
+    c_sleeps:"The cat is asleep today.", c_under_g:"The cat is right under the goose.", c_under_h:"The cat is right under the dog.",
+    d_above_g:"The donkey is somewhere above the goose.", d_above_h_below_r:"The donkey is above the dog but below the rooster.",
+    d_above_r:"The donkey is somewhere above the rooster.", d_after_h:"The donkey walks right behind the dog.", d_after_r:"The donkey walks right behind the rooster.",
+    d_ahead_h:"The donkey walks right in front of the dog.", d_apart_c:"The donkey and the cat are not touching.", d_apart_g:"The donkey and the goose are not touching.",
+    d_apart_h:"The donkey and the dog are not touching.", d_below_c:"The donkey is somewhere below the cat.", d_below_g:"The donkey is somewhere below the goose.",
+    d_below_h:"The donkey is somewhere below the dog.", d_first:"The donkey goes first.", d_high:"The donkey is at the very top.", d_last:"The donkey goes last.",
+    d_low:"The donkey is at the very bottom.", d_mid_gc:"The donkey is between the goose and the cat.", d_mid_hr:"The donkey is between the dog and the rooster.",
+    d_nothigh:"The donkey is not at the top.", d_on_c:"The donkey is right above the cat.", d_on_h:"The donkey is right above the dog.",
+    d_on_r:"The donkey is right above the rooster.", d_sleeps:"The donkey is asleep today.", d_under_h:"The donkey is right under the dog.",
+    d_under_r:"The donkey is right under the rooster.", g_above_r:"The goose is somewhere above the rooster.",
+    g_above_r_below_h:"The goose is above the rooster but below the dog.", g_after_r:"The goose walks right behind the rooster.",
+    g_ahead_c:"The goose walks right in front of the cat.", g_ahead_d:"The goose walks right in front of the donkey.",
+    g_ahead_h:"The goose walks right in front of the dog.", g_below_h:"The goose is somewhere below the dog.", g_first:"The goose goes first.",
+    g_high:"The goose is at the very top.", g_last:"The goose goes last.", g_low:"The goose is at the very bottom.", g_mid_ch:"The goose is between the cat and the dog.",
+    g_mid_dr:"The goose is between the donkey and the rooster.", g_nothigh:"The goose is not at the top.", g_on_d:"The goose is right above the donkey.",
+    g_sleeps:"The goose is asleep today.", g_under_c:"The goose is right under the cat.", g_under_d:"The goose is right under the donkey.",
+    g_under_h:"The goose is right under the dog.", g_under_r:"The goose is right under the rooster.", h_above_c:"The dog is somewhere above the cat.",
+    h_above_c_below_d:"The dog is above the cat but below the donkey.", h_above_c_below_g:"The dog is above the cat but below the goose.",
+    h_above_r:"The dog is somewhere above the rooster.", h_after_r:"The dog walks right behind the rooster.", h_ahead_c:"The dog walks right in front of the cat.",
+    h_ahead_g:"The dog walks right in front of the goose.", h_amid_gr:"The dog walks between the goose and the rooster.",
+    h_below_d:"The dog is somewhere below the donkey.", h_below_g:"The dog is somewhere below the goose.", h_first:"The dog goes first.",
+    h_high:"The dog is at the very top.", h_last:"The dog goes last.", h_low:"The dog is at the very bottom.", h_mid_gd:"The dog is between the goose and the donkey.",
+    h_mid_rc:"The dog is between the rooster and the cat.", h_nothigh:"The dog is not at the top.", h_notlow:"The dog is not at the bottom.",
+    h_on_d:"The dog is right above the donkey.", h_on_r:"The dog is right above the rooster.", h_sleeps:"The dog is asleep today.",
+    h_under_c:"The dog is right under the cat.", h_under_g:"The dog is right under the goose.", r_above_g_below_d:"The rooster is above the goose but below the donkey.",
+    r_above_h:"The rooster is somewhere above the dog.", r_after_d:"The rooster walks right behind the donkey.", r_after_g:"The rooster walks right behind the goose.",
+    r_amid_dc:"The rooster walks between the donkey and the cat.", r_apart_c:"The rooster and the cat are not touching.", r_first:"The rooster goes first.",
+    r_high:"The rooster is at the very top.", r_last:"The rooster goes last.", r_low:"The rooster is at the very bottom.",
+    r_mid_dc:"The rooster is between the donkey and the cat.", r_notlow:"The rooster is not at the bottom.", r_on_c:"The rooster is right above the cat.",
+    r_on_g:"The rooster is right above the goose.", r_on_h:"The rooster is right above the dog.", r_sleeps:"The rooster is asleep today.",
+    r_under_c:"The rooster is right under the cat.", r_under_g:"The rooster is right under the goose.",
+    // koniec en
+    goal:"Listen and stack the musicians.",
+    march:"Listen and line up the parade.",
+    read:"Now read the cards.",
+    intro:"The animals want to play a concert. Tap a bubble and listen to who stands where. Stack the musicians and tap the window.",
+    drag:"Drag an animal onto the tower. You can move it or take it off.",
+    clue:"Tap a bubble to listen again.",
+    broken:"A broken note marks a sentence that does not match.",
+    window:"Tap the window to start the concert.",
+    few:"Someone is still missing.",
+    level:"Choose a chapter and a board here. The cross closes the menu.",
+    lang:"Change the language here.",
+    hint:"The light bulb reads one sentence and shows it with shadows. Then it rocks the easiest bubble. You have two hints.",
+    reset:"Start this board over.",
+    next:"After you finish, tap the arrow to move on.",
+    help:KidsStart.en.help
+  }
+};
+</script>
+<script src="/_shared/kids-studio.js"></script>
+<script src="paint.js"></script>
+<script src="beasts.js"></script>
+<script src="scene.js"></script>
+<script src="voices.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+</body></html>

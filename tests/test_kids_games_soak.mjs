@@ -182,11 +182,11 @@ if (existsSync(STUDIO_PATH)) {
     }
     if (KidsBilingual) {
       KidsBilingual.reset();
-      const e1 = KidsBilingual.maybeEcho("Brawo! Poziom zaliczony!", { force: true });
-      const e2 = KidsBilingual.maybeEcho("Brawo! Poziom zaliczony!", { force: true });
-      const e3 = KidsBilingual.maybeEcho("Brawo! Poziom zaliczony!", { force: true });
-      check("KidsBilingual: pierwsze 2 razy czysty PL, od 3. razu dokłada angielskie echo",
-        e1 === null && e2 === null && e3 === "Great job! Level complete!", `${e1}/${e2}/${e3}`);
+      const praise = KidsBilingual.maybeEcho("Brawo! Poziom zaliczony!", { force: true });
+      KidsBilingual.pairs["Zdanie z gry."] = "A line from the game.";
+      const own = [1, 2, 3].map(() => KidsBilingual.maybeEcho("Zdanie z gry.", { force: true }));
+      check("KidsBilingual: znana pochwała ma angielskie echo od razu, zdanie z gry od trzeciego razu",
+        praise === "Great job! Level complete!" && own.join() === ",,A line from the game.", `${praise}/${own}`);
     }
   }
 } else {
@@ -211,8 +211,18 @@ if (existsSync(MF_PATH)) {
     }
     const html = readFileSync(htmlPath, "utf8");
     if (!html.includes("connect-src 'none'")) badCsp.push(g.id);
+    const dir = dirname(htmlPath);
+    const scripts = readdirSync(dir).filter((name) => name.endsWith(".js"));
+    const code = scripts.map((name) => readFileSync(join(dir, name), "utf8"));
+    scripts.forEach((name, i) => {
+      try {
+        new vm.Script(code[i], { filename: `${g.id}/${name}` });
+      } catch (e) {
+        badSyntax.push(`${g.id}/${name}: ${e.message}`);
+      }
+    });
     // Brak zewnętrznych URL-i (poza dozwolonym hostem https://kids.local oraz namespace SVG www.w3.org)
-    const urls = html.match(/https?:\/\/[^\s"'<>)]+/g) || [];
+    const urls = [html, ...code].join("\n").match(/https?:\/\/[^\s"'<>)]+/g) || [];
     for (const u of urls) {
       if (!u.startsWith("https://kids.local") && !u.startsWith("http://www.w3.org/2000/svg")) {
         badRemote.push(`${g.id}: ${u}`);

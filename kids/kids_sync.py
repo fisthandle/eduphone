@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Iterable, Iterator
+from datetime import datetime
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -238,6 +240,29 @@ def cmd_adb_target(args: argparse.Namespace) -> int:
         return 1
 
 
+def played_games(progress: dict) -> int:
+    return sum(1 for meta in progress.get("rotation", {}).get("games", {}).values() if meta.get("sessions"))
+
+
+def keep_richer_progress(reports_dir: Path, incoming: dict) -> None:
+    """Po ponownej instalacji telefon ma pusty postęp. Zanim zastąpi zapis z laptopa, odkłada go do folderu z datą."""
+    current = reports_dir / "progress.json"
+    try:
+        before = played_games(json.loads(current.read_text(encoding="utf-8")))
+    except (FileNotFoundError, json.JSONDecodeError):
+        return
+    after = played_games(incoming)
+    if after >= before:
+        return
+    kept = reports_dir / f"postep-{datetime.now():%Y-%m-%d_%H%M%S}"
+    kept.mkdir()
+    shutil.copy2(current, kept)
+    if (reports_dir / "games").is_dir():
+        shutil.copytree(reports_dir / "games", kept / "games")
+    print(f"⚠️  Telefon pamięta mniej gier niż laptop ({after} zamiast {before}), jak po ponownej instalacji.")
+    print(f"   Poprzedni postęp zostaje w {kept}")
+
+
 def pull_reports(target: str, library_dir: Path) -> None:
     reports_dir = library_dir / "reports"
     reports_dir.mkdir(parents=True, exist_ok=True)
@@ -246,10 +271,12 @@ def pull_reports(target: str, library_dir: Path) -> None:
     prog_raw = prog.stdout.strip()
     if prog_raw.startswith("{"):
         try:
-            if isinstance(json.loads(prog_raw), dict):
-                (reports_dir / "progress.json").write_text(prog_raw + "\n", encoding="utf-8")
+            progress = json.loads(prog_raw)
         except json.JSONDecodeError:
-            pass
+            progress = None
+        if isinstance(progress, dict):
+            keep_richer_progress(reports_dir, progress)
+            (reports_dir / "progress.json").write_text(prog_raw + "\n", encoding="utf-8")
 
     local_events = reports_dir / "events.jsonl"
     existing = local_events.read_text(encoding="utf-8") if local_events.exists() else ""

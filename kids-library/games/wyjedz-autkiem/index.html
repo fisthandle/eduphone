@@ -85,9 +85,32 @@
     color: #fff; border-radius: 0 13px 13px 0;
     border: 2px solid #1E742E; border-left: none;
     box-shadow: inset 0 2px 3px rgba(255,255,255,0.45), 3px 3px 8px rgba(0,0,0,0.22);
+    transition: filter .3s;
   }
+  .grid:not(.gate-open) .exit-gate { filter: grayscale(.85) brightness(.9); }
+  /* Szlaban, płyta i kabel leżą pod autami. Dotyka się tylko szlabanu i pustej płyty. */
+  .gate { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 1; }
+  .gate .touch { fill: transparent; pointer-events: all; }
+  .gate .wire { fill: none; stroke: #3B4149; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+  .gate .core { stroke: #98A2AE; stroke-width: 2.5; transition: stroke .2s; }
+  .gate .rim { fill: none; stroke: #2A2F36; stroke-width: 2; transition: stroke .2s, stroke-width .2s; }
+  .gate .knob, .gate .lamp { fill: #E5383B; transition: fill .2s; }
+  .gate .arm { transition: transform .35s cubic-bezier(.3,1.3,.6,1); }
+  .gate-open .gate .core { stroke: #3DF07A; }
+  .gate-open .gate .rim { stroke: #35D067; stroke-width: 7; }
+  .gate-open .gate .knob, .gate-open .gate .lamp { fill: #35D067; }
+  .gate-open .gate .arm { transform: scale(1.25,.26); }
+  .gate ~ .block.auto-exit { transition-delay: .35s !important; } /* najpierw ramię w górę */
+  .gate.invite .knob { animation: knob 0.9s ease-in-out infinite alternate; }
+  .gate.call .plate { animation: call .32s ease-in-out 3; }
+  .gate.call .arm { animation: rattle .16s linear 3; }
+  .block.honk svg { animation: honk .16s linear 4; }
+  @keyframes knob { to { fill: #FF9A76; } }
+  @keyframes call { 50% { filter: brightness(1.7); } }
+  @keyframes rattle { 25% { transform: rotate(-5deg); } 75% { transform: rotate(5deg); } }
+  @keyframes honk { 25% { transform: translateX(3px); } 75% { transform: translateX(-2px); } }
   .block {
-    position: absolute; border-radius: 14px; touch-action: none;
+    position: absolute; border-radius: 14px; touch-action: none; z-index: 2;
     display: flex; align-items: center; justify-content: center;
     font-size: 24px; font-weight: 900; color: #fff;
     background: transparent !important;
@@ -206,6 +229,7 @@
     justify-content: center; gap: 4px; cursor: pointer;
     box-shadow: 0 3px 0 #E2CCA2; transition: transform 0.1s;
   }
+  .v-item[hidden] { display: none; }
   .v-item:active, .v-item.speaking {
     transform: scale(0.96); border-color: #2D88D8; background: #EAF4FF;
   }
@@ -328,12 +352,13 @@ function openLevelPicker() {
   const grid = document.getElementById("lvlPickerGrid");
   grid.innerHTML = "";
   const doneSet = new Set(state.solved);
-  PARKINGS.forEach(({id, n, minMoves}, step) => {
-    const prev = PARKINGS[step - 1];
-    if (!prev || n !== prev.n || minMoves !== prev.minMoves) {
+  PARKINGS.forEach((lot, step) => {
+    const {id, n} = lot, same = p => lesson(p) === lesson(lot);
+    if (!step || !same(PARKINGS[step - 1])) {
+      const next = PARKINGS.findIndex((p, i) => i > step && !same(p));
       const title = document.createElement("h2");
-      title.textContent = n + " × " + n + "   ·   " + (step + 1) + " – " +
-        (PARKINGS.findLastIndex(p => p.minMoves === minMoves && p.n === n) + 1);
+      title.textContent = (lot.plate ? "🚧 " : "") + n + " × " + n + "   ·   " + (step + 1) + " – " +
+        (next < 0 ? PARKINGS.length : next);
       grid.appendChild(title);
     }
     const b = document.createElement("button");
@@ -362,21 +387,32 @@ const LEVELS = PARKINGS.slice().sort((a,b) => a.id - b.id);
 const PATH = PARKINGS.map(p => p.id);
 const COURSE_SIG = KidsCourse.signature(PATH);
 const stepOf = id => PARKINGS.indexOf(LEVELS[id]) + 1;
-const lesson = lot => lot.n + "x" + lot.n + "-" + lot.minMoves;
+const lesson = lot => lot.n + "x" + lot.n + "-" + lot.minMoves + (lot.plate ? "-szlaban" : "");
 
+const GATE_GOAL = "Podnieś szlaban i uwolnij czerwone autko.";
 const MAX_HINTS = 2;
-// Żarówka budzi się po własnej próbie: dwóch ruchach albo 20 s patrzenia na parking.
-const HINT_AFTER_MOVES = 2, HINT_AFTER_MS = 20000;
+// Żarówka budzi się po własnej próbie: ruchach dwóch różnych aut albo 20 s patrzenia na parking.
+// Pierwsza pokazuje, które auto ruszyć, dopiero druga także kierunek.
+const HINT_AFTER_CARS = 2, HINT_AFTER_MS = 20000;
 let state = KB.load();
 if (!Array.isArray(state.solved)) state.solved = [];
 let levelIdx = Math.min(LEVELS.length - 1, Math.max(0, state.curLevel ?? state.maxUnlocked ?? 0));
+const lowest = KidsCourse.firstUnsolved(PATH, state.solved);
 if (state.courseSig !== COURSE_SIG) {
   state.courseSig = COURSE_SIG;
   state.returnLot = null;
-  levelIdx = KidsCourse.firstUnsolved(PATH, state.solved);
+  levelIdx = lowest;
   state.maxUnlocked = stepOf(levelIdx) - 1;
+} else if (!state.solved.includes(lowest)) {
+  // Parking zaliczony albo bez żarówek to zły początek wizyty. Niezaliczony poczeka pod „Wróć”.
+  const done = state.solved.includes(levelIdx);
+  if (done || state.levelHintCounts?.[levelIdx] >= MAX_HINTS) {
+    if (!done) state.returnLot ??= levelIdx;
+    levelIdx = lowest;
+  }
 }
-let n = 5, blocks = [], cellSize = 56, gap = 5, hintMove = null, won = false, winTimer = null;
+KidsCourse.follow(PATH, () => state.solved);
+let n = 5, blocks = [], plate, cellSize = 56, gap = 5, hintMove = null, won = false, winTimer = null;
 let historyMoves = [], parkedRun = null;
 let hintReady = false, hintTimer = null;
 let moves = 0, hintsUsed = 0, startedAt = Date.now(), audioCtx = null;
@@ -388,7 +424,8 @@ function updateHintButton() {
   const rem = Math.max(0, MAX_HINTS - hintsUsed);
   btn.innerHTML = '💡<span class="hcnt">' + rem + '</span>';
   btn.classList.toggle("exhausted", rem <= 0);
-  if (!hintReady && (moves >= HINT_AFTER_MOVES || Date.now() - startedAt >= HINT_AFTER_MS)) hintReady = true;
+  const tried = new Set(historyMoves.map(m => m.idx)).size;
+  if (!hintReady && (tried >= HINT_AFTER_CARS || Date.now() - startedAt >= HINT_AFTER_MS)) hintReady = true;
   const waiting = !hintReady && rem > 0;
   if (!waiting && btn.classList.contains("waiting")) btn.classList.add("ready");
   btn.classList.toggle("waiting", waiting);
@@ -401,7 +438,7 @@ function shakeHintButton() {
   btn.classList.remove("shake", "ready"); void btn.offsetWidth; btn.classList.add("shake");
 }
 
-function canHeroEscape() {
+function wayClear() {
   if (!blocks.length) return false;
   const hero = blocks[0];
   const g = buildGrid(blocks);
@@ -411,16 +448,35 @@ function canHeroEscape() {
   return true;
 }
 
-function triggerHeroExit(autoExit) {
+// Szlaban jest w górze tylko wtedy, gdy na płycie stoi auto.
+function gateOpen() {
+  return !plate || buildGrid(blocks)[plate[0]][plate[1]] !== -1;
+}
+
+// Działa też w trakcie przeciągania: auto wjeżdża na płytę, ramię idzie w górę, zjeżdża i opada.
+function showGate() {
+  const grid = document.getElementById("grid"), open = gateOpen();
+  if (grid.classList.contains("gate-open") === open) return;
+  grid.classList.toggle("gate-open", open);
+  beep(open ? [1200, 330, 440, 587] : [440, 294], 0.06);
+}
+
+// Droga wolna, a szlaban w dole: czerwone trąbi. Dotknięty szlaban albo pusta płyta tylko szczęka.
+function callGate(horn) {
+  const gate = document.querySelector(".gate");
+  gate.classList.remove("call"); void gate.getBoundingClientRect(); gate.classList.add("call");
+  if (horn) document.querySelector(".hero").classList.add("honk");
+  for (const tone of horn ? [392, 494] : [150]) beep([tone, tone], 0.13);
+}
+
+function triggerHeroExit() {
   if (won) return;
   won = true;
   hintMove = null;
   const hero = blocks[0];
   const fromCol = hero.c;
   const exitCol = n - hero.l;
-  if (autoExit) {
-    KB.logAction("auto_exit", { level: levelIdx + 1, from: fromCol, to: exitCol, moves });
-  }
+  KB.logAction("auto_exit", { level: levelIdx + 1, from: fromCol, to: exitCol, moves });
   hero.c = exitCol;
   const heroEl = document.querySelector('.block.hero');
   if (heroEl) {
@@ -430,7 +486,7 @@ function triggerHeroExit(autoExit) {
     heroEl.style.left = posPx(exitCol + 1.15) + "px";
   }
   beep([330, 440, 587], 0.07);
-  onWin(autoExit ? 920 : 540);
+  onWin(plate ? 1270 : 920);
 }
 
 function beep(freqs, dur = 0.11) {
@@ -462,7 +518,7 @@ function slideLimits(idx) {
 
 // Jednym gestem przesuwamy jedno auto o dowolną liczbę wolnych pól.
 // Czerwone auto samo wyjeżdża po odsłonięciu drogi, więc nie doliczamy tego ruchu.
-function solveParking(n, blocks) {
+function solveParking(n, blocks, plate) {
   const horizontal = blocks.map(b => b.o === "H");
   const stride = horizontal.map(h => h ? 1 : n);
   const fixed = blocks.map((b, i) => horizontal[i] ? b.r * n : b.c);
@@ -485,7 +541,7 @@ function solveParking(n, blocks) {
     for (let c = pos[0] + blocks[0].l; c < n; c++) {
       if (grid[fixed[0] + c]) { clear = false; break; }
     }
-    if (clear) {
+    if (clear && (!plate || grid[plate[0]*n + plate[1]])) {
       const path = [];
       for (let step = node; step.parent; step = step.parent) path.push({idx:step.idx, delta:step.delta});
       return {path:path.reverse(), choices};
@@ -529,6 +585,41 @@ const VEH_THEMES = [
   { body: "#3E8782", light: "#77C4BE", dark: "#1F5450", roof: "#57A39E" }
 ];
 
+// Rysunek dla płyty poniżej wyjazdu. Dla płyty powyżej jest odbity, więc kabel nigdy nie przecina drogi.
+function gateSvg() {
+  const right = posPx(n), half = cellSize / 2 + 3, step = cellSize + gap;
+  const x = posPx(plate[1]) + cellSize / 2, y = Math.abs(plate[0] - 2) * step, side = cellSize + 4, tread = cellSize - 10;
+  // Kabel idzie szczeliną między rzędami, a potem ramą do skrzynki szlabanu.
+  const cable = `M${x} ${y - side / 2 + 4} V${y - step / 2} H${right + 9} V${half + 12}`;
+  let stripes = "";
+  for (let at = 6; at < 2 * half; at += 18) stripes += `<rect x="-5" y="${-at - 9}" width="10" height="9" fill="#E5383B"/>`;
+  return `<svg class="gate${LEVELS[levelIdx].minMoves === 1 ? " invite" : ""}">
+    <defs>
+      <pattern id="hazard" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#FFC72E"/><rect width="7" height="14" fill="#2A2F36"/></pattern>
+      <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C9D1DA"/><stop offset="1" stop-color="#7E8894"/></linearGradient>
+      <linearGradient id="armLight" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient>
+    </defs>
+    <g transform="translate(0 ${posPx(2) + cellSize / 2}) scale(1 ${plate[0] < 2 ? -1 : 1})">
+      <path class="wire" d="${cable}"/><path class="wire core" d="${cable}"/>
+      <g class="plate">
+        <rect class="rim" x="${x - side / 2}" y="${y - side / 2}" width="${side}" height="${side}" rx="11"/>
+        <rect x="${x - side / 2}" y="${y - side / 2}" width="${side}" height="${side}" rx="11" fill="url(#hazard)"/>
+        <rect x="${x - tread / 2}" y="${y - tread / 2}" width="${tread}" height="${tread}" rx="7" fill="url(#steel)" stroke="#4A525C" stroke-width="1.5"/>
+        <circle cx="${x}" cy="${y}" r="${tread * .33}" fill="#3B4149"/>
+        <circle class="knob" cx="${x}" cy="${y}" r="${tread * .26}"/>
+      </g>
+      <rect x="${right - 5}" y="${-half - 9}" width="12" height="9" rx="3" fill="#59616C"/>
+      <rect x="${right - 7}" y="${half}" width="28" height="25" rx="6" fill="#FFC72E" stroke="#8A5B00" stroke-width="2"/>
+      <circle class="lamp" cx="${right + 12}" cy="${half + 13}" r="5.5" stroke="#59340B" stroke-width="1.5"/>
+      <g transform="translate(${right + 1} ${half + 9})">
+        <g class="arm"><rect x="-5" y="${-2 * half - 12}" width="10" height="${2 * half + 15}" rx="4" fill="#fff" stroke="#7A1212" stroke-width="1.5"/>${stripes}<rect x="-5" y="${-2 * half - 12}" width="10" height="${2 * half + 15}" rx="4" fill="url(#armLight)"/></g>
+        <circle r="6" fill="#3B4149"/><circle r="2.2" fill="#C9D1DA"/>
+      </g>
+      <rect class="touch" x="${x - side / 2}" y="${y - side / 2}" width="${side}" height="${side}"/>
+      <rect class="touch" x="${right - 18}" y="${-half - 10}" width="48" height="${2 * half + 38}"/>
+    </g></svg>`;
+}
+
 function render() {
   measure();
   document.getElementById("lvlLabel").textContent = "🅿 " + stepOf(levelIdx);
@@ -539,7 +630,10 @@ function render() {
   if (!back.hidden) back.innerHTML = "<span>↩</span>Wróć " + stepOf(state.returnLot);
   updateHintButton();
   const boardPx = gap + n * (cellSize + gap), grid = document.getElementById("grid");
-  grid.style.width = boardPx + "px"; grid.style.height = boardPx + "px"; grid.innerHTML = "";
+  grid.style.width = boardPx + "px"; grid.style.height = boardPx + "px";
+  // Szlaban zostaje na planszy, bo narysowany od nowa przeskoczyłby, zamiast iść w górę.
+  const drawn = levelIdx + "/" + cellSize;
+  for (const el of [...grid.children]) if (el.dataset.drawn !== drawn) el.remove();
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
     const cell = document.createElement("div");
     cell.className = "cell";
@@ -552,6 +646,12 @@ function render() {
   gate.style.left = (boardPx + 1) + "px"; gate.style.top = (posPx(2) - 2) + "px";
   gate.style.width = "24px"; gate.style.height = (cellSize + 4) + "px";
   grid.appendChild(gate);
+  if (plate && !grid.querySelector(".gate")) {
+    grid.insertAdjacentHTML("beforeend", gateSvg());
+    const el = grid.lastElementChild;
+    el.dataset.drawn = drawn;
+    el.addEventListener("pointerdown", () => { if (!won && !activeDrag) callGate(false); });
+  }
 
 function vehicleSvg(b, i) {
   const isHero = i === 0;
@@ -640,7 +740,7 @@ function vehicleSvg(b, i) {
     el.style.height = (b.o === "V" ? b.l * cellSize + (b.l - 1) * gap : cellSize) + "px";
     el.style.left = posPx(b.c) + "px"; el.style.top = posPx(b.r) + "px";
     let html = vehicleSvg(b, i);
-    if (hintMove && hintMove.idx === i) {
+    if (hintMove && hintMove.idx === i && hintsUsed === MAX_HINTS) {
       const arr = b.o === "H" ? (hintMove.delta > 0 ? "▶" : "◀") : (hintMove.delta > 0 ? "▼" : "▲");
       html += `<span class="hint-arrow-badge">${arr}</span>`;
     }
@@ -648,6 +748,7 @@ function vehicleSvg(b, i) {
     el.addEventListener("pointerdown", (ev) => startDrag(ev, i, el));
     grid.appendChild(el);
   });
+  showGate();
 }
 
 let activeDrag = null;
@@ -656,18 +757,24 @@ function startDrag(ev, idx, el) {
   if (ev.isPrimary === false) return;
   el.classList.add("dragging");
   const b = blocks[idx], [mn, mx] = slideLimits(idx), startC = b.o === "H" ? ev.clientX : ev.clientY;
-  const orig = b.o === "H" ? b.c : b.r, stepPx = cellSize + gap;
+  const orig = b.o === "H" ? b.c : b.r, stepPx = cellSize + gap, wasClear = wayClear();
   let curPx = posPx(orig), maxDeltaPx = 0;
+  const nearest = () => Math.max(mn, Math.min(mx, Math.round((curPx - gap) / stepPx)));
+  const place = (at) => { if (b.o === "H") b.c = at; else b.r = at; };
   const onMove = (m) => {
     const rawDelta = (b.o === "H" ? m.clientX : m.clientY) - startC;
     maxDeltaPx = Math.max(maxDeltaPx, Math.abs(rawDelta));
     curPx = Math.max(posPx(mn), Math.min(posPx(mx), posPx(orig) + rawDelta));
     if (b.o === "H") el.style.left = curPx + "px"; else el.style.top = curPx + "px";
+    // Palec drżący w połowie pola nie trzepocze szlabanem.
+    if (Math.abs((curPx - gap) / stepPx - (b.o === "H" ? b.c : b.r)) < 0.6) return;
+    place(nearest());
+    showGate();
   };
   const onEnd = () => {
     activeDrag = null;
     el.classList.remove("dragging");
-    const snapped = Math.max(mn, Math.min(mx, Math.round((curPx - gap) / stepPx)));
+    const snapped = nearest();
     if (snapped !== orig) {
       historyMoves.push({idx, orig});
       moves++;
@@ -676,20 +783,18 @@ function startDrag(ev, idx, el) {
     } else if (maxDeltaPx >= 14) {
       KB.logAction("blocked_drag", { level: levelIdx + 1, block: idx, hero: idx === 0, axis: b.o, pos: orig });
     }
-    if (b.o === "H") b.c = snapped; else b.r = snapped;
+    place(snapped);
     if (snapped !== orig) hintMove = null;
     render();
-    if (blocks[0].c + blocks[0].l === n) {
-      triggerHeroExit(false);
-    } else if (canHeroEscape()) {
-      triggerHeroExit(true);
-    }
+    if (!wayClear()) return;
+    if (gateOpen()) triggerHeroExit();
+    else if (idx === 0 || !wasClear) callGate(true);
   };
   const onCancel = () => {
     activeDrag = null;
     el.classList.remove("dragging");
     // pointercancel / blur nigdy nie zatwierdza przypadkowego upuszczenia — auto wraca na pozycję startową.
-    if (b.o === "H") b.c = orig; else b.r = orig;
+    place(orig);
     render();
   };
   if (window.KidsSafeDrag && window.KidsSafeDrag.begin) {
@@ -731,7 +836,9 @@ function onWin(delayMs = 300) {
   state.curLevel = nextId;
   state.maxUnlocked = Math.max(state.maxUnlocked || 0, stepOf(nextId) - 1);
   KB.save(state);
-  KB.logLevel(levelIdx + 1, true, 0, attemptHints, moves, sec);
+  // Droga cztery razy dłuższa od najkrótszej to błądzenie, a nie samodzielne rozwiązanie.
+  const wandered = Math.max(0, Math.floor(moves / lot.minMoves) - 2);
+  KB.logLevel(levelIdx + 1, true, wandered, attemptHints, moves, sec);
   KB.report(state.solved.length, state.solved.length >= LEVELS.length);
   document.getElementById("nextBtn").textContent = (allDone && pos === PATH.length - 1) ? "↺" : "▶";
   winTimer = setTimeout(() => {
@@ -762,9 +869,10 @@ function loadLevel(idx, isReset = false) {
   const spec = LEVELS[idx];
   // Nie oceniamy rozgrzewek ani starych parkingów podatnych na przesuwanie po kolei.
   KB.logAction("level_start", { level: idx + 1, step: stepOf(idx), lesson: lesson(spec),
-    reset: isReset, scored: !spec.practice });
+    reset: isReset, scored: !spec.practice, practice: !!spec.practice });
   levelIdx = idx; won = false; hintMove = null;
   n = spec.n;
+  plate = spec.plate;
   blocks = resume?.blocks ?? spec.blocks.map(([r, c, l, o]) => ({ r, c, l, o }));
   historyMoves = resume?.historyMoves ?? [];
   moves = resume?.moves ?? 0;
@@ -775,12 +883,19 @@ function loadLevel(idx, isReset = false) {
   hintTimer = setTimeout(updateHintButton, Math.max(0, startedAt + HINT_AFTER_MS - Date.now()));
   state.curLevel = levelIdx; KB.save(state);
   document.getElementById("win").classList.remove("show");
+  document.getElementById("grid").classList.toggle("gate-open", gateOpen());
   render();
+  // Przy wejściu do gry ten cel trafia też na kartę startową.
+  if (plate && KidsVoice.introduce(GATE_GOAL, idx)) {
+    KidsStart.goal(GATE_GOAL);
+    kbSpeak(GATE_GOAL);
+  }
 }
 
 // Inny parking o tej samej siatce i liczbie ruchów, najlepiej jeszcze nierozwiązany i bez żarówki.
+// Ze szlabanu prowadzi do szlabanu, ze zwykłego do zwykłego.
 function freshPeer(lot, size, count) {
-  const peers = PARKINGS.filter(p => p.n === size && p.minMoves === count);
+  const peers = PARKINGS.filter(p => p.n === size && p.minMoves === count && !p.plate === !lot.plate);
   const start = peers.indexOf(lot) + 1;
   const options = peers.slice(start).concat(peers.slice(0, start)).filter(p => p !== lot);
   // Rozpoczęty parking czeka pod „Wróć”; jako świeży dałby gotową połowę drogi.
@@ -832,7 +947,7 @@ document.getElementById("hintBtn").onclick = () => {
     shakeHintButton();
     return;
   }
-  hintMove = solveParking(n, blocks)?.path[0];
+  hintMove = solveParking(n, blocks, plate)?.path[0];
   if (!hintMove) return;
   hintsUsed++;
   levelHintCounts[levelIdx] = hintsUsed;
@@ -857,25 +972,27 @@ requestAnimationFrame(render);
 
 // === UNIFIED_VOICE_JS_START ===
 
+function kbSpeak(txt) {
+  try {
+    if (window.KidsBridge && window.KidsBridge.speak) {
+      window.KidsBridge.speak(String(txt || ""));
+      return;
+    }
+  } catch (e) {}
+  try {
+    if (window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(String(txt || ""));
+      u.lang = "pl-PL"; u.rate = 0.92;
+      window.speechSynthesis.speak(u);
+    }
+  } catch (e) {}
+}
+
 (function() {
   const FIRST_GOAL = "Uwolnij czerwone autko z parkingu.";
-  const CFG = {"title": "Wyjedź autkiem", "demo": "🚗 ➡ 🏁", "speech": "Przesuwaj klocki wzdłuż ich dłuższego boku. Czerwone autko samo ruszy, gdy ma wolną drogę.", "legend": [{"icon": "🅿", "bg": "#FFFFFF", "fg": "#3E2A14", "label": "Poziomy", "say": "Wybierz poziom."}, {"icon": "🚗", "bg": "#E84848", "fg": "#FFFFFF", "label": "Auto-wyjazd", "say": "Zostaw autku drogę do flagi."}, {"icon": "💡2", "bg": "#FBD000", "fg": "#3E2A14", "label": "Max 2 podpow.", "say": "Masz dwie podpowiedzi na poziom."}, {"icon": "↺", "bg": "#EAD9B7", "fg": "#3E2A14", "label": "Od nowa", "say": "Spróbuj od początku."}, {"icon": "↶", "bg": "#FFF1BC", "fg": "#3E2A14", "label": "Cofnij", "say": "Cofnij ostatni ruch autka."}, {"icon": "🐢", "bg": "#FFF1BC", "fg": "#3E2A14", "label": "Łatwiej", "say": "Żółw zabierze cię na łatwiejszy parking."}, {"icon": "🔀", "bg": "#FFF1BC", "fg": "#3E2A14", "label": "Inny", "say": "Wybierz inny parking o podobnej trudności."}, {"icon": "↩", "bg": "#FFF1BC", "fg": "#3E2A14", "label": "Poprzedni", "say": "Zawróć na parking, który czeka na ciebie."}, {"icon": "?", "bg": "#2D88D8", "fg": "#FFFFFF", "label": "Pomoc", "say": KidsStart.pl.help}, {"icon": "⬅", "bg": "#EAD9B7", "fg": "#3E2A14", "label": "Wróć", "say": "Wróć do listy gier."}]};
-  function kbSpeak(txt) {
-    try {
-      if (window.KidsBridge && window.KidsBridge.speak) {
-        window.KidsBridge.speak(String(txt || ""));
-        return;
-      }
-    } catch (e) {}
-    try {
-      if (window.speechSynthesis) {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(String(txt || ""));
-        u.lang = "pl-PL"; u.rate = 0.92;
-        window.speechSynthesis.speak(u);
-      }
-    } catch (e) {}
-  }
+  const GATE = {"icon": "🚧", "bg": "#FFF1BC", "fg": "#3E2A14", "label": "Szlaban", "say": "Szlaban podnosi się, gdy na płycie stoi auto."};
+  const CFG = {"title": "Wyjedź autkiem", "demo": "🚗 ➡ 🏁", "speech": "Przesuwaj klocki wzdłuż ich dłuższego boku. Czerwone autko samo ruszy, gdy ma wolną drogę.", "legend": [{"icon": "🅿", "bg": "#FFFFFF", "fg": "#3E2A14", "label": "Poziomy", "say": "Wybierz poziom."}, {"icon": "🚗", "bg": "#E84848", "fg": "#FFFFFF", "label": "Auto-wyjazd", "say": "Zostaw autku drogę do flagi."}, GATE, {"icon": "💡2", "bg": "#FBD000", "fg": "#3E2A14", "label": "Max 2 podpow.", "say": "Masz dwie podpowiedzi na poziom."}, {"icon": "↺", "bg": "#EAD9B7", "fg": "#3E2A14", "label": "Od nowa", "say": "Spróbuj od początku."}, {"icon": "↶", "bg": "#FFF1BC", "fg": "#3E2A14", "label": "Cofnij", "say": "Cofnij ostatni ruch autka."}, {"icon": "🐢", "bg": "#FFF1BC", "fg": "#3E2A14", "label": "Łatwiej", "say": "Żółw zabierze cię na łatwiejszy parking."}, {"icon": "🔀", "bg": "#FFF1BC", "fg": "#3E2A14", "label": "Inny", "say": "Wybierz inny parking o podobnej trudności."}, {"icon": "↩", "bg": "#FFF1BC", "fg": "#3E2A14", "label": "Poprzedni", "say": "Zawróć na parking, który czeka na ciebie."}, {"icon": "?", "bg": "#2D88D8", "fg": "#FFFFFF", "label": "Pomoc", "say": KidsStart.pl.help}, {"icon": "⬅", "bg": "#EAD9B7", "fg": "#3E2A14", "label": "Wróć", "say": "Wróć do listy gier."}]};
   function kbStop() {
     try {
       if (window.KidsBridge && window.KidsBridge.stopSpeak) window.KidsBridge.stopSpeak();
@@ -933,10 +1050,13 @@ requestAnimationFrame(render);
     };
   });
 
+  // Kto spotkał szlaban, zna już resztę zasad, więc pomoc mówi tylko o płycie.
+  const speech = () => plate ? GATE.say : CFG.speech;
   function openHelp() {
+    overlay.querySelectorAll(".v-item")[CFG.legend.indexOf(GATE)].hidden = !plate;
     overlay.classList.add("show");
     logAct("help_open", {});
-    kbSpeak(CFG.speech);
+    kbSpeak(speech());
   }
   function closeHelp() {
     kbStop();
@@ -946,7 +1066,7 @@ requestAnimationFrame(render);
 
   document.getElementById("vSpeakBtn").onclick = () => {
     logAct("help_replay", {});
-    kbSpeak(CFG.speech);
+    kbSpeak(speech());
   };
   document.getElementById("vPlayBtn").onclick = closeHelp;
 
@@ -956,8 +1076,7 @@ requestAnimationFrame(render);
     helpBtn.onclick = openHelp;
   }
 
-  KidsStart.goal(FIRST_GOAL);
-  kbSpeak(FIRST_GOAL);
+  if (KidsStart.goal(FIRST_GOAL)) kbSpeak(FIRST_GOAL);
 })();
 
 // === UNIFIED_VOICE_JS_END ===

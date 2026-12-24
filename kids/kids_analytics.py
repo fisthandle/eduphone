@@ -13,6 +13,9 @@ import re
 
 from kids_core import load_manifest
 
+# Krótsze wejście na planszę to tylko zajrzenie, tak jak na karcie „Dziś” w telefonie (DayCard.GLANCE_SEC).
+GLANCE_SEC = 20
+
 
 def _board(event: dict) -> int | str:
     return event.get("visibleLevel", event.get("level", "?"))
@@ -76,6 +79,11 @@ def _scored_attempt(attempt: dict) -> bool:
         attempt.get("scored") is not False and int(attempt.get("level") or 0) > 0
         and attempt.get("reason") not in ("exit", "switch")
     )
+
+
+def _solo_win(attempt: dict) -> bool:
+    return bool(_scored_attempt(attempt) and attempt.get("success") and not attempt.get("hints")
+                and int(attempt.get("mistakes") or 0) <= 1)
 
 
 def _hint_use(event: dict) -> bool:
@@ -287,7 +295,10 @@ def detect_telemetry_anomalies(
 
     game_levels: dict[str, list[dict]] = defaultdict(list)
     game_sec: dict[str, int] = defaultdict(int)
+    game_visits: Counter = Counter()
     game_bounces: dict[str, int] = defaultdict(int)
+    lost: dict[str, Counter] = defaultdict(Counter)
+    opened: set[str] = set()
     hint_blocked: dict[str, int] = defaultdict(int)
     back_blocked: dict[str, int] = defaultdict(int)
     dead_taps: dict[str, Counter] = defaultdict(Counter)
@@ -303,16 +314,27 @@ def detect_telemetry_anomalies(
             titles[gid] = str(ev["title"])
         if kind == "game_level" and gid:
             game_levels[gid].append(ev)
+            left = ev.get("reason") in ("exit", "switch")
+            if int(ev.get("timeSec") or 0) >= GLANCE_SEC if left else _scored_attempt(ev):
+                # Kolejne sprawdzenia jednej konstrukcji to nadal jedno podejście. Porzucenie jej też.
+                if ev["success"]:
+                    lost[gid][_board(ev)] = 0
+                elif gid in opened:
+                    lost[gid][_board(ev)] += 1
+                opened.discard(gid)
         elif kind == "game" and gid:
             sec = max(0, int(ev.get("durationSec") or 0))
             game_sec[gid] += sec
+            game_visits[gid] += 1
             voice_clips[gid] += max(0, int(ev.get("voiceClips") or 0))
             voice_interrupts[gid] += max(0, int(ev.get("voiceInterrupts") or 0))
             if sec < 8 and int(ev.get("levelsCleared") or 0) == 0 and not ev.get("completed"):
                 game_bounces[gid] += 1
         elif kind == "game_action" and gid:
             act = str(ev.get("action") or "")
-            if act == "hint_blocked" and _scored_attempt(ev):
+            if act == "level_start":
+                opened.add(gid)
+            elif act == "hint_blocked" and _scored_attempt(ev):
                 hint_blocked[gid] += 1
             elif act == "back_swipe_blocked":
                 back_blocked[gid] += 1
@@ -341,6 +363,22 @@ def detect_telemetry_anomalies(
         heavy_hint_wins = [a for a in wins if int(a.get("hints") or 0) >= 2]
         extreme_hint_lvls = [a for a in lvls if int(a.get("hints") or 0) >= 3]
         hb = hint_blocked.get(gid, 0)
+
+        # 0. Utknięcie: trzy podejścia z rzędu do planszy bez wygranej albo trzy wejścia i żadna plansza nieukończona.
+        board, tries = max(lost[gid].items(), key=lambda kv: kv[1], default=("", 0))
+        levels = [a for a in game_levels.get(gid, []) if int(a.get("level") or 0) > 0]
+        never = levels and game_visits[gid] >= 3 and not any(a.get("success") for a in levels)
+        if tries >= 3 or never:
+            alerts.append({
+                "severity": "high",
+                "code": "stuck_board",
+                "icon": "🧗",
+                "game_id": gid,
+                "game": name,
+                "summary": f"Plansza {board}: {_count_pl(tries, 'podejście', 'podejścia', 'podejść')} z rzędu bez wygranej" if tries >= 3
+                else f"{_count_pl(game_visits[gid], 'wejście', 'wejścia', 'wejść')} i żadnej ukończonej planszy",
+                "action": "Zacznijcie razem: pokaż jeden ruch, resztę zostaw dziecku.",
+            })
 
         # 1. Częste podpowiedzi
         # Uwzględnia legalny limit 2 podpowiedzi oraz trend poprawy (ostatnie 4 wygrane bez 💡).
@@ -487,11 +525,11 @@ def detect_telemetry_anomalies(
                 "game_id": top_gid,
                 "game": titles.get(top_gid, top_gid),
                 "summary": f"Jedna gra zajmuje {int(share * 100)}% czasu ({round(top_sec / 60, 1)} z {round(total_game_sec / 60, 1)} min)",
-                "action": "Zmień baner „Dzisiejszej Przygody” na ekranie głównym na nowe laboratorium, żeby naturalnie poszerzać tematy.",
+                "action": "Zajrzyjcie razem do gry z dużego kafla na ekranie głównym. Codziennie podpowiada coś z półki, czego dziecko dawno nie otwierało.",
             })
 
     sev_rank = {"high": 0, "medium": 1, "low": 2}
-    alerts.sort(key=lambda a: (sev_rank.get(a["severity"], 9), a["game"]))
+    alerts.sort(key=lambda a: (sev_rank.get(a["severity"], 9), a["code"] != "stuck_board", -game_sec[a["game_id"]], a["game"]))
     return alerts
 
 
@@ -532,6 +570,7 @@ def build_game_insights(
                 "sessions": 0,
                 "last_played": 0,
                 "days": set(),
+                "solo_days": set(),
                 "bounces": 0,
                 "levels": [],
                 "voice_clips": 0,
@@ -569,6 +608,8 @@ def build_game_insights(
             st["voice_interrupts"] += max(0, int(ev.get("voiceInterrupts") or 0))
         elif kind == "game_level":
             st["levels"].append(ev)
+            if _solo_win(ev):
+                st["solo_days"].add(dt.date().isoformat())
             if ev.get("reason") == "exit" and ev.get("level", 0) > 0 and not ev.get("success"):
                 st["dropoff_counter"][_board(ev)] += 1
         elif kind == "game_action":
@@ -586,9 +627,7 @@ def build_game_insights(
         wins = [a for a in scored if a.get("success")]
         fails = [a for a in scored if not a.get("success")]
         avg_win_sec = (sum(int(a.get("timeSec") or 0) for a in wins) / len(wins)) if wins else 0.0
-        independent = {
-            a["level"]: _board(a) for a in wins if not a.get("hints") and int(a.get("mistakes") or 0) <= 1
-        }
+        independent = {a["level"]: _board(a) for a in wins if _solo_win(a)}
         max_lvl = max((n for n in map(_board, wins) if isinstance(n, int)), default=0)
         routed = any("visibleLevel" in a for a in st["levels"])
         unlocked = None if routed else game_states.get(gid, {}).get("maxUnlocked")
@@ -619,6 +658,7 @@ def build_game_insights(
             "play_dates": sorted(st["days"]),
             "return_days": max(0, len(st["days"]) - 1),
             "independent_levels": list(independent.values()) if routed else sorted(independent),
+            "solo_days": len(st["solo_days"]),
             "unlocked": unlocked + 1 if isinstance(unlocked, int) else None,
             "bounces": st["bounces"],
             "wins": len(wins),
@@ -705,6 +745,9 @@ def _available_episodes(series: dict, completed: dict, today: str) -> list[dict]
     return available
 
 
+DETAILS = "# Szczegóły dla twórcy gier"
+
+
 def build_coach_brief(
     events_text: str,
     progress_data: dict,
@@ -735,15 +778,13 @@ def build_coach_brief(
             if ev.get("title"):
                 media[kind].append(str(ev["title"]))
 
-    # Tylko Library.recordMastery zapisuje ocenę. Krótki wycinek prób nie zastępuje historii.
-    snapshot = progress_data.get("masteryV2")
-    mastered = set()
-    if isinstance(snapshot, dict):
-        mastered = {gid for gid, skill in snapshot.items() if gid in games
-                    and isinstance(skill, dict) and skill.get("mastered") is True}
+    # Każda gra podaje telefonowi zaliczone plansze i długość trasy. Połowa trasy to opanowana gra (MasteryRules).
+    # W nauce czytania dochodzi trzecia liczba: plansze przeczytane bez głosu.
+    course = {gid: place for gid, place in (progress_data.get("course") or {}).items()
+              if gid in games and place[1] > 0}
+    mastered = {gid for gid, (done, total, *_) in course.items() if done * 2 >= total}
     next_ids = []
     unlocked = set()
-    upcoming = []
     for gid, game in games.items():
         required = game.get("learning", {}).get("requiresAny", [])
         linked = bool(mastered.intersection(required))
@@ -752,12 +793,23 @@ def build_coach_brief(
             unlocked.add(gid)
             if linked and gid not in mastered:
                 next_ids.append(gid)
-        else:
-            upcoming.append((date_key, titles[gid]))
     unplayed = [titles[gid] for gid in games if gid in unlocked and gid not in played]
     rotation = progress_data.get("rotation") or {}
     shelf = rotation.get("shelf") or []
-    candidates = [r["game_id"] for r in recent if r["wins"] or r["fails"] or r["sec"] >= 10]
+    # Kolejka nowości małej półki (RotationRules.isQueued). Czytanie i liczby wchodzą na własnym miejscu.
+    queue = []
+    for gid, game in games.items():
+        meta = rotation.get("games", {}).get(gid, {})
+        date_key = game.get("unlockDate") or ""
+        seen = meta.get("lastPlayed") or meta.get("firstShown") or (meta.get("restUntil") or "") > date_key
+        lesson = game.get("group") == "matematyka" or game.get("learning", {}).get("domain") == "czytanie"
+        if date_key and not seen and not lesson:
+            queue.append((date_key, titles[gid]))
+    queue.sort(key=lambda entry: entry[0])
+    # Najpierw gra, w której dziecko utknęło. Tam wspólna zabawa pomaga najbardziej.
+    stuck = {a["game_id"]: a["summary"] for a in anomalies if a["code"] == "stuck_board"}
+    tried = [r["game_id"] for r in recent if r["wins"] or r["fails"] or r["sec"] >= 10]
+    candidates = [gid for gid in tried if gid in stuck] + tried
     candidates += [gid for gid in shelf if gid in unlocked]
     candidates += [gid for gid in games if gid in unlocked and games[gid].get("learning", {}).get("stage") == 1]
     activity = next((gid for gid in candidates if games.get(gid, {}).get("learning", {}).get("home")), None)
@@ -769,21 +821,32 @@ def build_coach_brief(
     ]
     if activity:
         lesson = games[activity]["learning"]
+        why = stuck.get(activity) or ("Ostatnia gra dziecka" if activity in tried else "Czeka na pierwszą próbę")
         out.extend([
             f"**{titles[activity]}** — {lesson['goal']}",
             "",
+            f"- **Dlaczego ta** — {why}",
             f"- **Na początek** — {lesson['home']}",
             f"- **Co można zauważyć** — {lesson['observe']}",
             f"- **Gdy dziecko chce więcej** — {lesson['challenge']}",
         ])
     else:
         out.append("Wybierzcie znaną zabawę. Niech dziecko zmieni jedną zasadę i pokaże, co się stanie.")
-    out.append("Daj czas na ruch lub gest. Można skończyć po jednej próbie.")
+    out.extend(["", "Daj czas na ruch lub gest. Można skończyć po jednej próbie.", ""])
+    others = [f"{titles.get(gid, gid)} ({why})" for gid, why in stuck.items() if gid != activity]
+    if others:
+        out.append("- **Utknęło też tu** — " + ", ".join(others))
+    solo = sorted((r for r in insights if len(r["independent_levels"]) >= 3),
+                  key=lambda r: (-r["solo_days"], -len(r["independent_levels"])))
+    if solo:
+        out.append("- **Radzi sobie samo** — " + ", ".join(
+            f"{r['title']} ({_count_pl(len(r['independent_levels']), 'plansza', 'plansze', 'plansz')}"
+            + (", także innego dnia" if r["solo_days"] > 1 else "") + ")" for r in solo[:5]))
     if media["video"]:
         out.append("- **Oglądane** — " + ", ".join(dict.fromkeys(media["video"][-4:])))
     if media["audio"]:
         out.append("- **Słuchane** — " + ", ".join(dict.fromkeys(media["audio"][-4:])))
-    out.extend(["", "## 2. Próby i powroty"])
+    out.extend(["", DETAILS, "", "## 2. Próby i powroty"])
     game_dates = {d for row in insights for d in row["play_dates"]}
     if len(game_dates) == 1:
         out.extend(["Zapis gier obejmuje tylko jeden dzień. Nie wiemy jeszcze, do czego dziecko wróci innego dnia.", ""])
@@ -799,12 +862,15 @@ def build_coach_brief(
         out.append("W dostępnym zapisie nie wykryto wzorców wymagających sprawdzenia.")
 
     out.extend(["", "## 4. Postępy z telefonu i kolejne możliwości"])
-    if not isinstance(snapshot, dict) or not snapshot:
-        out.append("Brak zapisanej oceny podstaw w danych z telefonu. Sama liczba wygranych nie wystarcza do oceny.")
-    elif mastered:
-        out.append("- **Opanowane podstawy w grze** — " + ", ".join(titles[gid] for gid in sorted(mastered)))
-    else:
-        out.append("W tym zapisie żadna gra nie spełnia jeszcze kryterium opanowania podstaw.")
+    farthest = sorted((gid for gid in course if course[gid][0]), key=lambda gid: -course[gid][0] / course[gid][1])
+    if not farthest:
+        out.append("Telefon nie podał jeszcze, ile plansz jest zaliczonych.")
+    for label, group in (("Za półmetkiem", mastered), ("W drodze", set(course) - mastered)):
+        places = [f"{titles[gid]} ({course[gid][0]} z {course[gid][1]}"
+                  + "".join(f", w tym przeczytane: {read}" for read in course[gid][2:]) + ")"
+                  for gid in farthest if gid in group]
+        if places:
+            out.append(f"- **{label}** — " + ", ".join(places))
     if next_ids:
         out.append("- **Powiązane zadania** — " + ", ".join(titles[gid] for gid in next_ids))
     expeditions = {e["gameId"]: e for e in manifest.get("expeditions", [])}
@@ -827,8 +893,8 @@ def build_coach_brief(
             out.append("- **W przerwie** — " + ", ".join(resting))
     if unplayed:
         out.append("- **Dostępne bez sesji w tym okresie** — " + ", ".join(unplayed))
-    if upcoming:
-        out.append("- **Najbliższe premiery** — " + ", ".join(f"{title} ({day})" for day, title in sorted(upcoming)[:5]))
+    if queue:
+        out.append("- **Następne nowe gry, co drugi dzień jedna** — " + ", ".join(title for _, title in queue[:5]))
     return "\n".join(out) + "\n"
 
 
@@ -974,8 +1040,9 @@ def cmd_coach(args: argparse.Namespace) -> int:
     out_path = args.library / "reports" / "coach-brief.md"
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(brief, encoding="utf-8")
-    print(brief, end="")
-    print(f"\nZapisano brief: {out_path}")
+    # Cały raport wypychał jedyną propozycję dla rodzica poza górną krawędź terminala.
+    print(brief.partition(DETAILS)[0], end="")
+    print(f"Szczegóły: {out_path}")
     return 0
 
 

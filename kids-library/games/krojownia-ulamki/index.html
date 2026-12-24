@@ -172,6 +172,9 @@ const LINES = {
     m14_intro: "Jedna trzecia czy dwie piąte? Z jednego tortu podaj większą porcję i sprawdź.",
     m15_intro: "W formie jest już ćwiartka. Dopełnij ją do całości.",
     m16_intro: "Dwa torty i cztery misie! Rozdziel oba torty sprawiedliwie.",
+    m18_intro: "Połowa czy ćwiartka? Z jednego tortu podaj większą porcję i sprawdź.",
+    m19_intro: "Jedna trzecia czy jedna czwarta? Z jednego tortu podaj większą porcję i sprawdź.",
+    m20_intro: "Trzy czwarte czy połowa? Z jednego tortu podaj większą porcję i sprawdź.",
     m17_intro: "Wolna krojownia! Wybierz kształt i tnij. Dotknij kawałka, żeby sprawdzić jego pole.",
     uneven: "Kawałki mają różne pola. Możesz cofnąć ostatnie cięcie.",
     again: "Cofnij ostatnie cięcie i spróbuj jeszcze raz.",
@@ -227,6 +230,9 @@ const LINES = {
     m14_intro: "One third or two fifths? Serve the larger portion from one cake and check.",
     m15_intro: "The mould already holds one quarter. Fill it up to make a whole.",
     m16_intro: "Two cakes and four bears! Share both cakes fairly.",
+    m18_intro: "One half or one quarter? Serve the larger portion from one cake and check.",
+    m19_intro: "One third or one quarter? Serve the larger portion from one cake and check.",
+    m20_intro: "Three quarters or one half? Serve the larger portion from one cake and check.",
     m17_intro: "Free workshop! Choose a shape and cut. Tap a piece to check its area.",
     uneven: "The pieces have different areas. You can undo the last cut.",
     again: "Undo the last cut and try again.",
@@ -376,19 +382,22 @@ const levels = [
   {kind:"cake",goal:1/2}, {kind:"pizza",goal:2/3}, {kind:"cake",goal:3/4},
   {kind:"cake",compare:[[2,3],[3,5]]}, {kind:"cake",compare:[[3,4],[2,3]]},
   {kind:"cake",compare:[[1,3],[2,5]]}, {kind:"cake",goal:3/4,base:1/4},
-  {kind:"cake",n:2,friends:4,double:true,flex:true}, {kind:"cake",free:true}
+  {kind:"cake",n:2,friends:4,double:true,flex:true}, {kind:"cake",free:true},
+  {kind:"cake",compare:[[1,2],[1,4]]}, {kind:"cake",compare:[[1,3],[1,4]]}, {kind:"cake",compare:[[3,4],[1,2]]}
 ];
-const last=levels.length-1;
-// Kolejność gry: forma 3/4 (zadanie 11) przed 2/3 (zadanie 10), bo ćwiartki dziecko zna z L4.
+const FREE=17;
+// Kolejność gry: forma 3/4 (zadanie 11) przed 2/3 (zadanie 10), bo ćwiartki dziecko zna z L4,
+// a porównania zaczynają się od części, które już kroiło (18–20).
 // Numery zadań zostają w zapisie, telemetrii i opanowaniu; na ekranie widać krok.
-const ORDER=[1,2,3,4,5,6,7,8,9,11,10,12,13,14,15,16,17];
+const ORDER=[1,2,3,4,5,6,7,8,9,11,10,18,19,20,12,13,14,15,16,FREE];
+const SCORED=ORDER.slice(0,-1);
 const stepOf=i=>ORDER.indexOf(i)+1;
 const $ = id => document.getElementById(id);
 const canvas=$("scene"), ctx=canvas.getContext("2d");
 const saved=KB.load() || {};
 const hintsByLevel = {...saved.hints};
-const done=new Set((Array.isArray(saved.done)?saved.done:[]).filter(i=>Number.isInteger(i)&&i>=1&&i<last));
-const course=KidsCourse.track(saved,ORDER.slice(0,-1),done);
+const done=new Set((Array.isArray(saved.done)?saved.done:[]).filter(i=>SCORED.includes(i)));
+const course=KidsCourse.track(saved,SCORED,done);
 let lang=saved.lang==="en"?"en":"pl";
 const tr=(pl,en)=>lang==="pl"?pl:en;
 const tools=["cake","pizza","chocolate","plank"];
@@ -495,7 +504,7 @@ function remind(key) { say(key,KidsVoice.remind(LINES[lang][key])); }
 function miss(key) {
   mistakes++;
   guard.recordMiss();
-  log("mistake",{reason:key,mistakes});
+  log("mistake",{reason:key,mistakes,failed:true});
   remind(key);
 }
 function finish() {
@@ -506,7 +515,7 @@ function finish() {
   const used=KidsHints.finish(saved,level,hints,true);
   save();
   KB.logLevel(level,true,mistakes,used,moves,seconds);
-  KB.report(done.size,done.size===last-1);
+  KB.report(done.size,done.size===SCORED.length);
   const result=mission.compare?"big":({8:"triWin",9:"half",10:"build3",11:"build4",15:"whole",16:"final"})[level] || "win";
   say(result,result!=="win" || KidsVoice.praise());
   sound(true);
@@ -1246,7 +1255,7 @@ function sync(redraw=true) {
   window.KIDS_STUDIO_CFG.lang=tr("pl-PL","en-US");
   $("title").textContent=tr("Krojownia ułamków","Fraction Kitchen");
   $("message").textContent=LINES[lang][message];
-  $("btnLevels").textContent=stepOf(level)+"/"+last;
+  $("btnLevels").textContent=stepOf(level)+"/"+ORDER.length;
   $("btnLevels").classList.toggle("free",!!mission.free);
   $("btnLang").textContent=lang.toUpperCase();
   $("btnHint").hidden=mission.free || won;
@@ -1277,7 +1286,7 @@ function sync(redraw=true) {
     const b=button($("shapes"),["🎂","🍕","🍫","🪵"][i],()=>{
       kind=k;
       log("shape",{kind});
-      loadLevel(last,true);
+      loadLevel(FREE,true);
     });
     b.setAttribute("aria-label",tr(["Tort","Pizza","Czekolada","Deska"],["Cake","Pizza","Chocolate","Plank"])[i]);
     b.setAttribute("aria-pressed",kind===k);
@@ -1311,7 +1320,7 @@ function picker() {
   $("levels").replaceChildren();
   ORDER.forEach(i=>{
     const m=levels[i];
-    const b=button($("levels"),m.free?tr("17 · Wolna Krojownia","17 · Free Workshop"):String(stepOf(i)),()=>{
+    const b=button($("levels"),stepOf(i)+(m.free?tr(" · Wolna Krojownia"," · Free Workshop"):""),()=>{
       $("pickerOverlay").hidden=true;
       log("level_pick",{to:i});
       loadLevel(i,i===level);

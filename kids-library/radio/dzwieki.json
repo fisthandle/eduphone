@@ -1,0 +1,349 @@
+{
+  "wskazowki": {
+    "mewy i szum portu, w tle miarowe pikanie dźwigu": {
+      "stan": "do odsłuchu", "sam": 4.2, "warstwy": [
+        {"plik": "freesound-838014.wav", "od": 1.5, "do": 25.0, "narasta": 1.2, "zanik": 3.0, "glosnosc": -8}
+      ]
+    },
+    "głuche stuknięcie deski o ziemię": {
+      "stan": "do odsłuchu", "sam": 0.5, "warstwy": [
+        {"plik": "freesound-811538.wav", "od": 0.0, "do": 0.3, "zanik": 0.08, "glosnosc": -6}
+      ]
+    },
+    "szuranie po desce": {
+      "stan": "do odsłuchu", "sam": 1.3, "warstwy": [
+        {"plik": "freesound-832225.wav", "od": 3.15, "do": 4.6, "narasta": 0.1, "glosnosc": -10}
+      ]
+    },
+    "długi skrzyp huśtawki": {
+      "stan": "do odsłuchu", "sam": 3.2, "warstwy": [
+        {"plik": "freesound-824249.wav", "od": 0.4, "do": 5.5, "narasta": 0.05, "zanik": 0.6, "glosnosc": -7}
+      ]
+    },
+    "krótka syrena z portu": {
+      "stan": "do odsłuchu", "sam": 2.6, "warstwy": [
+        {"plik": "freesound-162350.wav", "od": 17.0, "do": 20.6, "narasta": 0.15, "zanik": 1.0, "glosnosc": -8}
+      ]
+    },
+    "rytmiczny skrzyp huśtawki": {
+      "stan": "do odsłuchu", "sam": 3.0, "warstwy": [
+        {"plik": "freesound-824249.wav", "od": 0.4, "do": 1.65, "zanik": 0.3, "glosnosc": -9},
+        {"plik": "freesound-824249.wav", "od": 10.0, "do": 11.4, "start": 1.6, "zanik": 0.3, "glosnosc": -9},
+        {"plik": "freesound-824249.wav", "od": 0.4, "do": 1.65, "start": 3.2, "zanik": 0.3, "glosnosc": -9},
+        {"plik": "freesound-824249.wav", "od": 10.0, "do": 11.4, "start": 4.8, "zanik": 0.3, "glosnosc": -9}
+      ]
+    },
+    "pstryknięcie włącznika latarki": {
+      "stan": "do odsłuchu", "sam": 0.45, "warstwy": [
+        {"plik": "freesound-830459.wav", "od": 0.0, "do": 0.35, "glosnosc": -6}
+      ]
+    },
+    "grzechot baterii w metalowej latarce": {
+      "stan": "do odsłuchu", "sam": 1.9, "warstwy": [
+        {"plik": "freesound-842753.wav", "od": 10.7, "do": 12.6, "glosnosc": -6}
+      ]
+    },
+    "stuknięcie baterii wewnątrz latarki": {
+      "stan": "do odsłuchu", "sam": 0.4, "warstwy": [
+        {"plik": "freesound-842753.wav", "od": 0.42, "do": 0.54, "glosnosc": -5}
+      ]
+    },
+    "cichy brzęk blaszki": {
+      "stan": "do odsłuchu", "sam": 0.7, "warstwy": [
+        {"plik": "freesound-808901.wav", "od": 0.0, "do": 1.1, "zanik": 0.3, "glosnosc": -11}
+      ]
+    },
+    "zgrzyt gwintu, trzy obroty nakrętki": {
+      "stan": "do odsłuchu", "sam": 2.4, "warstwy": [
+        {"plik": "freesound-843142.wav", "od": 0.0, "do": 2.4, "glosnosc": -8}
+      ]
+    },
+    "stuk szali o ladę": {
+      "stan": "do odsłuchu", "sam": 0.6, "warstwy": [
+        {"plik": "freesound-829199.wav", "od": 2.12, "do": 2.9, "glosnosc": -8}
+      ]
+    },
+    "stuk klocka o blaszaną szalę": {
+      "stan": "do odsłuchu", "sam": 0.6, "warstwy": [
+        {"plik": "freesound-829199.wav", "od": 8.55, "do": 8.95, "zanik": 0.05, "glosnosc": -8},
+        {"plik": "freesound-398513.wav", "od": 0.0, "do": 0.4, "start": 0.09, "glosnosc": -9}
+      ]
+    },
+    "skrzypienie kołyszącej się wagi, coraz wolniejsze": {
+      "stan": "do odsłuchu", "sam": 3.4, "warstwy": [
+        {"plik": "freesound-806585.wav", "od": 0.2, "do": 1.75, "glosnosc": -9},
+        {"plik": "freesound-806583.wav", "od": 0.0, "do": 1.95, "start": 1.6, "glosnosc": -10},
+        {"plik": "freesound-806581.wav", "od": 0.3, "do": 1.85, "start": 3.7, "zanik": 0.4, "glosnosc": -12}
+      ]
+    },
+    "kliknięcie łączonych klocków": {
+      "stan": "do odsłuchu", "sam": 0.35, "warstwy": [
+        {"plik": "freesound-810118.wav", "od": 0.0, "do": 0.18, "zanik": 0.05, "glosnosc": -5}
+      ]
+    },
+    "dwa kliknięcia rozłączanych klocków": {
+      "stan": "do odsłuchu", "sam": 0.95, "warstwy": [
+        {"plik": "freesound-810119.wav", "od": 0.03, "do": 0.22, "zanik": 0.05, "glosnosc": -5},
+        {"plik": "freesound-810119.wav", "od": 0.03, "do": 0.22, "start": 0.55, "zanik": 0.05, "glosnosc": -6}
+      ]
+    },
+    "dzwonek sklepowy": {
+      "stan": "do odsłuchu", "sam": 1.4, "warstwy": [
+        {"plik": "freesound-221515.wav", "od": 0.27, "do": 3.6, "zanik": 1.8, "glosnosc": -8}
+      ]
+    },
+    "stuknięcie łyżką w metalowy durszlak": {
+      "stan": "do odsłuchu", "sam": 0.45, "warstwy": [
+        {"plik": "freesound-804994.wav", "od": 0.2, "do": 0.75, "glosnosc": -6}
+      ]
+    },
+    "kot chłepcze wodę": {
+      "stan": "do odsłuchu", "sam": 3.0, "warstwy": [
+        {"plik": "freesound-829367.wav", "od": 2.4, "do": 9.0, "narasta": 0.3, "zanik": 1.5, "glosnosc": -10}
+      ]
+    },
+    "tupnięcie": {
+      "stan": "do odsłuchu", "sam": 0.45, "warstwy": [
+        {"plik": "freesound-203086.wav", "od": 0.33, "do": 0.6, "glosnosc": -6}
+      ]
+    },
+    "plusk": {
+      "stan": "do odsłuchu", "sam": 0.45, "warstwy": [
+        {"plik": "freesound-841834.wav", "od": 0.0, "do": 0.35, "zanik": 0.12, "glosnosc": -7}
+      ]
+    },
+    "brzęk zdejmowanego durszlaka": {
+      "stan": "do odsłuchu", "sam": 0.9, "warstwy": [
+        {"plik": "freesound-835812.wav", "od": 7.5, "do": 8.45, "glosnosc": -9}
+      ]
+    },
+    "szelest przekładanych kartek": {
+      "stan": "do odsłuchu", "sam": 1.8, "warstwy": [
+        {"plik": "freesound-814247.wav", "od": 1.55, "do": 3.55, "narasta": 0.05, "glosnosc": -10}
+      ]
+    },
+    "trzy tupnięcia": {
+      "stan": "do odsłuchu", "sam": 2.1, "warstwy": [
+        {"plik": "freesound-203086.wav", "od": 0.33, "do": 0.6, "glosnosc": -6},
+        {"plik": "freesound-203086.wav", "od": 1.39, "do": 1.65, "start": 0.75, "glosnosc": -6},
+        {"plik": "freesound-203086.wav", "od": 0.33, "do": 0.6, "start": 1.5, "glosnosc": -6}
+      ]
+    },
+    "woda cieknąca z węża ogrodowego do baseniku": {
+      "stan": "do odsłuchu", "sam": 3.0, "warstwy": [
+        {"plik": "freesound-419738.wav", "od": 1.7, "do": 14.0, "narasta": 0.4, "zanik": 2.5, "glosnosc": -9}
+      ]
+    },
+    "pisk gumowej kaczki": {
+      "stan": "do odsłuchu", "sam": 0.8, "warstwy": [
+        {"plik": "freesound-811050.wav", "od": 3.2, "do": 4.02, "zanik": 0.05, "glosnosc": -8}
+      ]
+    },
+    "woda lejąca się z węża mocnym strumieniem": {
+      "stan": "do odsłuchu", "sam": 2.2, "warstwy": [
+        {"plik": "freesound-811445.wav", "od": 0.2, "do": 7.0, "narasta": 0.3, "zanik": 1.5, "glosnosc": -9}
+      ]
+    },
+    "chlupot wody": {
+      "stan": "do odsłuchu", "sam": 1.8, "warstwy": [
+        {"plik": "freesound-842637.wav", "od": 4.6, "do": 7.4, "narasta": 0.1, "zanik": 0.5, "glosnosc": -8}
+      ]
+    },
+    "świst rzuconej piłeczki": {
+      "stan": "do odsłuchu", "sam": 0.45, "warstwy": [
+        {"plik": "freesound-802451.wav", "od": 0.0, "do": 0.5, "glosnosc": -7}
+      ]
+    },
+    "piłeczka odbija się od trawy": {
+      "stan": "do odsłuchu", "sam": 0.85, "warstwy": [
+        {"plik": "freesound-813625.wav", "od": 0.0, "do": 0.85, "zanik": 0.2, "glosnosc": -7}
+      ]
+    },
+    "kulka wpada do metalowej miski i krąży w niej, coraz wolniej": {
+      "stan": "do nagrania", "sam": 5.0, "warstwy": [
+        {"plik": "dom-miska-coraz-wolniej.m4a", "od": 0.0, "do": 8.0, "zanik": 1.0, "glosnosc": -8}
+      ]
+    },
+    "kulka stacza się po metalu i stuka o jabłko": {
+      "stan": "do nagrania", "sam": 2.5, "warstwy": [
+        {"plik": "dom-miska-jablko.m4a", "od": 0.0, "do": 2.5, "glosnosc": -8}
+      ]
+    },
+    "kulka wyskakuje z miski i odbija się od trawy": {
+      "stan": "do nagrania", "sam": 2.5, "warstwy": [
+        {"plik": "dom-miska-wyskok.m4a", "od": 0.0, "do": 2.5, "glosnosc": -8}
+      ]
+    },
+    "kulka krąży w metalowej misce, długo i równo": {
+      "stan": "do nagrania", "sam": 4.0, "warstwy": [
+        {"plik": "dom-miska-rowno.m4a", "od": 0.0, "do": 9.0, "zanik": 1.0, "glosnosc": -8}
+      ]
+    },
+    "miękkie klapnięcie na trawę": {
+      "stan": "do odsłuchu", "sam": 0.8, "warstwy": [
+        {"plik": "freesound-827435.wav", "od": 0.71, "do": 1.24, "zanik": 0.2, "bez_basu": 150, "glosnosc": -6}
+      ]
+    },
+    "szybki tupot na żwirze, coraz bliżej, i zatrzymanie": {
+      "stan": "do odsłuchu", "sam": 3.6, "warstwy": [
+        {"plik": "freesound-799251.wav", "od": 3.0, "do": 6.5, "narasta": 2.6, "zanik": 0.08, "glosnosc": -7}
+      ]
+    },
+    "długie, głośne łykanie wody": {
+      "stan": "do odsłuchu", "sam": 4.0, "warstwy": [
+        {"plik": "freesound-805468.wav", "od": 0.0, "do": 4.2, "zanik": 0.2, "glosnosc": -7}
+      ]
+    },
+    "chlupot wody w zamkniętej butelce": {
+      "stan": "do odsłuchu", "sam": 1.9, "warstwy": [
+        {"plik": "freesound-807362.wav", "od": 17.8, "do": 19.8, "glosnosc": -8}
+      ]
+    },
+    "pisk palca na zaparowanej szybie": {
+      "stan": "do odsłuchu", "sam": 1.2, "warstwy": [
+        {"plik": "freesound-810072.wav", "od": 15.55, "do": 16.95, "narasta": 0.05, "glosnosc": -9}
+      ]
+    },
+    "dwa miękkie podskoki na trawie": {
+      "stan": "do odsłuchu", "sam": 1.2, "warstwy": [
+        {"plik": "freesound-827435.wav", "od": 0.71, "do": 0.95, "zanik": 0.12, "bez_basu": 150, "glosnosc": -6},
+        {"plik": "freesound-827436.wav", "od": 0.0, "do": 0.24, "start": 0.8, "zanik": 0.12, "bez_basu": 150, "glosnosc": -6}
+      ]
+    },
+    "spokojne bicie serca, kilka uderzeń": {
+      "stan": "do odsłuchu", "sam": 3.7, "warstwy": [
+        {"plik": "freesound-806645.wav", "od": 0.0, "do": 9.0, "zanik": 1.5, "bez_basu": 400, "glosnosc": -6},
+        {"plik": "freesound-806645.wav", "od": 0.0, "do": 9.0, "zanik": 1.5, "glosnosc": -10}
+      ]
+    },
+    "szybkie kroki, drzwi łazienki, po chwili spłuczka": {
+      "stan": "do odsłuchu", "sam": 6.6, "warstwy": [
+        {"plik": "freesound-804981.wav", "od": 0.0, "do": 2.15, "zanik": 0.1, "glosnosc": -8},
+        {"plik": "freesound-421477.wav", "od": 0.08, "do": 0.97, "start": 2.25, "bez_basu": 150, "glosnosc": -7},
+        {"plik": "freesound-410274.wav", "od": 0.6, "do": 4.6, "start": 4.3, "narasta": 0.2, "zanik": 1.6, "glosnosc": -10}
+      ]
+    },
+    "woda wlewana do doniczki": {
+      "stan": "do odsłuchu", "sam": 2.4, "warstwy": [
+        {"plik": "freesound-810382.wav", "od": 2.3, "do": 7.5, "narasta": 0.2, "zanik": 1.2, "glosnosc": -9}
+      ]
+    },
+    "mruczenie kota": {
+      "stan": "do odsłuchu", "sam": 3.0, "warstwy": [
+        {"plik": "freesound-843098.wav", "od": 4.0, "do": 14.0, "narasta": 0.4, "zanik": 2.0, "glosnosc": -7}
+      ]
+    },
+    "skrzypienie flamastra po kartonie": {
+      "stan": "do odsłuchu", "sam": 2.3, "warstwy": [
+        {"plik": "freesound-264945.wav", "od": 0.62, "do": 3.0, "zanik": 0.2, "glosnosc": -10}
+      ]
+    },
+    "skrobanie kamieniem po kamieniu": {
+      "stan": "do odsłuchu", "sam": 3.8, "warstwy": [
+        {"plik": "freesound-802690.wav", "od": 2.5, "do": 7.05, "glosnosc": -9}
+      ]
+    },
+    "stukot układanych książek": {
+      "stan": "do odsłuchu", "sam": 2.0, "warstwy": [
+        {"plik": "freesound-842600.wav", "od": 0.95, "do": 3.0, "zanik": 0.3, "glosnosc": -7}
+      ]
+    },
+    "szelest uginającej się kartki i stuk autka o podłogę": {
+      "stan": "do odsłuchu", "sam": 1.6, "warstwy": [
+        {"plik": "freesound-810016.wav", "od": 2.65, "do": 3.55, "zanik": 0.2, "glosnosc": -9},
+        {"plik": "freesound-39910.wav", "od": 8.4, "do": 9.0, "start": 0.85, "zanik": 0.25, "glosnosc": -8}
+      ]
+    },
+    "stukot klocków": {
+      "stan": "do odsłuchu", "sam": 2.8, "warstwy": [
+        {"plik": "freesound-398508.wav", "od": 0.0, "do": 2.9, "zanik": 0.15, "glosnosc": -7}
+      ]
+    },
+    "zabawkowa syrena wozu strażackiego": {
+      "stan": "do odsłuchu", "sam": 2.2, "warstwy": [
+        {"plik": "freesound-803208.wav", "od": 0.0, "do": 2.5, "narasta": 0.1, "zanik": 0.4, "glosnosc": -9}
+      ]
+    },
+    "uderzenie i rozsypujące się klocki": {
+      "stan": "do odsłuchu", "sam": 1.6, "warstwy": [
+        {"plik": "freesound-808138.wav", "od": 0.0, "do": 1.1, "zanik": 0.3, "glosnosc": -7},
+        {"plik": "freesound-398498.wav", "od": 2.75, "do": 3.5, "start": 0.4, "zanik": 0.2, "glosnosc": -9},
+        {"plik": "freesound-398498.wav", "od": 5.05, "do": 5.7, "start": 0.85, "zanik": 0.2, "glosnosc": -11}
+      ]
+    },
+    "zaginanie papieru, kilka razy": {
+      "stan": "do odsłuchu", "sam": 2.8, "warstwy": [
+        {"plik": "freesound-813546.wav", "od": 0.3, "do": 4.0, "zanik": 0.4, "glosnosc": -9}
+      ]
+    },
+    "ciche stuknięcie autka o papier": {
+      "stan": "do odsłuchu", "sam": 0.5, "warstwy": [
+        {"plik": "freesound-834340.wav", "od": 11.7, "do": 12.1, "glosnosc": -9}
+      ]
+    },
+    "szelest papieru": {
+      "stan": "do odsłuchu", "sam": 1.3, "warstwy": [
+        {"plik": "freesound-803423.wav", "od": 0.0, "do": 1.7, "zanik": 0.3, "glosnosc": -10}
+      ]
+    }
+  },
+  "pliki": {
+    "dom-miska-coraz-wolniej.m4a": {"nagraj": "metalowa miska na stole, mała gumowa piłeczka: puść ją po ściance i czekaj, aż sama zwolni i stanie", "sekundy": 8},
+    "dom-miska-jablko.m4a": {"nagraj": "metalowa miska z jabłkiem na dnie: puść piłeczkę z brzegu, ma się stoczyć i stuknąć o jabłko", "sekundy": 3},
+    "dom-miska-rowno.m4a": {"nagraj": "metalowa miska w rękach: poruszaj nią tak, żeby piłeczka krążyła długo i równo", "sekundy": 9},
+    "dom-miska-wyskok.m4a": {"nagraj": "metalowa miska: pchnij piłeczkę mocno, żeby wyskoczyła i spadła na trawę albo na gruby koc", "sekundy": 3},
+    "freesound-162350.wav": {"opis": "syrena statku, trzy sygnały", "adres": "https://freesound.org/s/162350/", "autor": "felix.blume", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19868804"},
+    "freesound-203086.wav": {"opis": "skórzany but uderza dwa razy o podłogę", "adres": "https://freesound.org/s/203086/", "autor": "Mafon2", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/4060432"},
+    "freesound-221515.wav": {"opis": "metalowy dzwonek na ladę, jedno uderzenie", "adres": "https://freesound.org/s/221515/", "autor": "AlaskaRobotics", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/4060432"},
+    "freesound-264945.wav": {"opis": "flamaster na śliskim kartonie", "adres": "https://freesound.org/s/264945/", "autor": "fattirewhitey", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/4060432"},
+    "freesound-398498.wav": {"opis": "potrząsanie klockami Lego", "adres": "https://freesound.org/s/398498/", "autor": "Anthousai", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19868804"},
+    "freesound-398508.wav": {"opis": "klocki Lego uderzają o siebie", "adres": "https://freesound.org/s/398508/", "autor": "Anthousai", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19868804"},
+    "freesound-398513.wav": {"opis": "jeden klocek Lego spada na stół", "adres": "https://freesound.org/s/398513/", "autor": "Anthousai", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19868804"},
+    "freesound-39910.wav": {"opis": "autko na sprężynę spada ze stołu na podłogę", "adres": "https://freesound.org/s/39910/", "autor": "afterguard", "licencja": "CC BY 3.0", "pobrano": "https://zenodo.org/records/4060432"},
+    "freesound-410274.wav": {"opis": "spuszczanie wody w toalecie", "adres": "https://freesound.org/s/410274/", "autor": "jimmyfisher", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19868804"},
+    "freesound-419738.wav": {"opis": "woda leje się cienkim strumieniem do wody", "adres": "https://freesound.org/s/419738/", "autor": "eeriedescence", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19868804"},
+    "freesound-421477.wav": {"opis": "zamykane drzwi łazienki, słuchane od środka", "adres": "https://freesound.org/s/421477/", "autor": "vacuumfan7072", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/4060432"},
+    "freesound-799251.wav": {"opis": "bieg po żwirze, w tle ptaki", "adres": "https://freesound.org/s/799251/", "autor": "garandM1", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-802451.wav": {"opis": "machnięcie kijem, krótki świst", "adres": "https://freesound.org/s/802451/", "autor": "Sadiquecat", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-802690.wav": {"opis": "kamyk przesuwany po kamieniu", "adres": "https://freesound.org/s/802690/", "autor": "Vrymaa", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-803208.wav": {"opis": "syrena z megafonu", "adres": "https://freesound.org/s/803208/", "autor": "designerschoice", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-803423.wav": {"opis": "podnoszenie kartki papieru", "adres": "https://freesound.org/s/803423/", "autor": "Geoff-Bremner-Audio", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-804981.wav": {"opis": "bieg po kafelkach", "adres": "https://freesound.org/s/804981/", "autor": "Alpaca_Audio", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-804994.wav": {"opis": "łyżka uderza w metalowe sitko", "adres": "https://freesound.org/s/804994/", "autor": "Colonnades", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-805468.wav": {"opis": "łyki prosto z butelki, z bliska", "adres": "https://freesound.org/s/805468/", "autor": "Vrymaa", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-806581.wav": {"opis": "skrzypienie starych drzwi, coraz wolniejsze", "adres": "https://freesound.org/s/806581/", "autor": "Alpaca_Audio", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-806583.wav": {"opis": "skrzypienie starych drzwi, coraz wolniejsze", "adres": "https://freesound.org/s/806583/", "autor": "Alpaca_Audio", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-806585.wav": {"opis": "skrzypienie starych drzwi, coraz wolniejsze", "adres": "https://freesound.org/s/806585/", "autor": "Alpaca_Audio", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-806645.wav": {"opis": "bicie serca odegrane naciąganą koszulką", "adres": "https://freesound.org/s/806645/", "autor": "rosshutton", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-807362.wav": {"opis": "woda przelewa się w butelce", "adres": "https://freesound.org/s/807362/", "autor": "JoãoPessoa", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-808138.wav": {"opis": "przewracający się rząd domina", "adres": "https://freesound.org/s/808138/", "autor": "designerschoice", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-808901.wav": {"opis": "stuknięcie w cienką blaszkę", "adres": "https://freesound.org/s/808901/", "autor": "designerschoice", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-810016.wav": {"opis": "szarpnięcia kartką papieru", "adres": "https://freesound.org/s/810016/", "autor": "BananaBread_V2", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-810072.wav": {"opis": "piski wycierania szyby", "adres": "https://freesound.org/s/810072/", "autor": "designerschoice", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-810118.wav": {"opis": "zakładanie zatyczki pisaka, jedno kliknięcie", "adres": "https://freesound.org/s/810118/", "autor": "designerschoice", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-810119.wav": {"opis": "zdejmowanie zatyczki pisaka, jedno kliknięcie", "adres": "https://freesound.org/s/810119/", "autor": "designerschoice", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-810382.wav": {"opis": "podlewanie rośliny w doniczce", "adres": "https://freesound.org/s/810382/", "autor": "Melon11", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-811050.wav": {"opis": "ściskana piszcząca zabawka", "adres": "https://freesound.org/s/811050/", "autor": "designerschoice", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-811445.wav": {"opis": "wąż ogrodowy, mocny strumień", "adres": "https://freesound.org/s/811445/", "autor": "designerschoice", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-811538.wav": {"opis": "deska upuszczona na podłogę, pierwsze uderzenie", "adres": "https://freesound.org/s/811538/", "autor": "designerschoice", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-813546.wav": {"opis": "składanie warstw papieru", "adres": "https://freesound.org/s/813546/", "autor": "mak2142962", "licencja": "CC BY 4.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-813625.wav": {"opis": "odbijająca się piłeczka", "adres": "https://freesound.org/s/813625/", "autor": "CoolGuy198", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-814247.wav": {"opis": "przewracanie kartek zeszytu", "adres": "https://freesound.org/s/814247/", "autor": "Mihacappy", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-824249.wav": {"opis": "suchy zawias drzwi, długie skrzypnięcia", "adres": "https://freesound.org/s/824249/", "autor": "Bakstad", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-827435.wav": {"opis": "pies ląduje na trawie", "adres": "https://freesound.org/s/827435/", "autor": "qubodup", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-827436.wav": {"opis": "pies ląduje na trawie, z bliska", "adres": "https://freesound.org/s/827436/", "autor": "qubodup", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-829199.wav": {"opis": "blaszana forma odstawiana na blat", "adres": "https://freesound.org/s/829199/", "autor": "j1987", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-829367.wav": {"opis": "kot pije wodę, bardzo cicho", "adres": "https://freesound.org/s/829367/", "autor": "MeanRaccoon", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-830459.wav": {"opis": "latarka, jedno pstryknięcie z bliska", "adres": "https://freesound.org/s/830459/", "autor": "shaunhillyard", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-832225.wav": {"opis": "przeciąganie dłonią po tkaninie na blacie", "adres": "https://freesound.org/s/832225/", "autor": "franckwalden", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-834340.wav": {"opis": "stuknięcia palcem w kartkę", "adres": "https://freesound.org/s/834340/", "autor": "IENBA", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-835812.wav": {"opis": "wkładanie metalowych misek jedna w drugą", "adres": "https://freesound.org/s/835812/", "autor": "BogumilaMerc", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-838014.wav": {"opis": "dźwig portowy w St Nazaire: miarowe pikanie, szum portu, w oddali ptaki", "adres": "https://freesound.org/s/838014/", "autor": "bruno.auzet", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-841834.wav": {"opis": "krok w małą kałużę", "adres": "https://freesound.org/s/841834/", "autor": "Robo9418", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-842600.wav": {"opis": "książka odkładana na stół", "adres": "https://freesound.org/s/842600/", "autor": "focuss87", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-842637.wav": {"opis": "ręce poruszają wodę w misce", "adres": "https://freesound.org/s/842637/", "autor": "Wigglesworth", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-842753.wav": {"opis": "potrząsanie puszką z kulką w środku", "adres": "https://freesound.org/s/842753/", "autor": "BorzSounds", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-843098.wav": {"opis": "mruczenie kota z bliska", "adres": "https://freesound.org/s/843098/", "autor": "Ñado", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"},
+    "freesound-843142.wav": {"opis": "nakrętka kręcona ręką na długiej śrubie", "adres": "https://freesound.org/s/843142/", "autor": "R2dxu", "licencja": "CC0 1.0", "pobrano": "https://zenodo.org/records/19187100"}
+  }
+}

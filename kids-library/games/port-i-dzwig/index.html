@@ -43,7 +43,10 @@ h2 { text-align:center; font-size:20px; margin:0 }
 #helpLegend button { font-size:14px; padding:5px 2px }
 #helpLegend span { display:block; font-size:20px }
 footer button { flex:1; font-size:17px }
-.cur, .speaking { outline:3px solid #148879; outline-offset:-3px; background:#cdffdb }
+#pickerGrid .ship { background:#d8eef8 }
+#pickerGrid .iron { background:#e9e3f4 }
+#pickerGrid .raft { background:#fbe6c4 }
+#pickerGrid .cur, .speaking { outline:3px solid #148879; outline-offset:-3px; background:#cdffdb }
 @media (orientation:landscape) {
   main { grid-template-columns:minmax(0,1fr) 248px; grid-template-rows:1fr auto auto 1fr; column-gap:8px }
   canvas { grid-area:1/1/5/2 }
@@ -65,7 +68,7 @@ footer button { flex:1; font-size:17px }
 <body>
 <main>
   <div class="hud">
-    <button id="btnLevels">1/17</button>
+    <button id="btnLevels">1/46</button>
     <button id="btnLang">PL</button>
     <button id="btnHint" data-tool="hint">💡2</button>
     <button id="btnReset" data-tool="reset">↺</button>
@@ -152,6 +155,9 @@ const KB = {
 window.KIDS_STUDIO_CFG = { gameId: "port-i-dzwig", quickRound: false, lang: "pl-PL", quietPerTap: true, quietWinCheer: true };
 </script>
 <script src="/_shared/kids-studio.js"></script>
+<script src="yard.js"></script>
+<script src="yard-play.js"></script>
+<script src="yard-view.js"></script>
 <script>
 "use strict";
 const LINES = {
@@ -202,7 +208,15 @@ const LINES = {
     "trim": "Barka za mocno się przechyla! Spróbuj zamienić skrzynie miejscami.",
     "win": "Brawo! Ładunek na pokładzie, hak wolny, a dźwig stoi prosto!",
     "again": "Spróbuj jeszcze raz. Obserwuj, która stopa się unosi.",
-    "back": "Teraz wróć nad zaznaczone pole i postaw skrzynię!"
+    "back": "Teraz wróć nad zaznaczone pole i postaw skrzynię!",
+    "line": "Załaduj statek po czerwoną linię!",
+    "course": "Ustaw przeciwwagę na cały kurs!",
+    "even": "Załaduj barkę tak, żeby stała równo!",
+    "iron": "Dotknij odważnika, żeby go zawiesić albo zdjąć.",
+    "stance": "Im szersze nogi, tym cięższą przeciwwagę utrzymają.",
+    "marks": "Każdy klocek zanurza statek o jedną kreskę.",
+    "mast": "Dalej od masztu skrzynia przechyla mocniej.",
+    "crooked": "Barka stoi krzywo. Przestaw skrzynie!"
   },
   "en": {
     "intro": "Tap the box to lift it. Slide the trolley along the arm. Tap the box again to put it down. Watch the triangle between the feet!",
@@ -251,7 +265,15 @@ const LINES = {
     "trim": "The barge leans too far! Try swapping the boxes around.",
     "win": "Well done! Cargo aboard, hook free and crane upright!",
     "again": "Try again. Watch which foot lifts up.",
-    "back": "Now go back over the marked spot and set the box down!"
+    "back": "Now go back over the marked spot and set the box down!",
+    "line": "Load the ship to the red line!",
+    "course": "Set the weights for the whole trip!",
+    "even": "Load the barge so it sits level!",
+    "iron": "Tap a weight to hang it up or take it off.",
+    "stance": "Wider legs can hold more weight.",
+    "marks": "Each block sinks the ship by one mark.",
+    "mast": "Farther from the mast, a box tilts more.",
+    "crooked": "The barge is leaning. Move the boxes!"
   }
 };
 
@@ -277,11 +299,10 @@ const MISSIONS = [
   { loads:[6], slots:[5.7], rail:true, left:true, wind:0, gust:2.2, brake:true },
   { loads:[3], slots:[4,6.35], sandbox:true }
 ];
-function balance(x, load, leg, ballast, wind) {
+function balance(x, load, span, ballast, wind) {
   const total = MODEL.base + ballast + load;
   const moment = load*x - ballast*MODEL.arm + wind;
   const cm = moment / total;
-  const span = MODEL.spans[leg];
   const excess = Math.max(0, Math.abs(cm) - span);
   return { cm, span, total, excess, tip:excess > 1e-8 ? Math.sign(cm) : 0 };
 }
@@ -297,11 +318,17 @@ const ctx = canvas.getContext("2d");
 const store = KB.load() || {};
 store.hints ||= {};
 if (!Array.isArray(store.done)) store.done = [];
-const course = KidsCourse.track(store,16,store.done);
+const course = KidsCourse.track(store,PATH,store.done);
+const stepOf = n => PATH.indexOf(n)+1;
 let lang = store.lang === "en" ? "en" : "pl";
 let level, mission, dir, mass, wind, time, leg, ballast, x, placed, visited;
 let phase, elapsed, angle, omega, swing, swingV, lastX, danger, unstableFor;
 let drag, moves, mistakes, started, flash, highlight, highlightUntil;
+// Krótki kurs (yard.js): held to skrzynia na haku, want ta, po którą jedzie, aim cel wózka, a pull znaczy, że wózek goni palec.
+let yard = null, held, want, aim, pull, groan;
+const goalKey = () => !yard ? "m"+level : yard.line ? "line" : yard.mast ? "even" : "course";
+// Krótkie kursy mają numery od 18, więc pytanie „od której misji” dotyczy tylko misji.
+const since = n => !yard && level>=n;
 const animated = { catching:.48, lifting:.68, lowering:.85, returning:.68, releasing:.58, rolling:1.3 };
 const busy = () => phase in animated || phase === "done";
 const onDeck = () => ["contact","releasing","rolling","done"].includes(phase);
@@ -314,9 +341,14 @@ function tension() {
   return phase === "contact" ? mass*.35 : 0;
 }
 const currentWind = () => wind + (mission.gust || 0)*Math.sin(time*1.65);
-const physics = () => balance(x,tension(),leg,ballast,currentWind());
-function holds(load) {
-  return [-1,1].every(s => !balance(x,load,leg,ballast,wind+s*(mission.gust || 0)).tip);
+const span = () => yard ? yard.legs : MODEL.spans[leg];
+function physics() {
+  const p = balance(x,tension(),span(),ballast,currentWind());
+  // Zaczepy trzymają dźwig, dopóki nie ruszy kurs.
+  return yard && !yard.open ? {...p,cm:0,excess:0,tip:0} : p;
+}
+function stands(x, load, iron=ballast) {
+  return [-1,1].every(s => !balance(x,load,span(),iron,wind+s*(mission.gust || 0)).tip);
 }
 function caption(key) {
   $("say").textContent = LINES[lang][key];
@@ -329,14 +361,14 @@ function sync() {
   const en = lang === "en";
   document.documentElement.lang = lang;
   window.KIDS_STUDIO_CFG.lang = en ? "en-US" : "pl-PL";
-  $("btnLevels").textContent = level + "/17";
+  $("btnLevels").textContent = mission.sandbox ? "🛠" : stepOf(level)+"/"+PATH.length;
   $("btnLang").textContent = lang.toUpperCase();
   $("btnHint").hidden = !!mission.sandbox || phase === "done";
   const remaining = Math.max(0,2-(store.hints[level] || 0));
   $("btnHint").textContent = "💡"+remaining;
   $("btnHint").classList.toggle("exhausted",!remaining);
-  $("btnLegs").hidden = level < 3;
-  $("btnCw").hidden = level < 5;
+  $("btnLegs").hidden = !since(3);
+  $("btnCw").hidden = !since(5);
   $("btnLegs").textContent = ["↔","▏↔▕","⟵⟶"][leg];
   $("btnCw").textContent = "⚖ "+ballast;
   $("btnLift").hidden = phase === "done";
@@ -369,11 +401,26 @@ function resetRig() {
   placed = [];
   visited = false;
   flash = highlightUntil = 0;
-  enter("parked");
+  held = want = -1;
+  aim = null;
+  pull = groan = false;
+  if (yard) ballast = yard.iron ?? sum(yard.hung.map(k => yard.irons[k]));
+  enter(yard ? "empty" : "parked");
+}
+// past: poprzednia próba na tej samej planszy. Jej ślad zostaje także po ↺.
+function openYard(plan, past) {
+  const set = [...plan.crates,...(plan.aboard || []).flat()], irons = plan.irons || [];
+  let next = plan.crates.length;
+  const decks = plan.at.map((_,f) => (plan.aboard?.[f] || []).map(() => next++));
+  const y = {...plan,irons,set,decks,rise:set.map(() => 0),hung:[],hang:irons.map(() => 0),open:!irons.length,
+    from:0,off:-1,last:-1,fresh:true,amiss:false,sway:0,trace:past?.trace,fell:past?.fell || [null,null]};
+  return Object.assign(y,{sink:aboard(y,decks),turn:lean(y,decks)});
 }
 function start(n,silent=false) {
+  const past = n===level && phase!=="done" ? yard : null;
   level = n;
-  mission = MISSIONS[n-1];
+  yard = YARD[n] ? openYard(YARD[n],past) : null;
+  mission = yard ? {loads:yard.set,slots:yard.at,wind:yard.wind,left:yard.left} : MISSIONS[n-1];
   dir = mission.left ? -1 : 1;
   wind = mission.wind || 0;
   mass = mission.loads[0];
@@ -382,9 +429,12 @@ function start(n,silent=false) {
   store.missionIdx = n-1;
   KB.save(store);
   resetRig();
+  if (W) resize();
   KB.logAction("level_start",{level,mode:mission.sandbox?"sandbox":"puzzle",scored:!mission.sandbox});
-  if (silent) caption("m"+level);
-  else say("m"+level);
+  // Kolejne krótkie kursy mają ten sam cel, więc lektor mówi go tylko wtedy, gdy się zmienił.
+  const fresh = KidsVoice.changedGoal(goalKey());
+  if (silent || yard && !fresh) caption(goalKey());
+  else say(goalKey());
 }
 function hint() {
   if (mission.sandbox || phase === "done") return;
@@ -396,17 +446,18 @@ function hint() {
   }
   store.hints[level] = used+1;
   KB.save(store);
-  const key = danger < 0 ? "empty" : danger > 0 ? "front" : phase === "empty" ? "pickup" :
+  const [clue,mark] = yard ? yardCue(used) : [];
+  const key = yard ? clue : danger < 0 ? "empty" : danger > 0 ? "front" : phase === "empty" ? "pickup" :
     phase === "contact" ? "release" : level < 3 ? (phase==="parked" ? "lift" : "move") :
     level < 5 ? (used ? "legs" : "balance") : (used ? "cw" : "lever");
-  highlight = ["cw","empty","lever"].includes(key) ? "cw" : ["legs","balance"].includes(key) ? "legs" : "load";
+  highlight = yard ? mark : ["cw","empty","lever"].includes(key) ? "cw" : ["legs","balance"].includes(key) ? "legs" : "load";
   highlightUntil = time+4;
   KB.logAction("hint",{level,key,hintsUsed:used+1});
   say(key);
   sync();
 }
 function legs(value) {
-  if (level < 3 || busy()) return;
+  if (!since(3) || busy()) return;
   if (value === 2 && (mission.rail || mission.wall)) {
     if (time<flash) return;
     flash = time+1.5;
@@ -430,7 +481,7 @@ function cycleLegs() {
   legs((leg+1)%3);
 }
 function weight(value) {
-  if (level < 5 || busy() || ballast === value) return;
+  if (!since(5) || busy() || ballast === value) return;
   ballast = value;
   moves++;
   playSfx("iron");
@@ -447,12 +498,14 @@ function move(value) {
 }
 function step(sign) {
   if (drag) return;
+  if (yard) return hop(sign*dir);
   move(x+sign*dir*.35);
   playSfx("trolley");
   moves++;
 }
 function attempt() {
   if (busy() || drag) return;
+  if (yard) return act();
   moves++;
   if (physics().tip || Math.abs(angle)>.012) {
     caption(physics().cm < 0 ? "empty" : "front");
@@ -492,18 +545,20 @@ function finishDrop() {
   } else if (mission.sandbox) {
     enter("empty");
     caption("win");
-  } else {
-    enter("done");
-    if (!store.done.includes(level)) store.done.push(level);
-    const used=KidsHints.finish(store,level,store.hints[level],true);
-    KB.save(store);
-    KB.logLevel(level,true,mistakes,used,moves,(Date.now()-started)/1000);
-    KB.report(store.done.length,store.done.length>=16);
-    playSfx("win");
-    caption("win");
-  }
+  } else win();
+}
+function win() {
+  enter("done");
+  if (!store.done.includes(level)) store.done.push(level);
+  const used=KidsHints.finish(store,level,store.hints[level],true);
+  KB.save(store);
+  KB.logLevel(level,true,mistakes,used,moves,(Date.now()-started)/1000);
+  KB.report(store.done.length,store.done.length>=PATH.length);
+  playSfx("win");
+  caption("win");
 }
 function advance() {
+  if (yard) return advanceYard();
   switch (phase) {
     case "catching":
       if (mission.sandbox) placed = [];
@@ -517,6 +572,7 @@ function advance() {
     case "lowering":
       if (mission.loads.length>1 && Math.abs(trim([...placed,{x,mass}]))>TRIM_LIMIT) {
         mistakes++;
+        KB.logAction("mistake",{level,reason:"trim",failed:true});
         enter("rolling");
         caption("trim");
       } else if (mission.brake) {
@@ -527,13 +583,14 @@ function advance() {
     case "rolling": resetRig(); break;
     case "releasing":
       // A lucky lull cannot certify a crane which will tip on the next gust.
-      if (holds(0) && !danger && Math.abs(angle)<.005) finishDrop();
+      if (stands(x,0) && !danger && Math.abs(angle)<.005) finishDrop();
       break;
   }
 }
 function update(dt) {
   time += dt;
   elapsed += dt;
+  if (yard) steer(dt);
   const p = physics();
   if (p.tip !== danger) {
     danger = p.tip;
@@ -551,9 +608,11 @@ function update(dt) {
   const maxTilt = Math.min(.14, (margin-27)/(ground-boom));
   angle = clamp(angle+omega*dt,-maxTilt,maxTilt);
   if (Math.abs(angle)>=maxTilt) omega = 0;
-  if (unstableFor > 3.2 || (phase==="releasing" && elapsed>2.8 && !holds(0))) {
+  // Pustego haka nie da się cofnąć, więc za ciężka przeciwwaga nie każe czekać na koniec.
+  if (unstableFor > (yard && held<0 ? 1.4 : 3.2) || (phase==="releasing" && elapsed>2.8 && !stands(x,0))) {
     mistakes++;
-    KB.logAction("tip",{level,phase,ballast,leg});
+    KB.logAction("tip",{level,phase,ballast,leg,failed:true});
+    if (yard) return topple();
     resetRig();
     caption("again");
     return;
@@ -604,6 +663,26 @@ function playSfx(kind) {
       g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
       osc.connect(g); g.connect(audioCtx.destination);
       osc.start(t); osc.stop(t + 0.34);
+    } else if (kind === "groan") {
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(74, t);
+      osc.frequency.linearRampToValueAtTime(58, t + 0.22);
+      osc.frequency.linearRampToValueAtTime(66, t + 0.5);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.075, t + 0.12);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.56);
+    } else if (kind === "gurgle") {
+      osc.type = "sine";
+      for (let i = 0; i < 4; i++) {
+        osc.frequency.setValueAtTime(190 + i * 45, t + i * 0.11);
+        osc.frequency.exponentialRampToValueAtTime(420 + i * 60, t + i * 0.11 + 0.08);
+      }
+      g.gain.setValueAtTime(0.1, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.48);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.5);
     } else if (kind === "lower") {
       osc.type = "sine";
       osc.frequency.setValueAtTime(340, t);
@@ -655,7 +734,8 @@ function resize() {
   canvas.height = H*dpr;
   ctx.setTransform(dpr,0,0,dpr,0,0);
   U = (W-2*margin)/(MODEL.arm+MODEL.end);
-  ground = H-Math.max(58,H*.18);
+  // Magazyn pod nabrzeżem musi pomieścić najwyższą skrzynię także w poziomie.
+  ground = H-Math.max(yard ? 84 : 58,H*.18);
   boom = Math.min(H*.23,ground-228);
   dock = ground-57;
   high = Math.min(dock-54,boom+(ground-boom)*.49);
@@ -710,17 +790,20 @@ function harbour() {
     ctx.strokeStyle="#45708b"; ctx.lineWidth=1.8; ctx.stroke();
   }
   box(0,sea-11,W,H-sea+11,gradient(sea,H-sea,"#4fbfcf","#12658d"),null,0);
-  const edge=X(2.85);
-  const a=dir>0 ? 0 : edge, width=dir>0 ? edge : W-edge;
+  const wall=X(edge());
+  const a=dir>0 ? 0 : wall, width=dir>0 ? wall : W-wall;
   box(a,ground,width,H-ground,gradient(ground,H-ground,"#b5c3c4","#718993"),ink,0);
   box(a,ground,width,9,"#f1e0b7",ink,0);
-  for(let i=0;i<4;i++) {
-    const f=edge-dir*(9+43*i);
-    box(f-5,ground+12,10,H-ground, "#516b78",null,2);
+  if (yard) drawStore();
+  else {
+    for(let i=0;i<4;i++) {
+      const f=wall-dir*(9+43*i);
+      box(f-5,ground+12,10,H-ground, "#516b78",null,2);
+    }
+    // Loading plinth sits above the jacks, keeping both controls exposed.
+    box(X(MODEL.start)-24,dock,48,ground-dock,"#718796",ink);
+    for(let i=0;i<4;i++) box(X(MODEL.start)-20+i*11,dock+5,6,9,"#ffce57",null,0);
   }
-  // Loading plinth sits above the jacks, keeping both controls exposed.
-  box(X(MODEL.start)-24,dock,48,ground-dock,"#718796",ink);
-  for(let i=0;i<4;i++) box(X(MODEL.start)-20+i*11,dock+5,6,9,"#ffce57",null,0);
   if (mission.wall || mission.rail) {
     ctx.save(); ctx.translate(X(-2.28),ground); ctx.scale(dir,1);
     const color=flash>time ? "#ff5047" : "#b2543a";
@@ -799,9 +882,12 @@ function drawBoat() {
     dot(bx,ground-21,7,"#ff7333");
     label("↓",bx,ground-46+Math.sin(time*4)*4,24);
   }
+  waves();
+}
+function waves() {
   for(let i=0;i<4;i++) {
     ctx.beginPath();
-    for(let j=dir>0 ? X(2.85) : 0;j<(dir>0 ? W+10 : X(2.85));j+=6) ctx.lineTo(j,ground+31+i*15+Math.sin(j*.071+time*2+i)*2.8);
+    for(let j=dir>0 ? X(edge()) : 0;j<(dir>0 ? W+10 : X(edge()));j+=6) ctx.lineTo(j,ground+31+i*15+Math.sin(j*.071+time*2+i)*2.8);
     ctx.strokeStyle=i===0?"#9de9ed":"#a1eff388"; ctx.lineWidth=3; ctx.stroke();
   }
 }
@@ -876,11 +962,13 @@ function rig() {
   if (phase==="contact") bottom=deck-4;
   if (phase==="releasing") bottom=deck-4+(high-deck+4)*progress();
   const free=["empty","catching","done","releasing","rolling"].includes(phase);
-  const len=Math.max(11,bottom-CRATE_H-15-boom-20);
+  const h=yard ? cargoH(mass) : CRATE_H;
+  const len=Math.max(11,(yard ? hookY() : bottom-CRATE_H-15)-boom-20);
   const sway=phase==="carrying" || phase==="empty" ? swing :
     ["lowering","returning","catching"].includes(phase) ? swing*(1-progress()) : 0;
   const end={x:hook.x+len*Math.sin(sway),y:hook.y+len*Math.cos(sway)};
-  const crate=free || phase==="parked" ? {x:X(MODEL.start),y:dock-20} : {x:end.x,y:end.y+35};
+  const crate=yard ? held>=0 && {x:end.x,y:end.y+15+h/2,h} :
+    free || phase==="parked" ? {x:X(MODEL.start),y:dock-20} : {x:end.x,y:end.y+35};
   const cw=point(-MODEL.arm,boom+40);
   // Controls stay upright and reachable while the crane tilts in either direction.
   const buttonsX=clamp(cw.x,54,W-54);
@@ -894,22 +982,26 @@ function drawCrane(r) {
   const cx=X(0), left=cx-p.span*U, right=cx+p.span*U;
   const active=k=>highlight===k && time<highlightUntil;
   const safety=p.tip ? "#d73d30" : Math.abs(p.cm)>.88*p.span ? "#e68c15" : "#128065";
-  box(left,ground+13,right-left,12,"#84e5ae",ink,5);
-  const bob=X(p.cm);
-  ctx.setLineDash([4,5]);
-  line(bob,ground-83,bob,ground+17,safety,2);
-  ctx.setLineDash([]);
+  // Na krótkich kursach pod nabrzeżem jest magazyn, więc pas między stopami i trójkąt mieszczą się w płycie.
+  box(left,ground+(yard ? 1 : 13),right-left,yard ? 8 : 12,"#84e5ae",ink,yard ? 3 : 5);
+  const bob=X(p.cm), loose=!yard || yard.open;
+  if (loose) {
+    ctx.setLineDash([4,5]);
+    line(bob,ground-83,bob,ground+(yard ? 5 : 17),safety,2);
+    ctx.setLineDash([]);
+  }
   ctx.save();
   ctx.translate(pivot,ground);ctx.rotate(turn);ctx.translate(-pivot,-ground);
   // Telescoping hydraulic jacks, folding lattice and suspension stays.
   box(left-5,ground-38,right-left+10,13,"#7898a3",ink);
   for (const fx of [left,right]) {
-    glow(fx,ground-23,level>=3 && (active("legs") || leg===0 || danger!==0));
+    glow(fx,ground-23,since(3) && (active("legs") || leg===0 || danger!==0));
     box(fx-6,ground-24,12,22,"#deecf2",ink,2);
     box(fx-15,ground-8,30,8,ink,null,2);
-    box(fx-12,ground-43,24,27,level>=3 ? "#ffcd32" : "#71919c",ink,5);
-    if (level>=3) label("↔",fx,ground-31,17);
+    box(fx-12,ground-43,24,27,since(3) ? "#ffcd32" : "#71919c",ink,5);
+    if (since(3)) label("↔",fx,ground-31,17);
   }
+  if (yard?.irons.length) drawClamps([left,right]);
   box(cx-15,ground-52,30,27,"#175466",ink);
   for(let i=-11;i<=8;i+=9) line(cx+i,ground-47,cx+i+5,ground-38,"#ffbe30",4);
   const apex=boom*.33;
@@ -940,7 +1032,9 @@ function drawCrane(r) {
     line(i+8,boom-7,i+16,boom+6,"#a96111");
   }
   line(a,boom+11,b,boom+11,ink,3);
-  if(level>=5) {
+  if (yard) drawRack();
+  if (yard && active("legs")) drawSpan(left,right);
+  if(since(5)) {
     const wx=X(-MODEL.arm);
     glow(wx,boom+42,active("cw") || (level===5 && ballast===0) || danger<0);
     // Open steel hanging rack so empty vs loaded iron blocks are unmistakable
@@ -970,18 +1064,20 @@ function drawCrane(r) {
     label("⚖"+ballast,wx,boom+0.5,12.5,ballast>0 ? "#16374a" : "#6b808c");
   }
   const tx=X(x);
-  glow(tx,boom+7,level<=2 || active("load"));
+  // Zaproszenie na pierwszych planszach: pociągnij wózek, a nad polem dotknij skrzyni.
+  const guide=yard ? yard.guide && phase==="carrying" && near(x)<0 : level<=2;
+  glow(tx,boom+7,guide || active("load"));
   box(tx-22,boom-10,44,30,"#0c847c",ink,7);
   for(const dx of [-13,13]) { dot(tx+dx,boom-7,6,ink); dot(tx+dx,boom-7,3,"#d1e4e6"); }
   label("↔",tx,boom+6,23,"#fff");
-  if(level<=2 && phase==="carrying") {
+  if(guide && phase==="carrying") {
     const way=dir*(mission.buoy && visited ? -1 : 1);
     label(way>0?"➜":"⬅",tx+way*(37+Math.sin(time*5)*4),boom-22,25);
   }
   ctx.restore();
   // The span changes with reach. Both vertical arrows use the same force
   // scale: moving a crate away from the tower does not make it heavier.
-  if(level>=3) {
+  if(since(3)) {
     const center=r.point(0,boom-15);
     const force=(u,weight,color)=>{
       if(!weight) return;
@@ -999,15 +1095,22 @@ function drawCrane(r) {
   box(end.x-8,end.y-9,16,12,"#ffb522",ink,3);
   ctx.beginPath();ctx.arc(end.x,end.y+6,5,-Math.PI/2,Math.PI*.98);
   ctx.strokeStyle=ink;ctx.lineWidth=3;ctx.stroke();
-  if(!free && !(phase==="parked" && danger)) {
+  if (yard) {
+    if (crate) {
+      for (const side of [-.4,.4]) line(end.x,end.y+6,crate.x+side*cargoW(),crate.y-crate.h/2+1,ink);
+      glow(crate.x,crate.y,yard.guide && phase==="carrying" && near(x)>=0 && !danger || active("load"));
+      drawCargo(crate.x,crate.y+crate.h/2,mass);
+    }
+    drawTags();
+  } else if(!free && !(phase==="parked" && danger)) {
     for(const dx of [-19,19]) line(end.x,end.y+6,crate.x+dx,crate.y-19,ink);
   }
-  if(!onDeck()) {
-    glow(crate.x,crate.y,active("load") || level<=2 && phase==="parked");
+  if(!yard && !onDeck()) {
+    glow(crate.x,crate.y,active("load") || guide && phase==="parked");
     drawCrateBox(crate.x,crate.y-20,mass);
-    if(level<=2 && phase==="parked") label("↑",crate.x+33,crate.y+Math.sin(time*5)*5,29,"#086956");
+    if(guide && phase==="parked") label("↑",crate.x+33,crate.y+Math.sin(time*5)*5,29,"#086956");
   }
-  if(level>=5) {
+  if(since(5)) {
     for(const [pt,sign,enabled,color] of [[r.cwBtnMinus,"−",ballast>0,"#c14f2b"],[r.cwBtnPlus,"+",ballast<8,"#0b806d"]]) {
       dot(pt.x,pt.y,21,enabled ? color : "#d5dfe3");
       ctx.strokeStyle=ink; ctx.lineWidth=2; ctx.stroke();
@@ -1015,25 +1118,28 @@ function drawCrane(r) {
     }
   }
   // Resultant load line projected onto the actual support interval.
-  ctx.beginPath();ctx.moveTo(bob,ground+8);ctx.lineTo(bob-11,ground+32);ctx.lineTo(bob+11,ground+32);
+  if (!loose) return;
+  const peak=ground+(yard ? 3 : 8), foot=yard ? 9 : 11, tall=yard ? 17 : 24;
+  ctx.beginPath();ctx.moveTo(bob,peak);ctx.lineTo(bob-foot,peak+tall);ctx.lineTo(bob+foot,peak+tall);
   ctx.closePath();ctx.fillStyle=safety;ctx.fill();ctx.strokeStyle="white";ctx.lineWidth=2;ctx.stroke();
 }
 function draw() {
   harbour();
-  drawBoat();
+  if (yard) drawVessel(); else drawBoat();
   drawCrane(rig());
 }
 
 canvas.addEventListener("pointerdown",ev=>{
-  if (drag || busy()) return;
+  if (drag || !yard && busy()) return;
   const r=rig(), rect=canvas.getBoundingClientRect();
   const px=ev.clientX-rect.left, py=ev.clientY-rect.top;
+  if (yard) return yardDown(ev,px,py);
   const hits=(point,rad=28)=>Math.abs(point.x-px)<=rad && Math.abs(point.y-py)<=rad;
   const foot=r.feet.find(pt=>hits(pt));
-  const hitCwMinus = level>=5 && hits(r.cwBtnMinus, 26);
-  const hitCwPlus = level>=5 && hits(r.cwBtnPlus, 26);
+  const hitCwMinus = since(5) && hits(r.cwBtnMinus, 26);
+  const hitCwPlus = since(5) && hits(r.cwBtnPlus, 26);
   const kind=hitCwMinus ? "cwMinus" : hitCwPlus ? "cwPlus" :
-    level>=5 && (hits(r.cw, 32) || hits({x:r.cw.x,y:r.cw.y-30}, 28)) ? "cw" : level>=3 && foot ? "foot" :
+    since(5) && (hits(r.cw, 32) || hits({x:r.cw.x,y:r.cw.y-30}, 28)) ? "cw" : since(3) && foot ? "foot" :
     hits(r.trolley) || hits(r.end) || hits(r.crate) ? "hook" : null;
   if (!kind) return;
   const initial={leg,ballast,x,visited,angle,omega,unstableFor,danger,moves};
@@ -1056,7 +1162,9 @@ canvas.addEventListener("pointerdown",ev=>{
       drag=null;
       if (g.moved) {
         slide(g);
-        if (kind==="hook" && x!==initial.x) {
+        // Skrzynia na nabrzeżu pociągnięta palcem też się podnosi.
+        if (kind==="hook" && phase==="parked") attempt();
+        else if (kind==="hook" && x!==initial.x) {
           moves++;
           KB.logAction("trolley",{level,x});
           playSfx("trolley");
@@ -1078,13 +1186,19 @@ canvas.addEventListener("pointerdown",ev=>{
   });
 });
 const legend=[
-  ["level","1/17","Poziom","Level"],["move","◀ ↔ ▶","Wózek","Trolley"],["lift","⬆","Podnieś","Lift"],
+  ["level","1/46","Poziom","Level"],["move","◀ ↔ ▶","Wózek","Trolley"],["lift","⬆","Podnieś","Lift"],
   ["lower","⬇","Postaw","Lower"],["release","🔓","Odczep","Unhook"],["legs","↔","Podpory","Feet"],
   ["cw","⚖","Odważniki","Weights"],["hint","💡","Wskazówka","Clue"],["reset","↺","Powtórka","Retry"],
   ["lang","PL / EN","Język","Language"],["next","⭐ ▶","Dalej","Next"],["help","?","Pomoc","Help"],
+  ["iron","⚖","Odważnik","Weight"],["marks","🚢","Linia","Line"],["mast","⛵","Maszt","Mast"],
   ["mass","📦","Ciężar","Mass"],["wind","🌬","Wiatr","Wind"],["side","⇄","Strona","Side"],
   ["listen","🔊","Posłuchaj","Listen"],["play","▶","Graj","Play"]
 ];
+// Pomoc objaśnia tylko to, co na tej planszy jest.
+function onBoard(key) {
+  if (["iron","marks","mast"].includes(key)) return !!yard && {iron:yard.irons.length>0,marks:!!yard.line,mast:!!yard.mast}[key];
+  return !yard || !["release","legs","cw","mass","wind","side"].includes(key);
+}
 function showHelp() {
   drag?.cancel();
   const en=lang==="en";
@@ -1092,7 +1206,7 @@ function showHelp() {
   $("btnHelpListen").textContent=en?"🔊 Listen":"🔊 Posłuchaj";
   $("btnHelpPlay").textContent=en?"▶ PLAY!":"▶ GRAJ!";
   $("helpLegend").replaceChildren();
-  for(const [key,icon,plName,enName] of legend) {
+  for(const [key,icon,plName,enName] of legend.filter(([key]) => onBoard(key))) {
     const button=document.createElement("button");
     button.innerHTML="<span>"+icon+"</span>"+(en?enName:plName);
     button.onclick=()=>{
@@ -1113,32 +1227,34 @@ $("btnHelpPlay").onclick=()=>{
   KB.stopSpeak();
   $("helpOverlay").hidden=true;
   KB.logAction("help_close",{level});
-  caption("m"+level);
+  caption(goalKey());
 };
 $("btnLevels").onclick=()=>{
   drag?.cancel();
   KB.stopSpeak();
   $("pickerTitle").textContent=lang==="en"?"Choose a mission":"Wybierz zadanie";
   $("pickerGrid").replaceChildren();
-  MISSIONS.forEach((m,i)=>{
-    const b=document.createElement("button");
-    b.textContent=m.sandbox ? "17 🛠" : String(i+1)+(store.done.includes(i+1)?"⭐":"");
-    if (i===level-1) b.className="cur";
+  for (const n of [...PATH,17]) {
+    const b=document.createElement("button"), plan=YARD[n];
+    b.dataset.level=n;
+    b.textContent=n===17 ? "🛠" : stepOf(n)+(store.done.includes(n)?"⭐":"");
+    b.className=(n===level ? "cur " : "")+(!plan ? "" : plan.line ? "ship" : plan.mast ? "raft" : "iron");
     b.onclick=()=>{
       $("pickerOverlay").hidden=true;
-      KB.logAction("level_pick",{level:i+1});
-      start(i+1);
+      KB.logAction("level_pick",{level:n});
+      start(n);
     };
     $("pickerGrid").append(b);
-  });
+  }
   $("pickerOverlay").hidden=false;
+  $("pickerGrid").querySelector(".cur").scrollIntoView({block:"center"});
 };
 $("btnPickerClose").onclick=()=>{ $("pickerOverlay").hidden=true; };
 $("btnLang").onclick=()=>{
   store.lang=lang=lang==="pl"?"en":"pl";
   KB.save(store);
   sync();
-  say("m"+level);
+  say(goalKey());
 };
 $("btnHint").onclick=hint;
 $("btnReset").onclick=()=>{ KB.logAction("reset",{level}); start(level,true); };
@@ -1147,7 +1263,7 @@ $("btnRight").onclick=()=>step(1);
 $("btnLegs").onclick=()=>{ if(!drag) cycleLegs(); };
 $("btnCw").onclick=()=>{ if(!drag) weight((ballast+2)%10); };
 $("btnLift").onclick=attempt;
-$("btnNext").onclick=()=>start(course.next(level) ?? level+1);
+$("btnNext").onclick=()=>start(course.next(level) ?? PATH[stepOf(level)] ?? 17);
 $("btnWind").onclick=()=>{ wind=wind===0 ? 3 : wind===3 ? -3 : 0; sync(); };
 $("btnMass").onclick=()=>{ mass=mass%6+1; sync(); };
 $("btnSide").onclick=()=>{ drag?.cancel(); dir=-dir; sync(); };
@@ -1167,7 +1283,7 @@ function frame(ts) {
   }
   requestAnimationFrame(frame);
 }
-start(course.gap ?? clamp(Math.trunc(Number(store.missionIdx)||0)+1,1,17));
+start(course.gap ?? clamp(Math.trunc(Number(store.missionIdx)||0)+1,1,47));
 resize();
 new ResizeObserver(resize).observe(canvas);
 requestAnimationFrame(frame);

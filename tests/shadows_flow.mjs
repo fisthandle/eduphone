@@ -44,8 +44,9 @@ export async function shadowsFlow(browser, {attachKidsEnv, startGame, assert}) {
     const result = await screen();
     assert(blue(result[0]) && magenta(result[1]) && red(result[2]), "Cienie po zamianie lamp: " + JSON.stringify(result));
     assert(events.levels.length === 1 && events.levels[0].level === 6 && events.levels[0].success && events.levels[0].mistakes > 0, "Brak udanej korekty L6");
-    assert(events.speaks.length === 2 && events.speaks.every(({text}) => text.split(/\s+/).length <= 7),
-      "Lektor powinien odczytać tylko krótkie cele L1 i L6");
+    assert(events.speaks.length === 3 && events.speaks.every(({text}) => text.split(/\s+/).length <= 7)
+      && events.speaks[2].text === "Cienie zamieniły się miejscami.",
+      "Lektor powinien odczytać tylko krótkie cele L1 i L6 oraz uwagę o zamianie");
 
     await page.click("#btnLevels");
     await page.locator("#pickerGrid button").nth(13).click();
@@ -72,7 +73,7 @@ export async function shadowsFlow(browser, {attachKidsEnv, startGame, assert}) {
       [1, [[372, 172, 188, 172]]],
       [2, [[125, 112, 96, 244]]],
       [3, [[175, 172, 393, 172]]],
-      [4, [[365, 224, 270, 202], [388, 122, 266, 141]]],
+      [4, [[365, 240, 270, 202], [388, 96, 266, 141]]],
       [5, [[105, 144, 95, 83], [105, 200, 95, 261]]],
     ]) {
       await pick(level);
@@ -110,8 +111,14 @@ export async function shadowsFlow(browser, {attachKidsEnv, startGame, assert}) {
     await drag(425, 220, 190, 220);
     await solved(8);
     await pick(9);
+    // Dwa parasole obok siebie: palec bierze ten, którego dotyka.
+    const umbrellas = () => page.evaluate(() => sim.blockers.map(b => Math.round(b.x)));
+    await drag(342, 220, 288, 220);
+    const near = await umbrellas();
     await drag(228, 220, 164, 220);
-    await drag(342, 220, 460, 220);
+    const apart = await umbrellas();
+    assert(near[1] < 300 && apart[0] < 180 && apart[1] === near[1], "Palec złapał sąsiedni parasol: " + near + " → " + apart);
+    await drag(288, 220, 460, 220);
     await solved(9);
     await pick(11);
     assert(!await page.locator("#ctxBar button").count(), "Podziałka czasu udaje przyciski");

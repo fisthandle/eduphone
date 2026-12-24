@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=840">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'">
+<title>Zeszyt przy stole · Misiofon</title>
+<!-- Rysunki: OpenMoji 15.1 (openmoji.org), CC BY-SA 4.0. Litery: Andika, SIL International, OFL 1.1 (OFL.txt). -->
+<style>
+@font-face { font-family:Andika; src:url(andika-latin-400-normal.woff2) format("woff2"); unicode-range:U+0000-00FF,U+2000-206F }
+@font-face { font-family:Andika; src:url(andika-latin-ext-400-normal.woff2) format("woff2"); unicode-range:U+0100-02BA }
+@page { size:A4 portrait; margin:0 }
+* { box-sizing:border-box }
+body { margin:0; background:#dfe8e4; color:#1d2b29; font:4.3mm/1.45 system-ui,sans-serif }
+#bar { position:sticky; top:0; z-index:1; display:flex; gap:16px; align-items:center; justify-content:center;
+  padding:12px; background:#17443d; color:#fff; font-size:16px }
+#bar button { padding:10px 22px; border:0; border-radius:12px; background:#ffd65c; font:800 17px system-ui; cursor:pointer }
+.sheet { position:relative; width:210mm; height:297mm; margin:8mm auto; padding:11mm 12mm 14mm; background:#fff;
+  display:flex; flex-direction:column; overflow:hidden; break-after:page }
+.sheet::after { content:"Misiofon · Zeszyt przy stole · " attr(data-page); position:absolute; bottom:6mm; left:12mm; right:12mm;
+  text-align:center; color:#6b7a77; font-size:3.2mm }
+h1 { margin:0; font-size:12mm; line-height:1.1 }
+h2 { margin:0 0 1mm; font-size:7.5mm; line-height:1.15 }
+h3 { margin:5mm 0 1mm; font-size:5mm }
+p { margin:0 0 2mm }
+a { color:#0c5f54 }
+.how { margin-bottom:4mm; font-size:4.1mm }
+.pic { width:100%; height:100%; display:block }
+.grid { flex:1; display:grid; min-height:0 }
+.cards { grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(4,1fr); border:.3mm dashed #8b9895; border-width:.3mm 0 0 .3mm }
+.cards > div { display:grid; place-items:center; min-height:0; padding:5mm; border:.3mm dashed #8b9895; border-width:0 .3mm .3mm 0 }
+.word { font:16.5mm/1 Andika,sans-serif }
+.cards .pic { height:42mm }
+.train { grid:auto-flow 1fr / repeat(3,1fr) }
+.train.long { grid-template-columns:repeat(2,1fr) }
+.train > div { position:relative; padding:2mm }
+.train .word { font-size:10mm; white-space:nowrap }
+.train .word i { color:#c1121f; font-style:normal }
+.train small { position:absolute; top:1.2mm; left:1.8mm; color:#6b7a77; font-size:2.6mm; line-height:1 }
+table { width:100%; border-collapse:collapse; font-size:4.05mm }
+td,th { padding:1.5mm 2.2mm; border-top:.25mm solid #b9c5c2; text-align:left; vertical-align:top }
+th { border:0; font-size:3.7mm; color:#4b5b58 }
+td:nth-child(2) { font-weight:700; white-space:nowrap }
+.contents td:nth-child(3) { white-space:nowrap }
+.box { border:.5mm solid #1d2b29; border-radius:4mm }
+.draw { grid-template-columns:1fr 1fr; gap:5mm }
+.draw .box { display:flex; flex-direction:column; align-items:center; padding:3mm; min-height:0 }
+.draw .pic { flex:1; min-height:0 }
+.line { font:8.6mm/1.3 Andika,sans-serif }
+.lane { display:grid; grid-template:33mm / 17mm repeat(10,1fr) 17mm; margin-bottom:5mm }
+.lane > div,.twenty > div { display:grid; place-items:center; border:.5mm solid #1d2b29; border-left-width:0; font:10mm/1 Andika,sans-serif }
+.lane > div:nth-child(2n+3),.twenty > div:nth-child(2n) { background:#eef3f1 }
+.lane > .end { min-height:0; padding:1mm; border-width:0 }
+.lane .end + div,.twenty > div:nth-child(10n+1) { border-left-width:.5mm }
+.twenty { display:grid; grid-template:21mm 21mm / repeat(10,1fr); row-gap:3mm }
+.pawns { display:flex; gap:6mm; align-items:center }
+.pawns span { flex:none; width:23mm; height:23mm; padding:2.5mm; border:.3mm dashed #8b9895; border-radius:50% }
+.say { margin:3mm 0 5mm; padding:3.5mm 5mm; border-radius:4mm; background:#eef3f1; font-size:4.8mm }
+.hundred { grid-template-columns:repeat(10,1fr); grid-template-rows:repeat(10,1fr); border:.6mm solid #1d2b29; border-width:.6mm 0 0 .6mm }
+.hundred > div { display:grid; place-items:center; border:.25mm solid #1d2b29; border-width:0 .25mm .6mm 0; font:7.6mm/1 Andika,sans-serif }
+.hundred > div:nth-child(5n) { border-right-width:.6mm }
+.hundred > div:nth-child(10n) { background:#dfe9e6 }
+.rows { flex:1; display:flex; flex-direction:column; justify-content:space-between }
+.rows svg { width:100%; display:block; overflow:visible }
+.pair { display:flex; justify-content:space-between; align-items:center }
+.clocks { grid-template-columns:repeat(3,1fr); gap:3mm 6mm }
+.clocks > div { text-align:center; min-height:0; display:flex; flex-direction:column; align-items:center }
+.clocks svg { width:54mm; height:54mm }
+.steps { display:grid; grid-template-columns:repeat(4,1fr); gap:5mm; text-align:center; font-size:4.6mm }
+.steps .pic { height:36mm }
+ol { margin:0; padding:0; list-style:none; counter-reset:n }
+ol li { counter-increment:n; display:grid; grid-template-columns:13mm 1fr; align-items:center; padding:3mm 0; font-size:5mm }
+ol li::before { content:counter(n); display:grid; place-items:center; width:9.5mm; height:9.5mm; border-radius:50%; background:#17443d; color:#fff; font-weight:800 }
+.keys { display:grid; grid-template-columns:repeat(3,1fr); gap:2.5mm }
+.keys > div { display:grid; place-items:center; aspect-ratio:1; border:.5mm solid #1d2b29; border-radius:50%; font:6.5mm/1 Andika,sans-serif }
+.blank { display:block; margin-top:8mm; border-bottom:.3mm solid #1d2b29 }
+.month { margin:2mm 0; table-layout:fixed }
+.month td,.month th { border:.25mm solid #b9c5c2; text-align:center; vertical-align:middle }
+.month td { height:14mm }
+.month th:last-child,.month td:last-child { width:42mm }
+@media print { #bar { display:none } body { background:none } .sheet { margin:0 } * { print-color-adjust:exact; -webkit-print-color-adjust:exact } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="mama" viewBox="0 0 72 72"><g><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12.2968,36.7474 c-1.5719-2.1674-1.8612-5.0005-0.7991-7.5333c1.6003-3.734,2.0448-3.734,2.3115-8.5349c0.0889-2.7561,2.2226-5.0676,4.9787-5.3343 c0,0,1.6892-2.0448,5.3343-2.0448c4.2674,0,8.1792,2.3115,9.1572,5.9566c1.0668,3.734-0.1779,5.2453,0.889,8.0903 c0.8191,2.1061,2.0231,4.0582,1.9908,6.287"/><path fill="none" stroke="#000000" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M30.8791,26.8135 l-0.0889-0.6223c0-1.3336-8.0015-4.712-10.6686-7.3791c-2.6671,2.6671-4.0007,4.623-4.0007,8.0014 c0,5.3343,3.3784,9.335,7.3791,9.335S30.8791,32.1478,30.8791,26.8135L30.8791,26.8135z"/><path d="M24.75,26.5c0-0.7143,0.5357-1.25,1.25-1.25s1.25,0.5357,1.25,1.25s-0.5357,1.25-1.25,1.25S24.75,27.2143,24.75,26.5"/><path d="M19.75,26.5c0-0.7143,0.5357-1.25,1.25-1.25s1.25,0.5357,1.25,1.25s-0.5357,1.25-1.25,1.25S19.75,27.2143,19.75,26.5"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21.633,31.5332 c1.1558,0.6223,2.5782,0.6223,3.734,0"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M26.5003,60.2v-1.7333 C26.5003,56,29.0021,54,31.5039,54c2.9751,2.4667,5.9502,2.4667,8.9929,0c2.5017,0,5.0035,2,5.0035,4.4667V60.2"/><path d="M38.7983,45.7015c0.0333,0.4958-0.3417,0.9247-0.8377,0.958c-0.4959,0.0333-0.9249-0.3417-0.9582-0.8375 s0.3417-0.9247,0.8377-0.958c0.0201-0.0014,0.0402-0.002,0.0604-0.002C38.3801,44.8465,38.7818,45.2221,38.7983,45.7015z"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M34.6642,49.1857 c0.7749,0.6425,1.8974,0.6425,2.6723,0"/><path d="M34.1001,44.862c0.0201,0,0.0403,0.0007,0.0604,0.002c0.4959,0.0333,0.871,0.4622,0.8377,0.958 s-0.4623,0.8707-0.9582,0.8375c-0.4959-0.0333-0.871-0.4622-0.8377-0.958C33.2188,45.2221,33.6205,44.8465,34.1001,44.862z"/><path fill="none" stroke="#000000" stroke-miterlimit="10" stroke-width="1.6" d="M42.5496,45.2683 c0.0078,0.141,0.0117,0.283,0.0118,0.4261c0.1437,3.7311-2.758,6.8753-6.4886,7.031c-3.7306-0.1557-6.6322-3.2999-6.4885-7.031 c0-0.0952,0.0017-0.1899,0.0052-0.2841"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M33.6358,42.2716 c0.4694,3.3631,4.487-0.8706,4.487-0.8706c0.5491,1.5737,4.4254,3.8674,4.4254,3.8674c1.0324-0.9557,0.5259-2.8525,0.3721-3.5136 c-0.5106-2.7127-3.0794-4.5325-5.8079-4.1144c-0.3436,0.0276-0.6888,0.0276-1.0324,0c-2.2709-0.3369-6.03-0.1483-7.12,4.6433 c-0.5317,2.3382,0.624,2.9844,0.624,2.9844S33.348,40.2093,33.6358,42.2716z"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M11.0003,60V44.9552c0-3.2895,3.2918-5.9566,6.5836-5.9566c2.6822,2.2539,5.3643,2.9634,8.0751,2.1288"/></g></symbol>
+<symbol id="lama" viewBox="0 0 72 72"><g><path fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m60.66 37.43-1.868-2.339c-0.8728-8.886-18.46-7.821-28.36-6.022-2.322 0.4345-6.446-9.261-8.223-13.67-0.2737-0.6795-1.317-3.758-2.636-3.758-1.128 0-1.043 1.632-1.55 2.196-0.4312 0.4801-2.718 0.6383-3.768 0.9577-0.3651 0.111 0.1295 1.608-0.2308 1.722-1.335 0.4216-2.756 0.8147-2.699 1.644 0.04867 0.7095 0.1107 2.779 0.8074 2.934 1.55 0.3459 2.621-0.4551 3.447 0.2786 3.578 3.18 4 15.15 6.763 19.06 1.3 1.544 2.992 2.709 4.98 3.433l2.344 5.148c1.045 2.673 1.011 5.618 1.009 8.373l-0.4614 1.021c-0.424 0.938 0.3586 1.958 1.503 1.958v0c0.6795 0 1.286-0.375 1.52-0.9389l0.7119-1.722c0.229-0.5537 0.2847-1.152 0.1615-1.731l-0.2283-6.013"/><path fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m33.02 45.22c3.575 1.759 13.64 0.04346 18.2-1.392 0.4893 5.819 2.003 5.739 3.923 7.774l0.8742 5.754-0.4614 1.021c-0.424 0.938 0.3586 1.958 1.503 1.958v0c0.6795 0 1.286-0.375 1.52-0.9389l0.7119-1.722c0.229-0.5537 0.2847-1.152 0.1615-1.731l-1.269-5.969"/><path fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m49.05 44.7c-1.155 3.33-1.013 3.448-1.017 4.312-0.0035 0.7897 0.2763 1.276 0.6732 2.694 0.3249 1.161-2.755 4.226-3.8 5.376l-0.7969 0.7882c-0.732 0.7238-0.3668 1.956 0.7014 2.366v0c0.6344 0.2435 1.335 0.1109 1.756-0.3317l1.282-1.352"/><path fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m24.77 42.73c-1.323 2.21-3.516 4.47-4.241 6.28-0.3209 0.8185 0.6727 9.041 0.6727 9.041l0.1115 1.115c0.1022 1.024 1.29 1.516 2.281 0.9432v0c0.5884-0.34 0.9262-0.9683 0.8464-1.573l-0.2452-1.847"/></g></symbol>
+<symbol id="mapa" viewBox="0 0 72 72"><g><rect x="5" y="17" width="62" height="38" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M28.5,30.5c-0.0417,0.5833-1.667,2.5858-2.0833,2.875c-0.8682,0.603-1.2071,0.3266-1.9635,0.9219 c-0.4794,0.3773-1.0785,0.7807-1.8125,0.9219C22.2344,35.2969,22.4141,34.913,21.5,35.5c-0.5092,0.327-0.0571,0.6789,0,1 c0.0768,0.4317,0.1342,0.1715,1,1c0.452,0.4326,0.4924,0.8181,1,1c0.3173,0.1137,0.5479,0.0514,1,0 c0.9479-0.1077,0.5264,0.8266,1,1c1.0892,0.3987,0.9965,1.8323,2,2c0.4053,0.0677,0.5508-0.1443,1,0 c0.4112,0.1322,0.8831,0.5008,1,1c0.1539,0.6575-0.3718,1.2692-1,2c-0.5081,0.5911-0.6024,0.5-1,1c-0.5312,0.668-0.389,0.8636-1,2 c-0.6184,1.1502-0.9584,1.3113-1,2c-0.0174,0.288-0.0008,0.9691,0,1c0.0175,0.6949,0.0562,0.7867,0,1 c-0.1307,0.497-1.14,0.9323-1.5208,0.875c-0.7496-0.1127-0.7361-2.703-0.7708-3.1042C23.138,48.4607,23.47,48.0078,23.5,47.5 c0.1037-1.7568,0.397-2.3016,0-3c-0.2533-0.4456-0.3871-0.2493-1-1c-0.3461-0.4239-0.8704-1.0816-1-2 c-0.0817-0.5785,0.089-0.582,0-1c-0.1652-0.7754-0.8085-1.0257-2-2c-0.7351-0.6011-1.3871-1.1342-2-2 c-0.3185-0.4499-0.7692-1.0865-1-2c-0.3038-1.2024,0.1487-1.3986,0-3c-0.0335-0.3607-0.1795-1.676-1-3 c-0.3483-0.5621-0.5937-0.9457-1-1c-0.7745-0.1035-1.1901,1.1152-2,1c-0.484-0.0689-0.8581-0.5785-1-1 c-0.0379-0.1126-0.1763-0.5437,0-1c0.0977-0.2529,0.3985-0.5019,1-1c0.6138-0.5083,0.9223-0.7672,1-1 c0.1463-0.4386-0.1174-0.595,0-1c0.2008-0.693,1.2649-1.2436,2-1c0.4223,0.1399,0.3312,0.4078,1,1c0.3247,0.2875,1.0264,0.8266,2,1 c0.4917,0.0876,0.7375,0.1313,1,0c0.6467-0.3236,0.3375-1.1808,1-2c0.6094-0.7535,1.5995-0.929,2-1 c0.9901-0.1755,1.1254,0.2006,2,0c0.9399-0.2156,0.9128-0.6796,2-1c0.4761-0.1403,1.3149-0.3876,2,0 c0.6168,0.3489,0.535,0.8878,1,1c0.649,0.1567,0.967-0.855,2-1c0.7887-0.1107,1.7269,0.3212,2,1c0.1356,0.3369,0.0721,0.6473,0,1 c-0.2177,1.0653-0.7955,1.1298-1,2c-0.2223,0.9456,0.2539,1.1749,0,2c-0.1667,0.5417-0.5,0.375-1.0312,0.8125 C31.2256,27.5127,31.1667,27.8333,30.5,28.5c-0.3333,0.3333-0.6794,0.6544-1,1C28.7693,30.2876,28.6527,30.3473,28.5,30.5"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M34.5,35.5c-0.2327-0.2965-1.2282-1.826-1-2c0.2819-0.2149,0.7809,0.2076,1,0c0.1816-0.1721-0.1166-0.5043,0-1 c0.1124-0.4781,0.5564-0.8775,1-1c0.528-0.1458,0.897,0.1447,1,0c0.1982-0.2786-1.2375-1.2621-1-2c0.1473-0.4577,0.8035-0.4017,1-1 c0.1321-0.402-0.1271-0.5401,0-1c0.1285-0.4649,0.5373-0.8448,1-1c0.1315-0.0441,0.5717-0.1918,1,0 c0.5418,0.2426,0.4575,0.7571,1,1c0.3049,0.1365,0.6951,0.1365,1,0c0.5414-0.2424,0.4828-0.7669,1-1 c0.3427-0.1544,0.5131,0.0106,1,0c1.1173-0.0243,1.9392-0.9311,2-1c0.5035-0.571,0.2483-0.7995,1-2 c0.4014-0.6411,0.6646-0.8799,1-1c0.0953-0.0341,0.5557-0.1989,1,0c0.5393,0.2415,0.4849,0.7637,1,1 c0.2668,0.1224,0.4404,0.0553,1,0c0.0712-0.007,0.7141-0.0047,2,0c1.9053,0.0069,1.8204,0.0439,2,0c1.0108-0.247,0.9913-0.7535,2-1 c0.6976-0.1705,0.6827,0.0772,2,0c1.1978-0.0702,1.7747-0.3081,2,0c0.0859,0.1175,0.021,0.1781,0,1 c-0.0085,0.3348,0.2708,0.6502,0.276,1.0417c0.0115,0.8917,0.0431,0.8352-0.0051,0.9583 c-0.2075,0.5292-0.3616,0.6588-0.6042,1.1875c-0.0905,0.1972-0.1193,0.2741-0.0833,1.0208 c0.0529,1.097,0.3557,0.8476,0.4167,1.7917c0.0475,0.7382,0.1251,0.8865,0,1c-0.3363,0.3052-2.1732-0.2637-2.5833-1.125 c-0.4311-0.9051-0.1221-1.6729-0.4167-1.875c-0.4045-0.2775-2.2332,1.1258-2.5,2.0156c-0.0528,0.1761-0.2842,0.4526,0.5781,1.2344 c0.8716,0.7902,1.2485,1.0843,1.3281,1.1562c0.4844,0.4375,1.0081,1.028,0.5938,1.5938c-0.5568,0.7599-1.6156,0.316-2,1 c-0.3447,0.6132,0.3857,1.1847,0,2c-0.1112,0.235-0.4075,0.49-1,1c-0.6594,0.5675-0.9046,0.6509-1,1 c-0.1277,0.4673,0.1847,0.7829,0,1c-0.2369,0.2786-0.9667,0.0125-1,0c-1.2899-0.4836-1.342-1.9702-2-2 c-0.7889-0.0357-1.2216,2.0781-2,2c-0.1748-0.0175-0.4498-0.345-1-1c-0.5292-0.6301-0.6418-0.8616-1-1 c-0.4581-0.1771-0.8913-0.0369-1,0c-0.1805,0.0613-0.5032,0.2216-1,1c-0.7071,1.1079-0.4384,1.3954-1,2 c-0.4762,0.5127-0.858,0.509-1,1c-0.0302,0.1043-0.0201,0.4028,0,1c0.0207,0.6139,0.0304,0.9225,0,1 c-0.2084,0.5314-0.762,0.4707-1,1c-0.1635,0.3635,0.0261,0.5513,0,1c-0.0602,1.034-1.1898,2.148-2,2 c-0.322-0.0588-0.548-0.3726-1-1c-0.4-0.5552-0.8285-1.15-1-2c-0.1846-0.9149,0.1535-1.0103,0-2c-0.0778-0.5019-0.2532-1.6321-1-2 c-0.7166-0.353-1.2454,0.3476-2,0c-0.7025-0.3236-1.0231-1.2894-1-2c0.0247-0.7592,0.4439-1.2926,1-2 C33.9357,35.9457,34.1536,35.6685,34.5,35.5"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M54.5,44.5c-1.1801,0.5793-1.7441,0.4529-2,1c-0.1985,0.4245-0.0394,0.8859,0,1c0.2429,0.7039,0.925,0.9719,1,1 c0.8638,0.3235,1.3389-0.3545,2,0c0.5044,0.2705,0.4256,0.7713,1,1c0.3162,0.1259,0.5969,0.0764,1,0 c0.6927-0.1313,1.5826-0.3001,2-1c0.2991-0.5014,0.1975-1.0104,0-2c-0.1533-0.7682-0.3549-1.7781-1-2 c-0.1257-0.0432-0.1378-0.0117-1,0c-0.7313,0.0099-0.8063-0.0117-1,0C55.7349,43.5462,55.5956,43.9622,54.5,44.5z"/></g></symbol>
+<symbol id="kot" viewBox="0 0 72 72"><g><path fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m12.46,35.74c-2.333,1-4.917.8333-4.917.8333-1.677.1458-3.115-4.01-2.485-4.733l3.318-5.1-1.75-3.417s5.008-1.415,7.883,2.09c.3444.42.7943.7429,1.279.9871.0298.015.0602.0302.0912.0456,2.593,1.289,5.546,1.571,8.385.9981,7.222-1.458,14.07-1.37,21.7,2.212,7.625,3.583,14.53-2.25,13.64-7.5-.793-4.647,3.562-7.583,6.75-5"/><path fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m16.05,48.82c.6006-2.206,8.491-3.648,8.491-3.648,0,0,3.228-1.201,1.426-4.504"/><path fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m18.3,33.24c-1.543,1.834-3.893,4.803-.44,9.158,0,0-6.756,2.853-6.006,8.033,0,0,.3624,2.476,2.402,2.402"/><path fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m23.5,50.03c-1.156,7.254,2.386,6.055,3.017,5.661,1.148-.7173,1.848-9.854,3.952-11.31,1.592-1.104,8.167-.3021,8.167-.3021"/><path fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m38.44,41.33c.0911,1.742.7529,3.402,1.734,4.845.6616.9727,1.803,2.32,1.453,2.985-4.479,8.5.6224,7.022,1.083,6.167,3.188-5.917,6.125-4.104,4.647-10.52,0,0,5.27-1.81,5.52-7.977"/><path fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m48.15,45.59s2.367,3.204,7.758,2.693c0,0-3.326,6.762,0,7.62,1.917.4941,4.722-11.16,4.722-11.16,0,0-1.839-.7937-3.951-4.182"/></g></symbol>
+<symbol id="dom" viewBox="0 0 72 72"><g><rect x="25" y="40" width="9" height="16" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2"/><rect x="40" y="40" width="8" height="7" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2"/><polygon fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" points="53,32 19,32.0003 19,31 35,15 53,31"/><rect x="19" y="32" width="34" height="24" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2"/><polygon fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" points="29,21 24,26 24,17 29,17"/></g></symbol>
+<symbol id="nos" viewBox="0 0 72 72"><g><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M29.4871,12.875c1.2004,14.6562-2.0933,25.3484-3.1714,29.0282"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M42.8781,12.875c-1.2004,14.6562,2.0933,25.3484,3.1714,29.0282"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M50.25,37.7083c7.5833,4.6667,2.8334,11.7517-1.6875,13.0208C44.6425,51.8296,46,60.0682,36,60.0417 c-10,0.0265-8.6425-8.212-12.5625-9.3125C18.9166,49.46,14.1667,42.375,21.75,37.7083"/></g></symbol>
+<symbol id="oko" viewBox="0 0 72 72"><g><ellipse cx="35.75" cy="36.4282" rx="34.8096" ry="20.4282" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2"/><circle cx="36" cy="35.9583" r="8.4416" fill="#000000" stroke="none"/><circle cx="36" cy="35.9583" r="8.4416" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2"/><circle cx="36" cy="35.9583" r="15.484" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2"/></g></symbol>
+<symbol id="sowa" viewBox="0 0 72 72"><g><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="1.5" d="M37,22c0,0,0.5-1.5-3-2"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="1.5" d="M41,22c0,0-0.5-1.5,3-2"/><polyline fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="1.5" points="37.625,25.43 39.375,27 41.375,25.3438"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M38,60c0,0,1-4-5-3v-2.375"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M43,57.375c0,0,1-4-5-3V52"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M30,30c0,0-6.5-5.5-0.25-14.75c0,0-0.75-3.25-2.75-3.25s5-3,6,1c0,0,7-3,11,0c0,0,5.25-3.5,7.125-1.75C51.125,11.25,47,14,49,16 s4,10-1,14"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M40,30c0,0-10,0-10-7.875c0-8.7341,8.1907-4.7359,9-3.125c0,0,7-6,9.125,1.5C50.1834,27.7649,40,30,40,30z"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M27,31c-9.5,4.375-2,30-2,30s8.75-9.25,15.875-10.125S51.75,36.75,50,32"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M25,59c0,0-0.75-7,1.625-9S37,41,36,35"/></g></symbol>
+<symbol id="koza" viewBox="0 0 72 72"><g><path fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m10.9522,31.3524c2.1772-4.1292-.8258-4.955-.8258-4.955-1.7268.8258-2.7778-.3003-2.7778-.3003-1.8018-1.7267,0-3.4535,0-3.4535,4.0541-2.8529,4.0225-3.9723,4.0225-3.9723l-1.7276-2.7122s2.4349-2.3246,4.9124,1.0538c0,0,5.931-8.4085,12.4626-.6006"/><path fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m13.9559,25.7358s3.9033.4364,3.9784-3.7678"/><path fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m18.3309,17.7091s2.2921.3123,3.875,3.875c.7891,1.7761,4.4163,7.4998,4.8126,7.7292,0,0,25.5259-5.6186,30.556,2.7899,0,0,1.7267.5255,2.7778-2.3274,1.0511-2.8529,3.6037-3.2283,3.6037-3.2283"/><path fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m46.4012,45.3935c-8.9341,4.8799-15.5538-1.3532-15.5538-1.3532l.4836,8.8965.5,6.0223-1.672,3.7114c-.1616.3586-.5184.5892-.9117.5892h-1.4643c-.7366,0-1.2204-.7694-.9013-1.4333l1.1632-2.9869s-.0504-1.736-.5009-5.4147-2.3274-8.7088-2.3274-8.7088c-4.5046-2.5526-3.7538-7.168-3.7538-7.168-5.7057-4.1514-5.3158-12.316-5.3158-12.316"/><path fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m48.678,39.1979s-5.0582,6.4486-.1595,12.6987c0,0,.1019,5.4161-1.8125,8.0625l-1.1586,1.7482c-.4405.6647.0361,1.5524.8336,1.5524h1.4454c.2941,0,.5696-.1269.7608-.3503.9164-1.0706,3.4939-4.5506,3.4939-9.8253,0-5.2399,1.0453-9.0438,1.0453-9.0438,5.0676-4.4483,5.2568-7.8591,5.2568-7.8591"/><path fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m56.0393,46.5204s-1.065,3.2324,1.375,5.3345l-4.25,11.2083"/></g></symbol>
+<symbol id="kura" viewBox="0 0 72 72"><g><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M44.46,26.25c0,0,4.375-7.25,2.375-8.25s-5,1-5,1s2-7-2-7s-5,4-5,4s-1.457-8.296-7-6c-3.464,1.435-5,5,0,15"/><circle cx="27" cy="39" r="2"/><circle cx="45" cy="39" r="2"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M36.02,43c0,0,18-1,0,18C36.02,61,18.02,43,36.02,43z"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M21,35c0,0,4-11,15-11s15,11,15,11c15,28-15,29-15,29S6,63,21,35z"/></g></symbol>
+<symbol id="ryba" viewBox="0 0 72 72"><g><path fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m16.1101,35.2112s-5.1101-4.8074-4.0659-11.0726,13.5746,1.0442,14.6188,6.2652c0,0,3.1326-5.221,8.3536-6.2652,0,0-1.0442-5.221,0-8.3536,0,0,11.4862-4.1768,15.663,6.2652,0,0,11.4862,2.0884,12.5304,11.4862l-3.1326,2.0884,2.741,2.3495s-.126,6.9813-11.8755,10.1474c0,0-2.3517,7.3429-10.7053,5.2545l1.0442-5.221s-6.2652,1.0442-14.6188-8.3536c0,0-3.1326,9.3978-15.663,7.3094,0,0-.2218-8.1366,5.1101-11.8998Z"/><path fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m41,28.75s-6,4-1,11"/></g></symbol>
+<symbol id="lody" viewBox="0 0 72 72"><g><rect x="17" y="40" width="38" height="10" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M53,36c0-1.6562-1.3428-3-3-3l-2.2187-0.0156"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2.0397" d="M30.5713,12.4556c-1.6797,0.3877-2.7383,2.0112-2.3662,3.6255c0.373,1.6142,2.0361,2.6084,3.7158,2.2207l9.5088-2.1954 c1.6797-0.3876,2.7383-2.0107,2.3652-3.625c-0.372-1.6142-2.0351-2.6088-3.7148-2.2211L30.5713,12.4556z"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2.0397" d="M27.6475,19.2402c-1.6797,0.3877-2.7383,2.0103-2.3653,3.6245c0.3721,1.6143,2.0352,2.6094,3.7149,2.2217l15.3554-3.5449 c1.6788-0.3877,2.7383-2.0112,2.3653-3.6255c-0.3721-1.6142-2.0362-2.6084-3.7158-2.2207L27.6475,19.2402z"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2.0397" d="M49.6406,23.3555c-0.373-1.6143-2.0351-2.6094-3.7148-2.2212l-21.2012,4.8945c-1.6797,0.3877-2.7383,2.0112-2.3662,3.6255 c0.373,1.6143,2.0361,2.6084,3.7158,2.2207l21.2012-4.8945C48.9551,26.5928,50.0137,24.9697,49.6406,23.3555z"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2.0397" d="M35.9424,35.7168l14.2568-3.291c1.6787-0.3877,2.7383-2.0108,2.3653-3.625c-0.3731-1.6143-2.0362-2.6094-3.7149-2.2217 l-27.0478,6.2451c-1.5225,0.3506-2.5352,1.7168-2.4327,3.1729"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="1.9999" d="M34,5h3c1.6572,0,3,1.3433,3,3s-1,2.521-2.6875,2.896"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="1.9999" d="M34,5c2,2-0.1455,6.6875-2.167,7.1665"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M52,50l-4,12c-0.873,2.6191-2.2393,5-5,5H29c-2.7607,0-4.127-2.3809-5-5l-4-12"/></g></symbol>
+<symbol id="ucho" viewBox="0 0 72 72"><g><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M26.125,19.625C30.75,2.0833,61,7.875,49.6875,35.9583c-14.5919,35.7917-31.875,25-28.8125,13.3229"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M35.1031,28C39.5417,35,42.5,41.5417,36.5,44.25c-1.3969,0.5735-2.8765,0.4132-4.3824,1.1735 c-1.5343,0.7223-1.8192,1.3265-3.6385,3.2848c-2.5625,2.0625-5.7708-1.5465-3.9583-3.6875 c3.0729-3.3958,6.4479-3.9271,4.6667-7.2083c-1.2187-2.2047-0.4062-5.2812,3.5-4.1562"/><path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M29.6819,23.9375c3.9744-15.875,24.8326-10.2582,15.2399,11.1183"/></g></symbol>
+<symbol id="przejscie" viewBox="0 0 72 72"><g><path d="M59.0351,32.456a4.9434,4.9434,0,0,1,0,6.9833L39.4916,58.9828a4.9435,4.9435,0,0,1-6.9833,0L12.9649,39.4393a4.9434,4.9434,0,0,1,0-6.9833L32.5083,12.9125a4.9437,4.9437,0,0,1,6.9834,0L59.0351,32.456Zm1.4738-1.4737L40.9654,11.4388a7.0222,7.0222,0,0,0-9.9308,0L11.4911,30.9823a7.0222,7.0222,0,0,0,0,9.9307L31.0347,60.4566a7.0221,7.0221,0,0,0,9.9307,0L60.5089,40.913a7.0222,7.0222,0,0,0,0-9.9307Z"/><circle cx="29.8206" cy="25.5733" r="2.3097" fill="none" stroke="#000" stroke-miterlimit="10" stroke-width="2"/><path fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M25.8191,46.3319l3.4833-7.0075c-1.1148-2.5068-.9061-7.9142,0-8.8008.231-.2994,1.5794-1.4679,1.8826,2.0967l.8543,5.3663"/><line x1="32.916" x2="31.9638" y1="46.4207" y2="41.3261" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><line x1="28.5217" x2="25.4637" y1="33.2442" y2="36.1371" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><circle cx="42.1795" cy="25.5733" r="2.3097" fill="none" stroke="#000" stroke-miterlimit="10" stroke-width="2"/><path fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M38.178,46.3319l3.4833-7.0075c-1.1148-2.5068-.9061-7.9142,0-8.8008.231-.2994,1.5794-1.4679,1.8826,2.0967l.8543,5.3663"/><line x1="45.2749" x2="44.3227" y1="46.4207" y2="41.3261" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><line x1="40.8806" x2="37.8226" y1="33.2442" y2="36.1371" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></g></symbol>
+<symbol id="idzie" viewBox="0 0 72 72"><g><ellipse cx="34.44" cy="10.67" rx="2.702" ry="2.719" fill="none" stroke="#000" stroke-miterlimit="10" stroke-width="2"/><path fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="m26.32 62.25c-0.09673 0.992 0.5172 1.804 1.365 1.804 0.8479 0 1.756-0.7868 2.016-1.749l4.941-18.23c0.2604-0.9619 0.9394-2.417 1.508-3.233l1.981-2.845c0.5682-0.8159 0.9939-2.299 0.9464-3.295l-0.4498-9.289-0.2873-4.827c-0.1187-1.99-1.837-3.656-3.819-3.656h-0.04666c-1.982 0-3.783 1.659-4.005 3.64l-0.4987 4.506z"/><path fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="m38.2 37.9 1.64 10.44c0.1539 0.985 0.7019 2.488 1.216 3.339l4.345 7.196c0.5137 0.8514 0.3272 1.957-0.416 2.455s-1.832 0.2505-2.421-0.5522l-4.745-6.466c-0.5884-0.8027-1.364-2.219-1.724-3.147l-1.984-5.123"/><path fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="m34.62 21.46 0.04927 5.664c0.0087 0.9969-0.1768 2.604-0.4117 3.573l-2.562 10.55"/></g></symbol>
+<symbol id="telefon" viewBox="0 0 72 72"><g><path fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m13.6707,21.3098c1.4142,9.8995,26.8701,35.3553,36.7696,36.7696,0,0,5.6569,0,8.4853-5.6569l-9.1924-9.1924-3.5355,3.5355c-7.0711-1.4142-19.799-14.1421-21.2132-21.2132l3.5355-3.5355-9.1924-9.1924c-5.6569,2.8284-5.6569,8.4853-5.6569,8.4853Z"/><path fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m13.6707,21.3098c1.4142,9.8995,26.8701,35.3553,36.7696,36.7696,0,0,5.6569,0,8.4853-5.6569l-9.1924-9.1924-3.5355,3.5355c-7.0711-1.4142-19.799-14.1421-21.2132-21.2132l3.5355-3.5355-9.1924-9.1924c-5.6569,2.8284-5.6569,8.4853-5.6569,8.4853Z"/></g></symbol>
+</svg>
+<div id="bar"><span>16 stron A4, wystarczy czarno-biały wydruk. W oknie drukowania można wybrać tylko potrzebne strony.</span><button onclick="print()">Drukuj</button></div>
+
+<section class="sheet">
+  <h1>Zeszyt przy stole</h1>
+  <p class="how" style="font-size:5.2mm;margin-top:3mm">Telefon uczy patrzeć i słuchać. Ręka, czytanie na głos i rozmowa potrzebują stołu, ołówka i kogoś obok.
+  Pięć do dziesięciu minut dziennie, jedna strona na raz.</p>
+  <h3>Zacznij od jednej minuty</h3>
+  <p>Wytnij ze strony 2 pięć kart: MAMA, LAMA, MAPA, KOT, DOM. Połóż je na stole i zapytaj: „Gdzie jest kot?”. Potem pokaż kartę i zapytaj: „Co tu jest napisane?”.
+  Nie podpowiadaj. Jeśli czyta, weź się za stronę 5. Jeśli zgaduje, zostańcie przy kartach.</p>
+  <h3>Co jest w środku</h3>
+  <table class="contents">
+    <tr><th>Strona</th><th>Zabawa</th><th>Jak często</th><th>Co mówi dorosły</th></tr>
+    <tr><td>2–4</td><td>Słowa i obrazki</td><td>5 minut dziennie</td><td>„Przeczytaj i połóż na obrazku”. Gdy się zatnie, zasłoń palcem drugą sylabę.</td></tr>
+    <tr><td>5</td><td>Przeczytaj i dorysuj</td><td>zdanie dziennie</td><td>Nic. Śmiech znaczy, że dobrze przeczytane.</td></tr>
+    <tr><td>6</td><td>Kto pierwszy w domu</td><td>4 razy po 15 minut</td><td>„Stoisz na trzech. Cztery, pięć!”, a nie „raz, dwa”.</td></tr>
+    <tr><td>7</td><td>Setka</td><td>po stronie 6</td><td>„O ile więcej? O cały rząd, czyli o dziesięć”.</td></tr>
+    <tr><td>8</td><td>Szlaczki i imię</td><td>rządek dziennie</td><td>„Od kropki, bez odrywania”.</td></tr>
+    <tr><td>9</td><td>Rysuj po kratkach</td><td>raz w tygodniu</td><td>„Policz kratki, zanim pociągniesz”.</td></tr>
+    <tr><td>10</td><td>Zegary</td><td>o tej godzinie</td><td>„Gdzie stoi mała wskazówka?”.</td></tr>
+    <tr><td>11</td><td>Ulica i 112</td><td>co kilka tygodni</td><td>Najpierw ty mówisz, co robisz. Potem mówi dziecko.</td></tr>
+    <tr><td>12–15</td><td>Słowa z „Pociągu”</td><td>5 minut dziennie</td><td>„Co tu jest napisane?”. Najpierw czarna sylaba, potem czerwona.</td></tr>
+    <tr><td>16</td><td>Miesiąc przy stole</td><td>na lodówkę</td><td>„Dziś już czytaliśmy, postaw kropkę”.</td></tr>
+  </table>
+  <h3>Dlaczego na papierze</h3>
+  <p>Około godziny takiej gry jak na stronie 6 poprawiło liczenie, czytanie cyfr i porównywanie liczb u przedszkolaków z uboższych rodzin (średnio 5,4 roku). Dziewięć tygodni później efekt nadal było widać.
+  Ta sama plansza z kolorami zamiast liczb nie dała nic
+  (<a href="https://pubmed.ncbi.nlm.nih.gov/18366429/">Ramani i Siegler, 2008</a>).</p>
+  <p>Przedszkolaki, które ćwiczyły litery ołówkiem, rozpoznawały je lepiej niż te, które pisały na ekranowej klawiaturze. Rysik na ekranie autorzy uznali za najmniej korzystny
+  (<a href="https://pubmed.ncbi.nlm.nih.gov/32038412/">Mayer i inni, 2020</a>).</p>
+  <p style="margin-top:auto;font-size:3.3mm;color:#4b5b58">Rysunki: <a href="https://openmoji.org/">OpenMoji</a>, licencja <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pl">CC BY-SA 4.0</a>.
+  Litery: <a href="https://software.sil.org/andika/">Andika</a>, SIL International, licencja OFL 1.1.</p>
+</section>
+
+<section class="sheet"><h2>Słowa wielkimi literami</h2><p class="how">Wytnij karty. Szukajcie słowa do obrazka, a potem tylko słów: „Podaj mi mapę”. MAMA, LAMA i MAPA różnią się jedną literą, więc zgadywanie po pierwszej nie wystarczy.</p><div class="grid cards" id="upper"></div></section>
+<section class="sheet"><h2>Te same słowa małymi literami</h2><p class="how">Najpierw szukajcie par: wielkie i małe. Potem zagrajcie w odkrywanie par z odwróconych kart.</p><div class="grid cards" id="lower"></div></section>
+<section class="sheet"><h2>Obrazki</h2><p class="how">Do kolorowania i do podpisywania. Kto już pisze, podpisuje obrazek ołówkiem.</p><div class="grid cards" id="pictures"></div></section>
+<section class="sheet"><h2>Przeczytaj i dorysuj</h2><p class="how">Dziecko czyta samo i dorysowuje to, co przeczytało. Dorosły zgaduje z rysunku, jakie było zdanie.</p><div class="grid draw" id="draw"></div></section>
+
+<section class="sheet">
+  <h2>Kto pierwszy w domu</h2>
+  <p class="how">Gra dla dwóch osób. Wytnij pionki albo weź guziki. Rzut monetą: orzeł to jedno pole, reszka to dwa.</p>
+  <div id="lanes"></div>
+  <div class="say">Najważniejsze: przy każdym kroku mówcie <b>liczbę, na której stoi pionek</b>. Stoisz na 3, wypadło 2, więc mówisz „cztery, pięć”, a nie „raz, dwa”.</div>
+  <div class="pawns"><span><svg class="pic"><use href="#kot"/></svg></span><span><svg class="pic"><use href="#sowa"/></svg></span><span><svg class="pic"><use href="#kura"/></svg></span><span><svg class="pic"><use href="#ryba"/></svg></span><p>Pionki do wycięcia</p></div>
+  <h3>Gdy jest już łatwo</h3>
+  <p>Wracajcie od dziesiątki do jedynki, mówiąc liczby wstecz. Przed rzutem zapytaj: „Ile ci brakuje do domu?”.
+  Zakryj jedną liczbę guzikiem: kto na niej stanie, mówi, co jest pod spodem.</p>
+  <h3>Dłuższa droga: do dwudziestu</h3>
+  <div class="twenty" id="twenty"></div>
+</section>
+
+<section class="sheet"><h2>Setka</h2><p class="how">Rzut kostką. Od jednego do pięciu: tyle pól do przodu, z głośnym mówieniem liczb. <b>Szóstka: zjazd o cały rząd w dół</b>, czyli o dziesięć (z 14 na 24). W ostatnim rzędzie szóstka nic nie daje. Kto pierwszy na stu?</p><div class="grid hundred" id="hundred"></div></section>
+<section class="sheet"><h2>Szlaczki i moje imię</h2><p class="how">Zacznij od kropki i jedź po śladzie bez odrywania ołówka. Dalej prowadź szlaczek bez śladu, do końca linii.</p><div class="rows" id="patterns"></div>
+  <h3>Moje imię</h3><p class="how">Dorosły pisze imię w pierwszej linijce, dziecko pod spodem.</p><div id="name"></div></section>
+<section class="sheet"><h2>Rysuj po kratkach</h2><p class="how">Przerysuj obrazek obok, licząc kratki. Na dole dorysuj zamkowi drugą połowę, jak w lustrze.</p><div class="rows" id="copy"></div></section>
+<section class="sheet"><h2>Zegary</h2><p class="how">Dorysuj wskazówki. Mała pokazuje godzinę, duża minuty. O pełnej godzinie duża stoi na dwunastce. Wpół do: duża na szóstce, a mała w połowie drogi do następnej godziny.</p><div class="grid clocks" id="clocks"></div></section>
+
+<section class="sheet">
+  <h2>Przez ulicę</h2>
+  <p class="how">Ćwiczcie na prawdziwym przejściu, z dorosłym za rękę. Najpierw dorosły mówi, co robi. Potem mówi dziecko, a dorosły sprawdza.</p>
+  <div class="steps">
+    <div><svg class="pic"><use href="#przejscie"/></svg>Stań przed krawężnikiem.</div>
+    <div><svg class="pic"><use href="#oko"/></svg>Popatrz w lewo, w prawo i jeszcze raz w lewo.</div>
+    <div><svg class="pic"><use href="#ucho"/></svg>Posłuchaj, czy coś jedzie.</div>
+    <div><svg class="pic"><use href="#idzie"/></svg>Idź spokojnie, bez biegania.</div>
+  </div>
+  <h2 style="margin-top:11mm">Dzwonię po pomoc: 112</h2>
+  <p class="how">Bawcie się na zabawkowym albo wyłączonym telefonie. Dorosły gra osobę z centrum pomocy. Prawdziwy numer jest tylko na prawdziwe niebezpieczeństwo.</p>
+  <div style="display:grid;grid-template-columns:1fr 42mm;gap:6mm;align-items:start">
+    <ol>
+      <li><div>Mówię, co się stało.</div></li>
+      <li><div>Mówię, jak się nazywam.<span class="blank"></span></div></li>
+      <li><div>Mówię, gdzie jestem: miasto, ulica, numer domu.<span class="blank"></span><span class="blank"></span></div></li>
+      <li><div>Odpowiadam na pytania i nie rozłączam się, dopóki nie usłyszę, że już można.</div></li>
+    </ol>
+    <div><svg class="pic" style="height:26mm;margin-bottom:5mm"><use href="#telefon"/></svg><div class="keys" id="keys"></div></div>
+  </div>
+  <h3>Numer do kogoś dorosłego, kto odbierze</h3>
+  <p class="how">Wybierajcie go palcem na papierowych klawiszach, aż dziecko zrobi to z pamięci.<span class="blank" style="margin-top:11mm"></span></p>
+</section>
+
+<section class="sheet"><h2>Słowa z „Pociągu”: pierwsze słowa</h2><p class="how">Wytnij karty. W rogu jest nazwa rozdziału, ta sama, którą gra pokazuje na liście stacji. Gdy pociąg dojedzie do rozdziału, dokładajcie karty po kolei, od lewej. Dziecko czyta czarną sylabę, potem czerwoną, na końcu całe słowo.</p><div class="grid cards train"></div></section>
+<section class="sheet"><h2>Słowa z „Pociągu”: KOT, DOM i BALON</h2><p class="how">Te sylaby kończą się spółgłoską: KOT, LON, MEK. Gdy słowo się zacina, zasłoń palcem wszystko poza pierwszą sylabą. Przeczytane karty odkładajcie na osobny stos.</p><div class="grid cards train"></div></section>
+<section class="sheet"><h2>Słowa z „Pociągu”: SZAL, CHMURA i DŁOŃ</h2><p class="how">CH, SZ, RZ i CZ to dwie litery, ale jeden dźwięk. Pokaż je razem jednym palcem.</p><div class="grid cards train"></div></section>
+<section class="sheet"><h2>Słowa z „Pociągu”: długie słowa</h2><p class="how">Wyklaszczcie sylaby, a potem przeczytajcie bez klaskania. Można rozciąć kartę między sylabami i złożyć słowo od nowa.</p><div class="grid cards train long"></div></section>
+
+<section class="sheet">
+  <h2>Miesiąc przy stole</h2>
+  <p class="how">Powieś na lodówce. Po każdym czytaniu dziecko stawia kropkę w swoim dniu.</p>
+  <table class="month" id="month"></table>
+  <h3>Co kiedy</h3>
+  <table>
+    <tr><th>Kiedy</th><th>Co</th><th>Jak</th></tr>
+    <tr><td>Codziennie</td><td>Karty, 5 minut</td><td>Pięć znanych słów i dwa nowe ze stron 12–15. Kończcie, zanim się znudzi.</td></tr>
+    <tr><td>Dwa razy w tygodniu</td><td>Liczby</td><td>„Kto pierwszy w domu” ze strony 6. Albo pokaż kilka palców i zapytaj: „Ile brakuje do dziesięciu?”.</td></tr>
+    <tr><td>Raz w tygodniu</td><td>Razem przy stole</td><td>Zabawa z telefonu. Przytrzymaj powitanie, podaj PIN i otwórz „Co dziecko robiło”.</td></tr>
+    <tr><td>W niedzielę</td><td>Dziesięć kart</td><td>Wylosujcie 10 kart, które już razem czytaliście. Dziecko czyta bez pomocy. Wpisz, ile było dobrze od razu.</td></tr>
+  </table>
+  <h3>Co mówi wynik z niedzieli</h3>
+  <p>Telefon wie, który obrazek dziecko wskazało, ale nie słyszy, czy przeczytało słowo. Dlatego liczy się ta próba z kartami.
+  <b>Osiem i więcej:</b> dołóżcie następne karty w kolejności. <b>Od pięciu do siedmiu:</b> jeszcze tydzień z tymi samymi.
+  <b>Mniej niż pięć:</b> wróćcie do pierwszych dwóch rozdziałów i czytajcie razem, na zmianę po jednej sylabie.</p>
+  <p>Opuszczony dzień niczego nie psuje. Nie nadrabiajcie go.</p>
+</section>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const pic = id => `<svg class="pic"><use href="#${id}"/></svg>`;
+const WORDS = ["mama","lama","mapa","kot","dom","nos","oko","sowa","koza","kura","ryba","lody"];
+$("upper").innerHTML = WORDS.map(w => `<div class="word">${w.toUpperCase()}</div>`).join("");
+$("lower").innerHTML = WORDS.map(w => `<div class="word">${w}</div>`).join("");
+$("pictures").innerHTML = WORDS.map(w => `<div>${pic(w)}</div>`).join("");
+// Słowa mówionych stacji sylab, rozdziałami trasy i w kolejności nauki. Każde ma jedną kartę.
+const CHAPTERS = [
+  ["MA LA TA PA","MA-MA LA-LA LA-MA TA-TA LA-TO MA-PA"],
+  ["KO RY BU ŻA","SO-WA RY-BA KU-RA BU-DA KU-LA KO-ŁO NU-TA KO-ZA WO-DA KO-TY SO-WY LI-SY RA-KI ŻA-BA LO-DY BU-TY RU-RA SZA-FA"],
+  ["ma la ko","MA-LI-NY KO-RO-NY JA-GO-DA BA-TE-RIA KO-TA-RA KA-ME-RA KA-RE-TA GI-TA-RA ŻY-RA-FA SA-ŁA-TA CE-BU-LA ŁO-PA-TA"],
+  ["KOT DOM LIS","BA-LON MO-TYL WA-GON DO-MEK KOT KOC LAS LIS BA-NA-NY MA-LI-NA KO-RO-NA RA-KIE-TA KU-BEK PA-JĄK RO-WER ZE-GAR PIŁ-KA ŁÓŻ-KO LAM-PA ŁÓD-KA SA-MO-LOT MO-TY-LEK PA-RA-SOL KA-NA-PA DOM DYM NOS SOK RAK"],
+  ["CHMU SZAL ŚWIN","CZAP-KA CHMU-RA SZKO-ŁA RZE-KA SŁOŃ-CE DRZE-WO GÓ-RA PO-CIĄG PU-DEŁ-KO KA-PE-LUSZ KA-NA-REK PA-PU-GA TE-LE-FON PO-MI-DOR TU-LI-PAN BU-TEL-KA MAK SER SZAL MYSZ PIES KSIĄŻ-KA PLE-CAK NA-MIOT ŚWIN-KA STOP DŁOŃ DZWON GWIAZ-DA GNIAZ-DO"],
+  ["PO-MI-DO-RY","SŁO-NECZ-KO KRO-KO-DYL BAŁ-WA-NEK AU-TO-BUS PO-MI-DO-RY TE-LE-FO-NY TU-LI-PA-NY PA-RA-SO-LE SA-MO-LO-TY KA-PE-LU-SZE PI-RA-MI-DA KA-RU-ZE-LA BA-LE-RI-NA KA-LO-RY-FER CZE-KO-LA-DA GA-LA-RET-KA HU-LAJ-NO-GA PA-RA-SOL-KA BU-TE-LECZ-KA WA-LI-ZECZ-KA"]
+];
+document.querySelectorAll(".train").forEach((page,i) => page.innerHTML = (i ? [CHAPTERS[i+2]] : CHAPTERS.slice(0,3)).map(([title,words]) =>
+  words.split(" ").map(word => `<div><small>${title}</small><div class="word">${
+    word.split("-").map((part,k) => k%2 ? `<i>${part}</i>` : part).join("")}</div></div>`).join("")).join(""));
+$("month").innerHTML = `<tr>${["","Pn","Wt","Śr","Cz","Pt","So","Nd","Niedziela: dobrze z 10"].map(d => `<th>${d}</th>`).join("")}</tr>`
+  + [1,2,3,4,5].map(week => `<tr><td><b>${week}.</b></td>${"<td></td>".repeat(8)}</tr>`).join("");
+$("draw").innerHTML = [["kot","Kot ma buty."],["ryba","Ryba ma wąsy."],["sowa","Sowa ma lody."],["koza","Koza ma korale."],["lama","Lama ma balon."],["dom","Na domu jest kura."]]
+  .map(([id,text]) => `<div class="box">${pic(id)}<div class="line">${text}</div></div>`).join("");
+const numbers = n => Array.from({length:n},(_,i) => `<div>${i+1}</div>`).join("");
+$("twenty").innerHTML = numbers(20);
+$("hundred").innerHTML = numbers(100);
+$("lanes").innerHTML = ["kot","sowa"].map(who =>
+  `<div class="lane"><div class="end">${pic(who)}</div>${numbers(10)}<div class="end">${pic("dom")}</div></div>`).join("");
+
+$("keys").innerHTML = [..."123456789*0#"].map(k => `<div>${k}</div>`).join("");
+
+// Szlaczek: powtarzany kawałek ścieżki, ślad na dwóch trzecich linii, dalej sama linia.
+const repeat = (n,piece) => Array.from({length:n},(_,i) => piece(i)).join("");
+const PATTERNS = [
+  repeat(12,i => `M${4+i*10} 1V15`),
+  repeat(12,i => `M${4+i*10} 15l6 -14`),
+  "M4 15" + repeat(10,() => "l6 -14l6 14"),
+  "M4 15" + repeat(8,() => "v-13h7.5v13h7.5"),
+  "M4 15" + repeat(10,() => "c0 -18 12 -18 12 0"),
+  "M4 1" + repeat(10,() => "c0 18 12 18 12 0"),
+  "M4 8" + repeat(6,() => "c4 -9 6 -9 10 0s6 9 10 0"),
+  "M4 14" + repeat(8,() => "c14 0 17 -13 10 -13s-6 13 5 13")
+];
+$("patterns").innerHTML = PATTERNS.map(d => {
+  const [,x,y] = d.match(/^M(\S+) ([\d.]+)/);
+  return `<svg viewBox="0 0 186 17"><path d="M0 16.4H186" stroke="#b9c5c2" stroke-width=".3"/><path d="${d}" fill="none" stroke="#6b7a77" stroke-width=".9" stroke-dasharray="1.6 1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${x}" cy="${y}" r="1.3" fill="#1d2b29"/></svg>`;
+}).join("");
+$("name").innerHTML = `<svg viewBox="0 0 186 15" style="display:block;margin-bottom:4mm"><path d="M0 1H186M0 14H186" stroke="#8b9895" stroke-width=".3"/><path d="M0 7.5H186" stroke="#b9c5c2" stroke-width=".3" stroke-dasharray="2 2"/></svg>`.repeat(3);
+
+const net = (cols,rows) => `<path d="${repeat(cols+1,i => `M${i} 0V${rows}`)}${repeat(rows+1,i => `M0 ${i}H${cols}`)}" stroke="#9fb0ac" stroke-width=".035"/>`;
+const board = (cols,shape="",axis="") => `<svg viewBox="-.1 -.1 ${cols+.2} 8.2" style="width:${cols*8.6}mm;height:70mm">${net(cols,8)}<path d="${shape}" fill="none" stroke="#1d2b29" stroke-width=".13" stroke-linejoin="round" stroke-linecap="round"/>${axis}</svg>`;
+$("copy").innerHTML = [
+  "M1 7V4L4 1L7 4V7ZM3 7V5H5V7",
+  "M1 5H7L6 7H2ZM4 5V1L7 4H4"
+].map(shape => `<div class="pair">${board(8,shape)}${board(8)}</div>`).join("")
+  + `<div class="pair" style="justify-content:center">${board(16,"M8 2H7V1H6V2H5V1H4V4H3V3H2V4H1V7H8M8 5H7V7M2 5H3V6H2ZM5 5V4H6V5Z","<path d='M8 0V8' stroke='#0c5f54' stroke-width='.09' stroke-dasharray='.25 .18'/>")}</div>`;
+
+const dial = () => `<svg viewBox="-50 -50 100 100"><circle r="47" fill="none" stroke="#1d2b29" stroke-width="2"/>${
+  repeat(60,i => `<path d="M0 -44V${i%5 ? -42 : -40}" transform="rotate(${i*6})" stroke="#1d2b29" stroke-width="${i%5 ? .6 : 1.4}"/>`)}${
+  repeat(12,i => { const a = (i+1)*Math.PI/6; return `<text x="${(32.5*Math.sin(a)).toFixed(1)}" y="${(3.6-32.5*Math.cos(a)).toFixed(1)}" text-anchor="middle" font-family="Andika" font-size="10">${i+1}</text>`; })}<circle r="1.8"/></svg>`;
+$("clocks").innerHTML = [["7:00","wstaję"],["8:00","śniadanie"],["12:00","obiad"],["3:00","podwórko"],["6:00","kolacja"],["8:00","spać"],["7:30","wychodzimy"],["4:30","bajka"],["6:30","kąpiel"]]
+  .map(([time,what]) => `<div>${dial()}<div class="line" style="line-height:1.15">${time}</div>${what}</div>`).join("");
+
+document.querySelectorAll(".sheet").forEach((sheet,i) => sheet.dataset.page = i+1);
+</script>
+</body>
+</html>

@@ -140,26 +140,66 @@
     if (earlier !== undefined) return earlier;
     return orderedIds[(pos + 1) % orderedIds.length];
   }
+  // Zaliczona plansza wraca po 1, 3, 7 i 21 dniach, najwyżej jedna dziennie, na początek wizyty.
+  // Powtórka nie wyprzedza trasy: plansza zaliczona za pierwszym brakiem czeka, aż dziecko do niej dojdzie.
+  // `reviews` pamięta dla każdej dzień ostatniego spotkania i liczbę ukończonych powtórek.
+  const REVIEW_AFTER = [1, 3, 7, 21];
+  function dueReview(state, ids, done) {
+    const today = Math.floor(Date.now() / 86400000);
+    const met = state.reviews ||= {};
+    for (const id of done) met[id] ||= [today, 0];
+    if (state.reviewDay === today) return undefined;
+    const late = id => today - met[id][0] - REVIEW_AFTER[Math.min(met[id][1], 3)];
+    const gap = ids.findIndex(id => !done.has(id));
+    const due = ids.slice(0, gap < 0 ? ids.length : gap).filter(id => late(id) >= 0).sort((a, b) => late(b) - late(a))[0];
+    if (due === undefined) return undefined;
+    state.reviewDay = met[due][0] = today;
+    return due;
+  }
   // Wspólna trasa gry: `gap` to najniższy brak do nadrobienia przy tym uruchomieniu (tylko gdy zestaw
   // poziomów się zmienił albo zapis powstał przed tą zasadą), a `next` przeskakuje zaliczone poziomy.
-  // Bez braków oba zwracają undefined i gra idzie swoją zwykłą drogą (warsztat, mecz, powtórka).
+  // Bez braków i powtórek oba zwracają undefined i gra idzie swoją zwykłą drogą (warsztat, mecz, powtórka).
   // `course` to lista id albo liczba poziomów 1..N, bez trybów swobodnych; `solved` to żywa kolekcja.
-  function track(state, course, solved) {
-    const ids = typeof course === "number" ? Array.from({ length: course }, (_, i) => i + 1) : course;
+  // `review` włączają gry, w których jest co zapamiętać (słowa, liczby, godziny).
+  function track(state, course, solved, { review = false } = {}) {
+    const ids = listOf(course), solvedSet = follow(course, solved);
     const missing = () => {
-      const done = new Set(typeof solved === "function" ? solved() : solved);
+      const done = solvedSet();
       return ids.filter(id => !done.has(id));
     };
     const sig = hashList(ids);
     const changed = state.courseSig !== sig;
     state.courseSig = sig;
+    let due = review && !changed ? dueReview(state, ids, solvedSet()) : undefined;
     return {
-      gap: changed ? missing()[0] : undefined,
+      gap: changed ? missing()[0] : due,
       next(id) {
+        if (id === due) {
+          state.reviews[id][1]++;
+          due = undefined;
+        }
         const left = missing();
         return left.find(other => ids.indexOf(other) > ids.indexOf(id)) ?? left[0];
       }
     };
+  }
+  const listOf = course => typeof course === "number" ? Array.from({ length: course }, (_, i) => i + 1) : course;
+  // Ile plansz trasy jest już zaliczonych. Wie to tylko gra, a rodzic widzi w telefonie „Waga: 23 z 80”.
+  // `read`: plansze, których nie da się zaliczyć bez czytania, gdy resztę trasy dziecko przejdzie samym słuchaniem.
+  let progress, reported;
+  function follow(course, solved, read) {
+    const ids = listOf(course), solvedSet = () => new Set(typeof solved === "function" ? solved() : solved);
+    progress = () => {
+      const done = solvedSet(), count = list => list.filter(id => done.has(id)).length;
+      return [count(ids), ids.length, read ? count(read) : -1];
+    };
+    return solvedSet;
+  }
+  function report() {
+    const now = progress?.();
+    if (!now || String(now) === reported) return;
+    reported = String(now);
+    window.KidsBridge?.reportCourse?.(...now);
   }
   function reconcilePack(state, levelKeys) {
     const sig = hashList(levelKeys);
@@ -196,5 +236,6 @@
     const key = levelKeys[idx];
     if (key && !state.solvedKeys.includes(key)) state.solvedKeys.push(key);
   }
-  window.KidsCourse = { signature: hashList, firstUnsolved, nextUnsolved, track, reconcilePack, markSolvedKey };
+  window.KidsCourse = { signature: hashList, firstUnsolved, nextUnsolved, track, follow, report, reconcilePack, markSolvedKey };
+  window.addEventListener("load", report); // także to, co było zaliczone wcześniej
 })();

@@ -17,7 +17,7 @@ Każda gra musi spełnić **wszystkie** punkty przed wgraniem na telefon:
 
 ### Lista czerwonych flag — błędy ZAKAZANE (każdy = natychmiastowe odrzucenie gry!)
 
-| Zakazany wzorzec (realnie wykryty w audycie 52 gier; dziś katalog ma 53) | Jak robić dobrze |
+| Zakazany wzorzec (realnie wykryty w audycie 52 gier; dziś katalog ma 61) | Jak robić dobrze |
 |---|---|
 | **Start w celu / cutscenka** (skrzynia już wisi nad barką, przycisk „Podnieś” odpala animację) | Start przy wieży → dziecko podnosi, przesuwa na żywo (widzi narastający przechył), stawia i odczepia hak |
 | **Strategia „wszystko na maksa”** (szerokie nogi + maks przeciwwaga, wszystko ON, maks zwojów, stal wszędzie) | Każde „za dużo” ma fizyczną cenę: przechył w tył przy pustym haku, zalana łąka, grzanie cewki, przepalenie 6V, ciężar własny stali, budżet |
@@ -26,9 +26,9 @@ Każda gra musi spełnić **wszystkie** punkty przed wgraniem na telefon:
 | **Lektor zdradza ruch, powtarza instrukcję na każdej planszy lub podwójnie chwali** | Pokaż zjawisko obrazem i dźwiękiem. Stałą instrukcję czytaj najwyżej na dwóch różnych planszach podczas jednej wizyty. Po resecie pomiń znaną instrukcję. Zachowaj odczyt nowego celu i powtórki na żądanie. Stosuj [zasady lektora z pkt 6](../AGENTS.md#zasady-projektowania-gier-html5-obowiązkowe). |
 | **Jednoczynnościowa układanka zamiast odkrywania** („pchnij raz tłok → konfetti!”) | **Wieloetapowe konstruowanie i naprawa:** dziecko samo wymienia części w przekroju (powietrze vs olej, cylindry, zawór zwrotny, sprężyna bezpieczeństwa) |
 | **Karanie poprawnej fizyki** (pływająca miska odrzucona, sprytna trasa do dzwonka zignorowana, zestaw bez wiatraka odrzucony) | Warunek wygranej ZAWSZE wynika z modelu fizycznego/logicznego, nigdy ze sztywnego ID rozwiązania autora |
-| **Rząd podpisanych przycisków dla 5-latka** (`Zawór L`, `Brama P`, `Tłok A`) | Dotykaj i przeciągaj bezpośrednio bramę, koło zaworu, statek, wózek, nogi, strzykawkę na scenie |
+| **Rząd podpisanych przycisków dla 5-latka** (`Zawór L`, `Brama P`, `Tłok A`) | Dotykaj i przeciągaj bezpośrednio bramę, koło zaworu, statek, wózek, nogi, strzykawkę na scenie. Przycisk, który zostaje, mówi rysunkiem malowanym tym samym kodem co plansza. Samo słowo na przycisku albo wolty, waty i stopnie na pierwszej planszy zatrzymuje Flow 1 |
 | **Niesprawdzona geometria poziomów** (statek za szeroki na metę, łódź szersza niż szczelina) | Każdy poziom L1..N przechodzi automatyczny solver/test E2E w Chromium zanim kod trafi do repo |
-| **Zatruwanie `MasteryRules`** (4× L1 albo 24× klik „Zrobione!” nabija „Opanowane”) | Wymagane różne poziomy samodzielnie; aktywności bez weryfikacji logują `level=0` |
+| **Zatruwanie `MasteryRules`** (4× L1 albo 24× klik „Zrobione!” nabija „Opanowane”) | Liczy się połowa różnych plansz całej trasy (`KidsCourse`), a zgadywanie nie zalicza plansz; aktywności bez weryfikacji logują `level=0` |
 
 ## 2. 12-punktowa rubryka oceny (0 / 1 / 2 na oś, max 24, próg ≥ 18)
 
@@ -53,13 +53,14 @@ Oznaczone ⚠️ są kryteriami **auto-fail** (wynik `0` blokuje wydanie niezale
 |---|---|---|---|
 | **Fizyka, mechanika i inżynieria** | `port-i-dzwig`, `kola-zebate`, `rzeka-i-sluza`, `stocznia-i-lodz`, `koparka-hydrauliczna`, `mosty-i-kratownice`, `wahadlo-przesylka`, `wynalazki-misia` | 8 | Czy dziecko zmienia tylko jeden warunek, przewiduje skutek i koryguje konstrukcję? |
 | **Elektryczność, magnetyzm i energia** | `warsztat-elektryka`, `elektromagnes-zlomowisko`, `wiatrak-i-pradnica` | 3 | Czy potrafi wskazać całą drogę prądu na papierowym modelu? |
-| **Optyka, kosmos, Ziemia i biologia** | `teatr-cieni`, `lustra-i-peryskop`, `kosmodrom-orbity`, `fabryka-pogody`, `piaskownica-materialow`, `cialo-i-roslina` | 6 | Czy potrafi odwrócić zmianę położenia cienia i opisać, co zmieniło? |
+| **Chemia** | `atomy-na-lodzie` | 1 | Czy z plasteliny i patyczków ułoży cząsteczkę bez wolnych wiązań i powie, dlaczego jest gotowa? |
+| **Optyka, kosmos, Ziemia i biologia** | `teatr-cieni`, `lustra-i-peryskop`, `kosmodrom-orbity`, `fabryka-pogody`, `piaskownica-materialow`, `cialo-i-roslina`, `kto-kogo-karmi`, `szkielet-pod-ziemia` | 8 | Czy potrafi odwrócić zmianę położenia cienia i opisać, co zmieniło? |
 | **Akustyka, twórczość i misje poza ekranem** | `wnetrze-pianina`, `warsztat-tworczy`, `misje-poza-ekranem` | 3 | Czy odtwarza kierunek dźwięków albo sprawdza własny wariant? Misje poza ekranem mają wyłącznie samoocenę. |
 | **Geografia i świat** | `geografia-mario`, `wyspy-i-gory` | 2 | Czy rozpoznaje ten sam teren na mapie o innej skali? |
-| **Logika, dedukcja, uwaga i odwrócenie ról** | `wyjedz-autkiem`, `szachy-mario`, `warcaby-trener`, `cztery-w-rzedzie`, `przeprawa-rzeka`, `przelewanie-butelek`, `pomoz-robotowi`, `kolorowe-szybki`, `doprowadz-wode`, `labirynt-palcem`, `tangram-ksztalty`, `sudoku-mario`, `klocki-mario`, `wieza-rur`, `skarb-mario`, `akademia-detektywa`, `zmien-regule`, `popraw-misia` | 18 | Czy odnajduje pierwszy błędny krok lub poprawne rozwiązanie inne niż podane w przykładzie? |
-| **Matematyka konkretna, algebra, czas i ekonomia** | `waga-z-klockami`, `sad-i-skrzynki`, `krojownia-ulamki`, `wzory-i-rytmy`, `policz-zwierzatka`, `zegar-i-dzien`, `port-przedsiebiorcy` | 7 | Czy zachowuje liczbę po zmianie układu przedmiotów albo sposobu zapłaty? |
-| **Czytanie i język angielski (PL/EN)** | `pociag-glosek`, `czytanie-przygoda`, `slowka-mario` | 3 | Czy rozumie znane słowo po zamianie obrazków miejscami? |
-| **Pamięć, symetria, rozgrzewka (*starter*)** | `lustro-kolorow`, `uloz-obrazek`, `znajdz-pary` | 3 | Czy znajduje parę przy innym układzie kropek albo rozpoznaje odbicie po zmianie odległości od osi? |
+| **Logika, dedukcja, uwaga i odwrócenie ról** | `wyjedz-autkiem`, `szachy-mario`, `warcaby-trener`, `cztery-w-rzedzie`, `przeprawa-rzeka`, `przelewanie-butelek`, `pomoz-robotowi`, `kolorowe-szybki`, `doprowadz-wode`, `labirynt-palcem`, `tangram-ksztalty`, `sudoku-mario`, `klocki-mario`, `wieza-rur`, `skarb-mario`, `akademia-detektywa`, `zmien-regule`, `popraw-misia`, `niespodzianka`, `budowle-i-cienie` | 20 | Czy odnajduje pierwszy błędny krok lub poprawne rozwiązanie inne niż podane w przykładzie? |
+| **Matematyka konkretna, algebra, czas i ekonomia** | `waga-z-klockami`, `sad-i-skrzynki`, `krojownia-ulamki`, `wzory-i-rytmy`, `policz-zwierzatka`, `zegar-i-dzien`, `port-przedsiebiorcy`, `winda-i-pietra` | 8 | Czy zachowuje liczbę po zmianie układu przedmiotów albo sposobu zapłaty? |
+| **Czytanie i język angielski (PL/EN)** | `pociag-glosek`, `czytanie-przygoda`, `slowka-mario`, `film-misia`, `wieza-muzykantow`, `znajdz-pary` | 6 | Czy rozumie znane słowo po zamianie obrazków miejscami i dobiera do usłyszanego słowa inne na tę samą głoskę? |
+| **Pamięć, symetria, rozgrzewka (*starter*)** | `lustro-kolorow`, `uloz-obrazek` | 2 | Czy rozpoznaje odbicie po zmianie odległości od osi? |
 
 ## 4. Kolejne kierunki rozwoju (po obserwacji telemetrii)
 

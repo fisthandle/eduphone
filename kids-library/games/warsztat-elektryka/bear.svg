@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="150" viewBox="0 0 300 150">
+  <!-- Miś w trzech pozach obok siebie: smutny, wesoły, zdziwiony w drzwiach. Siedzi na dolnej krawędzi. Rysunek własny. -->
+  <defs>
+    <radialGradient id="fur" cx=".4" cy=".28" r=".78"><stop offset="0" stop-color="#f8ba69"/><stop offset=".68" stop-color="#cd7938"/><stop offset="1" stop-color="#96441d"/></radialGradient>
+    <radialGradient id="belly" cx=".45" cy=".3" r=".75"><stop offset="0" stop-color="#ffe9bf"/><stop offset="1" stop-color="#eebf83"/></radialGradient>
+    <linearGradient id="scarf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4bbce8"/><stop offset="1" stop-color="#1a7fb6"/></linearGradient>
+    <g id="ears"><g fill="url(#fur)" stroke="#6b3419" stroke-width="2.600"><circle cx="24" cy="27" r="12.500"/><circle cx="76" cy="27" r="12.500"/></g><g fill="#803e29"><circle cx="24" cy="27" r="6.800"/><circle cx="76" cy="27" r="6.800"/></g></g>
+    <g id="head">
+      <path d="M17 50C17 28 32 18 50 18S83 28 83 50C84 79 16 79 17 50Z" fill="url(#fur)" stroke="#6b3419" stroke-width="2.600"/>
+      <path d="M31 27q7 -6 16 -6" fill="none" stroke="#ffe0a6" stroke-width="3.400" stroke-linecap="round" opacity=".8"/>
+      <g fill="#ff9775" opacity=".9"><ellipse cx="28" cy="54" rx="5.500" ry="3.200"/><ellipse cx="72" cy="54" rx="5.500" ry="3.200"/></g>
+      <ellipse cx="50" cy="57" rx="15.500" ry="11" fill="url(#belly)"/>
+      <path d="M44 52C44 47.500 56 47.500 56 52Q50 60.500 44 52" fill="#3c271c"/><path d="M47 50.500q2 -1.300 5 -.6" stroke="#fff" stroke-width="1.300" fill="none" stroke-linecap="round" opacity=".7"/>
+    </g>
+    <g id="scarfs"><path d="M28 68Q50 80 72 68L74 77Q50 90 26 77Z" fill="url(#scarf)" stroke="#12567f" stroke-width="2.200" stroke-linejoin="round"/></g>
+    <g id="feet"><g fill="url(#fur)" stroke="#6b3419" stroke-width="2.600"><ellipse cx="27" cy="136" rx="17" ry="13"/><ellipse cx="73" cy="136" rx="17" ry="13"/></g><g fill="#f3c98d"><ellipse cx="26" cy="137" rx="9.500" ry="7.500"/><ellipse cx="74" cy="137" rx="9.500" ry="7.500"/></g></g>
+    <g id="body"><path d="M31 68Q12 142 50 146Q88 142 69 68Z" fill="url(#fur)" stroke="#6b3419" stroke-width="2.600"/><ellipse cx="50" cy="118" rx="18.500" ry="21" fill="url(#belly)"/></g>
+  </defs>
+  <!-- Smutny: łapki na kolanach -->
+  <g>
+    <use href="#body"/><use href="#feet"/>
+    <g fill="url(#fur)" stroke="#6b3419" stroke-width="2.600"><path d="M30 86Q13 98 20 120Q25 127 32 121Q30 106 38 94Z"/><path d="M70 86Q87 98 80 120Q75 127 68 121Q70 106 62 94Z"/></g>
+    <use href="#ears"/><use href="#head"/><use href="#scarfs"/><path d="M61 76L73 102L62 106L53 81Z" fill="url(#scarf)" stroke="#12567f" stroke-width="2.200" stroke-linejoin="round"/>
+    <g fill="#33180f"><ellipse cx="37" cy="45" rx="3.700" ry="4.700"/><ellipse cx="63" cy="45" rx="3.700" ry="4.700"/></g><g fill="#fff"><circle cx="38.200" cy="43.200" r="1.500"/><circle cx="64.200" cy="43.200" r="1.500"/></g>
+    <path d="M30 37l9 -3M70 37l-9 -3" stroke="#6b3419" stroke-width="2.400" stroke-linecap="round"/><path d="M44 65.500Q50 61 56 65.500" fill="none" stroke="#562c19" stroke-width="2.200" stroke-linecap="round"/>
+  </g>
+  <!-- Wesoły: łapki w górze -->
+  <g transform="translate(100)">
+    <g fill="url(#fur)" stroke="#6b3419" stroke-width="2.600"><path d="M33 92Q12 86 5 62Q5 51 15 54Q24 70 42 82Z"/><path d="M67 92Q88 86 95 62Q95 51 85 54Q76 70 58 82Z"/></g>
+    <use href="#body"/><use href="#feet"/><use href="#ears"/><use href="#head"/><use href="#scarfs"/><path d="M61 76L73 102L62 106L53 81Z" fill="url(#scarf)" stroke="#12567f" stroke-width="2.200" stroke-linejoin="round"/>
+    <g fill="none" stroke="#33180f" stroke-width="3" stroke-linecap="round"><path d="M32 46Q37 39 42 46"/><path d="M58 46Q63 39 68 46"/></g>
+    <path d="M42 61Q50 65 58 61Q57 71 50 71Q43 71 42 61Z" fill="#7a2a22" stroke="#562c19" stroke-width="1.800" stroke-linejoin="round"/><path d="M46.500 68.500Q50 65.500 53.500 68.500Q50 71 46.500 68.500Z" fill="#ff8f86"/>
+  </g>
+  <!-- W drzwiach: stoi i macha -->
+  <g transform="translate(200)">
+    <g fill="url(#fur)" stroke="#6b3419" stroke-width="2.600"><path d="M67 92Q88 86 95 62Q95 51 85 54Q76 70 58 82Z"/><path d="M33 134h15v13q-9 4 -18 0ZM52 134h15l3 13q-9 4 -18 0Z"/></g>
+    <use href="#body"/><path d="M30 86Q13 98 20 120Q25 127 32 121Q30 106 38 94Z" fill="url(#fur)" stroke="#6b3419" stroke-width="2.600"/>
+    <use href="#ears"/><use href="#head"/><use href="#scarfs"/>
+    <g fill="#33180f"><ellipse cx="37" cy="45" rx="3.900" ry="5"/><ellipse cx="63" cy="45" rx="3.900" ry="5"/></g><g fill="#fff"><circle cx="38.200" cy="43" r="1.600"/><circle cx="64.200" cy="43" r="1.600"/></g>
+    <path d="M42 61Q50 65 58 61Q57 71 50 71Q43 71 42 61Z" fill="#7a2a22" stroke="#562c19" stroke-width="1.800" stroke-linejoin="round"/>
+  </g>
+</svg>

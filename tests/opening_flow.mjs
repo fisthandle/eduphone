@@ -30,7 +30,7 @@ export async function openingFlow(browser, {attachKidsEnv, startGame, closeGuide
     assert(!await reading.page.locator("#kidsStart").count(), "Wskazówka otworzyła kartę");
     await reading.page.close();
 
-    const last = await open("czytanie-przygoda", {level:16, done:(1<<15)-1});
+    const last = await open("czytanie-przygoda", {level:16, done:Array.from({length:60},(_,i) => i+1).filter(id => id!==16)});
     assert(last.goal.includes("dotknij"), "Na początku L16 wybiera się przedmiot dotykiem");
     const [x,y] = await last.page.evaluate(() => {
       const key = props.find(p => p.type === "key" && p.color === "blue" && p.row === mission().table);
@@ -43,15 +43,18 @@ export async function openingFlow(browser, {attachKidsEnv, startGame, closeGuide
 
     for (const [level, word, help] of [[17,"mapa",true],[6,"koc",false]]) {
       const train = await open("pociag-glosek", {lang:"en",level,completed:[]}, help);
-      assert(train.lines()[0].lang === "en-US" && !train.goal.toLowerCase().includes(word)
+      assert(train.lines()[0].lang === "pl-PL" && !train.goal.toLowerCase().includes(word)
         && train.lines().at(-1)?.text === word, "Pociąg pokazał odpowiedź lub urwał polecenie " + word);
       await train.page.close();
     }
 
-    const quiz = await open("geografia-mario", {mode:"quiz",scope:"europe"}, true);
-    const place = await quiz.page.textContent("#bannerTxt");
-    assert(quiz.goal !== place && quiz.lines().at(-1)?.text === place, "Graj urywa pytanie w atlasie");
-    await quiz.page.close();
+    // Dawny zapis z quizem otwiera kolorową mapę, a pomoc nie powtarza jej celu. Wyprawa zaczyna się pytaniem o miejsce.
+    const map = await open("geografia-mario", {mode:"quiz",scope:"europe"}, true);
+    assert(map.lines().filter(line => line.text === map.goal).length === 1 && await map.page.isVisible("#shelf [data-paint]"), "Graj powtarza cel kolorowej mapy");
+    await map.page.tap('[data-mode="trip"]');
+    const place = await map.page.textContent("#bannerTxt");
+    assert(map.goal !== place && map.lines().at(-1)?.text === place, "Wyprawa nie zaczyna się pytaniem o miejsce");
+    await map.page.close();
 
     for (const level of [1,3]) {
       const bear = await open("popraw-misia", {level, done:[1,2].slice(0,level-1)});
@@ -70,14 +73,16 @@ export async function openingFlow(browser, {attachKidsEnv, startGame, closeGuide
     await crown.page.close();
 
     const retry = await open("zmien-regule", {level:2, done:[1]});
-    for (let i=0; i<3; i++) {
+    // Po pomyłce seria rusza od nowa z regułą. Drugi błąd zaraz po pierwszym już milczy, trzeci proponuje łatwiejszą planszę.
+    for (const said of [2,2,3]) {
       await retry.page.clock.fastForward(1100);
       const wrong = await retry.page.evaluate(() => 1-step().card.shape);
       await retry.page.tap('[data-choice="'+wrong+'"]');
+      assert(retry.lines().length === said, "Zmień Regułę po błędzie: wypowiedzi "+retry.lines().length+" zamiast "+said);
     }
     await retry.page.tap("#play");
-    assert(retry.lines().length === 3 && retry.lines().at(-1).text === retry.goal,
-      "Regułę powtarzamy po powrocie z propozycji ułatwienia, nie po każdym błędzie");
+    assert(retry.lines().length === 4 && [1,3].every(i => retry.lines()[i].text === retry.goal),
+      "Regułę słychać po pierwszym błędzie i po powrocie z propozycji ułatwienia");
     await retry.page.close();
 
     for (const help of [false,true]) {

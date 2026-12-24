@@ -324,7 +324,21 @@ function playSfx(kind) {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state === "suspended") audioCtx.resume();
     const t = audioCtx.currentTime;
-    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    const g = audioCtx.createGain();
+    if (kind === "squish") {
+      // Mokre mlaśnięcie to szum w wąskim paśmie, a nie nuta z oscylatora.
+      const noise = audioCtx.createBufferSource(), band = audioCtx.createBiquadFilter();
+      noise.buffer = audioCtx.createBuffer(1, Math.ceil(audioCtx.sampleRate*0.22), audioCtx.sampleRate);
+      noise.buffer.getChannelData(0).forEach((_, i, data) => { data[i] = Math.random()*2-1; });
+      band.type = "bandpass"; band.Q.value = 3;
+      band.frequency.setValueAtTime(380, t); band.frequency.exponentialRampToValueAtTime(1250, t + 0.09); band.frequency.exponentialRampToValueAtTime(520, t + 0.21);
+      g.gain.setValueAtTime(0.001, t); g.gain.exponentialRampToValueAtTime(0.32, t + 0.03); g.gain.exponentialRampToValueAtTime(0.09, t + 0.09);
+      g.gain.exponentialRampToValueAtTime(0.26, t + 0.13); g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      noise.connect(band); band.connect(g); g.connect(audioCtx.destination);
+      noise.start(t);
+      return;
+    }
+    const o = audioCtx.createOscillator();
     if (kind === "splash") {
       o.type = "sine"; o.frequency.setValueAtTime(320, t); o.frequency.exponentialRampToValueAtTime(115, t + 0.16);
       g.gain.setValueAtTime(0.14, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
@@ -393,7 +407,7 @@ function message(key, duration = 3) {
 }
 function miss(key) {
   mistakes++;
-  action("retry", {reason:key});
+  action("retry", {reason:key, failed:key !== "missing"});
   message(key);
   guard.recordMiss();
 }
@@ -897,24 +911,31 @@ function drawTank() {
   if (drag?.key === "item") drawTankObject(state.items[drag.i].id,drag.px,drag.py);
 }
 
-// A fixed amount of clay forms an open U. Thinner than the material limit,
-// the wall ruptures. Success depends only on the loaded freeboard and leaks.
+// Plasteliny jest zawsze tyle samo, więc im dłuższy obrys łódki, tym cieńsza ścianka. Pękłaby przy 389,
+// dlatego lepienie staje na 380. O wygranej decyduje już tylko to, czy ścianka z ciężarkiem wystaje z wody.
+const CLAY = 2100, LONGEST = 380;
 function newClay() {
-  return {width:112, height:42, cargo:false, bottom:0, water:0};
+  return {width:112, height:42, cargo:false, bottom:0, water:0, squeezed:0, fall:null};
 }
-function clayPhysics() {
-  const {width:w,height:h,cargo} = state;
-  const thickness = 2100/(w+2*h);
-  const draft = (3800+(cargo ? 1800 : 0))/w;
-  return {thickness, draft, leak:thickness<5.4 || draft>=h};
+function mould(width,height) {
+  state.height = clamp(height,23,110);
+  state.width = clamp(width,112,Math.min(280,W-62,LONGEST-2*state.height));
 }
+const clayDraft = () => (3800+(state.cargo ? 1800 : 0))/state.width;
 function stepClay(dt) {
-  const c = state, {draft,leak} = clayPhysics();
-  const shaping = drag?.key === "edge";
-  if (shaping) c.water = 0;
+  const c = state, draft = clayDraft(), leak = draft>=c.height;
+  if (drag?.key === "edge") c.water = 0;
   else if (leak) c.water = Math.min(1,c.water+dt*.87);
   const depth = draft + c.water*(H-60-simEnv.yWater-draft);
   c.bottom += (depth-c.bottom)*(1-Math.exp(-dt*6));
+  c.squeezed = Math.max(0,c.squeezed-dt*3);
+  if (c.fall) {
+    const floor = simEnv.yWater+c.bottom-28;
+    c.fall.speed += 1200*dt;
+    c.fall.y += c.fall.speed*dt;
+    c.fall.x += (W/2-c.fall.x)*(1-Math.exp(-dt*9));
+    if (c.fall.y >= floor) { c.fall = null; c.cargo = true; c.bottom += 7; playSfx("clunk"); }
+  }
   stable(c.cargo && !leak && !c.water && Math.abs(c.bottom-draft)<1,dt);
 }
 function weight(x,y) {
@@ -922,29 +943,57 @@ function weight(x,y) {
   rect(x-22,y-12,44,32,8,gradient(y-12,32,"#7294a7","#24384e"),"#142b41");
   label("⚓",x,y+3,18,"white");
 }
-function clayWeight() {
-  return state.cargo ? {x:W/2,y:simEnv.yWater+state.bottom-28} : {x:W*.18,y:Math.max(87,H*.17)};
+const pierSpot = () => ({x:W*.18,y:Math.max(87,H*.17)});
+const clayWeight = () => state.cargo ? {x:W/2,y:simEnv.yWater+state.bottom-28} : state.fall || pierSpot();
+// Uchwyt to brzeg tej samej ścianki, wyciągnięty palcami na bok. Szyjka wtapia się w ściankę, a kciuk zostawił odcisk.
+function clayGrip(x,y,side,t) {
+  const neck = Math.min(34,state.height*.72), joint = (2*neck-20)/3;
+  const paint = (...colors) => gradient(-20,neck+20,...colors);
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(side,1);
+  ctx.beginPath();
+  ctx.moveTo(-t,neck); ctx.lineTo(-t,joint);
+  ctx.bezierCurveTo(-t,joint*.5,-18,9,-18,-3);
+  ctx.bezierCurveTo(-17,-19,0,-20,11,-19);
+  ctx.bezierCurveTo(28,-18,37,-9,34,2);
+  ctx.bezierCurveTo(31,13,0,joint*.4,0,joint);
+  ctx.lineTo(0,neck);
+  ctx.fillStyle = paint("#ffc4ad","#f78f7a","#ea6259","#ea625900");
+  ctx.fill();
+  ctx.strokeStyle = paint("#7d253f","#7d253f","#7d253f","#7d253f00"); ctx.lineWidth = 3; ctx.stroke();
+  ctx.translate(9,-5); ctx.rotate(-.2);
+  const arc = (dy,k,from,to) => { ctx.beginPath(); ctx.ellipse(0,dy,13*k,8*k,0,from*Math.PI,to*Math.PI); };
+  arc(0,1,0,2);
+  ctx.fillStyle = gradient(-8,16,"#b8424e","#e06a62","#f79a86"); ctx.fill();
+  arc(.5,1,.13,.87);
+  ctx.strokeStyle = "#ffd2c0"; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.strokeStyle = "#a53a48"; ctx.lineWidth = 1.2;
+  for (const k of [.72,.46,.2]) { arc(3,k,.96,2.04); ctx.stroke(); }
+  ctx.restore();
 }
 function drawClay() {
-  const c = state, x = W/2, bottom = simEnv.yWater+c.bottom, y = bottom-c.height;
-  const {thickness:t} = clayPhysics(), w = c.width;
-  pier(W*.18-40,Math.max(87,H*.17)+22,80);
-  rect(x-w/2,y,w,c.height,10,gradient(y,c.height,"#ffa589","#e95853","#a53347"),"#7d253f",3);
-  const inner = c.height-t;
+  const c = state, x = W/2, bottom = simEnv.yWater+c.bottom;
+  // Świeżo ściśnięta ścianka dorasta na oczach dziecka i chwilę się chwieje.
+  const y = bottom-c.height+6*c.squeezed*Math.cos((1-c.squeezed)*9);
+  const w = c.width, t = CLAY/(w+2*c.height), tall = bottom-y, home = pierSpot();
+  pier(home.x-40,home.y+22,80);
+  rect(x-w/2,y,w,tall,10,gradient(y,tall,"#ffa589","#e95853","#a53347"),"#7d253f",3);
+  const inner = tall-t;
   rect(x-w/2+t,y-2,w-2*t,inner+2,5,"#f8eadd");
   if (c.water) rect(x-w/2+t,bottom-t-inner*c.water,w-2*t,inner*c.water,4,"#219ddc");
-  if (t<5.4) line(x+w/2-t,y+6,x+w/2,bottom-5,"#38bcea",4);
   drawWaterFrontOverlay(time,0,W,H);
   for (const side of [-1,1]) {
     const ex = x+side*w/2;
-    control("edge",ex,y,side<0?"↖":"↗","#bf4353",side);
-    if (!moves || hintUntil>time) pulse(ex,y);
+    target("edge",ex+side*6,y,side);
+    clayGrip(ex,y,side,t);
+    if (!moves || hintUntil>time) pulse(ex+side*6,y);
   }
   if (drag?.key === "weight") weight(drag.px,drag.py);
   else {
     const p = clayWeight();
     weight(p.x,p.y);
-    target("weight",p.x,p.y);
+    if (!c.fall) target("weight",p.x,p.y);
   }
 }
 
@@ -1405,8 +1454,13 @@ function moveDrag(e) {
   d.py = p.y;
   if (d.key==="crate") previewCrate(d.i,p.x,p.y);
   if (d.key==="edge") {
-    state.width = clamp(d.original.width+2*d.i*(p.x-d.start.x),112,Math.min(280,W-62));
-    state.height = clamp(d.original.height+d.start.y-p.y,23,110);
+    // Ruch krótszy niż 12 to jeszcze dotknięcie. Lepiony od razu obniżałby ściankę, zamiast ją podnieść.
+    const dx = p.x-d.start.x, dy = p.y-d.start.y, far = Math.hypot(dx,dy);
+    d.pulled ||= far>=12;
+    if (d.pulled) {
+      const k = Math.max(0,1-12/far);
+      mould(d.original.width+2*d.i*dx*k,d.original.height-dy*k);
+    }
   }
 }
 function release(e) {
@@ -1419,14 +1473,21 @@ function release(e) {
       dropInPool(state.items[d.i],d.px,d.py);
       break;
     case "edge":
+      if (!d.pulled) { mould(state.width,state.height+6); state.squeezed = 1; }
+      playSfx("squish");
       state.water = 0;
       action("shape",{width:state.width,height:state.height});
       break;
-    case "weight":
-      state.cargo = Math.abs(d.px-W/2)<state.width/2+20 &&
-        Math.abs(d.py-(simEnv.yWater+state.bottom-state.height/2))<100;
-      action("weight",{loaded:state.cargo});
+    case "weight": {
+      // Puszczony wysoko nad łódką spada do środka, chyba że wcześniej trafi na pomost.
+      const home = pierSpot(), overPier = Math.abs(d.px-home.x)<52 && d.py<home.y+30;
+      const loaded = !overPier && Math.abs(d.px-W/2)<state.width/2+20 && d.py<simEnv.yWater+state.bottom-state.height/2+100;
+      state.cargo = false;
+      state.fall = loaded ? {x:d.px,y:d.py,speed:0} : null;
+      if (!loaded) playSfx("clunk");
+      action("weight",{loaded});
       break;
+    }
     case "hull":
       state.hull = d.i;
       state.impact = "";
