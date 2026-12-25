@@ -144,6 +144,8 @@
   .piece::before { inset:9%; border:.04em solid var(--trim); border-top-color:var(--glint); box-shadow:0 1px 1px var(--base),inset 0 .045em .06em #0006; }
   .piece::after { inset:22%; border:1px solid var(--trim); background:linear-gradient(160deg,#0002,transparent 40%,#ffffff29); box-shadow:0 1px 1px #fff5,inset 0 1px 1px #0005; }
   .seal { position:absolute; inset:32%; background:linear-gradient(145deg,var(--glint),var(--trim)); clip-path:polygon(50% 0,62% 35%,100% 50%,62% 65%,50% 100%,38% 65%,0 50%,38% 35%); }
+  .nap .blue .seal { inset:0; display:grid; place-items:center; clip-path:none; background:none; color:#e3f0ff; font:900 .36em/1 system-ui,sans-serif; }
+  .nap .blue .seal::before { content:"Zz"; transform:rotate(-14deg); }
   .king::after { display:none; }
   .king svg { position:absolute; width:68%; left:16%; top:13%; filter:drop-shadow(0 2px 1px #401500c9); animation:float 1.7s ease-in-out infinite alternate; }
   @keyframes float { to { transform:translateY(-5%) rotate(4deg); } }
@@ -154,8 +156,9 @@
   #undoBtn.retry { animation:pulse 1.25s infinite alternate; }
   #hintBtn.empty { opacity:.55; }
   .picker { gap:10px; }
-  .picker-grid { grid-template-columns:repeat(5,1fr); gap:8px; max-width:440px; }
-  .p-btn { min-height:46px; padding:6px 0; }
+  .picker-grid { grid-template-columns:repeat(6,1fr); gap:8px; max-width:440px; }
+  .picker-grid h2 { grid-column:1/-1; margin:8px 0 0; font-size:18px; }
+  .p-btn { min-height:46px; padding:6px 0; justify-content:center; font-size:16px; white-space:nowrap; }
   .p-close { min-height:44px; padding:6px 22px; }
   .win { display:none; position:fixed; inset:0; z-index:50; flex-direction:column; align-items:center; justify-content:center; gap:16px; text-align:center; }
   .win.show { display:flex; }
@@ -220,7 +223,7 @@
   </div>
 </main>
 <div class="picker" id="lvlPicker">
-  <strong style="font-size:22px">🧩 Zagadki 1–20</strong>
+  <strong style="font-size:22px">🧩 Zagadki</strong>
   <div class="picker-grid" id="lvlPickerGrid"></div>
   <button class="p-close" id="lvlPickerClose">✕ Wróć</button>
 </div>
@@ -431,34 +434,84 @@ function puzzleReply(board) {
 }
 
 const LEVELS = [
-  {n:6, red:[50], target:41, title:"Pierwszy skos"},
-  {n:6, red:[43], target:32, title:"W lewo!"},
-  {n:6, red:[12], target:3, title:"Zdobądź koronę"},
+  {n:6, red:[50], target:41, title:"Pierwszy skos", practice:true},
+  {n:6, red:[43], target:32, title:"W lewo!", practice:true},
+  {n:6, red:[12], target:3, title:"Zdobądź koronę", practice:true},
   {n:6, red:[21], target:3, turns:2, title:"Dwa kroki do damki"},
-  {n:6, red:[45,32], blue:[34,21], safe:true, title:"Bezpieczny skok"},
-  {n:6, red:[34,25], blue:[14,23], safe:true, title:"Kusząca korona"},
-  {n:6, red:[30,34], blue:[43,21], safe:true, title:"Bicie w tył"},
+  {n:6, red:[45,32], blue:[34,21], safe:true, title:"Bezpieczny skok", practice:true},
+  {n:6, red:[34,25], blue:[14,23], safe:true, title:"Kusząca korona", practice:true},
+  {n:6, red:[30,34], blue:[43,21], safe:true, title:"Bicie w tył", practice:true},
   {n:6, red:[12,32], blue:[21,43], safe:true, title:"Trzy drogi"},
-  {n:6, red:[30,43,41], blue:[10,32], title:"Drugi skok"},
-  {n:6, red:[23,14,34], blue:[43,32], title:"Dwie odpowiedzi"},
-  {n:6, red:[21,32], blue:[12,43], title:"Pomoc damki"},
-  {n:6, red:[32,34], blue:[43,23], title:"Cztery skoki do wyboru"},
-  {n:6, red:[32,23,41,43], blue:[12,34,30], title:"Podwójna wymiana"},
-  {n:8, red:[14], king:true, blue:[25,27], title:"Latająca damka"},
-  {n:8, red:[34,45], king:true, blue:[61,36,23], title:"Dwie damki"},
-  {n:8, red:[61,63], king:true, blue:[45,25,5], title:"Zakręt w locie"},
-  {n:8, red:[32,30,36,52], blue:[25,45,21,43,23], title:"Potrójny skok"},
-  {n:8, red:[16,56], blue:[34,47], title:"Przynęta"},
-  {n:8, red:[43,21,52], blue:[36,32,30], title:"Pułapka na trzy"},
-  {n:8, red:[54,12], blue:[45,36,61,34,32], title:"Wielka pułapka"}
+  {n:6, red:[30,43,41], blue:[10,32], turns:2, title:"Drugi skok", practice:true},
+  {n:6, red:[23,14,34], blue:[43,32], turns:2, title:"Dwie odpowiedzi", practice:true},
+  {n:6, red:[21,32], blue:[12,43], turns:2, title:"Pomoc damki", practice:true},
+  {n:6, red:[32,34], blue:[43,23], turns:2, title:"Cztery skoki do wyboru"},
+  {n:6, red:[32,23,41,43], blue:[12,34,30], turns:2, title:"Podwójna wymiana"},
+  {n:8, red:[14], king:true, blue:[25,27], turns:2, title:"Latająca damka", practice:true},
+  {n:8, red:[34,45], king:true, blue:[61,36,23], turns:2, title:"Dwie damki"},
+  {n:8, red:[61,63], king:true, blue:[45,25,5], turns:2, title:"Zakręt w locie", practice:true},
+  {n:8, red:[32,30,36,52], blue:[25,45,21,43,23], turns:2, title:"Potrójny skok", practice:true},
+  {n:8, red:[16,56], blue:[34,47], turns:2, title:"Przynęta"},
+  {n:8, red:[43,21,52], blue:[36,32,30], turns:2, title:"Pułapka na trzy"},
+  {n:8, red:[54,12], blue:[45,36,61,34,32], turns:2, title:"Wielka pułapka"}
 ];
+// Numer w raporcie to id+1. Numerami 21 i 22 gra zgłasza mecze, dlatego dalsze zagadki mają id od 22.
+Object.assign(LEVELS,{
+  22:{n:6, red:[52], target:10, turns:4, title:"Długi spacer"},
+  23:{n:6, red:[30], blue:[21], target:12, title:"Hop!", practice:true},
+  24:{n:6, red:[43], blue:[32,34], target:10, turns:2, title:"W którą stronę?"},
+  25:{n:6, red:[54], blue:[23,32,34], target:25, turns:2, title:"Wolne pole"},
+  26:{n:6, red:[21,34], blue:[23], target:12, title:"Kto musi skoczyć?", practice:true},
+  27:{n:6, red:[43], blue:[21], target:23, turns:2, title:"Omiń skok"},
+  28:{n:6, red:[52], blue:[21,34], target:10, turns:3, title:"Skok po gwiazdę"},
+  29:{n:6, red:[23], blue:[34], target:45, title:"Hop do tyłu", practice:true},
+  30:{n:6, red:[43], blue:[23,41], target:50, turns:2, title:"W przód czy w tył?"},
+  31:{n:6, red:[30,34], blue:[32], target:41, turns:2, title:"Od tyłu"},
+  32:{n:6, red:[50], blue:[41,23], target:14, title:"Dwa skoki", practice:true},
+  33:{n:6, red:[30], blue:[21,23,41,43], target:10, turns:3, title:"Karuzela", practice:true},
+  34:{n:6, red:[54], blue:[32,34], target:30, turns:3, title:"Zygzak"},
+  35:{n:6, red:[34], blue:[23,41,43], target:30, title:"Dłuższa droga", practice:true},
+  36:{n:6, red:[30,32], blue:[41,43], target:21, turns:2, title:"Kto zbije więcej?"},
+  37:{n:6, red:[50], king:true, target:5, turns:2, title:"Daleki lot"},
+  38:{n:6, red:[41], king:true, target:12, turns:2, title:"Dwa loty"},
+  39:{n:6, red:[12], target:30, turns:2, title:"Po koronę i z powrotem"},
+  40:{n:6, red:[50], king:true, blue:[32], target:5, turns:2, title:"Skok z rozpędu", practice:true},
+  41:{n:6, red:[54], king:true, blue:[21,23,43], target:14, title:"Zakręt damki"},
+  42:{n:6, red:[5], king:true, blue:[32], target:52, turns:2, title:"Gdzie wylądować?"},
+  43:{n:6, red:[34], blue:[12], safe:true, title:"Uciekaj!", practice:true},
+  44:{n:6, red:[34,52], blue:[12,25], safe:true, title:"Zasłoń przyjaciela"},
+  45:{n:6, red:[43], blue:[10], turns:2, title:"Podejdź i poczekaj", practice:true},
+  46:{n:8, red:[67,76], blue:[43,47], turns:2, title:"Pierwsza przynęta", practice:true}
+});
+// Każdy rozdział dokłada jedną rzecz. Ostatnia liczba: na ilu pierwszych planszach leżą zielone kropki.
+const CHAPTERS = [
+  ["Na skos","↗️",[0,1,22],3],
+  ["Skok","🐸",[23,24,25],2],
+  ["Musisz bić","❗",[26,27,28],2],
+  ["Skok do tyłu","🦀",[29,30,31],2],
+  ["Seria skoków","🐸🐸",[32,33,34],2],
+  ["Najdłuższa seria","🐸🐸🐸",[35,36],2],
+  ["Korona","👑",[2,3],2],
+  ["Damka leci","👑↗️",[37,38,39],2],
+  ["Damka bije","👑🐸",[40,41,42],2],
+  ["Obrona","🛡️",[43,44,4,5,6,7],0],
+  ["Dwa ruchy","👣👣",[45,8,9],0],
+  ["Wymiana","🔁",[10,11,12],0],
+  ["Duża plansza","🐘",[13,15,16,14],0],
+  ["Przynęta","🎣",[46,17,18,19],0]
+];
+const PATH = CHAPTERS.flatMap(([,,ids]) => ids);
+const DOTTED = CHAPTERS.flatMap(([,,ids,dots]) => ids.slice(0,dots));
+const stepOf = id => PATH.indexOf(id)+1;
 
-function findSolution(level,board,choices) {
-  if (level.target !== undefined) {
-    const target = indexOfSquare(level.target,level.n);
-    return choices.find(m => m.path[0] === target) || choices.find(m =>
-      legalMoves(applyMove(board,m),1).some(next => next.path[0] === target));
-  }
+// Ruch, po którym da się dojść do gwiazdy w tylu ruchach. Niebieskie na tych planszach stoją.
+function toStar(board,star,left,choices = legalMoves(board,1)) {
+  return choices.find(m => m.path.at(-1) === star) ||
+    (left > 1 && choices.find(m => toStar(applyMove(board,m),star,left-1)));
+}
+
+function findSolution(level,board,choices,left) {
+  if (level.target !== undefined) return toStar(board,indexOfSquare(level.target,level.n),left,choices);
   return choices.find(move => {
     const after = applyMove(board,move);
     if (!after.some(p => p < 0)) return true;
@@ -534,15 +587,15 @@ if (!Array.isArray(state.solved)) state.solved = [];
 if (![0,1,2].includes(state.strength)) state.strength = 0;
 const CROWN = '<svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#f3a510" stroke="#fff195" stroke-width="3" stroke-linejoin="round" d="M10 45 4 17 20 29 32 8 44 29 60 17 54 45Z"/><path fill="#ffe873" d="M11 45 6 22 21 34 32 11 43 34 58 22 53 45Z"/><g fill="#fff3a2" stroke="#c9800c" stroke-width="2"><circle cx="5" cy="17" r="4"/><circle cx="32" cy="8" r="5"/><circle cx="59" cy="17" r="4"/><rect x="10" y="46" width="44" height="9" rx="4"/></g><path fill="#d53a26" d="M32 27 38 35 32 43 26 35Z"/></svg>';
 const STAR = '<svg class="target" viewBox="0 0 64 64" aria-hidden="true"><path stroke="#fff6bb" stroke-width="3" stroke-linejoin="round" fill="#ffcc25" d="M32 4 41 22 60 25 46 39 49 58 32 49 15 58 18 39 4 25 23 22Z"/><path fill="#fff295" d="M32 8 32 33 11 27 25 25Z"/></svg>';
-const captureCue = "Uwaga, masz bicie! Przeskocz pionek przeciwnika!";
 let audioCtx, levelIdx, level, n, board, choices, selected, step, hint, clock, lastMove;
 let undoStack, busy, ended, hintsUsed, hintsAtStart, mistakes, moves, startedAt, guard, nextLevel;
-let session = 0, failed = false;
+let session = 0, failed = false, helped = false;
 const delay = ms => new Promise(resolve => setTimeout(resolve,ms));
 const levelNumber = () => level ? levelIdx+1 : n === 6 ? 21 : 22;
 const mandatory = () => choices[0]?.taken.length || 0;
 const hintKey = () => level ? levelIdx : "match"+n;
 const goalSquare = () => level?.target === undefined ? -1 : indexOfSquare(level.target,n);
+const movesLeft = () => (level.turns || 1)-moves;
 
 function pieceHTML(p) {
   const king = Math.abs(p) === 2;
@@ -562,15 +615,19 @@ const FIRST_GOAL = "Doprowadź pionek do gwiazdy.";
 const SAFE_GOAL = "Zbij niebieski pionek bez straty własnego.";
 const CROWN_GOAL = "Dojdź do gwiazdy po koronę.";
 const CAPTURE_GOAL = "Zbij wszystkie niebieskie w dwóch ruchach.";
+const KING_GOAL = "Doleć damką do gwiazdy.";
+const GUARD_GOAL = "Nie daj zbić swojego pionka.";
+const SAVED_GOAL = "Bezpiecznie!";
+const DOTS_GOAL = "Popatrz na zielone kropki.";
+const MUST_GOAL = "Masz bicie! Przeskocz niebieski pionek.";
+const MORE_GOAL = "Zbij jak najwięcej pionków.";
+const RETRY_GOAL = "Cofnij ostatni ruch, żeby spróbować inaczej.";
 function instruction() {
-  if (failed) return ["↩ Cofnij ruch",level.safe ? "Niebieski zbił twój pionek. Cofnij i spróbuj ochronić oba." :
-    "Po tym biciu nie zbierzesz wszystkich w jednym ruchu. Cofnij i spróbuj inaczej."];
-  if (level?.safe) return [level.title,SAFE_GOAL];
-  if (level?.blue) {
-    if (step) return ["Jeszcze skok!","Skacz dalej tą samą bierką."];
-    if (moves) return ["Ostatni ruch","Zbij wszystkie pozostałe niebieskie pionki."];
-    return [level.title,CAPTURE_GOAL];
-  }
+  if (failed) return ["↩ Cofnij ruch",RETRY_GOAL];
+  if (level && step) return ["Jeszcze skok!","Skacz dalej tą samą bierką."];
+  if (level?.target !== undefined) return [level.title,level.king ? KING_GOAL : level.target < 10 ? CROWN_GOAL : FIRST_GOAL];
+  if (level?.safe) return [level.title,legalMoves(setup(level),1)[0].taken.length ? SAFE_GOAL : GUARD_GOAL];
+  if (level) return moves ? ["Ostatni ruch","Zbij wszystkie pozostałe niebieskie pionki."] : [level.title,CAPTURE_GOAL];
   if (mandatory()) {
     const count = mandatory()-step;
     const label = step ? "Jeszcze skok!" : count === 1 ? "Masz bicie!" : "Bicie ×"+count;
@@ -578,7 +635,6 @@ function instruction() {
       count > 1 ? "Wybierz najdłuższą serię skoków." : "Przeskocz niebieski pionek.";
     return [label,text];
   }
-  if (level) return [level.title,level.target < 10 ? CROWN_GOAL : FIRST_GOAL];
   return ["Twój ruch",selected === null ? "Dotknij czerwonego pionka." : "Wybierz zieloną kropkę."];
 }
 
@@ -593,16 +649,17 @@ function render(error = -1) {
   const sources = new Set(step ? [selected] : choices.map(m => m.from));
   const targets = new Set(choices.filter(m => step || m.from === selected).map(m => m.path[step]));
   const show = !busy && !ended && !failed;
+  const dots = !level || helped || DOTTED.includes(levelIdx);
   const rows = [];
   for (let i=0; i<view.length; i++) {
     const r = Math.floor(i/n), c = i%n, p = view[i];
     let cls = "cell" + ((r+c)%2 ? " dark" : "");
     if (show && i === selected) cls += " selected";
-    if (show && !level?.blue && targets.has(i)) cls += " legal";
-    if (show && !level && mandatory() && sources.has(i)) cls += " mandatory";
+    if (show && dots && targets.has(i)) cls += " legal";
+    if (show && (!level || helped) && mandatory() && sources.has(i)) cls += " mandatory";
     if (show && i === hint) cls += " hint-sq";
     if ((show || failed) && lastMove && (lastMove.from === i || lastMove.path.includes(i))) cls += " last";
-    if (failed && lastMove.taken.includes(i)) cls += " lost";
+    if (failed && lastMove?.taken.includes(i)) cls += " lost";
     if (i === error) cls += " err";
     const name = p ? (p>0 ? "Twój " : "Niebieski ")+(Math.abs(p)===2 ? "pionek z koroną" : "pionek") :
       i === goalSquare() ? "Gwiazda" : targets.has(i) ? "Tutaj" : "Pole";
@@ -610,8 +667,9 @@ function render(error = -1) {
       (p ? pieceHTML(p) : i === goalSquare() ? STAR : "") + '</button>');
   }
   grid.innerHTML = rows.join("");
+  grid.classList.toggle("nap",goalSquare() >= 0); // na planszy z gwiazdą niebieskie śpią, na innych odpowiadają
   for (const id of taken) grid.children[id].firstElementChild.classList.add("taken");
-  $("lvlLabel").textContent = level ? (levelIdx+1)+"/20 ▾" : difficulties[state.strength].name+" ▾";
+  $("lvlLabel").textContent = level ? stepOf(levelIdx)+"/"+PATH.length+" ▾" : difficulties[state.strength].name+" ▾";
   $("lvlLabel").setAttribute("aria-label",level ? "Wybierz zagadkę" : "Zmień trudność meczu");
   $("lvlLabel").disabled = !level && (busy || ended);
   $("hintBtn").textContent = "💡"+(MAX_HINTS-hintsUsed);
@@ -623,18 +681,18 @@ function render(error = -1) {
   $("goal").textContent = title;
   $("instruction").textContent = desc;
   $("task").classList.toggle("capture",show && mandatory()>0);
-  $("tally").innerHTML = level ? '<span>⭐ '+state.solved.length+' / 20</span>'+(title === level.title ? "" : level.title) :
+  $("tally").innerHTML = level ? '<span>⭐ '+state.solved.length+' / '+PATH.length+'</span>'+(level.turns ? "👣".repeat(movesLeft()) : "")+(title === level.title ? "" : " "+level.title) :
     '<b>'+pieceHTML(1)+view.filter(p=>p>0).length+'</b><span>Mecz z komputerem</span><b>'+pieceHTML(-1)+view.filter(p=>p<0).length+'</b>';
 }
 
 function playerTurn() {
   busy = false; step = 0; hint = null;
   choices = legalMoves(board,1);
-  selected = level?.target !== undefined ? choices[0].from : null;
+  selected = level && board.filter(p => p > 0).length === 1 ? choices[0].from : null;
   render();
 }
 
-const toMatch = () => levelIdx === 19 && state.solved.length === LEVELS.length;
+const toMatch = () => levelIdx === PATH.at(-1) && state.solved.length === PATH.length;
 function start(idx, size = 0) {
   session++;
   KB.stopSpeak();
@@ -643,7 +701,7 @@ function start(idx, size = 0) {
   n = size || level.n;
   board = level ? setup(level) : initial(n);
   clock = {positions:["1:"+board.join(",")],remaining:Infinity};
-  lastMove = null; undoStack = []; ended = failed = false;
+  lastMove = null; undoStack = []; ended = failed = helped = false;
   startedAt = Date.now(); moves = mistakes = 0;
   hintsUsed = state.hints[hintKey()] || 0;
   hintsAtStart = hintsUsed;
@@ -657,13 +715,15 @@ function start(idx, size = 0) {
   $("small").classList.toggle("active",size===6);
   $("large").classList.toggle("active",size===8);
   resizeBoard(); playerTurn();
-  KB.logAction("level_start",{level:levelNumber(),n,mode:level ? "puzzle" : "match"});
+  KB.logAction("level_start",{level:levelNumber(),step:level ? stepOf(idx) : undefined,n,mode:level ? "puzzle" : "match",
+    ...(level?.practice && {scored:false,practice:true})});
   const goal = instruction()[1];
   if (level && KidsVoice.introduce(goal,idx)) KB.speak(goal);
 }
 
 function mistake(id, message) {
   mistakes++;
+  helped = true; // kto się myli, znów widzi kropki i pionki, które muszą bić
   KB.logAction("mistake",{level:levelNumber(),id});
   if (guard?.recordMiss().bounceBack) {
     if (!step && !level) selected = choices[0].from;
@@ -673,32 +733,40 @@ function mistake(id, message) {
   if (KidsVoice.remind(message)) KB.speak(message);
 }
 
+function fail(id) {
+  failed = true; busy = false; mistakes++;
+  KB.logAction("mistake",{level:levelNumber(),taken:lastMove?.taken,failed:true});
+  render(id); beep([260,210],.08);
+  if (KidsVoice.remind(RETRY_GOAL)) KB.speak(RETRY_GOAL);
+}
+
 function finish(result, crowned = false) {
   ended = true; busy = false;
   const success = result === 1;
   if (level) {
     if (!state.solved.includes(levelIdx)) state.solved.push(levelIdx);
-    nextLevel = course.next(levelIdx) ?? (levelIdx+1)%LEVELS.length;
+    const at = stepOf(levelIdx), easier = PATH[at-3];
+    nextLevel = course.next(levelIdx) ?? PATH[at%PATH.length];
     if (state.reviewReturn !== undefined && state.reviewLevel === levelIdx) {
       nextLevel = state.reviewReturn;
       delete state.reviewReturn; delete state.reviewLevel;
-    } else if (levelIdx < 19 && levelIdx >= 4 && mistakes > 0 && Math.random()<.2 && state.solved.includes(levelIdx-2)) {
+    } else if (at > 4 && at < PATH.length && mistakes > 0 && Math.random()<.2 && state.solved.includes(easier)) {
       state.reviewReturn = nextLevel;
-      state.reviewLevel = nextLevel = levelIdx-2;
+      state.reviewLevel = nextLevel = easier;
     }
     state.curLevel = nextLevel;
-    KB.report(state.solved.length,state.solved.length === LEVELS.length);
+    KB.report(state.solved.length,state.solved.length === PATH.length);
   } else {
     state.strength = Math.max(0,Math.min(2,state.strength+result));
     KB.logAction("match_end",{n,result});
   }
   const used = KidsHints.finish(state,hintKey(),hintsUsed,success);
   KB.save(state);
-  const ownResult = crowned || !!level?.blue;
+  const ownResult = crowned || !!level && level.target === undefined;
   KIDS_STUDIO_CFG.quietWinCheer = ownResult;
   KB.logLevel(levelNumber(),success,mistakes,used,moves,(Date.now()-startedAt)/1000);
   const title = crowned ? "Damka!" : !level ? (success ? "Wygrywasz!" : result === 0 ? "Remis!" : "Spróbujmy jeszcze raz!") :
-    level.safe ? "Bezpieczne bicie!" : level.blue ? "Wszystkie zebrane!" : "Brawo!";
+    level.safe ? SAVED_GOAL : ownResult ? "Wszystkie zebrane!" : "Brawo!";
   $("winIcon").textContent = crowned ? "👑" : success ? "🏆" : "🤝";
   $("result").textContent = title;
   $("nextBtn").textContent = !level ? "▶ Rewanż" : toMatch() ? "🎮 Mecz 6×6" :
@@ -753,13 +821,7 @@ async function computerTurn(token) {
   lastMove = move;
   step = 0; selected = null; choices = [];
   KB.logAction("computer_move",move);
-  if (level && (level.safe || !canClear(board))) {
-    failed = true; busy = false; mistakes++;
-    KB.logAction("mistake",{level:levelNumber(),taken:move.taken});
-    render();
-    KB.speak(instruction()[1]);
-    return;
-  }
+  if (level && (level.safe || !canClear(board))) { fail(); return; }
   if (!level && checkMatchEnd(1,move,king)) { render(); return; }
   playerTurn();
   if (level) KB.speak(instruction()[1]);
@@ -773,16 +835,11 @@ async function tapCell(id) {
   }
   const lines = choices.filter(m => (step || m.from === selected) && m.path[step] === id);
   if (!lines.length) {
-    mistake(id,selected === null ? "Najpierw dotknij czerwonego pionka." :
-      mandatory() ? captureCue : level?.blue ? "Przesuń pionek po skosie do przodu." : "Popatrz na zielone kropki.");
+    mistake(id,mandatory() > 1 ? MORE_GOAL : mandatory() ? MUST_GOAL :
+      selected === null ? "Najpierw dotknij czerwonego pionka." : DOTS_GOAL);
     return;
   }
   const move = lines[0], token = session;
-  if (goalSquare() >= 0 && id !== goalSquare() &&
-      (moves+1 >= (level.turns || 1) || !legalMoves(applyMove(board,move),1).some(m=>m.path[0] === goalSquare()))) {
-    mistake(id,"Spróbuj inaczej. Idź w stronę gwiazdy.");
-    return;
-  }
   busy = true; hint = null;
   guard?.recordWin();
   $("undoBtn").disabled = $("hintBtn").disabled = true;
@@ -800,13 +857,16 @@ async function tapCell(id) {
   const crowned = !king && board[id] === 2;
   moves++; step = 0; selected = null; choices = []; lastMove = null;
   render();
-  if (level && (goalSquare() === id || (level.blue && !board.some(p=>p<0)) ||
-      (level.safe && !legalMoves(board,-1)[0]?.taken.length))) {
+  const star = goalSquare();
+  if (level && (star >= 0 ? star === id : !board.some(p=>p<0) || (level.safe && !legalMoves(board,-1)[0]?.taken.length))) {
     finish(1,crowned); return;
   }
   if (!level && checkMatchEnd(-1,move,king)) return;
   if (crowned) { beep([660,880,1100]); KB.speak("Damka!"); }
-  if (level?.target !== undefined) { playerTurn(); return; }
+  if (star >= 0) {
+    if (movesLeft() && legalMoves(board,1).length) playerTurn(); else fail(id);
+    return;
+  }
   await computerTurn(token);
 }
 
@@ -823,10 +883,10 @@ $("hintBtn").onclick = async () => {
   }
   const token = session;
   busy = true;
-  const move = level ? findSolution(level,board,choices) : await chooseMove(board,1,1,choices);
+  const move = level ? findSolution(level,board,choices,movesLeft()) : await chooseMove(board,1,1,choices);
   if (token !== session) return;
   busy = false;
-  if (!move) return;
+  if (!move) { fail(selected); return; } // stąd nie ma już drogi: zamiast żarówki pomaga ↩
   if (!step) selected = move.from;
   hint = move.path[step]; hintsUsed++;
   state.hints[hintKey()] = hintsUsed; KB.save(state);
@@ -855,18 +915,24 @@ $("resetBtn").onclick = () => {
 function openLevelPicker() {
   const picker = $("lvlPickerGrid");
   picker.innerHTML = "";
-  LEVELS.forEach((item,i) => {
-    const b = document.createElement("button"), done = state.solved.includes(i);
-    b.className = "p-btn"+(done ? " done" : "")+(level && levelIdx === i ? " cur" : "");
-    b.textContent = (i+1)+(done ? " ⭐" : "");
-    b.setAttribute("aria-label",(i+1)+". "+item.title);
-    b.onclick = () => {
-      KB.logAction("level_pick",{level:i+1});
-      start(i);
-    };
-    picker.appendChild(b);
-  });
+  for (const [title,icon,ids] of CHAPTERS) {
+    const head = document.createElement("h2");
+    head.textContent = icon+" "+title;
+    picker.appendChild(head);
+    for (const i of ids) {
+      const b = document.createElement("button"), done = state.solved.includes(i);
+      b.className = "p-btn"+(done ? " done" : "")+(level && levelIdx === i ? " cur" : "");
+      b.textContent = stepOf(i)+(done ? " ⭐" : "");
+      b.setAttribute("aria-label",stepOf(i)+". "+LEVELS[i].title);
+      b.onclick = () => {
+        KB.logAction("level_pick",{level:i+1});
+        start(i);
+      };
+      picker.appendChild(b);
+    }
+  }
   $("lvlPicker").classList.add("show");
+  picker.querySelector(".cur")?.scrollIntoView({block:"center"});
 }
 $("lvlPickerClose").onclick = () => $("lvlPicker").classList.remove("show");
 $("puzzles").onclick = $("chooseBtn").onclick = openLevelPicker;
@@ -889,7 +955,7 @@ $("nextBtn").onclick = () => {
 window.addEventListener("resize",resizeBoard);
 if (window.ResizeObserver) new ResizeObserver(resizeBoard).observe($("boardWrap"));
 state.hints ||= {};
-const course = KidsCourse.track(state,LEVELS.map((_,i) => i),state.solved);
+const course = KidsCourse.track(state,PATH,state.solved);
 if (course.gap !== undefined) { delete state.reviewReturn; delete state.reviewLevel; state.match = 0; }
 start(course.gap ?? (LEVELS[state.curLevel] ? state.curLevel : 0),[6,8].includes(state.match) ? state.match : 0);
 if (!level) KB.speak(instruction()[1]);
@@ -897,7 +963,7 @@ initVoiceIntro({
   title:"Warcaby Trener", demo:"🔴 👑 🔵",
   speech:"Warcaby! Grasz czerwonymi. Dotknij pionka, a potem zielonej kropki. Idź po skosie do gwiazdy. Potem kropki znikną. Żeby bić, przeskocz niebieski pionek na puste pole. Po odpowiedzi komputera możesz cofnąć ruch. Naciśnij zielony przycisk, żeby grać!",
   legend:[
-    {icon:"🧩 1/20",bg:"#fff",fg:"#593721",label:"Zagadki",say:"Dotknij numeru lub puzzla i wybierz zagadkę. Gwiazdka oznacza, że już ją znasz. Krzyżyk zamyka wybór."},
+    {icon:"🧩 1/"+PATH.length,bg:"#fff",fg:"#593721",label:"Zagadki",say:"Dotknij numeru lub puzzla i wybierz zagadkę. Gwiazdka oznacza, że już ją znasz. Krzyżyk zamyka wybór."},
     {icon:"🎮",bg:"#ddf3e4",fg:"#18442b",label:"Mecz",say:"Zagraj z komputerem na małej albo dużej planszy. Zbij lub zablokuj wszystkie niebieskie pionki. Dotknij nazwy poziomu, żeby zmienić trudność. Do wyboru masz poziom łatwy, średni i mistrza."},
     {icon:"🔴",bg:"#fff3d4",fg:"#593721",label:"Twój ruch",say:"Pionki chodzą po ciemnych polach, po skosie do przodu. Dotknij opisu zadania, żeby je usłyszeć."},
     {icon:"🟡",bg:"#624127",fg:"#fff",label:"Bicie",say:"Bicie jest obowiązkowe, także do tyłu. Wybierz drogę z największą liczbą skoków. Kontynuuj tym samym pionkiem."},

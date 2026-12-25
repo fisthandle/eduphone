@@ -293,8 +293,10 @@ function drawTruck() {
   if (s.won && s.drive<1.8) for (let i=0; i<4; i++) { const q = (now*2+i/4)%1; c.globalAlpha = .5*(1-q); dot(396+away-q*30,300-q*14,4+q*9,"#e8eef0"); c.globalAlpha = 1; }
 }
 
+// Dwie pierwsze plansze na trasie, na których jest dana rzecz, jeszcze ją pokazują.
+const early = what => PATH.filter(n => DIGS[n]?.[what]).slice(0,2).includes(s.n);
 // Na dwóch pierwszych planszach z ładownością pierwsza porcja i jej klocki w skrzyni świecą razem, więc widać, ile zważyła.
-const isLit = () => (s.n===37 || s.n===38) && now-s.lit<1.8;
+const isLit = () => now-s.lit<1.8 && early("load");
 function shine(spots, half = 8.5) {
   const r = half+Math.sin(now*9);
   for (const [color,width] of [[ink,6],["#fff27a",3.4]]) for (const [x,y] of spots) rect(x-r,y-r,2*r,2*r,5,null,color,width);
@@ -355,11 +357,11 @@ function digScene() {
   }
   for (const {x,y,r,color} of s.bits) dot(x,y,r,color);
   target("bucket",s.sx,s.sy+16); target("bed",434,rimY()+10); target("pit",colX(2),rowY(1));
-  if (!s.won && !s.pour && !s.done && (PATH.indexOf(s.n)<2 || s.n===44)) beckon();
+  if (!s.won && !s.pour && !s.done && (PATH.indexOf(s.n)<2 || s.dig.show)) beckon();
 }
-// Dwie pierwsze plansze pokazują gest bez słów: łyżka, droga nad wywrotkę i znowu łyżka. 44 dokłada drogę do kamienia.
+// Dwie pierwsze plansze pokazują gest bez słów: łyżka, droga nad wywrotkę i znowu łyżka. Plansza z show dokłada drogę do kamienia.
 function beckon() {
-  const way = s.hold.length ? s.at!==TRUCK && toTruck() : s.n===44 && toStone();
+  const way = s.hold.length ? s.at!==TRUCK && toTruck() : s.dig.show && toStone();
   if (!way) { invite(s.sx,s.sy+16,28); return; }
   invite(way.x,way.y,30);
   for (let i=0; i<4; i++) {
@@ -423,7 +425,7 @@ function drawRack() {
   stamp("rack",s.wide+" "+ghost?.id,x,y,w,h,() => { rack(); layers.grips = targets.splice(before); });
   targets.push(...layers.grips);
   // Na dwóch pierwszych planszach z dwiema łyżkami ta druga zaprasza, dopóki dziecko jej nie założy.
-  if ((s.n===30 || s.n===31) && !s.swapped) { const {x,y} = layers.grips.find(t => t.id==="wide"); invite(x,y,33); }
+  if (!s.swapped && early("wide")) { const {x,y} = layers.grips.find(t => t.id==="wide"); invite(x,y,33); }
 }
 // Znak „od nowa” staje obok skrzyni, bo to ona pokazuje, dlaczego się nie udało.
 function drawCargo() {
@@ -447,10 +449,47 @@ function paintCrate(x, y) {
   spots.forEach((at,i) => block(...at,BRICK-4,i<load ? colors[i] ?? "#fff7e4" : "#c9462f"));
   if (isLit()) shine(spots.slice(0,full));
 }
-// Obrazki do pomocy i na kartę startową, takie same jak na planszy.
+// Obrazki do pomocy, na kartę startową i dla rozdziałów na liście plansz, rysowane tym samym, co plansza.
+const framed = paintIt => () => offscreen(66,56,1,paintIt);
+const canister = left => framed(() => {
+  path("M20 9 V4 H41 V9",null,ink,7); path("M20 9 V4 H41 V9",null,"#ff7a5c",3.4);
+  rect(9,9,48,44,10,gradient(9,0,48,0,"#ff7a5c","#e8503a","#b02f20"),ink,2.6);
+  rect(18,15,30,32,4,"#fff7e4",ink,2); rect(19,16+30*(1-left),28,30*left,2,gold);
+  for (let y=23; y<46; y+=8) line(39,y,47,y,ink,2.2);
+});
 const PICTURES = {
+  ...Object.fromEntries(["wide","oil","hose","check","c1","s4"].map(id => [id,framed(() => part(id,33,28))])),
   narrow:() => offscreen(62,56,1,() => part("narrow",30,28)),
-  wide:() => offscreen(66,56,1,() => part("wide",33,28)),
   tank:() => offscreen(104,30*s.dig.fuel+36,1,() => paintGauge(s.dig.fuel,s.scoops.length,30)),
-  crate:() => { const {w,h} = crateSize(); return offscreen(w+24,h+42,1,() => paintCrate(12,12)); }
+  crate:() => { const {w,h} = crateSize(); return offscreen(w+24,h+42,1,() => paintCrate(12,12)); },
+  // Kamień w ścianie dołu
+  side:framed(() => {
+    for (const x of [2,42]) { rect(x,9,22,45,[2,2,5,5],gradient(0,9,0,45,"#b87440","#8a4f28"),"#5a331a",2.4); line(x+1,9,x+21,9,"#5c9a3b",5); }
+    stone(53,38,9.5); line(28,38,36,38,"#fcb526",5); arrow(38,38,0,"#fcb526",7);
+  }),
+  fuel:canister(1), last:canister(.22),
+  // Bąbel w rurze pod niebieskim korkiem
+  air:framed(() => {
+    for (const [color,w] of [[ink,30],["#ffc040",24]]) line(1,37,65,37,color,w);
+    bubble(33,36,11); rect(25,15,16,10,2,steel,ink); rect(14,5,38,12,5,"#68c4ec",ink,3);
+  }),
+  green:framed(() => { c.translate(33,28); c.scale(.9,.9); knob(0,0,false,0); }),
+  red:framed(() => { c.translate(33,28); c.scale(.9,.9); knob(0,0,true,Math.PI/2); }),
+  pipe:framed(() => { rect(1,7,64,46,8,gradient(0,7,0,46,"#b87440","#8a4f28"),"#5a331a",2.4); drawPipe(3,11,60); }),
+  pond:framed(() => {
+    rect(1,12,64,42,7,"#a5642f","#5a331a",2.4);
+    path("M11 17 q5.5 -5 11 0 t11 0 t11 0 t11 0 V38 Q55 47 46 47 H20 Q11 47 11 38Z",gradient(0,14,0,34,"#7fe0f2","#2f9fdd","#1464a5"),ink,2.4);
+    c.setLineDash([6,5]); path("M11 9 V38 Q11 47 20 47 H46 Q55 47 55 38 V9",null,"#e8fcff",2.8);
+  }),
+  blocks:framed(() => {
+    for (const x of [16,50]) wheel(x,47,8);
+    rect(3,4,60,39,5,gradient(0,4,0,39,"#ffaf45","#ed651f"),ink,2.6);
+    for (let i=0; i<6; i++) block(15+i%3*18,33-Math.floor(i/3)*18,15,["#ffd23c","#93a5b2","#ad6a3a","#fff7e4"][Math.min(i,3)]);
+  }),
+  latch:framed(() => { rect(4,38,58,12,3,"#9c5330",ink); text("🔒",33,22,34); }),
+  digger:framed(() => { c.scale(.32,.32); c.translate(2,-141); diggerBase(); }),
+  platform:framed(() => {
+    stone(33,18,15); line(8,14,8,27,teal,5); arrow(8,30,Math.PI/2,teal,6); line(58,14,58,27,teal,5); arrow(58,30,Math.PI/2,teal,6);
+    rect(5,38,56,8,3,"#9ab5bd",ink); rect(12,46,42,8,2,"#596e78",ink);
+  })
 };

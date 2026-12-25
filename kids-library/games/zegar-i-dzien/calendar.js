@@ -1,15 +1,12 @@
 // Kalendarz: koło dnia, tygodnia i roku, a nad nim okno, za którym płynie czas.
 // Zapis, trasa, wygrana, podpowiedzi i lektor są wspólne z zegarem i siedzą w index.html.
 const Calendar = (() => {
-  const FIRST = 30, ids = CALENDAR_LEVELS.map((_,i) => FIRST+i);
+  const FIRST = 30;
+  // Zakładki listy plansz: obrazek i rozdziały. Kolejność rozdziałów to trasa koła.
+  const tabs = CALENDAR_CHAPTERS.map(([art,...chapters]) => ({art,chapters}));
+  const ids = tabs.flatMap(tab => tab.chapters).flat();
   const R = CalendarRules, el = id => document.getElementById(id);
   const picture = (name,label = "") => `<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#${name}"/></svg>${label}`;
-  // Rozdziały na liście plansz: obrazek i zakres numerów.
-  const chapters = [];
-  CALENDAR_CHAPTERS.forEach(([art,count]) => {
-    const from = chapters.flatMap(chapter => chapter.ids).length;
-    chapters.push({art,ids:ids.slice(from,from+count)});
-  });
   let level, board, place, marks, hold, motion, queued;
   let picked, shown;              // obrazek wybrany dotknięciem i ten powiększony na środku koła
   let spin = 0, aim = 0;          // kąt koła teraz i po zatrzymaniu
@@ -100,8 +97,9 @@ const Calendar = (() => {
     layout();
     // Dopiero teraz, już na swoich miejscach. Inaczej obrazki leciałyby na półkę z rogu ekranu.
     el("tokens").replaceChildren(...tokens.values());
-    if ([0,1,4].includes(id-FIRST)) invite.arm();
+    if ([30,31,34,161].includes(id)) invite.arm();
     else invite.stop();
+    return board;
   }
   const main = () => document.querySelector("main");
   // Wskazówki leżą w innej kolejności niż ta, w której najłatwiej z nich korzystać.
@@ -310,8 +308,8 @@ const Calendar = (() => {
     const from = spin = aim;
     animate(900,k => { spin = from+14*Math.sin(k*Math.PI*2)*(1-k); });
   }
-  // Zaproszenie na dwóch pierwszych planszach i na pierwszej, na której tylko okno mówi, jaka to pora:
-  // do pierwszego ruchu koło samo się kołysze, a obrazek podskakuje.
+  // Zaproszenie na dwóch pierwszych planszach, na pierwszej, na której tylko okno mówi, jaka to pora, i na pierwszej,
+  // na której trzeba obrócić tydzień: do pierwszego ruchu koło samo się kołysze, a obrazek podskakuje.
   const invite = KidsAdaptive.createIdleNudger({firstMs:3000,repeatMs:4500,onNudge() {
     if (moves || hold || motion) return;
     sway();
@@ -456,13 +454,13 @@ const Calendar = (() => {
   const shine = node => node.animate({boxShadow:["0 0 0 0 #ffb01f00","0 0 0 7px #ffb01f","0 0 0 0 #ffb01f00"]},{duration:900,iterations:3});
 
   const goal = () => board.look==="photo" || board.look==="shade" ? "goalPhoto" : board.look==="clock" ? "goalClock" :
-    board.wheel==="day" ? "goalDay" : board.wheel==="year" ? "goalYear" : chapters[1].ids.includes(level) ? "goalToday" : "goalWeek";
+    board.wheel==="day" ? "goalDay" : board.wheel==="year" ? "goalYear" : tabs[1].chapters.flat().includes(level) ? "goalToday" : "goalWeek";
   function tellWindow() {
     const view = moment(aim);
     KidsLab.sfx("tap");
     speak([board.wheel==="year" ? tr("season"+Math.floor(mod(view.month,12)/3)) : tr(period(view.hour*60))]);
     log("window");
   }
-  return {ids,chapters,open,layout,refresh,check,hint,goal,onWheel,tellWindow,
+  return {ids,tabs,open,layout,refresh,check,hint,goal,onWheel,tellWindow,
     has:id => ids.includes(id), state:() => ({level,board,place:{...place},now:now(),spin})};
 })();

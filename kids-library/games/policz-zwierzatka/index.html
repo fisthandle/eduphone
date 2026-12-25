@@ -53,6 +53,12 @@ button.animal { background:#ffffff6b; border-radius:50%; box-shadow:none }
 .pen { --unit:min(13cqw,24cqh); padding:10px 0; border:3px solid white; background:#ffffffe3; min-height:40cqh }
 .pen:nth-child(2) { background:#ffe5cb }
 .pen[aria-pressed=true] { border-color:#205e82; outline-offset:0 }
+.pen.big { --unit:min(15cqw,19cqh) }
+.pen.tiny { --unit:min(8.5cqw,11cqh) }
+.pairs { position:relative; --unit:min(17cqw,15cqh) }
+.pairs .pen { --unit:inherit; display:grid; align-content:start }
+.links { position:absolute; inset:13px 0 auto; display:grid; justify-content:center; pointer-events:none }
+.links i { width:calc(54cqw - var(--unit)); height:var(--unit); background:repeating-linear-gradient(90deg,#a3693c 0 8px,transparent 8px 15px) center/100% 4px no-repeat }
 @keyframes invite { 50% { box-shadow:0 0 0 5px #fff9ac } }
 .invite { animation:invite 1.8s 3 }
 .house { width:min(73cqw,87cqh); aspect-ratio:1.28; position:relative; display:grid; place-items:end center }
@@ -94,15 +100,23 @@ button.animal { background:#ffffff6b; border-radius:50%; box-shadow:none }
 .frame { display:grid; grid-template-columns:repeat(5,1fr); padding:5px; gap:3px; background:#875937; border-radius:15px; --unit:min(17cqw,38cqh) }
 .frame .animal { background:#fff4d8; border-radius:7px }
 .frame .added { background:#ffe28c }
+.yard { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; width:100% }
+.coop { display:grid; gap:7px; justify-items:center }
+.coop .roof { position:static; width:108%; height:min(11cqw,11cqh) }
+.coop .frame { --unit:min(16cqw,15cqh) }
+.yard .out { --unit:min(14cqw,13cqh); gap:3px }
+.yard .column { flex-direction:row }
 .pond { --unit:min(17cqw,19cqh); background:#85d6ed; box-shadow:inset 0 0 0 4px #d0f9fc,0 5px #579f93; border-radius:30px; padding:6px }
 .reeds { width:min(76cqw,85cqh); height:36cqh; position:relative; display:grid; place-items:center }
 .reeds > svg { position:absolute }
 .reeds b { position:relative; background:white; border-radius:14px; padding:0 12px; font-size:32px }
 .reeds .flock { --unit:min(12cqw,15cqh) }
+.reeds.clear .flock { --unit:min(15cqw,19cqh) }
+.reeds.clear > svg { opacity:.5 }
 .garden { width:100%; gap:10px }
 #basket { display:grid; place-items:center; background:#ffe5a8; border:4px solid #a3693c; min-height:56px; min-width:55%; --unit:min(13cqw,13cqh) }
-.rabbits { display:grid; grid-template-columns:repeat(3,1fr); width:100%; gap:7px }
-.rabbit { background:#fff8df; display:grid; place-items:center; padding:4px 0; --unit:min(8.7cqw,9cqh); min-height:44cqh }
+.rabbits { display:grid; grid-template-columns:repeat(var(--many),1fr); width:100%; gap:7px }
+.rabbit { background:#fff8df; display:grid; place-items:center; padding:4px 0; --unit:min(26cqw / var(--many),9cqh); min-height:44cqh }
 .rabbit > svg { height:min(20cqh,25cqw) }
 .rabbit .flock { min-height:calc(2 * var(--unit)) }
 #ghost { width:58px; height:58px; position:fixed; z-index:8; pointer-events:none; transform:translate(-50%,-50%) }
@@ -137,7 +151,12 @@ button.animal { background:#ffffff6b; border-radius:50%; box-shadow:none }
   .visit .house { width:min(55cqw,87cqh) }
   .visit .flock.out { --unit:min(11cqw,26cqh) }
   .garden { gap:6px }
-  .rabbit { --unit:min(8.7cqw,7.8cqh) }
+  .rabbit { --unit:min(26cqw / var(--many),7.8cqh) }
+  .yard { flex-direction:row; gap:20px }
+  .yard .column { flex-direction:column }
+  .coop .roof { height:16cqh }
+  .coop .frame { --unit:min(10cqw,21cqh) }
+  .yard .out { --unit:min(10cqw,21cqh); grid-template-columns:repeat(3,var(--unit)) }
   .steps { display:flex; align-items:center; gap:20px; font-size:23px }
 }
 @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important } }
@@ -218,7 +237,7 @@ button.animal { background:#ffffff6b; border-radius:50%; box-shadow:none }
 <div class="overlay win" id="win" hidden>
   <section class="sheet">
     <div style="font-size:72px">🏆</div>
-    <h2>16 / 16</h2>
+    <h2 id="total"></h2>
     <button id="againBtn">▶ Jeszcze raz</button>
   </section>
 </div>
@@ -253,6 +272,7 @@ const LINES = {
     fill:"Uzupełnij puste miejsca i wybierz, ile kaczek brakowało.",
     reed:"Część kaczek widać na wodzie. Ile schowało się w trzcinach?",
     plus:"Ile brakuje do dziesięciu? Ile będzie razem?",
+    leave:"Ile kaczek musi wyjść, żeby zostało dziesięć?",
     minus:"Ile musi wyjść, żeby zostało dziesięć? Ile zostanie na końcu?",
     times:"Ile kaczek jest we wszystkich stodołach razem?",
     divide:"Rozdaj równo. Ile dostanie każdy królik?",
@@ -299,6 +319,7 @@ const LINES = {
     fill:"Fill the gaps. How many ducks were missing?",
     reed:"How many ducks are hiding in the reeds?",
     plus:"How many more make ten? How many altogether?",
+    leave:"How many ducks must leave so that ten stay?",
     minus:"How many must leave to reach ten? How many will be left at the end?",
     times:"How many ducks in all the barns?",
     divide:"Share equally. How many for each rabbit?",
@@ -324,40 +345,76 @@ const LINES = {
   }
 };
 
-// Przykłady na każdym poziomie mają różne wyniki, także po pomyłce.
+// Przykłady na każdej planszy mają różne wyniki, także po pomyłce. Ostatnie pole mówi, co na planszy jest inne:
+// show: pierwsze spotkanie z nowością, wystarcza jeden przykład i nie ma oceny; open: stodoła jest otwarta i widać całe stado;
+// nest: miejsca po dziesięć; pairs: kaczki stoją parami; sizes: w mniejszym stadzie są duże kaczki; clear: widać przez trzciny;
+// after: znana liczba stoi na drugim miejscu (? + 9 = 16); doors: zamiast kaczek liczby na drzwiach.
 const missions = [
   ["dice", "Ile kaczek?", "hCount", [[3],[2],[4],[5]]],
   ["five", "Ile w obu rzędach?", "hFive", [[7],[6],[8],[9]]],
   ["more", "Gdzie więcej? O ile?", "hMore", [[5,3],[2,5],[6,2],[3,4]]],
-  ["add", "Ile będzie w stodole?", "mark", [[4,3],[5,4],[6,2],[6,4]]],
-  // Pierwszy raz za zamkniętymi drzwiami: najpierw w dziesięciu, potem ponad nią.
-  ["add", "Ile będzie w stodole?", "hAdd", [[6,3],[7,4],[5,3],[8,4]]],
-  ["sub", "Ile zostało w stodole?", "hSub", [[9,3],[11,4],[10,2],[9,4]]],
+  ["add", "Ile będzie w stodole?", "mark", [[4,3],[5,4],[6,2],[6,4]], {open:true}],
+  ["add", "Ile będzie w stodole?", "hAdd", [[6,3],[5,3],[6,4],[4,3]]],
+  ["sub", "Ile zostało w stodole?", "hSub", [[9,3],[10,3],[10,2],[9,4]]],
   ["sub", "Ile zostało w stodole?", "hSub", [[14,6],[12,3],[13,6],[12,6]]],
   ["ten", "Ilu brakuje do 10?", "hTen", [[7],[5],[6],[8]]],
   ["fill", "Uzupełnij. Ilu brakowało?", "hTen", [[4],[3],[5],[6]]],
   ["reed", "Ile w trzcinach?", "hReed", [[7,12],[6,9],[5,11],[8,12]]],
-  ["reed", "Ile ukryło się za stawem?", "hReed", [[9,16],[8,13],[7,15],[9,15]]],
+  ["reed", "Ile ukryło się za stawem?", "hReed", [[9,16],[8,13],[7,15],[9,15]], {after:true}],
   ["plus", "Do 10 i dalej", "hPlus", [[8,6],[9,3],[7,6],[8,7]]],
   ["minus", "Do 10 i dalej", "hMinus", [[15,7],[12,3],[14,7],[13,7]]],
   ["times", "Ile we wszystkich stodołach?", "hTimes", [[3,4],[2,5],[3,3],[4,4]]],
   ["divide", "Po ile dla każdego królika?", "hDivide", [[12,3],[6,3],[9,3],[15,3]]],
-  ["story", "Ile po każdym kroku?", "hStory", [[6,5,3],[5,4,2],[8,6,4],[7,6,4]]]
+  ["story", "Ile po każdym kroku?", "hStory", [[6,5,3],[5,4,2],[8,6,4],[7,6,4]]],
+  // Numery 17–33. Miejsce na trasie wyznacza CHAPTERS.
+  ["more", "Gdzie więcej? O ile?", "hMore", [[3,2],[2,4],[5,2]], {show:true,pairs:true}],
+  ["more", "Gdzie więcej? O ile?", "hMore", [[3,5],[6,3],[4,5],[2,6]], {sizes:true}],
+  ["add", "Ile będzie w stodole?", "mark", [[2,1],[2,2],[3,2]], {show:true,open:true}],
+  ["add", "Ile będzie w stodole?", "hAdd", [[3,1],[4,2],[5,2],[4,1]], {show:true}],
+  ["sub", "Ile zostało w stodole?", "mark", [[5,2],[6,2],[4,2],[6,1]], {show:true,open:true}],
+  ["sub", "Ile zostało w stodole?", "hSub", [[6,1],[8,2],[5,1],[9,2]]],
+  ["fill", "Ilu brakuje do 10?", "hTen", [[8,6],[9,4],[7,5],[6,6]], {show:true,nest:true}],
+  ["add", "Ile będzie w stodole?", "hPlus", [[8,4],[9,2],[7,6],[9,5]], {open:true,nest:true}],
+  ["leave", "Ile musi wyjść?", "mark", [[12],[13],[14],[11]], {show:true,nest:true}],
+  ["sub", "Ile zostało w stodole?", "hMinus", [[12,4],[14,5],[13,6],[11,5]], {open:true,nest:true}],
+  ["reed", "Ile w trzcinach?", "hReed", [[4,6],[5,6],[3,6],[2,6]], {show:true,clear:true}],
+  ["times", "Ile we wszystkich stodołach?", "hTimes", [[2,2],[2,3],[2,4]], {show:true}],
+  ["times", "Ile we wszystkich stodołach?", "hTimes", [[2,5],[3,3],[2,4],[3,2]], {doors:true}],
+  ["divide", "Po ile dla każdego królika?", "hDivide", [[6,2],[4,2],[8,2]], {show:true}],
+  ["divide", "Po ile dla każdego królika?", "hDivide", [[8,4],[12,4],[16,4],[4,4]]],
+  ["story", "Ile po każdym kroku?", "hStory", [[3,2,1],[4,2,3],[2,1,1]], {show:true,open:true}],
+  ["story", "Ile po każdym kroku?", "hStory", [[5,2,3],[4,4,2],[6,3,4],[7,3,3]]]
 ];
+// Trasa rozdziałami: każdy dokłada jedną rzecz. Zapis postępu trzyma numery plansz, więc nowa dostaje następny (34), gdziekolwiek trafi.
+const CHAPTERS = [
+  [1,2], [17,3,18],            // liczenie, porównanie
+  [19,4], [20,5], [21,22,6],   // dodawanie, liczba na zamkniętych drzwiach, odejmowanie
+  [8,9], [23,24,12],           // miejsca po dziesięć, potem przez dziesiątkę: najpierw każde pytanie osobno
+  [25,26,7,13], [27,10,11],    // przez dziesiątkę w dół, ukryta część stada
+  [28,14,29], [30,15,31],      // równe grupy, dzielenie po równo
+  [32,33,16]                   // historia w dwóch krokach
+];
+const ROUTE = CHAPTERS.flat(), last = ROUTE.length;
+const stepOf = id => ROUTE.indexOf(id)+1;
 // Angielska powtórka dopiero po osłuchaniu się z pytaniem, ze wspólną przerwą między powtórkami.
 for (const [key] of missions) KidsBilingual.pairs[LINES.pl[key]]=LINES.en[key];
 const $ = id => document.getElementById(id);
 const board = $("board"), equation = $("equation"), choices = $("choices"), check = $("check");
 const state = KB.load();
-const last = missions.length;
 const guard = KidsAdaptive.createConfidenceGuard({threshold:3});
 state.hintsUsed ??= {};
 // Dawne skill (1–14) mierzyło inne zadania, więc nie odblokowuje nowych rozdziałów.
 state.farm ??= {level:1};
 const run = state.farm;
-KidsCourse.follow(last, () => Array.from({length:run.done ? last : run.level-1}, (_,i) => i+1));
-let level, kind, hint, a, b, c, expected, values, active, selectedPen, filled, portions, options;
-let openAddition, showing, previewTimer, drag, moves, started, checked, review, named;
+// Dawny zapis miał jedną liczbę: zaliczone było wszystko przed farm.level, a po pucharze całe szesnaście.
+state.solved ||= Array.from({length:run.done ? 16 : run.level-1}, (_,i) => i+1);
+const course = KidsCourse.track(state,ROUTE,() => state.solved);
+if ((course.gap ?? run.level)!==run.level) goTo(course.gap); // zaczęty przykład zostaje na swojej planszy
+let level, kind, hint, extra, a, b, c, expected, values, active, selectedPen, filled, portions, options;
+let showing, previewTimer, drag, moves, started, checked, review, named;
+function goTo(id) {
+  Object.assign(run,{level:id,index:0,review:0,first:false,errors:0,moves:0,seconds:0,done:false});
+}
 function log(action, data = {}) { KB.logAction(action,{level, ...data}); }
 function save() {
   state.curLevel = run.level;
@@ -388,9 +445,9 @@ function flock(n, cols=5, name="duck", extra="", markable=false) {
   return `<div class="flock ${extra}" style="--cols:${cols}">` +
     many(n,()=>markable?duckButton():`<div class="animal">${svg(name)}</div>`) + "</div>";
 }
+const roof = '<svg class="roof" viewBox="0 0 200 60" preserveAspectRatio="none"><use href="#roof"/></svg>';
 function barn(n, mode, label, index) {
-  return `<div class="house ${mode}"><div class="wall"></div>
-    <svg class="roof" viewBox="0 0 200 60" preserveAspectRatio="none"><use href="#roof"/></svg>
+  return `<div class="house ${mode}"><div class="wall"></div>${roof}
     <div class="inside">${mode==="closed" ? '<div class="doors"><b>'+label+'</b></div>'
       : flock(n,n<=6?3:5,"duck",n<=6?"small":"",mode==="count")}</div>
     ${index===undefined ? "" : `<button aria-label="Stodoła ${index+1}" aria-pressed="false"></button>`}</div>`;
@@ -406,37 +463,25 @@ function drawBoard(reveal=false) {
       }) + "</div>";
     markDucks();
   } else if (kind==="more") {
-    board.innerHTML = '<div class="pasture">' + [a,b].map((n,i)=>
-      `<button class="pen" aria-pressed="${selectedPen===i}" aria-label="${i?"Prawa":"Lewa"} zagroda">${flock(n,3)}</button>`).join("") + "</div>";
+    const fewer = Math.min(a,b), size = n=>!extra.sizes ? "" : n===fewer ? "big" : "tiny";
+    board.innerHTML = `<div class="pasture ${extra.pairs?"pairs":""}">` + [a,b].map((n,i)=>
+      `<button class="pen ${size(n)}" aria-pressed="${selectedPen===i}" aria-label="${i?"Prawa":"Lewa"} zagroda">${flock(n,extra.pairs?1:3)}</button>`).join("") +
+      (extra.pairs ? '<div class="links">'+"<i></i>".repeat(fewer)+"</div>" : "") + "</div>";
     board.querySelectorAll(".pen").forEach((el,i)=>el.onclick=()=>{
       selectedPen=i;
       moves++;
       board.querySelectorAll(".pen").forEach((pen,j)=>pen.setAttribute("aria-pressed",j===i));
       updateCheck();
     });
-  } else if (kind==="ten" || kind==="fill") {
-    const slots = (kind==="ten" ? [0,1,2,3,4,5,6,7] : [1,8,4,5,2,7]).slice(0,a);
-    board.innerHTML = '<div class="frame">' + many(10,i=>{
-      const fixed = slots.includes(i);
-      if (fixed) return '<div class="animal">'+svg("duck")+'</div>';
-      if (reveal || kind==="ten") return '<div class="animal '+(reveal?"added":"")+'">'+(reveal?svg("duck"):"")+'</div>';
-      return `<button class="animal" aria-label="Miejsce" data-cell="${i}"></button>`;
-    }) + "</div>";
-    board.querySelectorAll("button").forEach(el=>el.onclick=()=>{
-      const i=el.dataset.cell;
-      if (filled.has(i)) filled.delete(i); else filled.add(i);
-      el.innerHTML=filled.has(i)?svg("duck"):"";
-      el.classList.toggle("added",filled.has(i));
-      moves++;
-      updateCheck();
-    });
+  } else if (kind==="ten" || kind==="fill" || extra.nest) {
+    drawPlaces(reveal);
   } else if (kind==="reed") {
-    const grass = '<svg viewBox="0 0 250 80">'+many(5,i=>`<use href="#reed" x="${50*i}" width="50" height="80"/>`)+'</svg><b>?</b>';
-    board.innerHTML = '<div class="column">'+flock(a,5,"duck","pond")+'<div class="reeds">'+
-      (reveal ? flock(answer,5) : grass)+'</div></div>';
+    const grass = '<svg viewBox="0 0 250 80">'+many(5,i=>`<use href="#reed" x="${50*i}" width="50" height="80"/>`)+'</svg>';
+    board.innerHTML = '<div class="column">'+flock(a,5,"duck","pond")+`<div class="reeds ${extra.clear?"clear":""}">`+
+      (reveal || extra.clear ? flock(answer,5) : "")+(reveal ? "" : grass)+(reveal || extra.clear ? "" : "<b>?</b>")+'</div></div>';
   } else if (kind==="times") {
     board.innerHTML = '<div class="barns '+(a===4?"four":"")+'">' +
-      many(a,i=>barn(b,reveal?"open":"preview",null,reveal?undefined:i))+"</div>";
+      many(a,i=>barn(b,reveal?"open":extra.doors?"closed":"preview",b,reveal?undefined:i))+"</div>";
     board.querySelectorAll(".house button").forEach((el,i)=>el.onclick=()=>{
       const marked=el.getAttribute("aria-pressed")!=="true";
       el.setAttribute("aria-pressed",marked);
@@ -449,12 +494,51 @@ function drawBoard(reveal=false) {
   } else if (reveal) {
     board.innerHTML = barn(answer,"open");
   } else {
-    const minus = kind==="sub" || kind==="minus";
-    const change = (sign,n)=>`<div class="column"><span class="sign">${sign}</span>${flock(n,openAddition?2:3,"duck","out",true)}</div>`;
-    board.innerHTML = '<div class="row visit '+kind+'">'+barn(a,openAddition?"count":showing?"enter":"closed",a)+'<div class="column">'+
-      change(minus?"−":"+",b)+(c?change("−",c):"")+'</div></div>';
+    // Otwarta historia idzie krok po kroku: przy drugim okienku kaczki już przyszły i część wyszła.
+    const {open} = extra, later = open && kind==="story" && active>0, minus = later || kind==="sub" || kind==="minus";
+    const inside = later ? a+b-c : open && minus && !showing ? a-b : a;
+    board.innerHTML = '<div class="row visit '+kind+'">'+barn(inside,showing?"enter":open?"count":"closed",a)+'<div class="column">'+
+      moved(minus?"−":"+",later?c:b)+(c && !open?moved("−",c):"")+'</div></div>';
     if (!showing) markDucks();
   }
+}
+const moved = (sign,n)=>`<div class="column"><span class="sign">${sign}</span>${flock(n,extra.nest?5:extra.open?2:3,"duck","out",true)}</div>`;
+// Dziesięć miejsc w dwóch rzędach, a ponad dziesięć jeszcze jeden rząd niżej. Na wolne miejsce dziecko wpuszcza kaczkę.
+function drawPlaces(reveal) {
+  const joins = kind==="fill" || kind==="add", total = kind==="add" && reveal ? a+b : a;
+  const home = kind==="leave" && reveal ? 10 : kind==="sub" && !showing ? a-b : a;
+  const stays = i=>kind==="fill" && !b ? [1,8,4,5,2,7].slice(0,a).includes(i) : i<home;
+  const came = i=>filled.has(i) || reveal && (joins || kind==="ten") && i<(kind==="add" ? total : 10);
+  const place = i=>{
+    if (stays(i)) return joins || kind==="ten" ? '<div class="animal">'+svg("duck")+'</div>' : duckButton();
+    const tag = joins && !reveal ? "button" : "div";
+    return `<${tag} class="animal ${came(i)?"added":""}" aria-label="Miejsce" data-cell="${i}">${came(i)?svg("duck"):""}</${tag}>`;
+  };
+  const frame = (from,n)=>'<div class="frame">'+many(n,i=>place(from+i))+'</div>';
+  if (!extra.nest) board.innerHTML = frame(0,10);
+  else {
+    const gone = kind==="sub" && !showing ? b : kind==="leave" && reveal ? a-10 : 0;
+    const waiting = joins ? b-(reveal ? (kind==="add" ? b : 10-a) : filled.size) : 0;
+    board.innerHTML = '<div class="yard"><div class="coop">'+roof+frame(0,10)+(total>10 ? frame(10,5) : "")+'</div>'+
+      (gone ? moved("−",gone) : waiting ? moved("+",waiting) : "")+'</div>';
+  }
+  if (reveal) return;
+  if (!joins) {
+    if (!showing) markDucks();
+    return;
+  }
+  const free = ()=>Array.from({length:10},(_,i)=>i).find(i=>!stays(i) && !filled.has(i));
+  const seat = i=>{
+    if (i===undefined) return;
+    if (!filled.delete(i)) filled.add(i);
+    moves++;
+    KidsLab.sfx("tap");
+    drawBoard();
+    updateCheck();
+  };
+  board.querySelectorAll("button[data-cell]").forEach(el=>el.onclick=()=>seat(Number(el.dataset.cell)));
+  board.querySelectorAll(".out button").forEach(el=>el.onclick=()=>seat(free()));
+  if (!filled.size) board.querySelector("button[data-cell]")?.classList.add("invite");
 }
 
 const carrotsLeft = () => a-portions.reduce((sum,n)=>sum+n,0);
@@ -462,7 +546,7 @@ function garden() {
   const left=carrotsLeft();
   board.innerHTML = `<div class="column garden">
     <div id="basket" data-bin="-1" aria-label="Kosz">${flock(left,6,"carrot")}</div>
-    <div class="rabbits">${portions.map((n,i)=>`<button class="rabbit" data-bin="${i}" aria-label="Królik ${i+1}">
+    <div class="rabbits" style="--many:${b}">${portions.map((n,i)=>`<button class="rabbit" data-bin="${i}" aria-label="Królik ${i+1}">
       ${svg("bunny")}${flock(n,3,"carrot")}</button>`).join("")}</div></div>`;
   function move(from,to) {
     if (from===to || (from===-1 ? !left : !portions[from])) return;
@@ -508,6 +592,7 @@ function solutions() {
     case "add": return [a+b];
     case "sub": return [a-b];
     case "ten": case "fill": return [10-a];
+    case "leave": return [a-10];
     case "reed": return [b-a];
     case "plus": return [10-a,a+b];
     case "minus": return [a-10,a-b];
@@ -525,7 +610,8 @@ function formula(numbers) {
     case "add": return a+" + "+b+" = "+x;
     case "sub": return a+" − "+b+" = "+x;
     case "ten": case "fill": return a+" + "+x+" = 10";
-    case "reed": return level===10 ? a+" + "+x+" = "+b : x+" + "+a+" = "+b;
+    case "leave": return a+" − "+x+" = 10";
+    case "reed": return (extra.after ? x+" + "+a : a+" + "+x)+" = "+b;
     case "plus": case "minus": {
       const sign=kind==="plus"?"+":"−";
       return `<div class="steps"><div>${a} ${sign} ${x} = 10</div><div>${a} ${sign} ${b} = ${y}</div></div>`;
@@ -563,10 +649,7 @@ function drawInput() {
       const barns=board.querySelectorAll(".house button");
       equation.querySelectorAll(".group").forEach((el,i)=>el.classList.toggle("marked",barns[i].getAttribute("aria-pressed")==="true"));
     }
-    equation.querySelectorAll(".slot").forEach((el,i)=>el.onclick=()=>{
-      active=i;
-      drawInput();
-    });
+    equation.querySelectorAll(".slot").forEach((el,i)=>el.onclick=()=>focus(i));
     choices.innerHTML = options[active].map(n=>
       `<button class="choice" aria-pressed="${values[active]===n}">${n}</button>`).join("");
     choices.querySelectorAll("button").forEach(el=>{
@@ -580,11 +663,18 @@ function drawInput() {
         // Dziecko łączy cyfry z nazwą, ale kaczek lektor za nie nie liczy.
         if (!named.has(n)) KB.speak(LINES.pl["n"+n]);
         named.add(n);
-        drawInput();
+        // Po pierwszej liczbie samo świeci drugie okienko. Każde pytanie było wcześniej osobno.
+        focus(values.includes(null) ? values.indexOf(null) : active);
       };
     });
   }
   updateCheck();
+}
+function focus(i) {
+  const other=i!==active;
+  active=i;
+  if (other && kind==="story" && extra.open) drawBoard();
+  drawInput();
 }
 function preview() {
   clearTimeout(previewTimer);
@@ -601,7 +691,7 @@ function reveal() {
   preview();
 }
 function badge() {
-  $("skillBadge").textContent=(review?"↻ ":"")+level+"/"+last;
+  $("skillBadge").textContent=(review?"↻ ":"")+stepOf(level)+"/"+last;
   $("hintBtn").textContent="💡"+(2-(state.hintsUsed[level]||0));
 }
 function start(reset=false) {
@@ -609,20 +699,22 @@ function start(reset=false) {
   clearTimeout(previewTimer);
   review=!!run.review;
   level=run.review || run.level;
-  const [op,title,strategy,examples]=missions[level-1];
+  const [op,title,strategy,examples,twist={}]=missions[level-1];
   kind=op;
   hint=strategy;
+  extra=twist;
   if (!reset) {
     [a,b,c]=examples[run.index||0];
     expected=solutions();
-    options=expected.map(n=>KidsAdaptive.spreadNumberChoices(n,{count:6,min:1,max:level<5?10:20}));
+    options=expected.map(n=>KidsAdaptive.spreadNumberChoices(n,{count:6,min:1,max:stepOf(level)<5?10:20}));
     // Drugi przykład sprawdza przeniesienie zasady. Ten sam kafelek nie wystarczy dwa razy.
     const tray=options[0], previous=run.firstSlot;
     if (run.first && tray[previous]===expected[0]) {
       const other=(previous+1+Math.floor(Math.random()*(tray.length-1)))%tray.length;
       [tray[previous],tray[other]]=[tray[other],tray[previous]];
     }
-    log("level_start",{op,review,scored:!review,example:run.index||0});
+    const practice=!!extra.show;
+    log("level_start",{op,review,step:stepOf(level),scored:!review && !practice,practice,example:run.index||0});
     started=performance.now();
     moves=0;
     named=new Set();
@@ -631,10 +723,9 @@ function start(reset=false) {
   active=0;
   selectedPen=null;
   filled=new Set();
-  portions=[0,0,0];
+  portions=kind==="divide" ? Array(b).fill(0) : [];
   checked=false;
-  openAddition=level===4;
-  showing=!openAddition && ["add","sub","plus","minus","story"].includes(kind);
+  showing=extra.open ? kind==="sub" : ["add","sub","plus","minus","story"].includes(kind);
   $("question").textContent=title;
   $("result").hidden=true;
   choices.hidden=false;
@@ -696,8 +787,8 @@ function submit() {
   $("result").textContent=match?"✓  "+trace:"Twój wybór: "+trace;
   if (unequal) $("result").textContent="🥕  "+portions.join("  ·  ");
   if (!match && kind==="fill") $("result").textContent+="   •   "+filled.size+" / "+expected[0];
-  // Dwa różne zadania z rzędu albo jeden kompletny podział / dwuetapowy rachunek.
-  const passed=match && (review || run.first || expected.length===2 || kind==="divide");
+  // Dwa różne zadania z rzędu albo jeden kompletny podział / dwuetapowy rachunek. Pierwsze spotkanie z nowością też liczy się od razu.
+  const passed=match && (review || extra.show || run.first || expected.length===2 || kind==="divide");
   const hints=KidsHints.finish(state,level,state.hintsUsed[level],passed);
   const errors=run.errors||0;
   run.moves=0;
@@ -720,12 +811,16 @@ function submit() {
     } else {
       if (!review) {
         KB.logLevel(level,true,errors,hints,moves,sec);
-        run.done=level===last;
-        KB.report(level,run.done);
-        if (!run.done) run.level++;
+        const fresh=!state.solved.includes(level);
+        if (fresh) state.solved.push(level);
+        KB.report(state.solved.length,state.solved.length===last);
+        // Najpierw braki. Kto ma już wszystko i gra jeszcze raz, idzie po kolei.
+        const next=course.next(level) ?? (fresh ? undefined : ROUTE[stepOf(level)]);
+        run.done=!next;
+        if (next) run.level=next;
         // Powtórka nie zastępuje nowej umiejętności ani nie daje zaliczenia.
-        const next=KidsFlow.create({max:last,allowSkip:true,state:{level:run.level}}).next();
-        run.review=!run.done && next.review ? next.level : 0;
+        const visit=KidsFlow.create({max:last,allowSkip:true,state:{level:stepOf(run.level)}}).next();
+        run.review=!run.done && visit.review ? ROUTE[visit.level-1] : 0;
       } else {
         run.review=0;
       }
@@ -766,7 +861,7 @@ $("hintBtn").onclick=()=>{
 $("againBtn").onclick=()=>{
   $("win").hidden=true;
   document.querySelector(".app").inert=false;
-  Object.assign(run,{level:1,done:false,index:0,review:0,first:false,errors:0});
+  goTo(ROUTE[0]);
   save();
   start();
 };
@@ -799,6 +894,7 @@ $("vPlayBtn").onclick=()=>{
   log("intro_close");
   if (!KidsStart.resume()) reveal();
 };
+$("total").textContent=last+" / "+last;
 new ResizeObserver(()=>drag?.cancel()).observe(board);
 if (run.done) {
   $("win").hidden=false;

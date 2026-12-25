@@ -7,6 +7,7 @@
 <title>Mosty i Kratownice</title>
 <link rel="stylesheet" href="/_shared/kids-studio.css">
 <script src="/_shared/kids-start.js" data-pictures="🌉 🚗"></script>
+<script src="boards.js"></script>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
   html, body {
@@ -94,6 +95,9 @@
     background: #FFF2C9; border-color: #D98218;
     box-shadow: 0 0 0 3px rgba(217,130,24,0.32), 0 4px 0 #A55D0A;
   }
+  /* Nowe narzędzie samo zaprasza, dopóki dziecko go nie wybierze. */
+  .tool-btn.fresh { animation: fresh .8s ease-in-out infinite alternate; }
+  @keyframes fresh { to { border-color: #D98218; box-shadow: 0 0 0 6px #FBD000B0, 0 4px 0 #C0AE8E; } }
   .g-art { height: 36px; display: flex; align-items: center; justify-content: center; pointer-events: none; }
   .g-art canvas, .v-chip canvas { max-width: 100%; height: 100%; object-fit: contain; }
   .g-lbl { font-size: 11px; font-weight: 900; color: #3A2E1E; text-align: center; line-height: 1.1; }
@@ -147,20 +151,17 @@
     border: none; border-radius: 18px; padding: 11px 14px; font-size: 17px; font-weight: 900;
     background: #2D88D8; color: #fff; box-shadow: 0 4px 0 #1B5A94; white-space: nowrap;
   }
-  .picker-grid {
-    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; width: 100%;
-  }
+  .picker-grid { display: grid; gap: 4px; min-height: 0; overflow-y: auto; }
+  .chapter { display: grid; grid-template-columns: 50px minmax(0, 1fr); gap: 4px; align-items: center; }
+  .chapter canvas { width: 50px; }
+  .chapter div { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; }
   .p-btn {
-    border: 3px solid #DFD0B5; border-radius: 14px; background: #FFFDF8;
-    padding: 9px 4px; font-size: 17px; font-weight: 900; color: #2B2418;
-    display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
+    border: 3px solid #DFD0B5; border-radius: 14px; background: #FFFDF8; padding: 0;
+    font-size: 17px; font-weight: 900; line-height: 1.05; white-space: pre-line;
   }
   .p-btn.done { background: #DDF5E6; border-color: #43B047; }
-  .p-btn.cur { border-color: #D98218; outline: 3px solid #FBD000; }
-  .p-btn.sandbox-row {
-    grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 8px;
-    background: #EAF7EC; border-color: #2E8B32; color: #1B5A1E; font-size: 16px; padding: 10px;
-  }
+  .p-btn.cur { border-color: #D98218; box-shadow: inset 0 0 0 3px #FBD000; }
+  .p-btn.workshop { background: #EAF7EC; border-color: #2E8B32; font-size: 22px; }
 
   @media (max-width: 380px) and (orientation: portrait) {
     .app { padding: 6px; gap: 5px; }
@@ -228,9 +229,6 @@
     .foot button { height: 42px; }
     .v-legend { grid-template-columns: repeat(6,minmax(0,1fr)); }
     .modal-head { padding: 3px; }
-    .picker-grid { grid-template-columns: repeat(7,minmax(0,1fr)); }
-    .p-btn { padding: 5px 2px; }
-    .p-btn.sandbox-row { grid-column: auto; font-size: 18px; padding: 5px; }
   }
   button, .v-item { min-height: 44px; }
   .hud button, .say-btn { min-width: 44px; flex-shrink: 0; }
@@ -240,7 +238,7 @@
   }
   .hud button { height: 44px; }
   @media (orientation: landscape) {
-    .picker-grid { grid-template-columns: repeat(6,minmax(0,1fr)); }
+    .picker-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px 14px; }
     .controls { gap: 5px; }
     .say-bar { flex: 1; min-height: 0; }
     .tool-btn:last-child:nth-child(odd) { grid-column: span 2; }
@@ -252,7 +250,7 @@
 <div class="app">
   <div class="hud">
     <div class="hud-left">
-      <button class="lvl-pill" id="btnLevels" aria-label="Wybierz poziom">1/17</button>
+      <button class="lvl-pill" id="btnLevels" aria-label="Wybierz poziom">1</button>
       <div class="hud-title" id="hudTitle">Mosty</div>
     </div>
     <div class="hud-pills">
@@ -307,7 +305,7 @@
   <div class="modal-card">
     <div class="modal-head">
       <span style="font-size:26px">🌉</span>
-      <span class="modal-title" id="pickerTitle">Wybierz zadanie (1–17)</span>
+      <span class="modal-title" id="pickerTitle">Wybierz most</span>
     </div>
     <div class="picker-grid" id="pickerGrid"></div>
     <div class="v-actions">
@@ -391,6 +389,7 @@ const LINES = {
     roadOnly: "Jezdnia biegnie wzdłuż przerywanej linii. Na skos użyj belki.",
     braceOnly: "Tutaj potrzebna jest jezdnia. Spróbuj połączyć kółka na różnej wysokości.",
     budget: "Za mało monet. Zamień mniej obciążoną stal na drewno albo usuń belkę.",
+    noCoins: "Za mało monet. Usuń niepotrzebną belkę.",
     pull: "Belka pękła od rozciągania! Dodaj trójkąt, żeby rozdzielić ciężar.",
     buckle: "Ściskana belka się wygięła! Wzmocnij most krótszymi belkami.",
     snap: "Lina pękła! Poprowadź drugą z przeciwnej wieży.",
@@ -452,6 +451,7 @@ const LINES = {
     roadOnly: "The road follows the dotted line. Use a beam for a diagonal.",
     braceOnly: "The road goes here. Try joining circles at different heights.",
     budget: "Not enough coins. Swap lightly loaded steel for wood or remove a beam.",
+    noCoins: "Not enough coins. Remove a beam you don’t need.",
     pull: "The beam snapped in tension! Add a triangle to share the load.",
     buckle: "A compressed beam buckled! Strengthen the bridge with shorter beams.",
     snap: "The cable snapped! Run another cable from the other tower.",
@@ -612,84 +612,34 @@ function cost(nodes, edges) {
   return edges.reduce((sum,e) => sum + Math.ceil(rates[e.type]*lengthInSteps(nodes,e)),0);
 }
 
-// Plan is used for optional hints and pricing only. The solver judges any design.
+// Plan is used for optional hints only. The solver judges any design.
+const beamTypes = {J:"road",D:"wood",S:"steel",L:"cable"};
+const words = text => text ? text.split(" ") : [];
 function level(id) {
-  const n = [0,1,2,2,3,3,2,3,4,4,4,4,4,3,3,6,6,6][id];
-  const vehicle = [0,0,0,1,1,3,0,3,3,3,1,2,1,3,0,1,2,0][id];
-  const nodes=[], plan=[], initial=[], pier=id===8, lower=id===14 ? n+1 : 0;
-  const ship=id===12 || id===16;
-  const open=id>=6;
-  function node(x,y,pin=false) {
+  const {n,vehicle,road=0,lower,grid,coins=Infinity,...rest} = BOARDS[id];
+  const nodes=[], plan=[], initial=[], bolts=words(rest.bolts);
+  function node(place) {
+    const [x,y]=place.split(",").map(Number);
     const old=nodes.findIndex(p=>p.x===x && p.y===y);
-    if (old!==-1) return old;
-    return nodes.push({x,y,pin})-1;
+    return old!==-1 ? old : nodes.push({x,y,pin:bolts.includes(place)})-1;
   }
-  function add(a,b,type,starter=false) {
-    plan.push(edge(a,b,type));
-    if (starter) initial.push(edge(a,b,starter===true ? type : starter));
+  const beams = text => words(text).map(beam => {
+    const [a,b]=beam.slice(1).split(":").map(place => node(place));
+    return edge(a,b,beamTypes[beam[0]]);
+  });
+  // Najpierw punkty drogi, po kolei: tak liczą je koła i układanie jezdni.
+  for (const y of lower ? [0,1] : [0]) for (let x=0;x<=n;x++) {
+    node(x+","+y);
+    if (x) plan.push(edge(nodes.length-2,nodes.length-1,"road"));
   }
-  for (const y of lower ? [0,1] : [0]) {
-    const row=nodes.length;
-    for (let x=0;x<=n;x++) node(x,y,id!==1 && (x===0 || (x===n && id!==13) || (pier && x===n/2)));
-    for (let i=0;i<n;i++) add(row+i,row+i+1,"road",id<=5 && (id!==2 || i===0));
-  }
-  if (id===1) {
-    const a=node(0,1,true), b=node(1,1,true);
-    add(0,a,"wood",true); add(1,b,"wood",true); add(a,b,"wood",true);
-    add(0,b,"wood");
-  } else if (id<=3) {
-    const a=node(0,1,true);
-    node(n,1,true);
-    add(a,1,id===3 ? "steel" : "wood",id===3 && "wood");
-  } else if (id===5 || id===10 || id===16) {
-    const left=node(0,-2,true), right=node(n,-2,true);
-    if (id===5) node(0,1,true);
-    const saddle=id===16 && node(n/2,-1);
-    if (saddle) {
-      add(left,saddle,"cable"); add(right,saddle,"cable");
-    }
-    for (let i=1;i<n;i++) add(saddle && i===n/2 ? saddle : i<=n/2 ? left : right,i,"cable");
-  } else if (id===9) {
-    for (const side of [0,n]) {
-      const near=side===0 ? 1 : n-1, haunch=node(near,1);
-      add(node(side,2,true),haunch,"steel");
-      add(haunch,near,"wood"); add(haunch,2,"steel"); add(haunch,side,"wood");
-    }
-  } else if (id===13) {
-    const rock=node(0,-2,true);
-    for (let i=1;i<=n;i++) add(rock,i,"wood");
-  } else if (id===17) {
-    node(0,-2,true); node(n,-2,true);
-  } else if (lower) {
-    for (let i=1;i<n;i++) {
-      add(i,lower+i,"wood");
-      if (i===1) add(0,lower+i,"wood");
-      add(i,lower+i+1,"wood");
-    }
-  } else if (id===11 || id===12 || id===15) {
-    for (let i=1;i<n;i++) {
-      const top=node(i,-1);
-      add(i,top,i===1 || i===n-1 ? "cable" : i===n/2 ? "wood" : "steel");
-      if (i>1) add(node(i-1,-1),top,"steel");
-      if (i!==n/2) add(top,i<n/2 ? i+1 : i-1,"wood");
-    }
-    add(0,node(1,-1),"steel"); add(n,node(n-1,-1),"steel");
-  } else {
-    for (const start of pier ? [0,2] : [0]) {
-      const end=pier ? start+2 : n;
-      const tip=node(id===4 ? 1.5 : start+1,start===2 ? -2 : -1);
-      for (let i=start;i<=end;i++) add(i,tip,i===start || i===end ? (id===6 ? "wood" : "steel") : "wood");
-    }
-    if (id===4) { node(1,-1.7); node(2,-1.7); }
-  }
+  initial.push(...plan.slice(0,road));
+  for (const place of [...bolts,...words(rest.joints)]) node(place);
+  const start=beams(rest.start), build=beams(rest.build);
+  plan.push(...start.filter(e => !build.some(p => same(e,p))),...build);
+  initial.push(...start,...beams(rest.spare));
   // Empty holes have no mass or degrees of freedom until the child joins them.
-  if (open) {
-    const top=id===9 ? 0 : -2, bottom=ship || id===6 ? 0 : 2;
-    for (let y=top;y<=bottom;y++) for (let x=0;x<=n;x++) node(x,y);
-  }
-  const budget=id===1 || id===17 ? Infinity :
-    Math.ceil(cost(nodes,plan)*(id===15 ? 1.20 : id===7 || id===4 ? 1.32 : 1.25));
-  return {id,n,nodes,plan,initial,vehicle,pier,lower,ship,open,budget};
+  if (grid) for (let y=grid[0];y<=grid[1];y++) for (let x=0;x<=n;x++) node(x+","+y);
+  return {...rest,id,n,vehicle,nodes,plan,initial,lower:lower ? n+1 : 0,open:!!grid,budget:coins};
 }
 
 // UI BEGIN
@@ -699,25 +649,6 @@ const saved = KB.load() || {};
 const hintsByLevel = {...saved.hints};
 let lang = saved.lang==="en" ? "en" : "pl";
 const tr = (pl,en) => lang==="pl" ? pl : en;
-const names = [
-  ["Kwadrat czy trójkąt?","Square or triangle?"],
-  ["Nad strumykiem","Over the brook"],
-  ["Próba drewna","Testing timber"],
-  ["Ciężka stal","Heavy steel"],
-  ["Lina tylko ciągnie","Cables only pull"],
-  ["Pierwszy węzeł","First joint"],
-  ["Autobus","Bus route"],
-  ["Wyspa","Island pier"],
-  ["Kamienny wąwóz","Arch bridge"],
-  ["Wysokie pylony","Tall towers"],
-  ["Pociąg towarowy","Freight train"],
-  ["Droga dla żagli","Room for sails"],
-  ["Skalna półka","Rock ledge"],
-  ["Dwa piętra","Two decks"],
-  ["Oszczędny most","Thrifty bridge"],
-  ["Wielki kanion","Grand canyon"],
-  ["Wolna budowa","Free build"]
-];
 const tools = {
   road:["Jezdnia","Road","legRoad"], wood:["Drewno","Wood","legWood"],
   steel:["Stal","Steel","legSteel"], cable:["Lina","Cable","legCable"],
@@ -726,11 +657,11 @@ const tools = {
 const done = new Set(Array.isArray(saved.done) ? saved.done : []);
 const stars = new Set(Array.isArray(saved.stars) ? saved.stars : []);
 const drafts = {};
-const course = KidsCourse.track(saved,16,done);
-let story = course.gap ?? (Number.isInteger(saved.story) && saved.story>=1 && saved.story<=16 ? saved.story : 1);
+const course = KidsCourse.track(saved,PATH,done);
+let story = course.gap ?? (PATH.includes(saved.story) ? saved.story : PATH[0]);
 let mission, joints, edges, vehicle, tool, phase, message, hints, moves, mistakes, started, solvedBuild;
 let selected = null, drag = null, preview = null, hint = null, modal = null;
-let model, cars, result, failed, progress, peak, fall, easy = false, returnTo = 0;
+let model, cars, result, failed, progress, peak, fall, wreck, easy = false, returnTo = 0;
 const canvas = $("scene"), ctx = canvas.getContext("2d");
 const language = () => tr("pl-PL","en-US");
 function persist() { KB.save({courseSig:saved.courseSig,hints:hintsByLevel,hintsAtWin:saved.hintsAtWin,lang,story,done:[...done],stars:[...stars]}); }
@@ -747,7 +678,7 @@ function cancelGesture() {
 }
 function edit() {
   cancelGesture();
-  hint = result = model = null;
+  hint = result = model = wreck = null;
   phase = "build";
   failed = -1;
   fall = peak = 0;
@@ -761,13 +692,13 @@ function enter(id,reset=false) {
   }
   solvedBuild = false;
   mission = level(id);
-  if (id!==17) story = id;
+  if (id!==FREE) story = id;
   const draft = drafts[id];
   const keep = !reset && draft;
   edges = keep ? draft.edges : mission.initial.slice();
   joints = keep ? draft.joints : new Set();
   vehicle = keep ? draft.vehicle : mission.vehicle;
-  tool = keep ? draft.tool : id===2 || mission.open ? "road" : id===5 ? "cable" : "wood";
+  tool = keep ? draft.tool : roadGap() ? "road" : beamTool();
   hints = Math.min(MAX_HINTS, Math.max(0, hintsByLevel[id] | 0));
   moves = keep ? draft.moves : 0;
   mistakes = keep ? draft.mistakes : 0;
@@ -778,8 +709,10 @@ function enter(id,reset=false) {
   resize();
   persist();
   sync();
-  log("level_start",{reset,mode:id===17?"sandbox":"puzzle",scored:id!==17});
-  tell("m"+id+"_intro",!modal && !reset);
+  log("level_start",{reset,mode:id===FREE?"sandbox":"puzzle",step:stepOf(id) || undefined,
+    scored:id!==FREE && !mission.practice,practice:mission.practice});
+  const fresh=KidsVoice.changedGoal(goal()), early=KidsVoice.introduce(goal(),id);
+  tell(goal(),!modal && !reset && (fresh || early));
 }
 
 function button(parent,cls,icon,label,action) {
@@ -797,14 +730,18 @@ function button(parent,cls,icon,label,action) {
   parent.appendChild(b);
   return b;
 }
-function available(type) {
-  return type==="steel" ? mission.id>=3 : type==="cable" ? mission.id>=5 : true;
-}
+const goal = () => "m"+(mission.goal || mission.id)+"_intro";
+// Narzędzie przychodzi z pierwszym mostem swojego rozdziału i już zostaje.
+const opening = name => CHAPTERS.find(([chapter]) => chapter===name)[1][0];
+const available = type => mission.id===FREE || stepOf(mission.id)>=stepOf(opening(type));
+const roadGap = () => mission.plan.find(p => p.type==="road" && !edges.some(e => same(e,p)));
+// Po jezdni przychodzi drewno, a na moście z samych lin — lina.
+const beamTool = () => mission.id!==FREE && mission.plan.every(e => ["road","cable"].includes(e.type)) ? "cable" : "wood";
 function suggestion() {
-  if (mission.id===17) return null;
+  if (mission.id===FREE) return null;
   // A single sweep fills a road. Reserve the next hint for the structure.
   const missing = mission.plan.find(p => p.type!=="road" && !edges.some(e => same(e,p) && e.type===p.type));
-  const gap = mission.plan.find(p => p.type==="road" && !edges.some(e => same(e,p)));
+  const gap = roadGap();
   if (gap && (!hints || !missing)) {
     const row=gap.a>=mission.n ? mission.lower : 0;
     return edge(row,row+mission.n,"road");
@@ -818,11 +755,11 @@ function economical() {
   return Number.isFinite(mission.budget) && cost(mission.nodes,edges)<=.8*mission.budget;
 }
 function status() {
-  const testing = phase!=="build", free = mission.id===17;
+  const testing = phase!=="build", free = mission.id===FREE;
   const chip = $("statusChip");
   if (!testing) {
     chip.textContent = isFinite(mission.budget) ? "🪙 "+cost(mission.nodes,edges)+" / "+mission.budget :
-      free ? "🛠️ ∞" : mission.id+" · "+tr(...names[mission.id-1]);
+      free ? "🛠️ ∞" : stepOf(mission.id)+" · "+tr(...mission.name);
   } else {
     const label = phase==="won" ? (economical() ? "⭐ " : "✓ ") : phase==="fail" ? "⚠ " : "";
     const text = label+(result?.error ? tr("Brak równowagi","Unstable") : tr("Maks. ","Peak ")+Math.round(100*peak)+"%");
@@ -830,7 +767,7 @@ function status() {
   }
 }
 function sync() {
-  const id = mission.id, free = id===17, building = phase==="build";
+  const id = mission.id, free = id===FREE, building = phase==="build";
   const traffic=convoy(mission,vehicle).reduce((sum,c)=>sum+vehicles[c.kind].weight,0);
   const weight=edges.reduce((sum,e)=>sum+materials[e.type].density*lengthInSteps(mission.nodes,e)*3*g,0);
   // Oba paski mają tę samą skalę. W modelu i opisie dostępnym pozostają kN.
@@ -843,8 +780,8 @@ function sync() {
   document.documentElement.lang = lang;
   document.title = LINES[lang].title;
   window.KIDS_STUDIO_CFG.lang = language();
-  $("btnLevels").textContent = id+"/17";
-  $("hudTitle").textContent = tr(...names[id-1]);
+  $("btnLevels").textContent = free ? "🛠️" : stepOf(id)+"/"+PATH.length;
+  $("hudTitle").textContent = tr(...mission.name);
   $("btnSandbox").classList.toggle("active",free);
   $("btnLang").textContent = lang.toUpperCase();
   $("btnHint").hidden = free || solvedBuild || !building || (hints<MAX_HINTS && !suggestion());
@@ -862,6 +799,7 @@ function sync() {
       cancelGesture(); tool = type; sync(); log("tool",{type});
     });
     b.classList.toggle("sel",tool===type);
+    b.classList.toggle("fresh",building && tool!==type && id===opening(type));
     b.dataset.tool = type;
     b.disabled = !building;
     b.setAttribute("aria-pressed",tool===type);
@@ -869,7 +807,7 @@ function sync() {
   $("vehicles").hidden = !free;
   $("vehicles").replaceChildren();
   if (free) vehicles.slice(0,4).forEach((v,i) => {
-    const b = button($("vehicles"),"pill",v.icon,"",() => { vehicle=i; edit(); sync(); tell("m17_intro",false); log("vehicle",{vehicle}); });
+    const b = button($("vehicles"),"pill",v.icon,"",() => { vehicle=i; edit(); sync(); tell(goal(),false); log("vehicle",{vehicle}); });
     b.setAttribute("aria-pressed",i===vehicle);
     b.setAttribute("aria-label",tr(["Auto","Ciężarówka","Pociąg","Autobus"][i],["Car","Truck","Train","Bus"][i]));
   });
@@ -900,7 +838,7 @@ function help() {
   $("btnHelpPlay").textContent = tr("▶ GRAJ!","▶ PLAY!");
   const host = $("helpLegend");
   host.replaceChildren();
-  const items = [...Object.entries(tools).map(([type,labels]) => [swatch(type),...labels]),["1/17","Poziomy","Levels","legLevels"],["🛠️","Warsztat","Workshop","legFree"],
+  const items = [...Object.entries(tools).filter(([type]) => available(type)).map(([type,labels]) => [swatch(type),...labels]),["1/"+PATH.length,"Poziomy","Levels","legLevels"],["🛠️","Warsztat","Workshop","legFree"],
     ["PL","Język","Language","legLang"],["💡","Podpowiedź","Hint","legHint"],["↺","Od nowa","Reset","legReset"],
     ["?","Pomoc","Help","legHelp"],["🔈","Powtórz","Replay","legSay"],["🚂","Jedź","Go","legDrive"],
     ["🔧","Popraw","Edit","legEdit"],["▶","Dalej","Next","legNext"],["🚗 🚚","Pojazd","Vehicle","legVehicle"],
@@ -923,27 +861,34 @@ $("btnLevels").onclick = () => {
   showModal("pickerOverlay");
   $("pickerTitle").textContent = tr("Wybierz most","Pick a bridge");
   $("btnPickerClose").textContent = tr("✕ Zamknij","✕ Close");
-  $("pickerGrid").replaceChildren();
-  names.forEach((name,i) => {
-    const id = i+1;
-    const b = button($("pickerGrid"),"p-btn",id===17 ? "🛠️ 17" : id+(stars.has(id) ? " ⭐" : done.has(id) ? " ✓" : ""),"",() => {
-      showModal(null); returnTo=0; enter(id); log("level_pick");
-    });
-    b.setAttribute("aria-label",id+" "+tr(...name));
-    if (id===17) b.classList.add("sandbox-row");
-    if (id===mission.id) b.classList.add("cur");
-    if (done.has(id)) b.classList.add("done");
-  });
+  const list = $("pickerGrid");
+  const pick = (parent,id,text) => {
+    const b = button(parent,"p-btn",text,"",() => { showModal(null); returnTo=0; enter(id); log("level_pick"); });
+    b.setAttribute("aria-label",(stepOf(id) || "")+" "+tr(...BOARDS[id].name));
+    b.classList.toggle("cur",id===mission.id);
+    b.classList.toggle("done",done.has(id));
+    return b;
+  };
+  list.replaceChildren();
+  for (const [name,ids] of CHAPTERS) {
+    const row = document.createElement("div"), boards = document.createElement("div");
+    row.className = "chapter";
+    row.append(emblem(name),boards);
+    list.append(row);
+    for (const id of ids) pick(boards,id,stepOf(id)+(stars.has(id) ? "\n⭐" : done.has(id) ? "\n✓" : ""));
+  }
+  pick(list,FREE,"🛠️").classList.add("workshop");
+  list.querySelector(".cur").scrollIntoView({block:"nearest"});
 };
 $("btnPickerClose").onclick = () => showModal(null);
-$("btnSandbox").onclick = () => { returnTo=0; enter(mission.id===17 ? story : 17); };
+$("btnSandbox").onclick = () => { returnTo=0; enter(mission.id===FREE ? story : FREE); };
 $("btnReset").onclick = () => { log("reset"); enter(mission.id,true); };
 $("btnReplaySay").onclick = () => voice(message);
 $("btnLang").onclick = () => {
   lang = tr("en","pl"); persist(); sync(); tell(message); log("lang_toggle",{lang});
 };
 $("btnHint").onclick = () => {
-  if (mission.id===17 || phase!=="build") return;
+  if (mission.id===FREE || phase!=="build") return;
   if (hints>=MAX_HINTS) { log("hint_blocked"); tell("hint_done",KidsVoice.remind(LINES[lang].hint_done)); return; }
   const next = suggestion();
   if (!next) return;
@@ -959,7 +904,8 @@ function modify(a,b) {
   const deck = mission.nodes[a].y===mission.nodes[b].y &&
     (mission.nodes[a].y===0 || (mission.lower && mission.nodes[a].y===1));
   if (tool==="road" && !deck) return tell("roadOnly");
-  if (deck && tool!=="road" && tool!=="remove") return tell("braceOnly");
+  // Kto nie ma jeszcze jezdni w pasku, nie zdejmie jej, bo nie miałby czym naprawić drogi.
+  if (deck && (tool==="remove" ? !available("road") : tool!=="road")) return tell("braceOnly");
   const parts = [];
   if (deck) {
     for (let i=item.a;i<item.b;i++) parts.push(edge(i,i+1,tool));
@@ -967,14 +913,13 @@ function modify(a,b) {
   const next = edges.filter(e => !parts.some(p => same(e,p)));
   if (tool==="remove" && next.length===edges.length) return;
   if (tool!=="remove") next.push(...parts);
-  if (cost(mission.nodes,next)>mission.budget) return tell("budget");
+  if (cost(mission.nodes,next)>mission.budget) return tell(available("steel") ? "budget" : "noCoins");
   edges = next;
   moves++;
   hint = null;
   log("member",{a,b,tool,moves});
-  if (tool==="road" && edges.filter(e=>e.type==="road").length===mission.n*(mission.lower ? 2 : 1))
-    tool = [5,10,16].includes(mission.id) ? "cable" : "wood";
-  tell(mission.id===1 ? "edit" : "m"+mission.id+"_intro",false);
+  if (tool==="road" && !roadGap()) tool = beamTool();
+  tell(goal(),false);
   sync();
 }
 
@@ -1028,7 +973,16 @@ function localDrag(ev,handlers) {
   }
   return {cancel};
 }
+function rework() {
+  easy=false;
+  edit();
+  sync();
+  tell("edit",false);
+  log("edit");
+}
 function beginDrag(ev) {
+  // Po nieudanej próbie wystarczy dotknąć mostu, żeby dalej budować.
+  if (phase==="fail" && fall===1 && !modal) rework();
   if (phase!=="build" || modal || drag || ev.isPrimary===false) return;
   document.activeElement?.blur();
   const p = point(ev), start = nearest(p);
@@ -1071,22 +1025,39 @@ window.addEventListener("blur",cancelGesture);
 
 function fail(key,index=-1) {
   phase="fail"; failed=index; mistakes++;
-  easy = mission.id>1 && mission.id<17 && (guard ? guard.recordMiss().bounceBack : mistakes%3===0);
+  easy = stepOf(mission.id)>1 && (guard ? guard.recordMiss().bounceBack : mistakes%3===0);
   log("bridge_failure",{key,index,peak,mistakes});
-  if (mission.id!==17 && !solvedBuild) {
+  if (mission.id!==FREE && !solvedBuild) {
     const used=KidsHints.finish(saved,mission.id,hints,false);
     KB.logLevel(mission.id,false,mistakes,used,moves,(Date.now()-started)/1000);
   }
   sync(); tell(key);
 }
+// Luźny most nie ma wyniku w równaniach. Tylko do rysunku dostaje bardzo słabe sprężyny i lekki przechył:
+// poddaje się wtedy to, czego nic nie trzyma, a pojazd staje w pierwszym zagłębieniu.
+function collapse() {
+  const {nodes,n,lower}=mission, soft=prepare(nodes.map(p => ({...p,x:p.x-p.y*.05})),edges);
+  for (let i=0;i<soft.size;i++) soft.members.push({ids:[i],dir:[1],k:.01,tension:1,compression:1});
+  const shape = x => {
+    const {motion=[],forces=[]}=solve(soft,wheelLoads(mission,cars,x)), moves=nodes.map((_,i) => motion[i] || [0,0]);
+    return {moves,forces,far:moves.map(([x,y]) => Math.hypot(x,y))};
+  };
+  const {far}=shape(progress), most=Math.max(...far);
+  const holes=nodes.filter((p,i) => i<=n+lower && p.x>=progress && far[i]>.3*most).map(p => p.x);
+  const at=holes.length ? Math.max(.5,Math.min(...holes)) : progress, last=shape(at), size=.45/(Math.max(...last.far) || 1);
+  return {at,moves:last.moves.map(([x,y]) => [x*size,y*size]),slack:last.forces.map(f => f.slack)};
+}
 function advance(dt) {
   progress += dt*(mission.n+1.14+cars.at(-1).offset)/6;
-  result=solve(model,wheelLoads(mission,cars,progress));
+  if (!wreck) result=solve(model,wheelLoads(mission,cars,progress));
   if (result.error) {
-    const square=mission.id===1 && mission.initial.every(p => edges.some(e => same(p,e)));
+    wreck ||= collapse();
+    // Most ugina się coraz mocniej, w miarę jak pojazd wjeżdża.
+    if (progress<wreck.at) { fall=.6*((progress+.57)/(wreck.at+.57))**2; return; }
+    const square=mission.frame && mission.initial.every(p => edges.some(e => same(p,e)));
     return fail(square ? "square" : result.error);
   }
-  if ([5,10,16].includes(mission.id) && !edges.some(({a,b,type},i)=>
+  if (mission.hang && !edges.some(({a,b,type},i)=>
       type==="cable" && result.forces[i].f>.1 &&
       [a,b].some(j=>mission.nodes[j].pin && mission.nodes[j].y<0))) return fail("hang");
   let worst = -1;
@@ -1100,17 +1071,18 @@ function advance(dt) {
     easy=false;
     const id=mission.id;
     guard?.recordWin();
-    if (id!==17 && !solvedBuild) {
+    if (id!==FREE && !solvedBuild) {
       solvedBuild=true;
       done.add(id);
       if (economical()) stars.add(id);
       const used=KidsHints.finish(saved,id,hints,true);
       persist();
       KB.logLevel(id,true,mistakes,used,moves,(Date.now()-started)/1000);
-      KB.report(done.size,done.size===16);
+      const passed=PATH.filter(id => done.has(id)).length;
+      KB.report(passed,passed===PATH.length);
     } else window.kidsCelebrate?.(false);
     log("bridge_crossed",{vehicle,peak,cost:cost(mission.nodes,edges),star:economical()});
-    sync(); tell(id===17 ? "freeWin" : economical() ? "star" : "win",KidsVoice.praise());
+    sync(); tell(id===FREE ? "freeWin" : economical() ? "star" : "win",KidsVoice.praise());
   } else status();
 }
 $("drive").onclick = () => {
@@ -1119,21 +1091,19 @@ $("drive").onclick = () => {
     cancelGesture();
     easy=false;
     hint=null;
-    const gap=mission.plan.find(p=>p.type==="road" && !edges.some(e=>same(p,e) && e.type==="road"));
+    const gap=roadGap();
     if (gap) { hint=gap; return tell("gap"); }
     phase="drive";
     cars=convoy(mission,vehicle);
     model=prepare(mission.nodes,edges);
     log("bridge_test",{vehicle,members:edges.length});
     sync(); tell("go",false); advance(0);
-  } else {
-    easy=false; edit(); sync(); tell("edit",false); log("edit");
-  }
+  } else rework();
 };
 $("btnNext").onclick = () => {
-  if (easy) { returnTo=mission.id; enter(mission.id-1); }
+  if (easy) { returnTo=mission.id; enter(PATH[stepOf(mission.id)-2]); }
   else if (returnTo) { const next=returnTo; returnTo=0; enter(next); }
-  else if (phase==="won" && mission.id<17) enter(course.next(mission.id) ?? mission.id+1);
+  else if (phase==="won" && mission.id!==FREE) enter(course.next(mission.id) ?? PATH[stepOf(mission.id)] ?? FREE);
 };
 
 // The static valley is painted once at display density. Only the water,
@@ -1239,18 +1209,20 @@ function paintValley() {
     g.setLineDash([9,7]); line(g,0,Y,X,Y,"#FFEAAC",2); g.setLineDash([]);
     g.restore();
   }
-  if (mission.pier) {
-    const x=W/2;
-    rect(g,x-13,Y+4,26,water-Y,4,gradient(g,Y,water-Y,"#7D8994","#B6C5BD"),"#586776",2);
-    for (let y=Y+22;y<water;y+=19) line(g,x-11,y,x+11,y,"#667984",2);
-    rect(g,x-22,Y+2,44,14,4,"#C3D0C9","#607687",2);
-    rect(g,x-37,water-7,74,14,7,"#937B54");
-    rect(g,x-32,water-10,64,8,4,"#A6C960");
-  }
   positions.forEach(({x,y},i) => {
-    if (!mission.nodes[i].pin || y===Y) return;
-    if (mission.lower && y>Y) return;
-    if (mission.id===13) {
+    const {pin,x:along}=mission.nodes[i];
+    if (!pin) return;
+    // Śruba nad rzeką stoi na filarze, a przy brzegu siedzi w skale.
+    if (along>0 && along<mission.n && y>=Y) {
+      rect(g,x-13,y+4,26,water-y,4,gradient(g,y,water-y,"#7D8994","#B6C5BD"),"#586776",2);
+      for (let t=y+22;t<water;t+=19) line(g,x-11,t,x+11,t,"#667984",2);
+      rect(g,x-22,y+2,44,14,4,"#C3D0C9","#607687",2);
+      rect(g,x-37,water-7,74,14,7,"#937B54");
+      rect(g,x-32,water-10,64,8,4,"#A6C960");
+      return;
+    }
+    if (y===Y || (mission.lower && y>Y)) return;
+    if (mission.rock) {
       rect(g,0,y,X,Y-y+1,7,gradient(g,y,Y-y,"#BF8059","#A86B47"));
       for (let t=y+14;t<Y;t+=22) line(g,0,t,x-6,t-5,"#DEAC77",4);
       rect(g,0,y-3,x+4,7,3,"#89AF5C");
@@ -1273,8 +1245,8 @@ function paintValley() {
 }
 
 
-function drawVehicle(cx,cy,angle,time,kind) {
-  const g=ctx, v=vehicles[kind], size=S/100, dark="#27344B";
+function drawVehicle(cx,cy,angle,time,kind,g=ctx,size=S/100) {
+  const v=vehicles[kind], dark="#27344B";
   g.save(); g.translate(cx,cy); g.rotate(angle); g.scale(size,size);
   const box=(x,y,w,h,r,c) => rect(g,x,y,w,h,r,c,dark,2.4);
   const glass=gradient(g,-48,32,"#E7FFFF","#83D5EC");
@@ -1350,8 +1322,10 @@ function forceColor(ratio) {
 function beam(g,a,b,type,stress,broken) {
   const d=Math.hypot(b.x-a.x,b.y-a.y), road=type==="road", rope=type==="cable";
   const w=road ? 12 : rope ? 4 : type==="steel" ? 9 : 8;
-  const color=stress ? forceColor(stress.ratio) : {road:"#535E70",wood:"#E99949",steel:"#82B6D7",cable:"#45628A"}[type];
-  const rim=stress ? "#253F47" : type==="wood" ? "#86411E" : "#2C405B";
+  // Wiotka lina niczego nie niesie, więc nie ma koloru siły.
+  const live=stress && !stress.slack;
+  const color=live ? forceColor(stress.ratio) : {road:"#535E70",wood:"#E99949",steel:"#82B6D7",cable:"#45628A"}[type];
+  const rim=live ? "#253F47" : type==="wood" ? "#86411E" : "#2C405B";
   g.save(); g.translate(a.x,a.y);
   const angle=Math.atan2(b.y-a.y,b.x-a.x);
   g.rotate(angle);
@@ -1373,7 +1347,7 @@ function beam(g,a,b,type,stress,broken) {
       g.rotate(side*flip*(.11+.69*fall)); section(0,side*d*.43); g.restore();
     }
   } else if (stress?.slack) {
-    g.beginPath(); g.moveTo(0,0); g.quadraticCurveTo(d/2,flip*15,d,0);
+    g.beginPath(); g.moveTo(0,0); g.quadraticCurveTo(d/2,flip*(stress.droop || 15),d,0);
     g.strokeStyle=color; g.lineWidth=w; g.stroke();
   } else section(0,d);
   if (!broken && stress && Math.abs(stress.f)>.04 && d>35) {
@@ -1408,6 +1382,23 @@ function swatch(type) {
     for (const side of [-1,1]) line(g,23,18-9*side,41,18+9*side,color,width);
   return icon;
 }
+// Obrazek rozdziału: ten sam rysunek co na przycisku narzędzia, pojazd albo mały most z takich samych belek.
+const sketches = {
+  triangle:"D20,44:76,44 D20,44:48,10 D76,44:48,10", truss:"D10,42:48,12 D48,42:48,12 D86,42:48,12 J10,42:86,42",
+  joint:"J12,8:84,8 D48,8:48,28 D14,46:48,28 D82,46:48,28", place:"S24,48:24,8 S72,48:72,8 L24,8:48,38 L72,8:48,38 J6,38:90,38"
+};
+function emblem(name) {
+  if (tools[name]) return swatch(name);
+  const icon=document.createElement("canvas"), g=icon.getContext("2d");
+  icon.width=192; icon.height=108; g.scale(2,2);
+  if (!sketches[name]) drawVehicle(48,48,0,0,name==="bus" ? 3 : 2,g,.75);
+  for (const word of words(sketches[name])) {
+    const [a,b]=word.slice(1).split(":").map(spot => { const [x,y]=spot.split(",").map(Number); return {x,y}; });
+    beam(g,a,b,beamTypes[word[0]]);
+    for (const {x,y} of [a,b]) joint(g,x,y,6);
+  }
+  return icon;
+}
 function drawBoat(time) {
   const g=ctx, height=H-47-Y-21;
   g.save();
@@ -1418,7 +1409,7 @@ function drawBoat(time) {
   g.beginPath(); g.moveTo(-44,-16); g.lineTo(45,-16); g.quadraticCurveTo(35,5,18,5);
   g.lineTo(-27,5); g.closePath(); g.fillStyle="#194C72"; g.fill();
   line(g,-41,-13,41,-13,"#FFB453",4);
-  if (mission.id===16) {
+  if (mission.ship==="steam") {
     rect(g,-28,-55,44,37,4,"#FFFCED","#305476",2);
     rect(g,-24,-71,13,16,2,"#D8523E","#305476",2);
     rect(g,-30,-57,50,5,2,"#E86A40");
@@ -1447,24 +1438,19 @@ function draw(time) {
     line(ctx,x,y,x+8+j%5*4,y,"#DBFFFFA0",2.4);
   }
   if (mission.ship) drawBoat(time);
-  const build=phase==="build", wobble=result?.error, motion=result?.motion;
-  const points=positions.map((p,i) => {
-    if (mission.nodes[i].pin) return p;
-    if (wobble) {
-      if (mission.id===1) {
-        const angle=Math.min(.72,Math.asin(Math.min(1,(X-10)/S)))*fall;
-        return {x:p.x+S*Math.sin(angle),y:p.y+S*(1-Math.cos(angle))};
-      }
-      return {x:p.x+Math.sin(i*4+.3)*fall*S*.17, y:p.y+fall*S*(.24+.27*Math.sin(i*2)**2)};
-    }
-    if (!motion) return p;
-    return {x:p.x+motion[i][0]*S*32,y:p.y+motion[i][1]*S*32};
-  });
+  const build=phase==="build", moves=wreck ? wreck.moves : result?.motion, zoom=S*(wreck ? fall : 32);
+  const points=positions.map((p,i) => moves ? {x:p.x+moves[i][0]*zoom,y:p.y+moves[i][1]*zoom} : p);
   for (let i=0;i<edges.length;i++) {
-    const e=edges[i];
-    beam(ctx,points[e.a],points[e.b],e.type,result?.forces?.[i],i===failed);
+    const e=edges[i], a=points[e.a], b=points[e.b];
+    let stress=result?.forces?.[i];
+    if (wreck?.slack[i]) {
+      // Koniec liny opadł, a jej długość została: zwisa tym głębiej, im bliżej są końce.
+      const now=Math.hypot(a.x-b.x,a.y-b.y);
+      stress={slack:true,droop:Math.max(15,2*now*Math.sqrt(Math.max(0,.375*(lengthInSteps(mission.nodes,e)*S/now-1))))};
+    }
+    beam(ctx,a,b,e.type,stress,i===failed);
   }
-  const pulse=2*Math.sin(time*4);
+  const pulse=2*Math.sin(time*4), step=stepOf(mission.id);
   if (hint || preview) {
     const a=points[preview ? preview.start : hint.a];
     const b=preview ? points[preview.end] || preview.pos : points[hint.b];
@@ -1478,17 +1464,18 @@ function draw(time) {
     if (!build && !pin && !used) return;
     if (build && mission.open && !pin && i>mission.n+mission.lower && !used && !joints.has(i) &&
         !highlight && selected!==i && preview?.start!==i && preview?.end!==i) {
+      if (mission.id===opening("joint")) dot(ctx,x,y,13+pulse,"#FFFAD540","#FFFFFFA0",2);
       dot(ctx,x,y,4.5,"#315A79A0","#FFFFFFB0",1.5);
       return;
     }
-    if (build && mission.id<=2 && !hint && !preview) dot(ctx,x,y,15+pulse,"#FFFAD540","#FFFFFFA0",2);
+    if (build && step>0 && step<3 && !hint && !preview) dot(ctx,x,y,15+pulse,"#FFFAD540","#FFFFFFA0",2);
     if (highlight) dot(ctx,x,y,17+pulse,"#FFFF9090","#E49008",3);
     if (selected===i || preview?.start===i || preview?.end===i)
       dot(ctx,x,y,17,"#BBE4FFB5","#1564C0",3);
     joint(ctx,x,y,build ? 10 : 5,pin);
   });
   for (const {kind,row,offset} of build ? convoy(mission,vehicle) : cars) {
-    if (build || wobble) {
+    if (build) {
       if (offset) continue;
       const width=Math.min(S,X*.79);
       ctx.save(); ctx.translate(X*.48,points[row].y-7); ctx.scale(width/S,width/S);
@@ -1505,7 +1492,7 @@ function draw(time) {
     const a=contact(center+axle[0]), b=contact(center+axle[axle.length-1]);
     drawVehicle(contact(center).x,(a.y+b.y)*.5-7,Math.atan2(b.y-a.y,b.x-a.x),time,kind);
   }
-  if (!build && !wobble) {
+  if (!build && !wreck) {
     const x=W/2,y=H-24;
     rect(ctx,x-127,y-15,254,30,15,"#123847E8");
     for (const [i,r] of [0,.5,.9].entries()) dot(ctx,x-112+i*42,y,5,forceColor(r));

@@ -11,7 +11,7 @@ const PIPELINES = [
   ["Pierwsze rury", 3,3, "01R", "12U", "", "", "L"],
   ["Pierwsze rury", 3,3, "00R", "21U", "", "", "IL"],
   ["Pierwsze rury", 4,4, "12R", "30L", "", "", "ILL"],
-  ["Pierwsze rury", 4,4, "32L", "03U", "12", "", "IILLL"],
+  ["Omiń skałę", 4,4, "32L", "03U", "12", "", "IILLL"],
   ["Pierwsze rury", 4,4, "23U", "02U", "", "", "IIILL"],
 
   ["Omiń skałę", 4,5, "03R", "24R", "23", "", "IIIILLLL"],
@@ -21,11 +21,11 @@ const PIPELINES = [
   ["Omiń skałę", 4,5, "22R", "00D", "30 21", "", "IIILLLLLL"],
   ["Omiń skałę", 4,5, "30D", "34L", "22 33", "", "IIIIILLL"],
 
-  ["Policz kolanka", 5,5, "24U", "40L", "41", "", "LLLLLLL"],
+  ["Dookoła", 5,5, "24U", "40L", "41", "", "LLLLLLL"],
   ["Policz kolanka", 4,5, "14U", "00R", "12", "", "IIIIILLL"],
-  ["Policz kolanka", 4,4, "13R", "00R", "11", "", "ILLLLLL"],
+  ["Dookoła", 4,4, "13R", "00R", "11", "", "ILLLLLL"],
   ["Policz kolanka", 5,5, "30D", "01D", "", "", "IIILL"],
-  ["Policz kolanka", 5,5, "33L", "30L", "21 22", "", "IILLLLLL"],
+  ["Dookoła", 5,5, "33L", "30L", "21 22", "", "IILLLLLL"],
   ["Policz kolanka", 5,5, "32U", "24L", "", "", "IIILLL"],
 
   ["Rozdziel wodę", 4,5, "00R", "23U 30L", "12", "", "IILLLT"],
@@ -43,13 +43,36 @@ const PIPELINES = [
   ["Stare rury", 5,5, "00R", "43L 01D", "", "30DL 02UR 22RL", "IIIILT"],
 
   ["Dwa krany", 6,6, "25U|44U", "15U|50D", "42", "", "IIIILLLL"],
-  ["Dwa krany", 6,6, "21R|42L", "50L|11U", "", "", "ILLLLLLX"],
-  ["Dwa krany", 6,6, "31L|05U", "02U|10D", "", "", "IIIILLLX"],
-  ["Dwa krany", 6,6, "15U|02R", "11D|40L", "", "", "IIIILLX"],
-  ["Dwa krany", 5,6, "33L|02R", "11R 25U|40D", "", "", "IIIIILLTX"],
-  ["Dwa krany", 5,6, "02R|04R", "42L 10D|31L", "", "", "IILLLLLTX"]
+  ["Mostek", 6,6, "21R|42L", "50L|11U", "", "", "ILLLLLLX"],
+  ["Mostek", 6,6, "31L|05U", "02U|10D", "", "", "IIIILLLX"],
+  ["Mostek", 6,6, "15U|02R", "11D|40L", "", "", "IIIILLX"],
+  ["Mostek", 5,6, "33L|02R", "11R 25U|40D", "", "", "IIIIILLTX"],
+  ["Mostek", 5,6, "02R|04R", "42L 10D|31L", "", "", "IILLLLLTX"],
+
+  // Dopisane później, od numeru 73. Zapis i podpowiedzi trzymają się numerów, więc nowe plansze dochodzą tylko tutaj.
+  ["Omiń skałę", 4,3, "01R", "30L", "21", "", "LLI"],
+  ["Omiń skałę", 4,5, "01R", "33D", "14", "", "IIILLL"],
+  ["Dookoła", 4,4, "32L", "03U", "13", "", "LLLLL"],
+  ["Rozdziel wodę", 3,3, "12U", "01R 21L", "", "", "T"],
+  ["Stare rury", 3,3, "00R", "22U", "", "20DL 21UD", "I"],
+  ["Dwa krany", 3,3, "00R|02R", "20L|22L", "", "", "II"],
+  ["Dwa krany", 5,4, "10D|42L", "13U|40L", "", "", "IIILL"],
+  ["Mostek", 3,3, "01R|10D", "21L|12U", "", "", "X"],
+  ["Mostek", 4,5, "01R|24U", "30D|20D", "", "", "IIILX"]
 ];
-const PRACTICE = 3; // pierwsze budowy uczą gestów, więc nie liczą się do opanowania
+// Trasa budowania: rozdział zaczyna się małą planszą z jedną nową rzeczą.
+const CHAPTERS = [
+  [37,38,39,40],            // przeciągnij, obróć, odkręć
+  [73,41,74],               // skała
+  [42,44,45,46,43,48,47],   // jakaś rura zostaje w skrzynce
+  [52,54,50],               // tyle kolanek, ile trzeba
+  [75,51,49,53],            // prosto się nie da
+  [76,57,56,55,58,60,59],   // trójnik
+  [77,61,62,63,65,66,64],   // stare rury
+  [78,79,67],               // dwa krany
+  [80,81,70,69,68,71,72]    // mostek
+];
+const PRACTICE = [37,38,39,73,76,77,78,80]; // widać tu samą nowość, więc nie liczą się do opanowania
 const PARTS = {I:10, L:6, T:14, X:15}; // tak leżą w skrzynce
 
 function makePipeline([title,w,h,taps,flowers,rocks,old,crate], index) {
@@ -64,7 +87,7 @@ function makePipeline([title,w,h,taps,flowers,rocks,old,crate], index) {
   flowers.split("|").forEach((list,i) => put(list,{goal:i+1}));
   put(rocks,{rock:true});
   put(old,{fixed:true});
-  return {title,w,h,cells,goals:cells.filter(c => c.goal).length,crate:[...crate].map(kind => PARTS[kind]),practice:index<PRACTICE};
+  return {title,w,h,cells,goals:cells.filter(c => c.goal).length,crate:[...crate].map(kind => PARTS[kind]),practice:PRACTICE.includes(index+37)};
 }
 
 const beside = ({w,h},i,d) => {
@@ -78,9 +101,10 @@ function pipelines(level) {
   (function search() {
     const {win,leaks,conflicts} = bfs({...level,cells});
     if (win) return found.push(cells.map(c => c.mask));
-    if (conflicts.length || !leaks.length || leaks.length>spare.length) return;
+    if (conflicts.length || !leaks.length) return;
+    // Dwa wycieki w jedno pole to miejsce na mostek, czyli na jedną część.
     const ends = leaks.map(({node,d}) => beside(level,node.i,d));
-    if (ends.some(i => i<0 || cells[i].mask || cells[i].rock)) return;
+    if (new Set(ends).size>spare.length || ends.some(i => i<0 || cells[i].mask || cells[i].rock)) return;
     const cell = cells[ends[0]], entry = leaks[0].d^2;
     for (const part of new Set(spare)) {
       const k = spare.indexOf(part);
@@ -624,7 +648,7 @@ function paintHand(x,y,press) {
 }
 function coach(now) {
   const lesson = lvl-LEVELS.length, idle = now-touched-(lesson ? 3500 : 1100);
-  if (!board.practice || won || open || drag || picked>=0 || idle<0) return;
+  if (lesson>2 || won || open || drag || picked>=0 || idle<0) return;
   const source = board.cells.findIndex(c => c.source), first = parts[0];
   const middle = i => [left+size*(i%board.w+.5),topY+size*(Math.floor(i/board.w)+.5)];
   const t = idle%2600/2600, fade = clamp(t/.1)*clamp((1-t)/.18);
@@ -638,7 +662,7 @@ function coach(now) {
     ctx.globalAlpha = fade;
     paintHand(px+size*.12,py+size*.16,1);
   } else {
-    if (!askew() && !untested) return;
+    if (!askew() && (!untested || parts.some(part => part.cell<0))) return; // do kranu zaprasza dopiero, gdy leżą wszystkie rury
     const [x,y] = askew() ? spot(0) : middle(source), press = t<.5 ? Math.sin(t*TAU) : 0;
     ctx.globalAlpha = fade;
     paintHand(x+size*.1,y+size*(.2-.06*press),press);

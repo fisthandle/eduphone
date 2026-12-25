@@ -1,11 +1,12 @@
-// „Zmień Regułę i Rytm”, rozdział „Tabelka”: wszystkie plansze prawdziwym dotykiem, ślad po sprawdzeniu, kosz,
-// dzwonek, żarówka, stare zapisy i gracze, którzy patrzą tylko na jedną cechę.
+// „Zmień Regułę i Rytm”: cała trasa prawdziwym dotykiem (karty, melodie i tabelki), jedna nowa rzecz na rozdział,
+// ślad po sprawdzeniu, kosz, dzwonek, żarówka, stare zapisy i gracze, którzy patrzą tylko na jedną cechę.
 import fs from "node:fs";
 import vm from "node:vm";
+import {gentleCurve} from "./curve.mjs";
 
 const BOARDS = new URL("../kids-library/games/zmien-regule/boards.js", import.meta.url);
 const SIZES = [[411,840],[360,740],[840,385]];
-const RULES = Array.from({length:15},(_,i) => i+1), FIRST = 17;
+const OLD = Array.from({length:15},(_,i) => i+1), FIRST = 17; // karty i melodie sprzed rozdziałów; pierwsza tabelka
 
 // --- Niezależny model: zna tylko zapis planszy, a zakryte tabliczki odgaduje z tego, co widać ---
 const traits = (text,isCard) => {
@@ -17,10 +18,10 @@ const clash = (a,b) => a.some((x,k) => x && b[k] && x!==b[k]);
 const SINGLE = ["RBYG","sctq","123"].flatMap((letters,k) => [...letters].map(x => ["","",""].with(k,x)));
 const PAIRS = SINGLE.flatMap(a => SINGLE.filter(b => a.findIndex(Boolean)<b.findIndex(Boolean)).map(b => a.map((x,k) => x || b[k])));
 
-function readBoard([goal,text],i) {
+function readBoard([goal,text,nr]) {
   const [rows,cols,grid,belt,bin] = text.split("|").map(part => part.trim());
   const lying = grid.split(" / ").flatMap((row,r) => row.split(" ").flatMap((code,c) => code==="." ? [] : [[code,r+","+c]]));
-  const board = {nr:FIRST+i,goal,text,rows:rows.split(" "),cols:cols.split(" "),lying,belts:belt.split(" / ").map(x => x.split(" ")),bin:!!bin};
+  const board = {nr,goal,text,rows:rows.split(" "),cols:cols.split(" "),lying,belts:belt.split(" / ").map(x => x.split(" ")),bin:!!bin};
   board.cells = board.rows.flatMap((_,r) => board.cols.map((_,c) => r+","+c));
   board.free = board.cells.filter(cell => !lying.some(([,at]) => at===cell));
   board.spare = !bin && board.belts[0].length>board.free.length; // więcej kart niż pól: część jest niepotrzebna
@@ -95,8 +96,7 @@ function blindWins(board,feature,random,scan) {
   return true;
 }
 function boardsAreSound(boards,assert) {
-  assert(boards.length===32,"Rozdział ma mieć 32 plansze, a ma "+boards.length);
-  assert(new Set(boards.map(b => b.text)).size===32,"Dwie plansze są takie same");
+  assert(new Set(boards.map(b => b.text)).size===boards.length,"Dwie tabelki są takie same");
   let seed = 11;
   const random = n => { seed = Math.imul(seed^seed>>>13,1597334677)+0x6d2b79f5|0; return ((seed^seed>>>16)>>>0)%n; };
   for (const b of boards) {
@@ -138,6 +138,12 @@ export async function tableFlow(browser,{attachKidsEnv,startGame,goNext,assert})
       };
     });
     async function tap([x,y]) { await send("touchStart",[x,y]); await send("touchEnd"); await wait(40); }
+    async function drag(from,to) {
+      await send("touchStart",from);
+      for (const t of [.3,.7,1]) { await send("touchMove",[from[0]+(to[0]-from[0])*t,from[1]+(to[1]-from[1])*t]); await wait(20); }
+      await send("touchEnd");
+      await wait(40);
+    }
     async function press(selector) {
       const button = page.locator(selector), box = await button.boundingBox();
       // Wciśnięty przycisk jest przez chwilę mniejszy.
@@ -145,14 +151,10 @@ export async function tableFlow(browser,{attachKidsEnv,startGame,goNext,assert})
       await tap([box.x+box.width/2,box.y+box.height/2]);
     }
     // Dotknięcie karty i pola, a przy `drag` przeciągnięcie. Karta w ręce wystaje nad palec.
-    async function put(code,cell,drag) {
+    async function put(code,cell,dragged) {
       const now = await look(), from = now.cards[code].xy, to = cell==="bin" ? now.bin : now.cells[cell];
-      if (!drag) { await tap(from); await tap(to); }
-      else {
-        await send("touchStart",from);
-        for (const t of [.3,.7,1]) { await send("touchMove",[from[0]+(to[0]-from[0])*t,from[1]+(to[1]+20-from[1])*t]); await wait(20); }
-        await send("touchEnd");
-      }
+      if (!dragged) { await tap(from); await tap(to); }
+      else await drag(from,[to[0],to[1]+20]);
       await wait(260);
     }
     const act = name => events.actions.filter(a => a.action===name).map(a => JSON.parse(a.detail || "{}"));
@@ -168,38 +170,61 @@ export async function tableFlow(browser,{attachKidsEnv,startGame,goNext,assert})
       const errors = [...events.pageErrors,...events.consoleErrors,...events.missingAssets];
       assert(!errors.length,errors.join(", "));
     };
-    return {page,events,stateBox,look,tap,press,put,solve,wait,act,clean,heard:() => page.evaluate(() => heard),
+    return {page,events,stateBox,look,tap,drag,press,put,solve,wait,act,clean,heard:() => page.evaluate(() => heard),
       level:() => page.evaluate(() => state.level), saved:() => JSON.parse(stateBox.raw),
       go:nr => page.evaluate(n => dialog ? closeModal(n) : start(n),nr), close:() => ctx.close()};
   }
 
-  // Zapis sprzed rozdziału: warsztat jest pod 16, a najniższym brakiem staje się pierwsza tabelka.
+  const {ROUNDS,LESSONS,CHAPTERS} = vm.runInNewContext(fs.readFileSync(BOARDS,"utf8")+";({ROUNDS,LESSONS,CHAPTERS})");
+  const tables = new Map(Object.entries(LESSONS).flatMap(([goal,list]) => Object.entries(list).map(([nr,text]) => [Number(nr),readBoard([goal,text,Number(nr)])])));
+  const route = CHAPTERS.flatMap(([,list]) => [...list]), board = nr => tables.get(nr), boards = route.filter(nr => tables.has(nr)).map(board);
+  const rounds = Object.entries(ROUNDS).map(([nr,spec]) => ({nr:Number(nr),tunes:[],bell:[],stops:0,...spec}));
+  assert(route.join()===[...new Set(route)].join() && route.length===tables.size+rounds.length && route.every(nr => tables.has(nr) || ROUNDS[nr]),"Trasa gubi albo powtarza plansze: "+route);
+  boardsAreSound(boards,assert);
+  const ready = nr => ({level:nr,lang:"pl",done:route.slice(0,route.indexOf(nr))});
+
+  // Rozdział dokłada jedną rzecz. Trudność porównujemy w obrębie rodzaju: ile kart, jak długa melodia, ile kart i zakrytych tabliczek.
+  const covered = b => b.text.split("?").length-1, spec = nr => rounds.find(r => r.nr===nr);
+  gentleCurve(assert,"Zmień Regułę",CHAPTERS.map(([,list]) => [...list]),{uses:nr => {
+    const b = board(nr), {bell=[],sign,stops,frames,tunes=[],back,drums,cards} = spec(nr) || {};
+    return b ? ["tabelka",covered(b) && "zakryta tabliczka",b.bin && "zbędna karta",b.spare && "puste pola",/\d/.test(b.text) && "liczba figur",b.belts[1] && "obrót tabelki"]
+      : [bell.length && "dzwonek",sign && "znikająca reguła",stops && "STOP",frames && "złota ramka",tunes.length && "melodia",back && "od końca",drums && "bębenek",tunes.length && cards && "dwa zadania"];
+  }});
+  for (const [name,mine,effort] of [
+    ["karty",nr => spec(nr) && !spec(nr).tunes.length,nr => spec(nr).cards+spec(nr).stops],
+    ["melodie",nr => spec(nr)?.tunes.length,nr => Math.max(...spec(nr).tunes)],
+    ["tabelki",nr => board(nr),nr => board(nr).belts.flat().length+covered(board(nr))+board(nr).bin]
+  ]) gentleCurve(assert,"Zmień Regułę, "+name,CHAPTERS.map(([,list]) => [...list]).filter(list => mine(list[0])),{uses:() => [],effort});
+  // Zakrytych tabliczek przybywa po trochu: rekord rośnie najwyżej o trzy.
+  boards.reduce((most,b) => {
+    assert(covered(b)-most<=3,"Tabelka "+b.nr+": zakrytych tabliczek "+covered(b)+", a dotąd najwyżej "+most);
+    return Math.max(most,covered(b));
+  },0);
+
+  // Zapis sprzed rozdziałów: zaliczenia i podpowiedzi zostają, a pierwszym brakiem jest pierwsza nowa plansza.
   async function chapter() {
-    const old = {level:16,lang:"pl",done:RULES,hints:{3:1,9:2},hintsAtWin:{3:1}};
-    const g = await open(SIZES[0],old), {page} = g;
+    const old = {level:16,lang:"pl",done:OLD,hints:{3:1,9:2},hintsAtWin:{3:1}};
+    const g = await open(SIZES[0],old), {page} = g, first = route.find(nr => !OLD.includes(nr)), total = "/"+route.length;
     try {
-      await g.press("#lvlLabel");
-      const list = () => page.locator("#options button").allTextContents();
-      if (await page.locator("#tablesTab").count()) await g.press("#tablesTab");
-      assert((await list()).some(x => x.includes("17")),"Na liście nie ma planszy 17, są: "+(await list()).join(" "));
-      assert((await list()).length===32,"Rozdział „Tabelka” nie ma 32 plansz na liście");
-      await g.press("#rulesTab");
-      assert((await list()).length===16 && (await list())[15].includes("16"),"Pierwszy rozdział zmienił plansze 1–16");
-      await g.press("#play");
-      assert(await g.level()===17 && (await page.textContent("#lvlLabel")).includes("17/48"),"Stary zapis nie prowadzi do planszy 17");
+      assert(await g.level()===first && (await page.textContent("#lvlLabel")).includes(route.indexOf(first)+1+total),"Stary zapis nie prowadzi do planszy "+first+": "+await page.textContent("#lvlLabel"));
       const now = g.saved();
-      assert(now.done.join()===RULES.join() && now.hints[3]===1 && now.hints[9]===2 && now.hintsAtWin[3]===1,"Stary zapis zgubił zaliczenia albo zużyte podpowiedzi");
+      assert([...now.done].sort((a,b) => a-b).join()===OLD.join() && now.hints[3]===1 && now.hints[9]===2 && now.hintsAtWin[3]===1,"Stary zapis zgubił zaliczenia albo zużyte podpowiedzi");
+      await g.press("#lvlLabel");
+      const list = await page.evaluate(() => [...document.querySelectorAll("#options button")].map(b => [b.textContent,b.className]));
+      assert(list.length===route.length+1 && route.every((nr,i) => list[i][0]===String(i+1) && (list[i][1]==="done")===OLD.includes(nr)),"Lista plansz gubi numery albo zaliczenia: "+JSON.stringify(list));
+      assert(await page.locator("#options span").count()===CHAPTERS.length+1,"Lista nie pokazuje rozdziałów");
+      const at = page.locator("#options button.current"), box = await at.boundingBox(), frame = await page.locator("#options").boundingBox();
+      assert(await at.textContent()===String(route.indexOf(first)+1) && box.y>=frame.y-1 && box.y+box.height<=frame.y+frame.height+1,"Lista nie otwiera się na bieżącej planszy");
+      await g.press("#play");
+      // Tabelki zaczynają się od pierwszej także wtedy, gdy na trasie bliżej leży późniejsza.
+      const next = await page.evaluate(() => { state.done.splice(0,99,...PATH.filter(n => ROUNDS[n])); return [after(63),after(15)]; });
+      assert(next.join()===FIRST+","+FIRST,"Do tabelek wchodzi się przez planszę "+next);
       g.clean();
     } finally {
       await g.close();
     }
   }
   await chapter();
-  const {LESSONS} = vm.runInNewContext(fs.readFileSync(BOARDS,"utf8")+";({LESSONS})");
-  const boards = Object.entries(LESSONS).flatMap(([goal,list]) => list.map(text => [goal,text])).map(readBoard);
-  boardsAreSound(boards,assert);
-  const board = nr => boards[nr-FIRST];
-  const ready = nr => ({level:nr,lang:"pl",done:[...RULES,...boards.map(b => b.nr).filter(n => n<nr)]});
 
   // Zapis z zaliczonym wszystkim przed planszą otwiera właśnie ją.
   async function openAt(size,nr) {
@@ -208,16 +233,16 @@ export async function tableFlow(browser,{attachKidsEnv,startGame,goNext,assert})
     return g;
   }
 
-  // Wszystkie plansze: rozwiązanie z modelu, palcem, w trzech rozmiarach. Co druga przeciąganiem.
-  async function route(size,part) {
+  // Wszystkie tabelki: rozwiązanie z modelu, palcem, w trzech rozmiarach. Co druga przeciąganiem.
+  async function play(size,part) {
     const g = await open(size,{...ready(part[0].nr),lang:size[0]===840 ? "en" : "pl"}), {events,page} = g;
     try {
       // Miejsce dla palca na wszystkich planszach. Po dzwonku na taśmę może wrócić każda karta.
-      const rooms = await page.evaluate(slots => TABLES.map((_,i) => {
-        start(FIRST_TABLE+i);
-        const {x,y,w,h,s} = view, belt = Array.from({length:slots[i]},(_,slot) => spotOf({slot}));
+      const rooms = await page.evaluate(list => list.map(([nr,slots]) => {
+        start(nr);
+        const {x,y,w,h,s} = view, belt = Array.from({length:slots},(_,slot) => spotOf({slot}));
         return {s,W,H,frame:{x:x+w/2,y:y+h/2,w,h},belt,rest:[...table.rows,...table.cols].map(plateSpot).concat(table.rows.flatMap((_,r) => table.cols.map((_,c) => fieldSpot([r,c]))))};
-      }),boards.map(b => b.belts.flat().length+(b.belts[1] ? b.lying.length : 0)));
+      }),boards.map(b => [b.nr,b.belts.flat().length+(b.belts[1] ? b.lying.length : 0)]));
       for (const [i,{s,W,H,frame,belt,rest}] of rooms.entries()) {
         const at = "Plansza "+boards[i].nr+" na "+size+": ", k = belt[0].k;
         assert(s>=52 && k>=52,at+"za małe pole ("+s.toFixed(1)+") albo karta ("+k.toFixed(1)+")");
@@ -230,7 +255,7 @@ export async function tableFlow(browser,{attachKidsEnv,startGame,goNext,assert})
         await g.go(b.nr);
         await g.wait(900);
         const start = g.act("level_start").at(-1), before = events.levels.length;
-        assert(start.level===b.nr && start.scored===b.nr>20 && !!start.practice===b.nr<21,"Zły opis planszy "+b.nr+": "+JSON.stringify(start));
+        assert(start.level===b.nr && start.step===route.indexOf(b.nr)+1 && start.scored===b.nr>20 && !!start.practice===b.nr<21,"Zły opis planszy "+b.nr+": "+JSON.stringify(start));
         if (b.nr===FIRST) await g.wait(4500);
         await g.solve(b,b.nr%2);
         const result = events.levels.at(-1);
@@ -246,13 +271,12 @@ export async function tableFlow(browser,{attachKidsEnv,startGame,goNext,assert})
 
   // Pierwsza tabelka pokazuje zasadę bez słów: karta podskakuje, świeci jej wiersz, potem kolumna, i wpada tam, gdzie się spotkały.
   async function meeting() {
-    const g = await open(SIZES[1],{level:4,lang:"pl",done:[1,2,3]}), {page,events} = g;
+    const before = route[route.indexOf(FIRST)-1], g = await openAt(SIZES[1],before), {page,events} = g;
     try {
-      assert(await g.level()===4,"Zapis z trzema zaliczeniami powinien otworzyć planszę 4");
       await page.evaluate(() => win());
       await goNext(page,"#play");
-      assert(await g.level()===FIRST,"Po planszy 4 „Dalej” nie prowadzi do pierwszej tabelki");
-      const goal = await page.evaluate(() => LINES.pl[TABLES[0].goal]);
+      assert(await g.level()===FIRST,"Po planszy "+before+" „Dalej” nie prowadzi do pierwszej tabelki");
+      const goal = await page.evaluate(() => LINES.pl[TABLES[FIRST_TABLE].goal]);
       assert(events.speaks.at(-1).text===goal,"Tabelka nie podała celu: "+events.speaks.at(-1).text);
       const seen = [], first = board(FIRST).belts[0][0], where = new Map(board(FIRST).plan[0]).get(first);
       for (let t=0;t<34;t++) {
@@ -290,7 +314,7 @@ export async function tableFlow(browser,{attachKidsEnv,startGame,goNext,assert})
 
   // Ocena dopiero po haczyku. Karta z jedną dobrą cechą zostaje w pół drogi wzdłuż dobrego wiersza albo kolumny.
   async function trace() {
-    const b = boards.find(b => b.nr>20 && b.plan.length===1 && !b.bin && !b.spare && b.plan[0].length>=5), {nr} = b;
+    const b = boards.find(b => b.nr>20 && b.plan.length===1 && !b.bin && !b.spare && b.plan[0].length>=5), {nr} = b; // już oceniana
     const g = await openAt(SIZES[0],nr), {page,events} = g;
     try {
       await g.wait(900);
@@ -435,7 +459,7 @@ export async function tableFlow(browser,{attachKidsEnv,startGame,goNext,assert})
         assert(await g.page.locator("#lvlLabel[data-kids-exit]").count()===Number(n===3),"Wyjście z planszy po "+n+" nieudanym sprawdzeniu");
       }
       await g.press("#lvlLabel");
-      assert((await g.page.textContent("#options .current")).includes(nr),"Lista plansz nie otwiera się na tabelkach");
+      assert(await g.page.textContent("#options .current")===String(route.indexOf(nr)+1),"Lista nie pokazuje bieżącej planszy");
       await g.press("#play");
       await g.solve({...b,plan:b.plan.slice(1)});
       assert(g.events.levels.at(-1).success,"Po przełożeniu kart plansza się nie zaliczyła");
@@ -445,37 +469,142 @@ export async function tableFlow(browser,{attachKidsEnv,startGame,goNext,assert})
     }
   }
 
-  // Trasa przeplata tabelki ze starymi planszami, a stare zapisy zostają u siebie.
-  async function saves() {
-    const eight = {level:9,lang:"pl",done:RULES.slice(0,8),hints:{3:1,9:2},hintsAtWin:{3:1}};
-    let g = await open(SIZES[0],eight);
+  // Karty i melodie: test sam wie, dokąd idzie karta (kolor albo kształt), a melodię bierze ze słuchu.
+  async function series(size,part) {
+    const g = await open(size,{...ready(part[0].nr),lang:size[0]===840 ? "en" : "pl"}), {page,events} = g;
+    // Zdania z tablicy, dźwięki i stan serii. „Zostaje” to reguła wypisana na tablicy także po trzech sekundach.
+    await page.evaluate(() => {
+      window.notesHeard = []; window.written = new Set();
+      const play = sound, write = label;
+      sound = (id,...rest) => { notesHeard.push(id); return play(id,...rest); };
+      label = (text,...rest) => { written.add(String(text)); return write(text,...rest); };
+    });
+    const look = () => page.evaluate(() => ({phase,playing,index,dialog,card:step(),answer:round.answer?.length}));
+    const texts = async () => { await page.evaluate(() => written.clear()); await g.wait(60); return page.evaluate(() => [...written]); };
+    const bin = async i => { const {x,y,width,height} = await page.locator('[data-choice="'+i+'"]').boundingBox(); return [x+width/2,y+height/2]; };
+    const words = lang => page.evaluate(lang => [LINES[lang].color,LINES[lang].shape,LINES[lang].frame,LINES[lang].plain],lang);
+    const said = await words(size[0]===840 ? "en" : "pl");
+    async function sort(r) {
+      const at = "Plansza "+r.nr+" na "+size+": ", cards = await page.evaluate(() => round.cards);
+      const plain = cards.filter(card => !card.stop), rules = plain.map(card => card.rule), turns = rules.flatMap((rule,i) => i && rule!==rules[i-1] ? [i] : []);
+      assert(plain.length===r.cards && cards.length===r.cards+r.stops && !cards[0].stop,at+"zła seria "+JSON.stringify(cards));
+      if (!r.frames) assert(turns.join()===r.bell.join() && (!r.rule || rules[0]===r.rule),at+"dzwonek po kartach "+turns+", a miał po "+r.bell);
+      else assert(turns.length && new Set(rules).size===2,at+"ramki nie mieszają reguł: "+rules);
+      assert(cards.every(({card}) => card.color!==card.shape && Math.max(card.color,card.shape)<r.bins),at+"karta, którą obie reguły wysyłają do jednego kosza");
+      // Tablica: reguła zostaje, blednie albo znika całkiem. Przy ramkach legenda jest ich wyjaśnieniem.
+      await g.wait(3000);
+      const seen = await texts(), stays = r.frames ? said.slice(2).every(x => seen.includes(x)) : seen.includes(said[rules[0]==="color" ? 0 : 1]);
+      assert(stays===!r.sign && seen.includes("?")===(r.sign==="gone"),at+"po chwili tablica pokazuje „"+seen.join("”, „")+"”");
+      let n = 0;
+      for (const {card,rule,stop} of cards) {
+        const now = await look();
+        assert(now.index===n && !!now.card.stop===!!stop,at+"karta "+n+" nie jest następna: "+JSON.stringify(now));
+        if (stop) await g.wait(2700); // karta ze znakiem STOP odjeżdża sama
+        else {
+          await g.wait(420);
+          const goal = await bin(card[rule]);
+          if (n%2) {
+            const from = await page.evaluate(() => { const {left,top} = canvas.getBoundingClientRect(); return [left+origin.x,top+origin.y]; });
+            await g.drag(from,goal);
+          } else await g.tap(goal);
+        }
+        n++;
+      }
+    }
+    // Melodia, którą słychać do końca słuchania. Pierwszą włącza przycisk, następna gra sama.
+    async function hear(first) {
+      if (first) { await page.evaluate(() => { notesHeard.length = 0; }); await g.press("#action"); }
+      for (let t=0;t<20 && (await look()).phase==="listen";t++) await g.wait(500);
+      return page.evaluate(() => notesHeard.splice(0));
+    }
+    async function repeat(r,heard,length) {
+      const melody = heard.filter(id => !r.drums || id!==2);
+      assert(melody.length===length && heard.length===length+(r.drums || 0),"Plansza "+r.nr+" na "+size+": słychać "+heard+" zamiast "+length+" dźwięków");
+      for (const id of r.back ? melody.toReversed() : melody) { await g.tap(await bin(id)); await g.wait(60); }
+      await page.evaluate(() => { notesHeard.length = 0; });
+    }
     try {
-      assert(await g.level()===9 && await g.page.textContent("#hintBtn")==="💡0","Zapis z planszą 9 otworzył inną albo oddał podpowiedzi");
-      await g.page.evaluate(() => win());
-      await goNext(g.page,"#play");
-      assert(await g.level()===FIRST,"Po starej planszy tabelki nie zaczynają się od pierwszej");
-      const order = await g.page.evaluate(() => {
-        const list = [];
-        state.done = [];
-        for (let n=1;n!==16 && list.length<60;n=after(n)) { list.push(n); state.done.push(n); }
-        return list;
-      });
-      const tables = order.filter(n => n>16), rules = order.filter(n => n<16);
-      assert(order.length===47 && tables.join()===boards.map(b => b.nr).join() && rules.join()===RULES.join(),"Trasa gubi albo miesza plansze: "+order);
-      assert(order.slice(0,8).join()==="1,2,3,4,17,18,19,5","Tabelki nie wchodzą po planszy 4: "+order);
-      const runs = order.join(" ").replace(/\b\d\b|\b1[0-5]\b/g,"-").split("-").map(x => x.trim().split(" ").filter(Boolean).length);
-      assert(Math.max(...runs)<=3,"Więcej niż trzy tabelki pod rząd: "+order);
+      for (const r of part) {
+        await g.go(r.nr);
+        await g.wait(500);
+        const start = g.act("level_start").at(-1), before = events.levels.length, at = "Plansza "+r.nr+" na "+size+": ";
+        assert(start.level===r.nr && start.step===route.indexOf(r.nr)+1 && start.scored===!r.practice && !!start.practice===!!r.practice,at+"zły opis: "+JSON.stringify(start));
+        if (r.meet) { await page.evaluate(() => { introduced = 5; }); await g.press("#resetBtn"); await g.wait(200); }
+        if (!r.tunes.length) await sort(r);
+        else for (const [i,length] of r.tunes.entries()) {
+          const heard = (await hear(!i)).slice(0,r.cards ? length : undefined); // przed kartami dzwoni już dzwonek
+          if (r.cards) { await sort(r); await g.wait(100); assert((await look()).phase==="echo",at+"po kartach nie wraca melodia"); }
+          await repeat(r,heard,length);
+        }
+        const result = events.levels.at(-1);
+        assert(events.levels.length===before+1 && result.success && result.level===r.nr && !result.mistakes && !result.hints,at+"nie przyjęła dobrej gry: "+JSON.stringify(result));
+        assert(g.saved().done.includes(r.nr),at+"nie zapisała zaliczenia");
+      }
+      // Dotknięcie przy znaku STOP, bębenek i melodia zagrana od początku zamiast od końca to pomyłki: seria rusza od nowa.
+      for (const r of part.filter(r => [53,58,60].includes(r.nr))) {
+        await g.go(r.nr);
+        await g.wait(500);
+        const before = g.act("mistake").length;
+        if (r.stops) {
+          const [{card,rule}] = await page.evaluate(() => round.cards);
+          await g.tap(await bin(card[rule]));
+          await g.wait(500);
+          await g.tap(await bin(0));
+        } else {
+          const heard = await hear(true);
+          await g.tap(await bin(r.drums ? 2 : heard[0]));
+        }
+        assert(g.act("mistake").length===before+1 && (await look()).index===0,"Plansza "+r.nr+": zły ruch przeszedł bez skutku");
+      }
       g.clean();
+    } finally {
       await g.close();
-      // Komplet zaliczeń niczego nie otwiera od nowa.
-      g = await open(SIZES[0],{level:30,lang:"en",done:[...RULES,...boards.map(b => b.nr)],hints:{30:1}});
-      assert(await g.level()===30 && await g.page.textContent("#hintBtn")==="💡1","Pełny zapis nie otworzył swojej planszy");
-      assert(g.events.speaks.at(-1).text===await g.page.evaluate(() => LINES.en[TABLES[13].goal]),"Angielska tabelka nie mówi po angielsku");
+    }
+  }
+  // Seria kart nie ulega stukaniu w jeden kosz, po kolei ani na chybił trafił, a po dzwonku i przy ramkach także jednej regule na stałe.
+  async function guesses() {
+    const g = await open(SIZES[0],ready(1));
+    try {
+      const wins = await g.page.evaluate(() => Object.entries(ROUNDS).filter(([,r]) => !r.tunes && !r.practice).map(([n,r]) => {
+        const players = {jeden:i => 0,kolejno:i => i%r.bins,wstecz:i => (r.bins*9-i)%r.bins,los:() => Math.floor(Math.random()*r.bins),
+          ...((r.bell || r.frames) && {kolor:(i,c) => c.color,kształt:(i,c) => c.shape})};
+        return [n,Object.entries(players).map(([name,move]) => {
+          let won = 0;
+          for (let game=0;game<300;game++) won += deck(r).filter(c => !c.stop).every(({card,rule},i) => move(i,card)===card[rule]);
+          return [name,won];
+        })];
+      }));
+      for (const [n,list] of wins) for (const [name,won] of list) assert(won<=30,"Plansza "+n+": gracz „"+name+"” wygrywa "+won+" razy na 300");
       g.clean();
     } finally {
       await g.close();
     }
   }
 
-  await Promise.all([...SIZES.map((size,i) => route(size,boards.filter((_,k) => k%3===i))),meeting().then(trace),bulb().then(bell).then(saves)]);
+  // Zaliczona trasa niczego nie otwiera od nowa, a stare zapisy zostają u siebie.
+  async function saves() {
+    let g = await openAt(SIZES[0],9);
+    try {
+      const order = await g.page.evaluate(() => {
+        const list = [];
+        state.done.length = 0;
+        for (let n=1;n!==WORKSHOP && list.length<99;n=after(n)) { list.push(n); state.done.push(n); }
+        return list;
+      });
+      assert(order.join()===route.join(),"„Dalej” prowadzi inną drogą: "+order);
+      g.clean();
+      await g.close();
+      g = await open(SIZES[0],{level:30,lang:"en",done:route,hints:{30:1}});
+      assert(await g.level()===30 && await g.page.textContent("#hintBtn")==="💡1","Pełny zapis nie otworzył swojej planszy");
+      assert(g.events.speaks.at(-1).text===await g.page.evaluate(() => LINES.en[TABLES[30].goal]),"Angielska tabelka nie mówi po angielsku");
+      g.clean();
+    } finally {
+      await g.close();
+    }
+  }
+
+  const thirds = list => SIZES.map((size,i) => [size,list.filter((_,k) => k%3===i)]);
+  await Promise.all([...thirds(boards).map(x => play(...x)),...thirds(rounds).map(x => series(...x)),
+    meeting().then(trace),bulb().then(bell),guesses().then(saves)]);
+  return `${route.length} plansz w ${CHAPTERS.length} rozdziałach: ${rounds.length} z kartami i melodiami, ${boards.length} tabelek`;
 }

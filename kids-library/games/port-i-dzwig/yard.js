@@ -1,4 +1,4 @@
-// Krótkie kursy między misjami. Skrzynia waży tyle, ile widać w niej klocków, a podpory stoją od początku na `legs`.
+// Krótkie kursy między misjami dźwigu. Skrzynia waży tyle, ile widać w niej klocków, a podpory stoją od początku na `legs`.
 // at: pola na pokładzie, od wieży. crates: skrzynie w magazynie, aboard: te, które już stoją na kolejnych polach.
 const SHIP = [3.4,4.9,6.4], RAFT = [3.1,5.3,6.4], TFAR = [3.1,4.2,6.4], EVEN = [3.65,5.85];
 const YARD = {
@@ -28,7 +28,7 @@ const YARD = {
   37:{irons:[4,1,3],legs:1.51,at:[3.65,6.4],crates:[5,2],wind:-2,left:true},
 
   // Barka kiwa się wokół masztu (mast), a jej dłuższy koniec sięga wody przy momencie `free`.
-  38:{mast:4.2, free:5.5,legs:2.1,iron:3,at:RAFT,crates:[2,4,2],guide:true},
+  38:{mast:4.2, free:5.5,legs:2.1,iron:3,at:RAFT,crates:[2,4,2]},
   39:{mast:4.2, free:4.5,legs:2.1,iron:3,at:RAFT,crates:[1,4,2]},
   40:{mast:4.75,free:3.5,legs:2.1,iron:3,at:EVEN,crates:[2,4,1,3]},
   41:{mast:5.3, free:4.5,legs:2.1,iron:3,at:TFAR,crates:[4,3,5],left:true},
@@ -37,11 +37,31 @@ const YARD = {
   44:{mast:4.75,free:3.5,legs:2.1,iron:3,at:EVEN,crates:[1,6],aboard:[[3],[4]]},
   45:{mast:4.2, free:3.5,legs:1.5,iron:2,at:RAFT,crates:[7,2,1,4]},
   46:{mast:5.3, free:3.5,legs:2.1,iron:3,at:TFAR,crates:[5,3,2,1],left:true},
-  47:{mast:4.2, free:3.5,legs:1.5,iron:2,at:RAFT,crates:[6,4],aboard:[[2],[3]]}
+  47:{mast:4.2, free:3.5,legs:1.5,iron:2,at:RAFT,crates:[6,4],aboard:[[2],[3]]},
+  56:{mast:4.2, free:5.5,legs:2.1,iron:3,at:RAFT,crates:[2,4],guide:true}
 };
-// Numer na trasie jest pozycją, a w zapisie i dzienniku zostaje stałe id. Wolny port (17) stoi na końcu listy.
-const PATH = [1,2, 18,19,21,20, 3,4, 22,23, 5, 28,29, 24, 6, 30,31, 7, 25,32, 8, 38,39, 26, 9, 33,40, 10, 34,42, 11,
-  35,44,27, 12, 36,41, 13, 37,43, 14, 46, 15, 45, 16, 47];
+// Rozdział to jeden rodzaj zadania, a nowość otwiera rozdział. Numer na trasie jest pozycją, a w zapisie i dzienniku zostaje stałe id.
+// Wolny port (17) stoi na końcu listy.
+const CHAPTERS = [
+  [1,2],              // podnieś, przewieź, postaw
+  [18,21,19],         // statek po czerwoną linię
+  [3,4,48],           // szerokie nogi
+  [22,23,26],         // na statek pasują tylko niektóre skrzynie
+  [49,7,9,8],         // przeciwwaga
+  [28,29,30,31,32],   // odważniki wiesza się raz na cały kurs
+  [5,6,10],           // przy murze i torach nogi się nie rozstawią
+  [56,39,38,40],      // barka ma stać równo
+  [20,24,25,27],      // część skrzyń już stoi na statku
+  [50,11,12],         // wiatr
+  [33,34,35],         // jeden zestaw odważników na dwie skrzynie
+  [42,41,43,44],      // trudniejsze barki: więcej skrzyń albo coś już stoi
+  [53,13,14],         // dwie skrzynie na barce
+  [36,37],            // odważniki i wiatr
+  [52,54,15],         // hak odczepia się osobno
+  [51,55,16],         // przeciwwagę trzeba zmienić w drodze
+  [46,45,47]          // finał: najtrudniejsze barki
+];
+const PATH = CHAPTERS.flat();
 // Barka leży od 2.6 do 7. Bliższy koniec schodzi do wody wolniej, bo przy tym samym przechyle ma krótsze ramię.
 const HULL = [2.6,7];
 

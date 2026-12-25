@@ -145,8 +145,9 @@
   #go:active { transform:translate(-50%,3px); }
   #go.lit { outline:5px solid #ffdb28; }
   #go:disabled { filter:saturate(.6); }
-  .picker { padding-inline:8px; }
-  .picker-grid { grid-template-columns:minmax(0,1fr); max-width:400px; gap:4px; }
+  .picker { padding:58px 8px 8px; }
+  .picker-grid { grid-template-columns:minmax(0,1fr); max-width:400px; max-height:none; gap:4px; }
+  .p-close { position:absolute; top:6px; right:12px; padding:8px 24px; }
   .chapter { display:grid; grid-template-columns:repeat(7,minmax(44px,1fr)); gap:3px; align-items:center; text-align:center; font-size:15px; font-weight:900; white-space:nowrap; }
   .chapter .p-btn { height:44px; padding:1px; gap:0; justify-content:center; font-size:16px; line-height:1.1; border-width:2px; border-radius:12px; }
   .chapter .p-btn span + span { font-size:11px; }
@@ -169,8 +170,9 @@
     .btn,.badge { width:100%; }
     .btn { font-size:20px; }
     .badge { font-size:16px; padding:3px; }
-    .picker { padding:8px 16px 8px 70px; gap:9px; }
+    .picker { padding:8px 16px 8px 76px; }
     .picker-grid { grid-template-columns:repeat(2,minmax(0,1fr)); max-width:740px; column-gap:16px; }
+    .p-close { top:auto; right:auto; left:10px; bottom:14px; padding:12px 20px; }
     .v-legend { grid-template-columns:repeat(4,1fr); }
     .v-item { padding:4px; }
     #rules { top:5px; font-size:18px; }
@@ -344,8 +346,10 @@ function ferry(weights, limit, names) {
 function team(keepers, wild, a, b) {
   return { names:[...Array(keepers).fill(a), ...Array(wild).fill(b)], cap:2, keepers, goal:a, help:a, practice:wild<2 };
 }
-function bridge(times, limit) {
-  return { names:["kid","hiker","knight","bear","farmer"].slice(0,times.length), cap:2, times, limit, goal:"bridge", help:"bridge" };
+// over: kto już przeszedł. Latarnia stoi po stronie side.
+function bridge(times, limit, over = 0, side = 0) {
+  return { names:["kid","hiker","knight","bear","farmer"].slice(0,times.length), cap:2, times, limit, goal:"bridge", help:"bridge",
+    begin:{ right:over, side, minutes:0 } };
 }
 // Numer planszy zostaje w zapisie i raportach, więc nowe dopisujemy na końcu, a kolejność podają rozdziały.
 const LEVELS = [
@@ -362,7 +366,7 @@ const LEVELS = [
   team(2,2,"cat","dog"),
   team(3,2,"knight","dragon"),
   team(3,3,"knight","dragon"),
-  bridge([1,2,3,6],13),
+  bridge([1,2,3,6],14),
   bridge([1,2,5,10],17),
   bridge([1,2,5,8,12],25),
   farm(["wolf","goat","goose"]),
@@ -391,21 +395,32 @@ const LEVELS = [
   team(3,2,"cat","dog"),
   team(4,2,"knight","dragon"),
   bridge([1,2,3],8), // 41
-  bridge([1,2,4],7),
-  bridge([1,2,3,4],12)
+  bridge([1,2,4],8),
+  bridge([1,2,3,4],14),
+  farm(["fox","goose","bear"],1,0b011), // 44
+  farm(["cat","mouse","dragon"],1,0b011),
+  farm(["cat","mouse","goat","bear"],1,0b0011),
+  bridge([1,2,3],12), // 47
+  { ...bridge([1,2,5,6],8,0b0011), practice:true }, // 48: zostało dwoje wolnych
+  bridge([1,2,5,6],10,0b0001),
+  bridge([1,2,5,6],14),
+  bridge([1,2,5,6,8],20,0b00011,1)
 ];
 // Każdy rozdział wprowadza jedną nową rzecz i ćwiczy ją na co najmniej trzech planszach.
 const CHAPTERS = [
-  ["🚣", [0,1,18]],             // jedno miejsce, trzeba wracać po resztę
-  ["❌", [19,16,20,21]],        // jedna kłótnia
-  ["🔁", [22,23,24]],           // sama końcówka: ktoś musi wrócić
-  ["❌❌", [2,3,25,26]],        // dwie kłótnie
-  ["🪑🪑", [27,28,17,29,4,30]], // drugie miejsce: najpierw bez kłótni
-  ["👥", [31,32,33]],           // bez rolnika
-  ["⚖️", [34,35,36,37]],        // ciężary do 5
-  ["⚖️10", [5,6,7,8,9]],        // ciężary do 10
-  ["🐱🐶", [38,10,39,11,40,12]],
-  ["🏮", [41,42,43,13,14,15]]
+  ["🚣", [0,1,18]],              // jedno miejsce, trzeba wracać po resztę
+  ["❌", [19,16,20,21]],         // jedna kłótnia
+  ["🔁", [44,45,46]],            // w połowie drogi: ktoś musi wrócić
+  ["❌❌", [22,23,24]],          // dwie kłótnie, dalej tylko końcówka
+  ["🐺🐐", [2,3,25,26]],         // cała zagadka od początku
+  ["🪑🪑", [27,28,17,29,4,30]],  // drugie miejsce: najpierw bez kłótni
+  ["👥", [31,32,33]],            // bez rolnika
+  ["⚖️", [34,35,36,37]],         // ciężary do 5
+  ["⚖️10", [5,6,7,8]],           // ciężary do 10
+  ["🐱🐶", [38,10,39,11,40]],
+  ["🏮", [47,41,42,43,13]],      // światło się kończy, odprowadza najszybszy
+  ["🐢", [48,49,50,51,14]],      // dwoje wolnych idzie razem
+  ["🏆", [12,9,15]]              // najdłuższe, z samych znanych zasad
 ];
 const PATH = CHAPTERS.flatMap(([,boards]) => boards);
 const stepOf = i => PATH.indexOf(i)+1;

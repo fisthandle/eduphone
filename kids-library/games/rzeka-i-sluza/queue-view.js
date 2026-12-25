@@ -89,7 +89,7 @@ function queueBoatAt(p) {
   return best;
 }
 
-const onTank = p => { const {x,y,w,h} = queueScene().tank; return p.x>x-6 && p.x<x+w+6 && p.y>y-6 && p.y<y+h+10; };
+const onTank = p => { const {x,y,w,h} = lock.queue ? queueScene().tank : {x:W/2-41,y:8,w:82,h:30}; return p.x>x-6 && p.x<x+w+6 && p.y>y-6 && p.y<y+h+10; };
 
 function path(points, fill, edge = ink, weight = 2) {
   ctx.beginPath();
@@ -231,17 +231,17 @@ function gateFoot(i) {
 
 // Zbiornik ma zawsze trzy kreski, więc widać, że na trudniejszych planszach wody jest mało.
 function drawReservoir(t) {
-  const {x,y,w,h} = scene.tank, {n,queue,rides,past} = lock, marks = 3;
+  const {x,y,w,h} = scene.tank, {n,rides,past} = lock, marks = 3;
   const part = h/(marks+.35), left = lock.tank*n, top = y+h-left*part, level = j => y+h-(j+.35)*part;
   box(x-5,y-5,w+10,h+12,9,"#4f6b7a",ink,2);
   box(x,y,w,h,5,shade(x,0,x+w,0,"#dff1f6","#f7fcfd","#d3e8ef"),ink,1.6);
   ctx.save();
   ctx.beginPath(); ctx.roundRect(x+1,y+1,w-2,h-2,4); ctx.clip();
   if (left > .02) drawWaterZone(x,x+w,top,y+h,"#41cce6","#1a78b8",t,Math.abs(lock.walls[n].q)*2);
-  for (let p=1;p<=queue.tank;p++) {
+  for (let p=1;p<=lock.marks;p++) {
     const now = rides[p] || [], list = now.length ? now : past[p] || [];
     ctx.globalAlpha = now.length ? 1 : .55;
-    passengers(list,x+11,level(queue.tank-p),w-13,part);
+    passengers(list,x+11,level(lock.marks-p),w-13,part);
     ctx.globalAlpha = 1;
   }
   ctx.fillStyle = "#ffffff55"; ctx.fillRect(x+w-11,y+6,4,h-12);

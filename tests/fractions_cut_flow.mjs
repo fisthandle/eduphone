@@ -1,19 +1,37 @@
 // Krojownia: okrągłe przysmaki kroimy od środka, a nóż zatrzaskuje się według mianownika zadania.
 // Dawniej na pizzy 2/3 cięcia wpadały w 45°, a z ósemek nie da się złożyć 2/3.
 // Każdy zmieniony poziom rozwiązujemy realnymi gestami: cięcie, przełączenie łapki, przeniesienie.
+import {gentleCurve} from "./curve.mjs";
 export async function fractionsCutFlow(browser, {attachKidsEnv, startGame, goNext, assert}) {
   const ctx = await browser.newContext({viewport: {width: 411, height: 840}});
   try {
     // Zapis sprzed zmiany: gra stoi na pizzy 2/3 (zadanie 10), a obie żarówki są na niej zużyte.
-    // Nowa kolejność gra najpierw tort 3/4 (zadanie 11), bo ćwiartki zna z L4.
+    // Przed 2/3 są teraz łagodniejsze formy: ćwiartka (21) i 3/4 (11), a potem sama jedna trzecia (22 i 23).
     const stateBox = {raw: JSON.stringify({hints: {10: 2}, done: [1, 2, 3, 4, 5, 6, 7, 8, 9], level: 10})};
     const page = await ctx.newPage();
     const {events} = await attachKidsEnv(page, {stateBox});
     await page.goto("https://kids.local/krojownia-ulamki/index.html");
     await startGame(page);
     const at = await page.evaluate(() => ({level, goal: mission.goal, kind, hints, label: $("btnLevels").textContent}));
-    assert(at.level === 11 && at.goal === 3/4 && at.kind === "cake" && at.hints === 0 && at.label.includes("10/"),
-      "Stary zapis nie wraca do formy 3/4 jako krok 10: " + JSON.stringify(at));
+    assert(at.level === 21 && at.goal === 1/4 && at.kind === "cake" && at.hints === 0 && at.label.includes("10/"),
+      "Stary zapis nie wraca do formy 1/4 jako krok 10: " + JSON.stringify(at));
+
+    // Krzywa: ile równych części trzeba ukroić i co jeszcze jest nowe, widać w danych zadania.
+    const course = await page.evaluate(() => ({chapters: CHAPTERS, tasks: levels}));
+    const parts = ({n, goal}) => n || [2, 3, 4].find(d => Math.abs(goal * d - Math.round(goal * d)) < 1e-6);
+    // Porcji 2/3 i 3/5 nie da się porównać ani po liczbie kawałków, ani po ich wielkości. 3/4 i 1/2 da się: połowa to dwie ćwiartki.
+    const unlike = ([[a, b], [c, d]]) => a !== c && b % d && d % b;
+    gentleCurve(assert, "krojownia", course.chapters, {
+      uses: id => {
+        const task = course.tasks[id], form = !!task.goal, few = !task.compare && parts(task);
+        return [few === 4 && "ćwiartki", few === 3 && "trzecie części", task.axis && "połowa innego kształtu", form && "forma",
+          form && few === 3 && "trzecie części w formie", task.compare && "porównanie", task.compare && unlike(task.compare) && "różna liczba i wielkość kawałków",
+          task.double && "dwa torty"];
+      },
+      // Tu dwie plansze wystarczają: dziecko dzieli wciąż tak samo, tylko na inną liczbę misiów albo inny kształt połówki.
+      // Dwa torty to finał: każdy dzieli się tak jak jeden.
+      fewer: {"ćwiartki": 2, "trzecie części": 2, "połowa innego kształtu": 2, "dwa torty": 1}
+    });
 
     // Przyciski wyboru pokazują kroki, więc szukamy przycisku po numerze zadania.
     const pick = async id => {
@@ -58,6 +76,14 @@ export async function fractionsCutFlow(browser, {attachKidsEnv, startGame, goNex
         `Poziom ${n} nie zaliczony (${await values()})`);
     };
 
+    // Ćwiartka formy: z tortu wystarczy jeden kawałek, reszta zostaje na desce.
+    await across(0); await across(90);
+    await toMove();
+    await serve(0.25);
+    await won(21);
+    await goNext(page, "#btnNext");
+    assert(await page.evaluate(() => level === 11 && !won), "Po ćwiartce powinny być trzy czwarte");
+
     // L11 tort 3/4: odłożona połowa zostaje w formie, gdy kroimy dalej.
     await across(0);
     await toMove();
@@ -68,8 +94,23 @@ export async function fractionsCutFlow(browser, {attachKidsEnv, startGame, goNex
     await toMove();
     await serve(0.25);
     await won(11);
-    // Dalej prowadzi do pizzy 2/3 (zadanie 10), a po niej do zadania 12.
-    await page.click("#btnNext");
+    // L15 dopełnij ćwiartkę do całości.
+    await goNext(page, "#btnNext");
+    assert(await page.evaluate(() => level === 15 && !won), "Po trzech czwartych powinno być dopełnianie do całości");
+    await across(0); await across(90);
+    await toMove();
+    for (let i = 0; i < 3; i++) await serve(0.25);
+    await won(15);
+    // Trzecie części w formie: najpierw brakuje jednej, potem jest tylko jedna, a na końcu dwie (pizza 2/3, zadanie 10).
+    for (const id of [22, 23]) {
+      await goNext(page, "#btnNext");
+      assert(await page.evaluate(id => level === id && !won, id), "Przed pizzą 2/3 brakuje zadania " + id);
+      await ray(-90); await ray(30);
+      await toMove();
+      await serve(1/3);
+      await won(id);
+    }
+    await goNext(page, "#btnNext");
     await page.waitForFunction(() => level === 10 && !won);
     assert(await page.evaluate(() => hints === 2), "Zużyte żarówki na 2/3 się odnowiły");
 
@@ -189,12 +230,6 @@ export async function fractionsCutFlow(browser, {attachKidsEnv, startGame, goNex
     await toMove();
     await serve(0.5);
     await won(9);
-    // L15 dopełnij ćwiartkę do całości.
-    await pick(15);
-    await across(0); await across(90);
-    await toMove();
-    for (let i = 0; i < 3; i++) await serve(0.25);
-    await won(15);
     // L16 dwa torty, cztery misie: każdy tort ma własne cięcia.
     await pick(16);
     await across(-90, 0); await across(-90, 1);
@@ -204,11 +239,11 @@ export async function fractionsCutFlow(browser, {attachKidsEnv, startGame, goNex
     assert(!events.pageErrors.length, events.pageErrors.join(" "));
     // Wolna Krojownia wybrana świadomie wraca po ponownym uruchomieniu.
     const free = await ctx.newPage();
-    await attachKidsEnv(free, {stateBox: {raw: JSON.stringify({done: Array.from({length: 20}, (_, i) => i + 1), level: 17})}});
+    await attachKidsEnv(free, {stateBox: {raw: JSON.stringify({done: Array.from({length: 23}, (_, i) => i + 1), level: 17})}});
     await free.goto("https://kids.local/krojownia-ulamki/index.html");
     await startGame(free);
     assert(await free.evaluate(() => level === 17), "Wznowienie zgubiło Wolną Krojownię");
-    return "stary zapis → 3/4, kolejność 11→10→18→19→20→12, pułapka 45°, 2/3 na dwa sposoby, podpowiedzi, zatrzaski, wznowienie L17, poziomy 2, 4, 6, 7, 9, 10, 11, 15, 16";
+    return "stary zapis → 1/4, kolejność 21→11→15→22→23→10→18→19→20→12, pułapka 45°, 2/3 na dwa sposoby, podpowiedzi, zatrzaski, wznowienie L17, poziomy 2, 4, 6, 7, 9, 10, 11, 15, 16";
   } finally {
     await ctx.close();
   }

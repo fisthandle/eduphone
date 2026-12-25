@@ -77,8 +77,9 @@ export async function machinesFlow(browser, {attachKidsEnv, startGame, assert}) 
     } finally { await ctx.close(); }
   }
 
-  // Koparka, plansze 1–9. Wykopy sprzed nich zapis ma już za sobą.
-  const DIGS = [14,15,16,44,17,18,19,20,21];
+  // Koparka, plansze 1–9. To, co stoi przed nimi na trasie, zapis ma już za sobą.
+  const ROUTE = new Function(fs.readFileSync(new URL("koparka-hydrauliczna/missions.js",GAMES),"utf8")+"; return PATH;")();
+  const upTo = n => ROUTE.slice(0,ROUTE.indexOf(n));
   const RING = [252,181,38];
   function diggerTools({look,tap,wait,drag,events}) {
     const load = (i=0,dx=0) => look(([i,dx]) => {
@@ -118,7 +119,7 @@ export async function machinesFlow(browser, {attachKidsEnv, startGame, assert}) 
 
   // Kamienia nie da się unieść palcem. Każde pociągnięcie ma odpowiedzieć i pokazać, czego brakuje.
   async function stone(viewport) {
-    await play("koparka-hydrauliczna",{viewport,state:{done:DIGS}},async game => {
+    await play("koparka-hydrauliczna",{viewport,state:{done:upTo(1)}},async game => {
       const {events,look,wait,finger,page} = game, {load,lit,push,fit,shakes,touches} = diggerTools(game);
       assert(await lit()==="oil,pump","Plansza 1 powinna zapraszać do olejarki i uchwytu, a zaprasza do: "+await lit());
       for (let i=1; i<=3; i++) {
@@ -167,7 +168,7 @@ export async function machinesFlow(browser, {attachKidsEnv, startGame, assert}) 
 
   // Dotyk ładunku nie zabiera miejsca częściom: wszystkie dziewięć plansz nadal da się przejść palcem bez pomyłki.
   async function nineBoards() {
-    const old = {lang:"pl",hints:{"1":2,"4":1},hintsAtWin:{"2":1},level:4,last:4,done:[...DIGS,1,2,3]};
+    const old = {lang:"pl",hints:{"1":2,"4":1},hintsAtWin:{"2":1},level:4,last:4,done:upTo(4)};
     await play("koparka-hydrauliczna",{state:old},async game => {
       const {events,look,wait,pick,tap,page,kept} = game, {load,spot,push,fit} = diggerTools(game);
       assert(await look(() => s.n)===4 && await page.textContent("#btnHint")==="💡1","Stary zapis koparki otworzył inną planszę albo oddał podpowiedzi");
@@ -196,7 +197,7 @@ export async function machinesFlow(browser, {attachKidsEnv, startGame, assert}) 
         assert(wins.length===1 && wins[0].success && !wins[0].mistakes,`Plansza ${n} nie przeszła palcem: `+JSON.stringify(wins));
       }
       const save = kept(), extra = Object.keys(save).filter(key => ![...Object.keys(old),"courseSig"].includes(key));
-      assert(!extra.length && save.done.length===DIGS.length+9 && save.hints[4]===1 && save.hintsAtWin[2]===1,"Zapis koparki zmienił kształt albo zgubił dane: "+JSON.stringify(save));
+      assert(!extra.length && save.done.length===new Set([...upTo(4),1,2,3,4,5,6,7,8,9]).size && save.hints[4]===1 && save.hintsAtWin[2]===1,"Zapis koparki zmienił kształt albo zgubił dane: "+JSON.stringify(save));
     });
   }
 
@@ -370,7 +371,8 @@ export async function machinesFlow(browser, {attachKidsEnv, startGame, assert}) 
   const floats = ({w,h}) => h>(3800+1800)/w;
   const enough = [0,1,2,3,4,5].find(taps => floats({w:112,h:42+6*taps}));
   async function clay(viewport, scenario) {
-    const old = {lang:"pl",missionIdx:2,hints:{"3":2},hintsAtWin:{"2":1},done:[1,2]};
+    // Na trasie przed planszą 3 stoją 1, 18, 2 i 19.
+    const old = {lang:"pl",missionIdx:2,hints:{"3":2},hintsAtWin:{"2":1},done:[1,18,2,19]};
     await play("stocznia-i-lodz",{state:old,viewport},async game => {
       const {look,drag,wait,events,page,kept} = game;
       assert(await look(() => level)===3 && /0$/.test((await page.textContent("#hintBtn")).trim()),"Stary zapis stoczni otworzył inną planszę albo oddał podpowiedzi");
@@ -389,7 +391,7 @@ export async function machinesFlow(browser, {attachKidsEnv, startGame, assert}) 
       const wins = () => events.levels.filter(l => l.level===3 && l.success).length;
       await scenario({...game,hull,edge,squeeze,weight,drop,wins});
       const save = kept(), extra = Object.keys(save).filter(key => ![...Object.keys(old),"courseSig"].includes(key));
-      assert(!extra.length && save.done.join()==="1,2,3" && save.hints[3]===2 && save.hintsAtWin[2]===1,"Zapis stoczni zmienił kształt albo zgubił dane: "+JSON.stringify(save));
+      assert(!extra.length && save.done.join()==="1,18,2,19,3" && save.hints[3]===2 && save.hintsAtWin[2]===1,"Zapis stoczni zmienił kształt albo zgubił dane: "+JSON.stringify(save));
     });
   }
   const twoTaps = () => clay(TALL,async ({look,wait,hull,squeeze,drop,wins}) => {

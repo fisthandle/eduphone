@@ -48,10 +48,15 @@ h1 { font-size:clamp(23px,6.6vw,34px); color:var(--ink); text-shadow:0 2px var(-
 .grid button { font-size:13px; padding:7px 2px; background:white }
 .grid b { display:block; font-size:20px }
 .grid .active { background:#c7ecff; outline:2px solid #2691d4 }
-#map { grid-template-columns:repeat(6,minmax(0,1fr)) }
-#map button { font-size:17px }
-#map .done { background:#c8f0ca }
-#map .active { outline:3px solid #eda321 }
+#picker { padding:6px }
+#picker .sheet { max-height:100%; padding:10px 8px; gap:8px; grid-template-rows:auto minmax(0,1fr) auto }
+#map { display:grid; gap:4px; overflow-y:auto }
+.chapter { display:grid; grid-template-columns:40px minmax(0,1fr); gap:6px; align-items:center; padding:3px; border-radius:18px }
+.chapter canvas { width:40px; height:40px }
+.chapter div { display:grid; grid-template-columns:repeat(auto-fill,minmax(44px,1fr)); gap:3px }
+.chapter button { font-size:17px; padding:0 }
+.chapter .done { background:#bdeec0 }
+.chapter .active { outline:3px solid #e08a00; outline-offset:-3px }
 @media (orientation:landscape) {
  .app { grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); gap:7px }
  .hud { grid-column:1/-1 }
@@ -62,6 +67,10 @@ h1 { font-size:clamp(23px,6.6vw,34px); color:var(--ink); text-shadow:0 2px var(-
  .sheet { padding:10px 15px; gap:9px; width:min(85%,560px) }
  .grid { grid-template-columns:repeat(4,minmax(0,1fr)) }
  .grid button { padding:3px }
+ #picker .sheet { width:min(100%,900px); padding:6px 8px; grid-template:auto minmax(0,1fr)/minmax(0,1fr) auto }
+ #choose { align-self:center }
+ #back { grid-area:1/2 }
+ #map { grid-column:1/-1; grid-template:repeat(5,auto)/repeat(2,minmax(0,1fr)); grid-auto-flow:column; column-gap:10px }
 }
 @media (max-width:380px) {
  .hud { gap:5px }
@@ -73,7 +82,7 @@ h1 { font-size:clamp(23px,6.6vw,34px); color:var(--ink); text-shadow:0 2px var(-
 <canvas id="sky" aria-hidden="true"></canvas>
 <main class="app">
   <nav class="hud">
-    <button class="pill" id="levels">1/24</button>
+    <button class="pill" id="levels"></button>
     <button class="pill" id="lang">PL/EN</button>
     <button class="pill" id="hint">💡 2</button>
     <button class="pill" id="reset">↺</button>
@@ -90,7 +99,7 @@ h1 { font-size:clamp(23px,6.6vw,34px); color:var(--ink); text-shadow:0 2px var(-
   <section class="sheet"><h2 id="how"></h2><div class="grid" id="legend"></div><button class="go" id="play"></button></section>
 </div>
 <div class="overlay" id="picker" hidden>
-  <section class="sheet"><h2 id="choose"></h2><div class="grid" id="map"></div><button class="go" id="back"></button></section>
+  <section class="sheet"><h2 id="choose"></h2><div id="map"></div><button class="go" id="back"></button></section>
 </div>
 <script>
 "use strict";
@@ -239,6 +248,7 @@ const LINES = {
 };
 </script>
 <script src="/_shared/kids-studio.js"></script>
+<script src="boards.js"></script>
 <script>
 "use strict";
 const MAX_HINTS = 2;
@@ -252,6 +262,22 @@ function randomSource(seed) {
 const center = (i,n) => ({x:i%n+.5, y:Math.floor(i/n)+.5});
 const edgeId = (a,b) => Math.min(a,b)*256 + Math.max(a,b);
 const lane = (a,b) => Math.abs(a-b) === 1 ? 1 : 2;
+const stepOf = id => PATH.indexOf(id)+1;
+const worldOf = id => DRAWN[id]?.world ?? Math.floor((id-1)/6);
+
+function blank(level,n,world) {
+  return {level,n,world,goal:n*n-1,cross:-1,links:Array.from({length:n*n},()=>[]),
+    gates:new Map(),items:new Map(),portals:new Map(),required:0,walls:[]};
+}
+const link = (m,a,b) => {m.links[a].push(b);m.links[b].push(a)};
+function neighbours(n) {
+  const edges=[];
+  for (let a=0;a<n*n;a++) {
+    if (a%n<n-1) edges.push([a,a+1]);
+    if (a+n<n*n) edges.push([a,a+n]);
+  }
+  return edges;
+}
 
 // Search over cell, collected objects and the lane used to enter an overpass.
 // Each step retains the actual entrance cell even when a portal changes the exit.
@@ -282,24 +308,20 @@ function solve(m, start=0, mask=0, axis=0) {
   return null;
 }
 
+// Plansze 1–24 losuje numer planszy, a nie miejsce na trasie: ukończony labirynt ma zostać taki sam.
 function generate(level) {
-  const n=SIZES[level-1], world=Math.floor((level-1)/6), goal=n*n-1;
+  const n=SIZES[level-1], world=worldOf(level);
   const rand=randomSource(92331+level*110351);
   const pick=a=>a[Math.floor(rand()*a.length)];
-  const edges=[];
-  for (let a=0;a<=goal;a++) {
-    if (a%n<n-1) edges.push([a,a+1]);
-    if (a+n<=goal) edges.push([a,a+n]);
-  }
+  const edges=neighbours(n);
   for (let attempt=0;attempt<500;attempt++) {
     const cross=world===3 ? (2+Math.floor(rand()*(n-4)))*n+2+Math.floor(rand()*(n-4)) : -1;
-    const m={level,n,world,goal,cross,links:Array.from({length:n*n},()=>[]),
-      gates:new Map(),items:new Map(),portals:new Map(),required:0,walls:[]};
+    const m=blank(level,n,world);
+    m.cross=cross;
     // Kruskal: the two lanes of a crossing are different vertices.
     const parent=Array.from({length:n*n+1},(_,i)=>i);
     const root=i=>parent[i]===i ? i : (parent[i]=root(parent[i]));
     const node=(a,b)=>a===cross && lane(a,b)===2 ? n*n : a;
-    const link=(a,b)=>{m.links[a].push(b);m.links[b].push(a)};
     const shuffled=edges.slice();
     for (let i=shuffled.length-1;i>0;i--) {
       const j=Math.floor(rand()*(i+1));
@@ -308,7 +330,7 @@ function generate(level) {
     if (cross>=0) shuffled.sort((a,b)=>Number(b.includes(cross))-Number(a.includes(cross)));
     for (const [a,b] of shuffled) {
       const u=root(node(a,b)),v=root(node(b,a));
-      if (u!==v) {parent[u]=v;link(a,b)}
+      if (u!==v) {parent[u]=v;link(m,a,b)}
     }
     const route=[0,...solve(m).map(s=>s.cell)];
     if (cross>=0 && !route.includes(cross)) continue;
@@ -360,19 +382,49 @@ function generate(level) {
       let extra=level-17;
       for (const [a,b] of shuffled) {
         if (zones.has(a) && zones.get(a)===zones.get(b) && !m.links[a].includes(b)) {
-          link(a,b);
+          link(m,a,b);
           if (!--extra) break;
         }
       }
     }
     const solution=solve(m);
     if (!solution || (cross>=0 && !solution.some(s=>s.cell===cross))) continue;
-    m.optimal=solution.length;
-    for (let i=0;i<n;i++) m.walls.push([0,i,0,i+1],[n,i,n,i+1],[i,0,i+1,0],[i,n,i+1,n]);
-    for (const [a,b] of edges) if (!m.links[a].includes(b)) m.walls.push(divider(a,b,n));
-    return m;
+    return enclose(m);
   }
   throw Error("No verified maze for level "+level);
+}
+// Plansza narysowana w boards.js: co drugi znak to pole, a między polami stoją przejścia, bramy i mosty.
+const THINGS = {"*":"star",g:"gold",b:"blue",s:"switch"}, LOCKS = {G:"gold",B:"blue","=":"switch"};
+function draw(level) {
+  const {world,map}=DRAWN[level], n=(map.length+1)/2, m=blank(level,n,world), rings=[], gates=[];
+  map.forEach((row,y)=>[...row].forEach((sign,x)=>{
+    const a=(y>>1)*n+(x>>1), b=a+(x%2 ? 1 : n);
+    if (sign===" ") return;
+    if (x%2 || y%2) {
+      link(m,a,b);
+      if (LOCKS[sign]) gates.push({a,b,kind:LOCKS[sign]});
+    } else if (sign==="$") m.goal=a;
+    else if (sign==="+") m.cross=a;
+    else if (sign==="@") rings.push(a);
+    else if (THINGS[sign]) {
+      const bit=1<<m.items.size;
+      m.items.set(a,{kind:THINGS[sign],bit});
+      m.required|=bit;
+    }
+  }));
+  if (rings.length) m.portals.set(rings[0],rings[1]).set(rings[1],rings[0]);
+  for (const g of gates) {
+    const {bit}=[...m.items.values()].find(item=>item.kind===g.kind);
+    m.gates.set(edgeId(g.a,g.b),{...g,bit});
+  }
+  return enclose(m);
+}
+function enclose(m) {
+  const {n}=m;
+  m.optimal=solve(m).length;
+  for (let i=0;i<n;i++) m.walls.push([0,i,0,i+1],[n,i,n,i+1],[i,0,i+1,0],[i,n,i+1,n]);
+  for (const [a,b] of neighbours(n)) if (!m.links[a].includes(b)) m.walls.push(divider(a,b,n));
+  return m;
 }
 function divider(a,b,n) {
   const i=Math.max(a,b), x=i%n, y=Math.floor(i/n);
@@ -438,19 +490,21 @@ function barriers(m,mask,axis) {
 const $ = id=>document.getElementById(id);
 const canvas=$("scene"),ctx=canvas.getContext("2d"),layer=document.createElement("canvas");
 const stored=KB.load() || {};
-const validLevel=i=>Number.isInteger(i) && i>=1 && i<=24;
+const validLevel=i=>PATH.includes(i);
 const done=new Set(Array.isArray(stored.done) ? stored.done.filter(validLevel) : []);
 let lang=stored.lang==="en" ? "en" : "pl", review=validLevel(stored.review) ? stored.review : 0;
-const course=KidsCourse.track(stored,24,done);
+const course=KidsCourse.track(stored,PATH,done);
 if (course.gap) review=0;
 let fastStreak=0;
-const hintCounts=Array.from({length:25},(_,i)=>[1,2].includes(stored.hintCounts?.[i]) ? stored.hintCounts[i] : 0);
+const hintCounts=Array.from({length:Math.max(...PATH)+1},(_,i)=>[1,2].includes(stored.hintCounts?.[i]) ? stored.hintCounts[i] : 0);
 let m,p,mask,cell,axis,walls,trail,moves,bumps,backs,hints,started,won,assist,opened;
 let hintPath=[],hintUntil=0,drag=null,finger=null,tether=false,angle=0,facing=0,lastMove=0;
 let line,particles=[],nextLevel,scale,pad,unit,lastStep=0,lastBump=-Infinity,audio;
 const now=()=>performance.now();
 const tr=(pl,en)=>lang==="pl" ? pl : en;
-const intro=()=>"m"+m.level+"_intro";
+const intro=()=>DRAWN[m.level]?.say ?? "m"+m.level+"_intro";
+// Do skrzyni prowadzi więcej niż jedna droga, więc jest co porównać.
+const detours=()=>m.cross>=0 && m.links.flat().length>2*m.n*m.n;
 const guard=window.KidsAdaptive.createConfidenceGuard({threshold:3,onBounceBack(){
   assist=true; say("assist");log("adapt",{reason:"corner_help"});
 }});
@@ -465,11 +519,11 @@ function voice(key) {KB.speak(LINES[lang][key],window.KIDS_STUDIO_CFG.lang)}
 function say(key,read=true) {
   line=key;
   $("say").textContent=LINES[lang][key];
-  if (won && m.world===3) {
+  if (won && detours()) {
     $("say").append(document.createElement("br"),tr("Kroki: ","Steps: ")+moves+tr(" · Najkrócej: "," · Shortest: ")+m.optimal);
   }
   if (read) voice(key);
-  if (lang==="pl" && ["star","key","gate","win"].includes(key) && read && m.level%2===0) {
+  if (lang==="pl" && ["star","key","gate","win"].includes(key) && read && stepOf(m.level)%2===0) {
     try {window.KidsBridge?.speakAdd?.(LINES.en[key],"en-US",true)} catch {}
   }
 }
@@ -499,13 +553,14 @@ function sound(kind) {
 function loadLevel(level,read=true) {
   drag?.cancel();
   KB.stopSpeak();
-  m=generate(level);p=center(0,m.n);cell=axis=mask=moves=bumps=backs=0;
+  m=DRAWN[level] ? draw(level) : generate(level);p=center(0,m.n);cell=axis=mask=moves=bumps=backs=0;
   walls=barriers(m,mask,axis);
   hints=hintCounts[level];
   guard.reset();assist=false;won=false;opened=new Map();particles=[];hintPath=[];
   nextLevel=level;started=now();trail=[{cell,axis,time:started}];angle=facing=0;
-  ui();resize();say(intro(),read);save();
-  log("level_start",{optimal:m.optimal});
+  const practice=!!DRAWN[level]?.practice;
+  ui();resize();say(intro(),read && KidsVoice.introduce(intro(),level));save();
+  log("level_start",{step:stepOf(level),optimal:m.optimal,scored:!practice,practice});
 }
 function finish() {
   won=true;drag?.cancel();hintPath=[];sparkle(p,"#ffcf27");
@@ -515,19 +570,20 @@ function finish() {
   const attemptHints=KidsHints.finish(stored,m.level,hints,true);
   const fast=bumps<=1 && !attemptHints && elapsed<m.optimal*1450 && moves<=m.optimal*1.25;
   fastStreak=fast && first ? fastStreak+1 : 0;
-  nextLevel=course.next(m.level) ?? m.level%24+1;
-  const back=Math.max(1,m.level-(assist?2:1));
+  const step=stepOf(m.level),complete=done.size===PATH.length;
+  nextLevel=course.next(m.level) ?? PATH[step%PATH.length];
+  const back=PATH[Math.max(0,step-(assist?3:2))];
   if (review) {if (!done.has(review)) nextLevel=review;review=0}
-  else if (first && done.has(back) && m.level>1 && m.level<24 && (assist || (m.level%5===0 && fastStreak<2))) {
+  else if (first && done.has(back) && step>1 && step<PATH.length && (assist || (step%5===0 && fastStreak<2))) {
     review=nextLevel;nextLevel=back;
     log("adapt",{reason:assist?"confidence":"review",to:nextLevel});
   }
   if (fastStreak>=2) log("adapt",{reason:"quick_step",to:nextLevel});
   log("level_complete",{hints_used:attemptHints,optimal:m.optimal,next:nextLevel});
   KB.logLevel(m.level,true,bumps,attemptHints,moves,elapsed/1000);
-  KB.report(done.size,done.size===24);
+  KB.report(done.size,complete);
   sound("win");save();ui();
-  const result=done.size===24 && first ? "all" : m.world===3 && moves===m.optimal ? "perfect" : "win";
+  const result=complete && first ? "all" : detours() && moves===m.optimal ? "perfect" : "win";
   say(result,result!=="win" || KidsVoice.praise());
 }
 function sparkle(at,color) {
@@ -942,10 +998,8 @@ function drawGate(g,gate,time) {
   }
   g.restore();
 }
-function overpass(g) {
-  const {x,y}=center(m.cross,m.n);
+function overpass(g,x,y) {
   g.save();g.translate(x,y);
-  g.globalAlpha=axis===2?.32:1;
   box(g,-.6,-.38,1.2,.87,.09,"#23385577");
   for(let i=0;i<8;i++) box(g,-.58+i*.145,-.366,.14,.744,.026,i%2?"#cb8846":"#edb974");
   for(const s of [-1,1]){
@@ -953,6 +1007,31 @@ function overpass(g) {
     for(const end of [-1,1]) oval(g,.54*end,s*.385,.075,.075,"#77422a");
   }
   g.restore();
+}
+function ring(g,x,y,time) {
+  g.save();g.translate(x,y);g.rotate(time*.002);
+  oval(g,0,0,.398,.398,"#130e43");
+  for(let i=0;i<3;i++){
+    g.lineWidth=.066;g.strokeStyle=["#bb7aff","#53eaff","#fff"][i];
+    g.beginPath();g.arc(0,0,.36-i*.10,i*2,i*2+4.4);g.stroke();
+  }
+  g.restore();
+}
+// Obrazek rozdziału w liście plansz: to, czego się w nim uczymy, namalowane jak na planszy.
+function emblem(things,world) {
+  const picture=document.createElement("canvas"),g=picture.getContext("2d");
+  picture.width=picture.height=120;g.scale(120,120);
+  things.forEach((thing,i)=>{
+    g.save();
+    if (things.length>1) {g.translate(i*.4,i*.4);g.scale(.6,.6)}
+    if (thing==="hero") hero(g,.5,.5,.42,world,.2,900);
+    else if (thing==="ring") ring(g,.5,.5,900);
+    else if (thing==="overpass") {g.scale(.7,.7);overpass(g,.71,.68)}
+    else if (thing==="chest") chest(g,.5,.5,900);
+    else itemArt(g,thing,.5,.5,0);
+    g.restore();
+  });
+  return picture;
 }
 function render(time) {
   const g=ctx;
@@ -965,17 +1044,13 @@ function render(time) {
       oval(g,x,y-.027,.039,.078,"#fff9a4");
     }
   }
-  if(m.cross>=0) overpass(g);
+  if(m.cross>=0) {
+    const {x,y}=center(m.cross,m.n);
+    g.globalAlpha=axis===2?.32:1;overpass(g,x,y);g.globalAlpha=1;
+  }
   for(const gate of m.gates.values()) drawGate(g,gate,time);
   for(const id of m.portals.keys()) {
-    const {x,y}=center(id,m.n);
-    g.save();g.translate(x,y);g.rotate(time*.002);
-    oval(g,0,0,.398,.398,"#130e43");
-    for(let i=0;i<3;i++){
-      g.lineWidth=.066;g.strokeStyle=["#bb7aff","#53eaff","#fff"][i];
-      g.beginPath();g.arc(0,0,.36-i*.10,i*2,i*2+4.4);g.stroke();
-    }
-    g.restore();
+    const {x,y}=center(id,m.n);ring(g,x,y,time);
   }
   for (let i=trail.length-2;i>=0;i--) {
     const v=trail[i],alpha=1-(time-v.time)/12000;
@@ -1029,7 +1104,7 @@ function ui() {
   document.title=LINES[lang].title;
   document.body.style.setProperty("--ink",m.world===2?"#fff":"#153c4c");
   document.body.style.setProperty("--shade",m.world===2?"#121231":"#ffffff75");
-  $("levels").textContent=m.level+"/24";
+  $("levels").textContent=stepOf(m.level)+"/"+PATH.length;
   $("lang").textContent=tr("PL/EN","EN/PL");
   $("hint").textContent="💡 "+(MAX_HINTS-hints);
   $("hint").disabled=won || hints>=MAX_HINTS;
@@ -1037,14 +1112,15 @@ function ui() {
   $("title").textContent=tr(["Słoneczny ogród","Zamek kluczy","Stacja kosmiczna","Zimowy las"],
     ["Sunny garden","Key castle","Space station","Winter forest"])[m.world];
   $("dots").replaceChildren();
-  for(let i=1;i<=6;i++) {
-    const dot=document.createElement("i"),id=6*m.world+i;
+  for(const id of CHAPTERS.find(([,boards])=>boards.includes(m.level))[1]) {
+    const dot=document.createElement("i");
     dot.classList.toggle("done",done.has(id));dot.classList.toggle("current",id===m.level);
     $("dots").append(dot);
   }
   $("next").hidden=!won;
-  $("next").textContent=(done.has(nextLevel) && nextLevel<m.level ? tr("Powtórka ","Replay ") : tr("Dalej ","Next "))+nextLevel+" ▶";
-  if (won && m.level===24 && done.size>=24) $("next").dataset.kidsNoAuto="1";
+  const step=stepOf(m.level),next=stepOf(nextLevel);
+  $("next").textContent=(done.has(nextLevel) && next<step ? tr("Powtórka ","Replay ") : tr("Dalej ","Next "))+next+" ▶";
+  if (won && step===PATH.length && done.size===PATH.length) $("next").dataset.kidsNoAuto="1";
   else delete $("next").dataset.kidsNoAuto;
   const badge=$("badge").getContext("2d");badge.clearRect(0,0,144,144);
   hero(badge,72,76,62,m.world,.2,900);
@@ -1059,10 +1135,10 @@ function help() {
   $("legend").replaceChildren();
   KidsStart.replay($("legend"),lang,()=>voice("intro"));
   const entries=[
-    ["☝️","Palec","Drag","intro"],["1/24","Poziomy","Levels","levels"],["PL/EN","Język","Language","lang"],
+    ["☝️","Palec","Drag","intro"],["1/"+PATH.length,"Poziomy","Levels","levels"],["PL/EN","Język","Language","lang"],
     ["💡","Ślad","Hint","bulb"],["↺","Od nowa","Restart","reset"],["?","Pomoc","Help","help"],
     ["▶","Dalej","Next","next"],["✓","Powrót","Return","play"],
-    [tr("Cel","Goal"),$("title").textContent,$("title").textContent,m.world===3?"cross":intro()]
+    [tr("Cel","Goal"),$("title").textContent,$("title").textContent,m.cross>=0?"cross":intro()]
   ];
   for(const [icon,pl,en,key] of entries) {
     const b=document.createElement("button"),label=document.createElement("b");
@@ -1084,14 +1160,19 @@ $("levels").onclick=()=>{
   drag?.cancel();$("picker").hidden=false;
   $("choose").textContent=tr("Wybierz labirynt","Choose a maze");
   $("back").textContent=tr("▶ Wróć","▶ Back");$("map").replaceChildren();
-  for (let id=1;id<=24;id++) {
-    const b=document.createElement("button");b.textContent=id;
-    b.classList.toggle("done",done.has(id));b.classList.toggle("active",id===m.level);
-    b.onclick=()=>{
-      $("picker").hidden=true;log("level_pick",{to:id});KB.stopSpeak();
-      if (id!==m.level || won) {review=fastStreak=0;loadLevel(id)}
-    };
-    $("map").append(b);
+  for (const [things,boards] of CHAPTERS) {
+    const world=worldOf(boards[0]),row=document.createElement("div"),list=document.createElement("div");
+    row.className="chapter";row.style.background=themes[world][4];
+    for (const id of boards) {
+      const b=document.createElement("button");b.textContent=stepOf(id);
+      b.classList.toggle("done",done.has(id));b.classList.toggle("active",id===m.level);
+      b.onclick=()=>{
+        $("picker").hidden=true;log("level_pick",{to:id});KB.stopSpeak();
+        if (id!==m.level || won) {review=fastStreak=0;loadLevel(id)}
+      };
+      list.append(b);
+    }
+    row.append(emblem(things,world),list);$("map").append(row);
   }
   if (KidsVoice.introduce("levels",m.level)) voice("levels");
 };
@@ -1104,7 +1185,7 @@ $("reset").onclick=()=>{log("reset");if(won) review=0;loadLevel(m.level,false)};
 $("next").onclick=()=>{if(won) loadLevel(nextLevel)};
 document.addEventListener("pointerdown",unlockSound,{once:true});
 document.addEventListener("visibilitychange",()=>{if(document.hidden) drag?.cancel()});
-loadLevel(course.gap ?? (validLevel(stored.level)?stored.level:1));
+loadLevel(course.gap ?? (validLevel(stored.level)?stored.level:PATH[0]));
 new ResizeObserver(resize).observe(canvas);
 window.addEventListener("resize",resize);
 requestAnimationFrame(render);

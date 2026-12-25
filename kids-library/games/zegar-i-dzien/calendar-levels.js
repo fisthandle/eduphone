@@ -60,8 +60,23 @@ const CalendarRules = (() => {
   }
   return {slots,angle,fits,holds,usesNow,loose,judge,solve};
 })();
-// Obrazek rozdziału i liczba plansz. Numery plansz idą po kolei od 30, więc nowe dopisuj tylko na końcu.
-const CALENDAR_CHAPTERS = [["sun",16],["nowMark",18],["weekPlan",32],["seasons",20],["weekFull",32],["dayClock",12]];
+// Trasa: obrazek zakładki i rozdziały po kolei. Na pierwszej planszy rozdziału dochodzi najwyżej jedna nowa rzecz.
+// Numer planszy to 30 + miejsce w CALENDAR_LEVELS, więc nową dopisz na końcu, a tu wstaw tam, gdzie jest potrzebna.
+const span = (from,to) => Array.from({length:to-from+1},(_,i) => from+i);
+const CALENDAR_CHAPTERS = [
+  // koło dnia, pora z okna, zdjęcia, sam cień
+  ["sun",span(30,33),span(34,37),span(38,41),span(42,45)],
+  // dziś, jutro i wczoraj, przypięty obrazek i obrót koła, kolor dnia, pojutrze i przedwczoraj
+  ["nowMark",[160],span(46,48),[161,...span(49,52)],[53,54],span(55,58)],
+  // obrazek po obrazku (na końcu razem z „dziś”), trzy dni później, weekend, nie w weekend
+  ["weekPlan",[...span(64,78),59,61,60,80,81,82,62],[83,84,85,87,63],[94,89,93,86],[88,90,91,92,95]],
+  // pory roku, miesiące, karty na kole roku
+  ["seasons",span(96,103),span(104,107),span(108,115)],
+  // cztery obrazki, dzień obok dnia, pięć obrazków
+  ["weekFull",span(116,120),[79,...span(121,131)],span(132,147)],
+  // pełne godziny na tarczy, połówki
+  ["dayClock",span(148,152),span(153,159)]
+];
 const CALENDAR_LEVELS = [
   {wheel:"day",at:[0,3,6,9,12,15,18,21],now:3,cards:["soup","sleep","wake"]},
   {wheel:"day",at:[0,3,6,9,12,15,18,21],now:4,cards:["owl","rooster","kite"]},
@@ -192,5 +207,7 @@ const CALENDAR_LEVELS = [
   {wheel:"day",look:"clock",at:[0.5,3,5.5,7.5,10,12.5,15,17.5,20,22],now:0,cards:["soup@12.5","rooster@5.5","owl@0.5","kite@17.5"]},
   {wheel:"day",look:"clock",at:[1.5,4.5,6.5,9,11.5,13.5,16.5,18.5,21],now:7,cards:["bath@18.5","wake@6.5","soup@13.5","sleep@1.5","swings@16.5"]},
   {wheel:"day",look:"clock",at:[1,3.5,5.5,7.5,9.5,13,15.5,17.5,19.5,21.5],now:3,cards:["bath@19.5","toast@7.5","owl@21.5","kite@15.5","school@9.5"]},
-  {wheel:"day",look:"clock",at:[2.5,5.5,8,10.5,12.5,14.5,17.5,20,22.5],now:8,cards:["sleep@20","kite@14.5","owl@22.5","soup@12.5","rooster@5.5"]}
+  {wheel:"day",look:"clock",at:[2.5,5.5,8,10.5,12.5,14.5,17.5,20,22.5],now:8,cards:["sleep@20","kite@14.5","owl@22.5","soup@12.5","rooster@5.5"]},
+  {wheel:"week",month:5,now:3,practice:true,cards:["scooter"],clues:[["step","now","scooter",0]]},
+  {wheel:"week",month:6,now:1,pin:{pizza:4},cards:["bike"],clues:[["step","now","pizza",0],["step","now","bike",1]]}
 ];

@@ -1,6 +1,7 @@
 // Początki i końce słów w „Znajdź pary”: ta sama scena co w rymach, ale zdjęcia łączy pierwsza albo ostatnia głoska.
 // Zegar gry stoi, palec, rysowanie i dźwięk są prawdziwe. Głoski liczymy tu osobno z pisowni, a nie z plików gry.
 import fs from "node:fs";
+import {gentleCurve} from "./curve.mjs";
 
 const file = name => new URL("../kids-library/games/znajdz-pary/"+name,import.meta.url), read = name => fs.readFileSync(file(name),"utf8");
 const FIRST = 101, SOUNDS = 131, SIZES = [[411,840],[360,740],[840,385]];
@@ -138,6 +139,12 @@ export async function onsetsFlow(browser,{attachKidsEnv,startGame,goNext,assert}
     events.speakSeqs.push = list => (heard.push(list.map(item => item.text)),Array.prototype.push.call(events.speakSeqs,list));
     await page.exposeFunction("__sound",key => { heard.push("♪"+key); });
     await page.addInitScript(() => {
+      // Trasę zna tylko gra: podaje ją wspólnej KidsCourse, gdy otwiera rymy.
+      let course;
+      Object.defineProperty(window,"KidsCourse",{get:() => course,set(value) {
+        const {track} = course = value;
+        course.track = (state,ids,...rest) => track(state,window.__route = ids,...rest);
+      }});
       const {start} = AudioBufferSourceNode.prototype, {decodeAudioData} = BaseAudioContext.prototype;
       AudioBufferSourceNode.prototype.start = function (when,offset,length) {
         if (length) window.__sound(Object.keys(SOUND_AT).find(key => SOUND_AT[key][0]===offset));
@@ -257,7 +264,7 @@ export async function onsetsFlow(browser,{attachKidsEnv,startGame,goNext,assert}
       assert(same(g.heard.slice(check),[["arbuz","auto"],"♪a",[lines.starts]]),"Wiatrak ma przeczytać parę, potem ma paść jej głoska i to, co łączy słowa: "+JSON.stringify(g.heard.slice(check)));
     },
 
-    // Pamięciówka → rymy → od dziesiątego zaliczonego rymu na zmianę, zawsze najniższy brak.
+    // Pamięciówka → rymy → od dziesiątego rymu bloki głosek i rymów na zmianę. W bloku zostaje jedna zabawa.
     "droga":async open => {
       let g = await open(at(110));
       await g.start();
@@ -266,9 +273,20 @@ export async function onsetsFlow(browser,{attachKidsEnv,startGame,goNext,assert}
       assert(g.level()===131 && same(g.heard.find((_,i) => i>1 && same(g.heard[i],[lines.start])),[lines.start]),"Po dziesiątym rymie nie przyszły początki słów, tylko "+g.level());
       await g.run(8000);
       await g.win();
-      assert(g.level()===111 && same(g.heard.at(-1),[lines.goal]),"Po początkach nie wrócił najniższy niezaliczony rym z własnym celem: "+g.level()+" "+g.heard.at(-1));
+      assert(g.level()===132,"Po jednej planszy z początkami gra skacze gdzie indziej: "+g.level());
+      const route = await g.page.evaluate(() => window.__route), board = n => LISTS.BOARDS[n-FIRST], blocks = [];
+      for (const n of route) {
+        const about = b => [b.by,!!b.gust,!!b.hung,!!b.loose].join();
+        if (blocks.length && about(board(blocks.at(-1)[0]))===about(board(n))) blocks.at(-1).push(n);
+        else blocks.push([n]);
+      }
+      assert(same([...route].sort(),range(FIRST,FIRST+LISTS.BOARDS.length-1)) && blocks.every(b => b.length>2),"Trasa gubi planszę albo zmienia zabawę częściej niż co trzy: "+JSON.stringify(blocks));
+      gentleCurve(assert,"rymy i głoski",blocks.map(b => b.map(board)),{uses:b => [b.by ? (b.by==="start" ? "pierwsza głoska" : "ostatnia głoska") : "rym",
+        b.gust && "podmuch",b.hung && (b.loose ? "obcy na sznurku" : "trzecie do pary")]});
+      g = await open({rhymes:{curLevel:136,solved:[...range(101,110),...range(131,135)],hints:{}}});
+      await g.start();
       await g.win();
-      assert(g.level()===132 && same(g.heard.at(-1),[lines.start]) && same(g.saved().rhymes.solved.sort(),[...range(101,111),131]),"Rymy i początki nie idą na zmianę: "+g.level()+" "+g.saved().rhymes.solved);
+      assert(g.level()===111 && same(g.heard.at(-1),[lines.goal]) && same(g.saved().rhymes.solved,[...range(101,110),...range(131,136)]),"Po bloku początków nie wróciły rymy z własnym celem: "+g.level()+" "+g.heard.at(-1));
       // Kto ma mniej niż dziesięć rymów i sam wybrał początki, zostaje przy nich.
       g = await open(at(104));
       await g.start();

@@ -6,8 +6,7 @@ const PHONE = {width:411,height:840}, NARROW = {width:360,height:740}, WIDE = {w
 const SAVES = {
   "warsztat-tworczy": ["#hintBtn","#resetBtn",'{"level":2,"lang":"pl","done":[1,7],"hints":{"2":2},"gallery":[],"studio":"pixels","courseSig":"16:lq4y9c"}'],
   "misje-poza-ekranem": ["#hintBtn","#resetBtn",'{"lang":"pl","missionId":2,"courseSig":"24:qlv01f","done":{"1":{"selfEval":"easy"},"9":{"selfEval":"together"}},"hints":{"2":2},"started":1798051634269,"timerStart":0,"elapsed":0}'],
-  "lustra-i-peryskop": ["#btnHint","#btnReset",'{"lang":"pl","route":0,"courseSig":"15:b3p4g0","level":3,"done":[1,2,5],"hintsAtWin":{},"hints":{"1":0,"2":0,"3":2,"4":0,"5":0,"6":0,"7":0,"8":0,"9":0,"10":0,"11":0,"12":0,"13":0,"14":0,"15":0}}'],
-  "piaskownica-materialow": ["#hint","#reset",'{"lang":"pl","level":2,"courseSig":"14:j76ftt","done":[1,4],"hints":[0,1,2,0,0,0,0,0,0,0,0,0,0,0,0,0]}'],
+  // Piaskownica i Lustra mają nowe plansze na początku trasy. Ich dawne zapisy sprawdzają sandbox_flow.mjs i mirrors_flow.mjs.
 };
 
 // Działa w stronie. Film to kolejne klatki: czas i wygląd każdego śledzonego miejsca (na płótnie także jego piksele).
@@ -269,8 +268,8 @@ export async function repliesFlow(browser,{attachKidsEnv,startGame,assert}) {
       const r = canvas.getBoundingClientRect(), k = canvas.width/r.width, c = canvas.getContext("2d");
       const [p,q] = [a,b].map(([x,y]) => c.getImageData(Math.round((x-r.left-30)*k),Math.round((y-r.top-30)*k),Math.round(60*k),Math.round(60*k)).data);
       return p.reduce((n,v,i) => n+(Math.abs(v-q[i])>40),0)/p.length;
-    },[await at(120,405),await at(200,405)]);
-    if (slots>.02) wrong("mur na planszy 6 zasłania "+Math.round(slots*100)+"% środkowego miejsca w tacce");
+    },[await at(160,405),await at(240,405)]);
+    if (slots>.02) wrong("mur na planszy 6 zasłania "+Math.round(slots*100)+"% miejsca w tacce");
     await drag(await at(100,140),await at(160,80));
     if (await page.evaluate(() => m.parts[1].x!==160 || m.parts[1].y!==80 || m.parts[1].a!==60 || moves!==1)) wrong("przesunięcie lustra zmienia też jego kąt");
     await drag(await at(280,320),await at(160,320));
@@ -285,6 +284,7 @@ export async function repliesFlow(browser,{attachKidsEnv,startGame,assert}) {
     const {ctx, page, events, tap, drag, middle, touch, pulse, wrong, voice} = await open("piaskownica-materialow",{counters:"[moves,mistakes,hints]"});
     const at = (x,y) => page.evaluate(([x,y]) => { const r = scene.getBoundingClientRect(); return [r.x+(x+.5)*sx,r.y+(y+.5)*sy]; },[x,y]);
     const glass = [["#scene"]];
+    await page.evaluate(() => start(1));
     await touch("lewa miska",await at(40,100),glass);
     await touch("ścianka na środku",await at(80,60),glass);
     await touch("lejek",await at(15,45),glass);

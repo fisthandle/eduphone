@@ -1,7 +1,7 @@
 // Dziecko, które utknęło, ma widzieć wyjście: po trzecim podejściu bez wygranej albo po wyczerpaniu
 // podpowiedzi pulsuje 🐢 lub lista plansz, a po piątym podejściu lektor mówi, że plansza może poczekać.
 // Z listy da się pójść dalej, także w grach z kłódkami.
-const NO_LIST = ["policz-zwierzatka", "slowka-mario", "wzory-i-rytmy", "znajdz-pary"];
+const NO_LIST = ["policz-zwierzatka", "wzory-i-rytmy", "znajdz-pary"];
 const WAIT = "Ta plansza może poczekać. Możesz wybrać inną.";
 const WAITING = 10_000; // z zapasem na zajęty komputer
 
@@ -63,7 +63,12 @@ export async function exitFlow(browser, {games, attachKidsEnv, startGame, assert
       const i = b.findIndex((piece,k) => !piece && !solves(b,k,goal())), r = canvas.getBoundingClientRect();
       return [r.x+ox+(i%3+.5)*unit,r.y+oy+(Math.floor(i/3)+.5)*unit];
     })],
-    "lustra-i-peryskop":['{"level":17,"done":[1,2,3,4,5,6]}',page => page.evaluate(() => {
+    // Z jedną baterią magnes jest za słaby na garnek: ładunek tylko podskakuje.
+    "elektromagnes-zlomowisko":['{"level":20,"done":[1,2,18,3,4,19,5,6]}',async page => {
+      await page.waitForFunction(() => !s.fall);
+      return page.evaluate(() => { const r = canvas.getBoundingClientRect(); return [r.x+s.mx*W,r.y+magnetY()]; });
+    }],
+    "lustra-i-peryskop":['{"level":63,"done":[1,62]}',page => page.evaluate(() => {
       const r = canvas.getBoundingClientRect(), p = powerButton();
       return [r.x+(p.x-viewX)*scale,r.y+(p.y-viewY)*scale];
     })],
@@ -77,8 +82,8 @@ export async function exitFlow(browser, {games, attachKidsEnv, startGame, assert
       const r = canvas.getBoundingClientRect(), [puppet] = sim.puppets;
       return [r.x+offX+puppet.x*scale,r.y+offY+puppet.y*scale];
     }),8],
-    // Obracanie kabla w jednym z dwóch wolnych gniazd.
-    "warsztat-elektryka":["",page => page.evaluate(() => {
+    // Obracanie kabla w jednym z dwóch wolnych gniazd. Pierwsza plansza ma jedno i kabel od razu pasuje.
+    "warsztat-elektryka":['{"levelIdx":0,"done":[48,18,49,21,20]}',page => page.evaluate(() => {
       const r = canvas.getBoundingClientRect(), i = board.findIndex((p,k) => socket(k) && !p?.fixed);
       return [r.x+offX+(i%level.cols+.5)*scale,r.y+offY+(Math.floor(i/level.cols)+.5)*scale];
     }),8]

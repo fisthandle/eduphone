@@ -175,6 +175,9 @@ const LINES = {
     m18_intro: "Połowa czy ćwiartka? Z jednego tortu podaj większą porcję i sprawdź.",
     m19_intro: "Jedna trzecia czy jedna czwarta? Z jednego tortu podaj większą porcję i sprawdź.",
     m20_intro: "Trzy czwarte czy połowa? Z jednego tortu podaj większą porcję i sprawdź.",
+    m21_intro: "Wypełnij jedną czwartą formy tortem.",
+    m22_intro: "W formie brakuje jednej trzeciej tortu. Dopełnij ją.",
+    m23_intro: "Wypełnij jedną trzecią formy pizzą.",
     m17_intro: "Wolna krojownia! Wybierz kształt i tnij. Dotknij kawałka, żeby sprawdzić jego pole.",
     uneven: "Kawałki mają różne pola. Możesz cofnąć ostatnie cięcie.",
     again: "Cofnij ostatnie cięcie i spróbuj jeszcze raz.",
@@ -196,6 +199,8 @@ const LINES = {
     build3: "Dwie trzecie gotowe! Jeszcze jedna trzecia da całość.",
     big: "Dobra robota! Na talerzu jest większa porcja.",
     whole: "Jedna czwarta i trzy czwarte dają całość!",
+    thirds: "Dwie trzecie i jedna trzecia dają całość!",
+    fit: "Udało się! Dobre rozwiązanie!",
     final: "Każdy miś dostał po pół tortu. Udało się!",
     leg_check: "Sprawdź, czy na talerzu jest większa z dwóch porcji.",
     leg_levels: "Tu wybierasz zadanie albo swobodną pracownię.",
@@ -233,6 +238,9 @@ const LINES = {
     m18_intro: "One half or one quarter? Serve the larger portion from one cake and check.",
     m19_intro: "One third or one quarter? Serve the larger portion from one cake and check.",
     m20_intro: "Three quarters or one half? Serve the larger portion from one cake and check.",
+    m21_intro: "Fill one quarter of the mould with cake.",
+    m22_intro: "One third of the cake is missing from the mould. Fill it in.",
+    m23_intro: "Fill one third of the mould with pizza.",
     m17_intro: "Free workshop! Choose a shape and cut. Tap a piece to check its area.",
     uneven: "The pieces have different areas. You can undo the last cut.",
     again: "Undo the last cut and try again.",
@@ -254,6 +262,8 @@ const LINES = {
     build3: "Two thirds! One more third would make a whole.",
     big: "Well done! The larger portion is on the plate.",
     whole: "One quarter and three quarters make a whole!",
+    thirds: "Two thirds and one third make a whole!",
+    fit: "You did it! Great work!",
     final: "Each bear got half a cake. You did it!",
     leg_check: "Check whether the plate holds the larger portion.",
     leg_levels: "Pick a challenge or the free workshop.",
@@ -383,14 +393,17 @@ const levels = [
   {kind:"cake",compare:[[2,3],[3,5]]}, {kind:"cake",compare:[[3,4],[2,3]]},
   {kind:"cake",compare:[[1,3],[2,5]]}, {kind:"cake",goal:3/4,base:1/4},
   {kind:"cake",n:2,friends:4,double:true,flex:true}, {kind:"cake",free:true},
-  {kind:"cake",compare:[[1,2],[1,4]]}, {kind:"cake",compare:[[1,3],[1,4]]}, {kind:"cake",compare:[[3,4],[1,2]]}
+  {kind:"cake",compare:[[1,2],[1,4]]}, {kind:"cake",compare:[[1,3],[1,4]]}, {kind:"cake",compare:[[3,4],[1,2]]},
+  {kind:"cake",goal:1/4}, {kind:"cake",goal:1/3,base:2/3}, {kind:"pizza",goal:1/3}
 ];
 const FREE=17;
-// Kolejność gry: forma 3/4 (zadanie 11) przed 2/3 (zadanie 10), bo ćwiartki dziecko zna z L4,
-// a porównania zaczynają się od części, które już kroiło (18–20).
+// Kolejność gry: rozdziałami, w każdym jedna nowa rzecz. W formach najpierw części z ćwiartek, które dziecko zna z L4 (9, 21, 11, 15),
+// potem trzecie: jedna, gdy sama luka pokazuje jej wielkość (22), jedna w pustej formie (23) i dwie (10).
+// Porównania zaczynają się od części, które już kroiło (18–20).
 // Numery zadań zostają w zapisie, telemetrii i opanowaniu; na ekranie widać krok.
-const ORDER=[1,2,3,4,5,6,7,8,9,11,10,18,19,20,12,13,14,15,16,FREE];
-const SCORED=ORDER.slice(0,-1);
+const CHAPTERS=[[1,2],[3,4],[5,6],[7,8],[9,21,11,15],[22,23,10],[18,19,20],[12,13,14],[16]];
+const SCORED=CHAPTERS.flat();
+const ORDER=[...SCORED,FREE];
 const stepOf=i=>ORDER.indexOf(i)+1;
 const $ = id => document.getElementById(id);
 const canvas=$("scene"), ctx=canvas.getContext("2d");
@@ -516,8 +529,8 @@ function finish() {
   save();
   KB.logLevel(level,true,mistakes,used,moves,seconds);
   KB.report(done.size,done.size===SCORED.length);
-  const result=mission.compare?"big":({8:"triWin",9:"half",10:"build3",11:"build4",15:"whole",16:"final"})[level] || "win";
-  say(result,result!=="win" || KidsVoice.praise());
+  const result=mission.compare?"big":({8:"triWin",9:"half",10:"build3",11:"build4",15:"whole",16:"final",22:"thirds"})[level] || (mission.goal?"fit":"win");
+  say(result,!["win","fit"].includes(result) || KidsVoice.praise());
   sound(true);
 }
 function snapshot() {
@@ -1096,7 +1109,7 @@ function drawPlate(p,i) {
 function goalLabel() {
   if (mission.free) return tr("Kawałki","Pieces")+" · "+pieces.length;
   if (mission.compare) return comparisonOrder.map(pair=>pair.join("/")).join("  ?  ");
-  if (mission.base) return "1/4  +  ?  =  1";
+  if (mission.base) return label(mission.base)+"  +  ?  =  1";
   if (mission.goal) return label(mission.goal);
   if (mission.double) return "2  →  4 × 1/2";
   if (level===7) return "▭  +  ▭   ·   1/2";

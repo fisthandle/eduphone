@@ -158,9 +158,10 @@
     background: #2D88D8; color: #fff; box-shadow: 0 4px 0 #1B5A94; white-space: nowrap;
     cursor: pointer;
   }
-  .picker-grid { display: grid; gap: 9px; width: 100%; }
+  /* Przewijają się same plansze, więc „Zamknij” zawsze widać. */
+  .picker-grid { display: grid; gap: 9px; width: 100%; min-height: 0; overflow-y: auto; padding: 8px 6px 5px 0; }
   .p-part { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 4px; }
-  .p-part > span { font-size: 25px; }
+  .p-part > span { font-size: 22px; line-height: 1; overflow-wrap: anywhere; } /* dwa znaki stają jeden nad drugim */
   .p-levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   .p-btn {
     position: relative; border: 3px solid #DFD0B5; border-radius: 14px; background: #FFFDF8;
@@ -352,7 +353,12 @@ const LINES = {
     m12_intro: "Pokaż pełnię, a potem nów.",
     m13_intro: "Pokaż pierwszą i ostatnią kwadrę Księżyca.",
     m14_intro: "Poeksperymentuj ze światłem i cieniem.",
+    one_intro: "Niech cień trafi do ramki.",
     both_intro: "Dopasuj oba cienie do ramek.",
+    black_intro: "Zrób jeden czarny cień.",
+    shade_intro: "Daj cień każdemu, komu gorąco.",
+    dial_intro: "Niech cień pokaże żółtą godzinę.",
+    moon_intro: "Pokaż cały jasny Księżyc.",
     day_intro: "Daj cień rano i po południu.",
     win_theater: "Brawo! Świetnie wyczułeś odległość i kąt światła — cień pasuje idealnie!",
     win_rgb: "W cieniu świeci tylko druga latarka!",
@@ -393,7 +399,12 @@ const LINES = {
     m12_intro: "Show a full moon, then new moon.",
     m13_intro: "Show the first and last quarter moons.",
     m14_intro: "Play with light and shadows.",
+    one_intro: "Fit the shadow into the frame.",
     both_intro: "Fit both shadows into the frames.",
+    black_intro: "Make one black shadow.",
+    shade_intro: "Give shade to everyone who is hot.",
+    dial_intro: "Let the shadow show the yellow hour.",
+    moon_intro: "Show the whole bright Moon.",
     day_intro: "Give shade morning and afternoon.",
     win_theater: "Awesome! You mastered light distance and angle — the shadow fits perfectly!",
     win_rgb: "Only the other flashlight lights each shadow!",
@@ -454,11 +465,11 @@ const MAX_HINTS = 2;
 const PUPPET_ICONS = { dino: "🦕", rocket: "🚀", cat: "🐱", house: "🏠", tree: "🌳", giraffe: "🦒" };
 const PUPPET_SHAPES = Object.keys(PUPPET_ICONS);
 
-// Zapis pamięta miejsce na liście, więc nowe plansze dochodzą na końcu, za piaskownicą.
+// Zapis pamięta miejsce na liście, więc nowe plansze dochodzą na końcu, za swobodnym teatrem. Kolejność dla dziecka układa CHAPTERS.
 const MISSIONS = [
-  // Rozdział 1: Teatr Cieni (L1-L6)
+  // Teatr cieni
   {
-    id: 1, chapter: "theater", icon: "🦕",
+    id: 1, chapter: "theater", icon: "🦕", practice: true,
     labelPl: "Dino gigant", labelEn: "Giant Dino",
     lamps: [{ id: "L1", x: 72, y: 172, dragX: false, dragY: false, color: "warm" }],
     puppets: [{ id: "P1", shape: "dino", x: 372, y: 172, h: 56, dragX: true, dragY: false, minX: 144, maxX: 416, minY: 172, maxY: 172 }],
@@ -466,7 +477,7 @@ const MISSIONS = [
     hint: { kind: "puppet", idx: 0, x: 188, y: 172 }
   },
   {
-    id: 2, chapter: "theater", icon: "🚀",
+    id: 2, chapter: "theater", icon: "🚀", practice: true,
     labelPl: "Rakieta w górę", labelEn: "Rocket Up High",
     lamps: [{ id: "L1", x: 125, y: 112, dragX: true, dragY: true, minX: 54, maxX: 192, minY: 62, maxY: 278, color: "warm" }],
     puppets: [{ id: "P1", shape: "rocket", x: 290, y: 175, h: 54, dragX: false, dragY: false }],
@@ -474,7 +485,7 @@ const MISSIONS = [
     hint: { kind: "lamp", idx: 0, x: 96, y: 244 }
   },
   {
-    id: 3, chapter: "theater", icon: "🐱",
+    id: 3, chapter: "theater", icon: "🐱", practice: true,
     labelPl: "Mały ostry kotek", labelEn: "Tiny Sharp Kitty",
     lamps: [{ id: "L1", x: 72, y: 172, dragX: false, dragY: false, color: "warm" }],
     puppets: [{ id: "P1", shape: "cat", x: 175, y: 172, h: 58, dragX: true, dragY: false, minX: 144, maxX: 422, minY: 172, maxY: 172 }],
@@ -516,7 +527,7 @@ const MISSIONS = [
     ]
   },
   {
-    id: 6, chapter: "theater", icon: "🌈",
+    id: 6, chapter: "theater", goal: "m6_intro", icon: "🌈",
     labelPl: "Kolorowe cienie", labelEn: "Color Shadows",
     rgbMode: true,
     lamps: [
@@ -534,9 +545,9 @@ const MISSIONS = [
     ]
   },
 
-  // Rozdział 2: Słońce w Ogrodzie (L7-L11)
+  // Słońce w ogrodzie
   {
-    id: 7, chapter: "garden", icon: "🧸",
+    id: 7, chapter: "garden", icon: "🧸", practice: true,
     labelPl: "Poranek i południe", labelEn: "Morning vs Noon",
     sunDrag: true, sunHourInit: 12.0,
     blockers: [{ kind: "tree", x: 180, h: 96, r: 42, drag: false }],
@@ -544,7 +555,7 @@ const MISSIONS = [
     hint: { kind: "sun", hour: 7.5 }
   },
   {
-    id: 8, chapter: "garden", icon: "🏖️",
+    id: 8, chapter: "garden", icon: "🏖️", practice: true,
     labelPl: "Piaskownica i kwiatki", labelEn: "Sandbox & Flowers",
     sunDrag: false, sunHourInit: 9.5,
     blockers: [{ kind: "umbrella", x: 425, h: 68, r: 48, drag: true, color: "red", minX: 74, maxX: 486 }],
@@ -573,7 +584,7 @@ const MISSIONS = [
     ]
   },
   {
-    id: 10, chapter: "garden", icon: "🌳",
+    id: 10, chapter: "garden", icon: "🌳", practice: true,
     labelPl: "Dwie pory dnia", labelEn: "Morning & Afternoon",
     sunDrag: false, sunHourInit: 9.75, dualTime: true, amHour: 9.75, pmHour: 14.25,
     blockers: [{ kind: "tree", x: 132, h: 64, r: 68, drag: true, minX: 96, maxX: 464 }],
@@ -588,15 +599,15 @@ const MISSIONS = [
     blockers: [], zones: []
   },
 
-  // Rozdział 3: Ziemia, Księżyc i Swobodny Teatr (L12-L14)
+  // Ziemia, Księżyc i swobodny teatr
   {
-    id: 12, chapter: "space", icon: "🌕",
+    id: 12, chapter: "space", icon: "🌕", practice: true,
     labelPl: "Pełnia i nów", labelEn: "Full & New Moon",
     moonInit: -1.1,
     phaseTargets: ["full", "new"]
   },
   {
-    id: 13, chapter: "space", icon: "🌓",
+    id: 13, chapter: "space", icon: "🌓", practice: true,
     labelPl: "Kwadry Księżyca", labelEn: "Quarter Moons",
     moonInit: 0.25,
     phaseTargets: ["first_quarter", "last_quarter"]
@@ -607,6 +618,29 @@ const MISSIONS = [
   },
   ...STAGES
 ];
+
+// Rozdział wprowadza jedną rzecz i zaczyna się łatwiej, niż skończył się poprzedni.
+const CHAPTERS = [
+  ["🎭↔️", [1, 3, 39]],                // pacynka bliżej światła: większy cień
+  ["🎭↕️", [40, 41]],                  // pacynka wyżej i niżej
+  ["🔦↔️", [42, 43]],                  // rusza się latarka
+  ["🔦↕️", [2, 44]],                   // latarka w górę, cień w dół
+  ["🎭🎭", [45, 16, 15, 20, 21, 18]], // dwie pacynki w jednym świetle
+  ["🔦🔦", [46, 47, 5]],              // jedna pacynka, dwa cienie
+  ["🌈", [48, 23, 24, 6, 26, 27]],    // barwne latarki
+  ["🖤", [49, 50, 25]],               // dwa cienie w jednym miejscu
+  ["☀️", [51, 7, 52]],                // cień idzie za Słońcem
+  ["🕰️", [53, 54, 11]],               // cień pokazuje godzinę
+  ["🌙", [55, 12, 13]],               // ile Księżyca widać
+  ["⛱️", [56, 57]],                   // sam parasol
+  ["🌻", [8, 9]],                     // kwiaty chcą Słońca
+  ["🌅", [58, 10]],                   // rano i po południu
+  ["👣", [59, 31, 32, 35, 37]],       // ktoś przechodzi na drugie miejsce
+  ["👣🌻", [33, 34, 36, 38]],         // wędrówka obok kwiatów
+  ["🏆", [17, 19, 4, 22, 28, 30, 29]] // same znane rzeczy, najtrudniejsze układy
+];
+const PATH = CHAPTERS.flatMap(([, boards]) => boards);
+const stepOf = id => PATH.indexOf(id) + 1;
 
 const PHASE_SPECS = {
   full:          { angle: 0,             tol: 0.34 },
@@ -639,12 +673,13 @@ const store = {
     && rawState.done.includes(m.id)).map(m => m.id)
 };
 function persist() { KB.save(store); }
-const course = KidsCourse.track(store, MISSIONS.filter(m => m.chapter !== "sandbox").map(m => m.id), store.done);
+const course = KidsCourse.track(store, PATH, store.done);
+const SANDBOX = MISSIONS.find(m => m.chapter === "sandbox");
 const idxOf = id => MISSIONS.findIndex(m => m.id === id);
 const nextIdx = () => {
-  const id = course.next(MISSIONS[missionIdx].id);
-  // Gdy wszystko zaliczone, ostatnia plansza prowadzi do swobodnego teatru.
-  return id ? idxOf(id) : MISSIONS[missionIdx + 1] ? missionIdx + 1 : MISSIONS.findIndex(m => m.chapter === "sandbox");
+  const { id } = MISSIONS[missionIdx];
+  // Gdy wszystko zaliczone, idziemy dalej po trasie, a jej ostatnia plansza prowadzi do swobodnego teatru.
+  return idxOf(course.next(id) ?? PATH[stepOf(id)] ?? SANDBOX.id);
 };
 
 let lang = store.lang;
@@ -948,7 +983,7 @@ function loadMission(idx, silent = false) {
     setupSandbox("theater");
   }
 
-  KB.logAction("level_start", { level: m.id, chapter: m.chapter, mode: m.chapter === "sandbox" ? "sandbox" : "puzzle", scored: m.chapter !== "sandbox" && !m.practice, practice: !!m.practice });
+  KB.logAction("level_start", { level: m.id, step: stepOf(m.id) || undefined, chapter: m.chapter, mode: m.chapter === "sandbox" ? "sandbox" : "puzzle", scored: m.chapter !== "sandbox" && !m.practice, practice: !!m.practice });
   buildCtxBar();
   syncUi();
   // Cel wspólny dla rozdziału lektor czyta na dwóch pierwszych planszach.
@@ -1045,7 +1080,7 @@ function buildCtxBar() {
 function syncUi() {
   const t = UI_TEXT[lang];
   const m = MISSIONS[missionIdx];
-  document.getElementById("btnLevels").textContent = (missionIdx + 1) + "/" + MISSIONS.length;
+  document.getElementById("btnLevels").textContent = m === SANDBOX ? m.icon : stepOf(m.id) + "/" + PATH.length;
   document.getElementById("hudTitle").textContent = lang === "en" ? m.labelEn : m.labelPl;
   document.getElementById("btnLang").textContent = lang.toUpperCase();
   document.getElementById("btnNext").textContent = t.next;
@@ -1122,7 +1157,7 @@ function finishMission() {
   persist();
   const sec = (Date.now() - missionStartMs) / 1000;
   KB.logLevel(m.id, true, mistakes, attemptHints, moves, sec);
-  KB.report(store.done.length, store.done.length >= MISSIONS.length - 1);
+  KB.report(store.done.length, store.done.length === PATH.length);
   playSfx("win");
   // W czarnym cieniu nie świeci żadna latarka, więc zdanie o drugiej byłoby nieprawdą.
   const winKey = m.rgbMode && !m.targets.some(t => t.color === "black") ? "win_rgb"
@@ -1156,34 +1191,31 @@ function giveHint() {
 // Pierwsza podpowiedź wskazuje jedno miejsce, druga wszystkie.
 const hintSpots = () => [MISSIONS[missionIdx].hint].flat().slice(0, hintsUsed > 1 ? undefined : 1);
 
-// Rozdziały na liście plansz: kolejne plansze o tym samym celu albo z tej samej części gry.
-const PARTS = { theater: "🔦", garden: "☀️", space: "🌙", sandbox: "🌙", both_intro: "🎭", m6_intro: "🌈", day_intro: "⛱️" };
+// Lista idzie rozdziałami, a na końcu czeka swobodny teatr.
 function openPicker() {
   const grid = document.getElementById("pickerGrid");
   grid.replaceChildren();
-  let icon, levels, current;
-  MISSIONS.forEach((m, i) => {
-    if (icon !== PARTS[m.goal || m.chapter]) {
-      icon = PARTS[m.goal || m.chapter];
-      const part = document.createElement("div"), head = document.createElement("span");
-      levels = document.createElement("div");
-      part.className = "p-part";
-      levels.className = "p-levels";
-      head.textContent = icon;
-      part.append(head, levels);
-      grid.append(part);
+  let current;
+  for (const [icon, boards] of [...CHAPTERS, [SANDBOX.icon, [SANDBOX.id]]]) {
+    const part = document.createElement("div"), head = document.createElement("span"), levels = document.createElement("div");
+    part.className = "p-part";
+    levels.className = "p-levels";
+    head.textContent = icon;
+    part.append(head, levels);
+    grid.append(part);
+    for (const id of boards) {
+      const i = idxOf(id), b = document.createElement("button");
+      b.className = "p-btn" + (store.done.includes(id) ? " done" : "") + (i === missionIdx ? " cur" : "");
+      b.textContent = MISSIONS[i].icon + (stepOf(id) ? " " + stepOf(id) : "");
+      b.onclick = () => {
+        document.getElementById("pickerOverlay").classList.remove("show");
+        KB.logAction("level_pick", { level: id });
+        loadMission(i);
+      };
+      levels.append(b);
+      if (i === missionIdx) current = b;
     }
-    const b = document.createElement("button");
-    b.className = "p-btn" + (store.done.includes(m.id) ? " done" : "") + (i === missionIdx ? " cur" : "");
-    b.textContent = m.icon + " " + m.id;
-    b.onclick = () => {
-      document.getElementById("pickerOverlay").classList.remove("show");
-      KB.logAction("level_pick", { level: m.id });
-      loadMission(i);
-    };
-    levels.append(b);
-    if (i === missionIdx) current = b;
-  });
+  }
   document.getElementById("pickerOverlay").classList.add("show");
   current.scrollIntoView({ block: "center" });
 }
@@ -1194,7 +1226,7 @@ function buildHelpLegend() {
   const t = UI_TEXT[lang];
   const items = [
     { ico: "👆", bg: "#FFF2C9", fg: "#6B3F00", lbl: t.legDrag,   key: "leg_drag" },
-    { ico: "1/" + MISSIONS.length, bg: "#F4E9D4", fg: "#2B2418", lbl: t.legLevels, key: "leg_levels" },
+    { ico: "1/" + PATH.length, bg: "#F4E9D4", fg: "#2B2418", lbl: t.legLevels, key: "leg_levels" },
     { ico: "💡", bg: "#FBD000", fg: "#3E2A14", lbl: t.legHint,   key: "leg_hint" },
     { ico: "↺",  bg: "#EAD9B7", fg: "#3E2A14", lbl: t.legReset,  key: "leg_reset" },
     { ico: "PL", bg: "#167369", fg: "#FFFFFF", lbl: t.legLang,   key: "leg_lang" },
@@ -2186,7 +2218,7 @@ function drawGarden(timeSec, vis) {
     ctx.restore();
   });
 
-  // Zegar słoneczny (L11)
+  // Zegar słoneczny
   if (m.sundial) {
     drawSundial(m, timeSec);
   }
@@ -2731,7 +2763,7 @@ function drawSpace(timeSec, vis) {
   ctx.font = "900 13.5px system-ui";
   ctx.fillText(illum + "%", INSET_X, INSET_Y + INSET_R + 12);
 
-  // Mini cel fazy na dole karty (w misjach L12/L13)
+  // Mini cel fazy na dole karty
   if (m.chapter === "space" && !missionDone) {
     const wantKey = m.phaseTargets[sim.phaseStep];
     const spec = PHASE_SPECS[wantKey];
@@ -2913,7 +2945,7 @@ window.addEventListener("pagehide", () => KB.stopSpeak());
 loadMission(missionIdx);
 { // Karta startowa pokazuje to, co czeka na planszy: latarkę z pacynką albo Słońce z parasolem.
   const { chapter, icon } = MISSIONS[missionIdx], pictures = document.getElementById("kidsStartPictures");
-  if (pictures && chapter !== "sandbox") pictures.textContent = PARTS[chapter] + " " + icon;
+  if (pictures && chapter !== "sandbox") pictures.textContent = { theater: "🔦", garden: "☀️", space: "🌙" }[chapter] + " " + icon;
 }
 requestAnimationFrame(loop);
 </script>

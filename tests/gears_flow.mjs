@@ -1,7 +1,10 @@
-// „Koła zębate”: 40 nowych plansz policzonych bez silnika gry i ułożonych prawdziwym dotykiem,
+// „Koła zębate”: trasa liczona bez silnika gry i układana prawdziwym dotykiem, łagodna krzywa,
 // boty na ślepo, przenoszenie kół, usterki, pasek, lektor, lista rozdziałów i stary zapis.
+import {gentleCurve} from "./curve.mjs";
+
 const TEETH = {S:6, M:12, L:18}, SIZES = "SML";
-const NEW = id => id>16;
+// Numery 17–56 to układanki na trzy koła i więcej, a od 57 łatwe plansze na początek rozdziałów.
+const NEW = id => id>16, OPENING = id => id>56;
 const code = (gears,belt) => gears.map(size => size || "-").join("")+(belt>0 ? "@"+belt : "");
 
 // ---------- Niezależna mechanika ----------
@@ -105,28 +108,42 @@ function inOrder({board,belts,legal,wins}) {
   return false;
 }
 
-function boardsAreSound(solved,route,assert) {
-  assert(solved.length===55 && new Set(route).size===55 && solved.every(s => s.wins.size),"Plansza bez rozwiązania: "+solved.filter(s => !s.wins.size).map(s => s.board.id));
-  const fresh = solved.filter(s => NEW(s.board.id)), count = n => fresh.filter(s => s.need===n).length;
-  assert(count(3)===12 && count(4)===18 && count(5)===10,"Nowe plansze na 3, 4 i 5 kół: "+[count(3),count(4),count(5)]);
+// Czego trzeba na planszy, wyczytane z jej danych. Głaz i wolna oś tylko przeszkadzają, więc nie są nową zasadą.
+function skills({pegs,belts,looseBelt,deadline}) {
+  const machines = pegs.filter(p => p.role==="target"), some = key => machines.some(p => p[key]);
+  return ["ząbki", !pegs[0].fixed && "koło silnika", some("wantDir") && "kierunek", some("minSpeed") && "szybkość", some("minTorque") && "siła",
+    pegs.some(p => p.init && !p.fixed) && "usterka", machines.length>1 && "dwie maszyny", machines.some(p => p.wantDir && (p.minSpeed || p.minTorque)) && "dwa znaki",
+    looseBelt && "pasek do założenia", belts && "dwa piętra", deadline && "odpływ", some("exact") && "równe tempo"];
+}
+
+function boardsAreSound(solved,chapters,assert) {
+  const route = chapters.flat(), byId = id => solved.find(s => s.board.id===id);
+  assert(solved.length===77 && new Set(route).size===77 && solved.every(s => s.wins.size),"Plansza bez rozwiązania: "+solved.filter(s => !s.wins.size).map(s => s.board.id));
+  gentleCurve(assert,"Koła zębate",chapters,{uses:id => skills(byId(id).board),effort:id => byId(id).need});
+  const fresh = solved.filter(s => NEW(s.board.id)), count = n => fresh.filter(s => !OPENING(s.board.id) && s.need===n).length;
+  assert(count(3)===12 && count(4)===18 && count(5)===10,"Układanki na 3, 4 i 5 kół: "+[count(3),count(4),count(5)]);
   let seed = 5;
   const random = n => { seed = Math.imul(seed^seed>>>15,seed|1)+0x6d2b79f5|0; return ((seed^seed>>>14)>>>0)%n; };
   const tasks = new Map();
   for (const s of fresh) {
-    const {board,need,best,wins} = s, {id,pegs} = board, spare = freeAxles(board).length-need;
-    assert(spare===1 || spare===2,"Plansza "+id+" ma zbędnych osi "+spare);
-    assert(best.length<=2,"Plansza "+id+" ma za dużo najkrótszych rozwiązań: "+best);
+    const {board,need,best,wins} = s, {id,pegs} = board, spare = freeAxles(board).length-need, puzzle = !OPENING(id);
+    assert(spare<=2 && spare>=puzzle,"Plansza "+id+" ma zbędnych osi "+spare);
+    assert(best.length<=3-puzzle,"Plansza "+id+" ma za dużo najkrótszych rozwiązań: "+best);
     assert(!wins.has(code(pegs.map(p => p.init))),"Plansza "+id+" zaczyna się ułożona");
-    assert(!inOrder(s),"Plansza "+id+" ulega układaniu po kolei");
-    const lucky = luck(s,random,400);
-    assert(lucky<=.12,"Losowe układanie wygrywa planszę "+id+" w "+lucky*100+"%");
-    // Podpis planszy: czego chcą maszyny i jaki ciąg kół to daje.
-    const task = pegs.filter(p => p.role==="target").map(p => [p.widget,p.wantDir,p.minSpeed,p.minTorque,p.exact]).join(" ")+" "+best.map(win => chain(board,win)).sort();
+    assert(!puzzle || !inOrder(s),"Plansza "+id+" ulega układaniu po kolei");
+    // Podpis planszy: czego chcą maszyny, czy goni odpływ i jaki ciąg kół to daje.
+    const task = (board.deadline ? "na czas " : "")+pegs.filter(p => p.role==="target").map(p => [p.widget,p.wantDir,p.minSpeed,p.minTorque,p.exact]).join(" ")+" "+best.map(win => chain(board,win)).sort();
     assert(!tasks.has(task),"Plansze "+tasks.get(task)+" i "+id+" to to samo zadanie: "+task);
     tasks.set(task,id);
   }
+  // Ocenianą planszę bot na ślepo przegrywa, a tę, którą wygrywa, gra podaje bez oceny. Tych drugich jest mniej niż połowa trasy.
+  for (const s of solved) {
+    const {id,practice} = s.board, lucky = luck(s,random,800);
+    assert(practice ? lucky>.25 : lucky<=(NEW(id) && !OPENING(id) ? .12 : .25),"Losowe układanie wygrywa planszę "+id+(practice ? " bez oceny" : "")+" w "+lucky*100+"%");
+  }
+  assert(solved.filter(s => s.board.practice).length*2<route.length,"Za dużo plansz bez oceny");
   // Sąsiednie plansze nie mogą mieć tego samego ciągu kół, bo wystarczyłoby powtórzyć poprzednią.
-  const order = route.map(id => solved.find(s => s.board.id===id));
+  const order = route.map(byId);
   order.slice(1).forEach((s,k) => assert(!NEW(s.board.id) || !s.best.some(win => order[k].best.some(old => chain(s.board,win)===chain(order[k].board,old))),
     "Plansza "+s.board.id+" powtarza ciąg kół poprzedniej"));
 }
@@ -178,10 +195,10 @@ export async function gearsFlow(browser,{attachKidsEnv,startGame,goNext,assert})
 
   const first = await phone(411,840), g = await open(first);
   const counter = await g.page.textContent("#btnLevels");
-  assert(counter.endsWith("/55"),"Trasa ma mieć 55 plansz, a licznik pokazuje "+counter);
-  const {boards,route,lines} = await g.page.evaluate(() => ({boards:MISSIONS.filter(m => m.goal!=="sandbox"),route:PATH,lines:LINES}));
-  const solved = boards.map(solve), byId = id => solved.find(s => s.board.id===id);
-  boardsAreSound(solved,route,assert);
+  const {boards,chapters,lines} = await g.page.evaluate(() => ({boards:MISSIONS.filter(m => m.goal!=="sandbox"),chapters:STAGES.map(s => s.ids),lines:LINES}));
+  const solved = boards.map(solve), byId = id => solved.find(s => s.board.id===id), route = chapters.flat(), of = "/"+route.length;
+  boardsAreSound(solved,chapters,assert);
+  assert(counter==="1"+of,"Na wejściu licznik pokazuje "+counter);
 
   // Gra uznaje dokładnie te układy, które działają według osobnej mechaniki: ani jednego mniej, ani więcej.
   async function sameRules() {
@@ -214,11 +231,13 @@ export async function gearsFlow(browser,{attachKidsEnv,startGame,goNext,assert})
       const praised = {};
       for (const [k,id] of ids.entries()) {
         const {board,best} = byId(id), start = await p.look();
-        assert(start.id===id && start.step===route.indexOf(id)+1+"/55","Zamiast planszy "+id+" jest "+start.id+", licznik "+start.step);
+        assert(start.id===id && start.step===route.indexOf(id)+1+of,"Zamiast planszy "+id+" jest "+start.id+", licznik "+start.step);
         // Nowy cel słychać zawsze, ten sam cel drugi raz z rzędu nie.
         const goal = lines.pl[board.say || "m"+id+"_intro"], heard = events.speaks.map(s => s.text).join("|");
         assert(goal && heard===(goal===lastGoal ? "" : goal),"Zapowiedź planszy "+id+": "+heard);
         lastGoal = goal;
+        const {level,step,scored,practice} = p.actions("level_start").at(-1);
+        assert(level===id && step===route.indexOf(id)+1 && practice===!!board.practice && scored===!practice,"Początek planszy "+id+" w telemetrii: "+JSON.stringify([level,step,scored,practice]));
         const roomy = await page.evaluate(() => {
           const {pegs} = MISSIONS[missionIdx], r = canvas.getBoundingClientRect();
           const at = pegs.map(p => [r.x+offX+p.x*scale,r.y+offY+p.y*scale]);
@@ -335,8 +354,8 @@ export async function gearsFlow(browser,{attachKidsEnv,startGame,goNext,assert})
 
   // Usterka: maszyna stoi od początku, a zastany błąd nie obciąża dziecka.
   async function faults() {
-    const {page,events,look,axle,drag,press} = g, ids = solved.filter(s => s.board.pegs.some(p => p.init && !p.fixed)).map(s => s.board.id);
-    assert(ids.length===6,"Plansz z usterką jest "+ids.length);
+    const {page,events,look,axle,drag,press} = g, ids = route.filter(id => byId(id).board.pegs.some(p => p.init && !p.fixed));
+    assert(ids.length===8,"Plansz z usterką jest "+ids.length);
     const seen = new Set();
     for (const id of ids) {
       const {board} = byId(id), start = board.pegs.map(p => p.init || null);
@@ -367,7 +386,7 @@ export async function gearsFlow(browser,{attachKidsEnv,startGame,goNext,assert})
     try {
       const p = await open(ctx,{raw:JSON.stringify({done:route.slice(0,49),courseSig:"dawna",lang:"en"})}), {page} = p;
       const at = await p.look();
-      assert(at.step==="50/55","Po 49 zaliczonych otwiera się "+at.step);
+      assert(at.step==="50"+of,"Po 49 zaliczonych otwiera się "+at.step);
       await p.press("#btnLevels");
       const list = await page.evaluate(() => {
         const box = document.querySelector("#pickerGrid"), view = box.getBoundingClientRect(), all = [...box.querySelectorAll(".p-btn")];
@@ -377,13 +396,13 @@ export async function gearsFlow(browser,{attachKidsEnv,startGame,goNext,assert})
           seen:cur.top>=view.top && cur.bottom<=view.bottom, closes:close.bottom<=innerHeight && close.top>=0,
           free:view.left>=68 || view.top>=56};
       });
-      assert(list.chapters===8 && list.boards===56 && list.stars===49 && !list.small && list.seen && list.closes && list.free,
+      assert(list.chapters===chapters.length && list.boards===route.length+1 && list.stars===49 && !list.small && list.seen && list.closes && list.free,
         "Lista plansz "+width+"×"+height+": "+JSON.stringify(list));
       const target = page.locator("#pickerGrid .p-btn").nth(17);
       await target.scrollIntoViewIfNeeded();
       const r = await target.boundingBox();
       await page.touchscreen.tap(r.x+r.width/2,r.y+r.height/2);
-      assert((await p.look()).step==="18/55" && !await page.isVisible("#pickerOverlay"),"Wybór z listy otwiera "+(await p.look()).step);
+      assert((await p.look()).step==="18"+of && !await page.isVisible("#pickerOverlay"),"Wybór z listy otwiera "+(await p.look()).step);
       p.clean();
     } finally {
       await ctx.close();
@@ -459,5 +478,5 @@ export async function gearsFlow(browser,{attachKidsEnv,startGame,goNext,assert})
   } finally {
     await first.close();
   }
-  return "40 nowych plansz ułożonych dotykiem, silnik zgodny z osobną mechaniką, boty przegrywają";
+  return "63 plansze ułożone dotykiem, łagodna krzywa, silnik zgodny z osobną mechaniką, boty przegrywają";
 }

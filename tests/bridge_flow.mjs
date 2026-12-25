@@ -1,9 +1,26 @@
-// „Cztery w rzędzie”: 40 zagadek między małą planszą a pułapkami. Listę czyta z gry, a dobre kolumny liczy od nowa.
+// „Cztery w rzędzie”: małe plansze, 40 zagadek między nimi a pułapkami i żeton na żetonie. Listę czyta z gry, a dobre pola liczy od nowa.
 // Zegar gry stoi, a palec i rysowanie są prawdziwe.
+import {gentleCurve} from "./curve.mjs";
 const range = (from,to) => Array.from({length:to-from+1},(_,i) => from+i);
 // Numery jak w dzienniku: 17 i 18 to mecze, więc nowe zagadki mają 19–58, a na trasie stoją między starymi.
-const BASICS = range(19,38), CHOICE = range(39,50), TRAPS = range(51,58), FRESH = range(19,58);
-const ROUTE = [1,2,3,...BASICS,...CHOICE,4,...TRAPS,...range(5,16)];
+const FIRST_LARGE = 19, BASICS = range(19,38), CHOICE = range(39,50), TRAPS = range(51,58), FRESH = range(19,58);
+// Dopisane małe plansze: po dwie do „zatrzymaj” i do pułapek, jedna do „dokończ”. I dwie z żetonem na żetonie.
+const MINIS = [63,64,65,59,60], STACKS = [61,62];
+const ROUTE = [1,2,63,3,64,65,...BASICS,...CHOICE,59,4,60,...TRAPS,5,6,7,...range(9,16),...STACKS,8];
+
+// Model małej planszy: pola, na których ta strona kończy trójkę, i pole dobre dla celu, przy każdej odpowiedzi Misia.
+const TRIOS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const trio = (b,side) => range(0,8).filter(i => !b[i] && TRIOS.some(line => line.includes(i) && line.every(j => j===i || b[j]===side)));
+const goodSmall = (b,goal) => goal==="win" ? trio(b,1) : goal==="block" ? trio(b,-1) : range(0,8).filter(i => {
+  const next = b.with(i,1);
+  return !b[i] && !trio(next,-1).length && range(0,8).filter(j => !next[j]).every(j => trio(next.with(j,-1),1).length);
+});
+const turned = b => [b,...Array(7)].map((_,k) => range(0,8).map(i => {
+  let [x,y] = [i%3,Math.floor(i/3)];
+  if (k>3) x = 2-x;
+  for (let n=0;n<k%4;n++) [x,y] = [2-y,x];
+  return b[y*3+x];
+}).join()).sort()[0];
 
 // Własny model dużej planszy: linię liczy od położonego żetonu, a pułapkę sprawdza na wszystkich odpowiedziach Misia.
 const WAYS = [["poziom",0,1],["wieża",1,0],["skos",1,1],["skos",1,-1]];
@@ -73,10 +90,10 @@ export async function bridgeFlow(browser,{attachKidsEnv,startGame,goNext,assert}
         return fresh.join(" | ");
       },
       async drop(i) {
-        const point = await page.evaluate(([col,row]) => {
+        const point = await page.evaluate(i => {
           const r = canvas.getBoundingClientRect();
-          return [r.x+ox+(col+.5)*unit,r.y+oy+(row+.5)*unit];
-        },[i%7,Math.floor(i/7)]);
+          return [r.x+ox+(i%rule.cols+.5)*unit,r.y+oy+(Math.floor(i/rule.cols)+.5)*unit];
+        },i);
         await finger("touchStart",point);
         await finger("touchEnd");
       },
@@ -100,12 +117,16 @@ export async function bridgeFlow(browser,{attachKidsEnv,startGame,goNext,assert}
   async function data() {
     const g = await open({lang:"pl"});
     html = g.html;
-    const [list,sig] = await g.page.evaluate(() => [Object.entries(LEVELS).map(([id,level]) => ({nr:+id+1,...level})),KidsCourse.signature([...Array(16).keys()])]);
+    const [list,sig,chapters] = await g.page.evaluate(() => [Object.entries(LEVELS).map(([id,level]) => ({nr:+id+1,...level})),KidsCourse.signature([...Array(16).keys()]),
+      typeof CHAPTERS!=="undefined" && CHAPTERS.map(({puzzles}) => puzzles.map(({id}) => id+1))]);
     oldRoute = sig;
     for (const level of list) levels.set(level.nr,level);
     await g.close();
-    const absent = FRESH.filter(nr => !levels.has(nr));
-    assert(!absent.length,"Brakuje zagadek o numerach "+absent[0]+"–"+absent.at(-1)+", gra ma ich "+levels.size);
+    const absent = [...FRESH,...MINIS,...STACKS].filter(nr => !levels.has(nr));
+    assert(!absent.length,"Brakuje zagadek o numerach "+absent.join(", ")+", gra ma ich "+levels.size);
+    assert(chapters.flat().join()===ROUTE.join(),"Inna trasa: "+chapters.flat());
+    gentleCurve(assert,"cztery",chapters.map(list => list.map(nr => levels.get(nr))),{uses:({goal,small,choice}) =>
+      [goal==="block" && "obrona",!small && "żetony, które spadają",choice && "wybór: wygrać czy bronić",goal==="fork" && "dwie drogi naraz",goal==="stack" && "żeton na żetonie Misia"]});
 
     const seen = new Map();
     let before;
@@ -113,7 +134,19 @@ export async function bridgeFlow(browser,{attachKidsEnv,startGame,goNext,assert}
     const lucky = [];
     for (const nr of ROUTE) {
       const level = levels.get(nr), {seed,goal,small} = level, name = "Zagadka "+nr;
-      if (small) { before = undefined; continue; }
+      if (small) {
+        before = undefined;
+        const b = Array(9).fill(0), said = () => trio(b,1).length+" i "+trio(b,-1).length;
+        [...seed].forEach((digit,n) => { assert(!b[digit],name+": dwa pionki na jednym polu"); b[digit] = n%2 ? -1 : 1; });
+        const [right,...more] = goodSmall(b,goal), twin = turned(b);
+        assert(right!==undefined && !more.length && seed.length===4,name+": dobrych pól jest "+(right===undefined ? 0 : more.length+1));
+        assert(!seen.has(twin),name+" to obrócona plansza "+seen.get(twin));
+        // Zagadka 1 zostaje, choć Miś też może skończyć. Dalej na planszy jest tylko to, czego dotyczy zadanie.
+        assert(nr===1 || (goal==="win" ? trio(b,-1).every(i => i===right) : !trio(b,1).length && (goal==="block" || !trio(b,-1).length)),name+": gotowe linie dziecka i Misia: "+said());
+        seen.set(twin,nr);
+        Object.assign(level,{start:b,right});
+        continue;
+      }
       let b = Array(42).fill(0);
       [...seed].forEach((digit,n) => {
         const i = free(b).find(i => i%7===+digit), side = n%2 ? -1 : 1;
@@ -133,6 +166,11 @@ export async function bridgeFlow(browser,{attachKidsEnv,startGame,goNext,assert}
       if (scored(level)) {
         const now = pair.with(wins(pair,-1)[0] ?? wins(pair,1)[0],-1), next = wins(now,1);
         if (free(b).indexOf(right)+free(now).findIndex(i => next.includes(i))<2) lucky.push(nr);
+      }
+      if (STACKS.includes(nr)) {
+        const [only,...others] = wins(pair,1), now = pair.with(only,-1);
+        assert(!more.length && !wins(b,1).length && !wins(b,-1).length && !others.length,name+": zagadkę wygrywa coś innego niż żeton na żetonie Misia");
+        assert(wins(now,1).join()===String(only-7) && fours(pair,only,1).join()==="skos",name+": Miś blokuje "+fours(pair,only,1)+", a wygrane pola to "+wins(now,1));
       }
       if (!fresh) continue;
 
@@ -198,6 +236,23 @@ export async function bridgeFlow(browser,{attachKidsEnv,startGame,goNext,assert}
     await g.close();
   }
 
+  // Pierwsza duża plansza układa się na oczach dziecka: żetony wpadają po jednym, każdy na dół swojej kolumny.
+  async function falling(g,start) {
+    const board = async () => (await g.board()).split(",").map(Number);
+    let count = 0, before = await board();
+    assert(!before.some(Boolean),"Pierwsza duża plansza od razu stoi gotowa");
+    await g.drop(38); // dotknięcie w trakcie pokazu niczego nie psuje
+    for (let n=0;n<60 && count<start.filter(Boolean).length;n++) {
+      await g.wait(60);
+      const now = await board(), added = now.flatMap((v,i) => v!==before[i] ? [i] : []);
+      assert(added.length<2 && added.every(i => now[i]===(count%2 ? -1 : 1) && free(before).includes(i)),"Żeton "+(count+1)+" nie spadł na dół kolumny: "+added);
+      count += added.length;
+      before = now;
+    }
+    assert(before.join()===start.join() && !g.events.actions.some(a => a.action==="move"),"Pokaz spadania ułożył inną planszę: "+before);
+    await g.wait(60);
+  }
+
   // Każda nowa zagadka prawdziwym dotykiem: najbardziej kusząca zła kolumna, odpowiedź Misia, cofnięcie i dobra kolumna.
   const spoken = new Set();
   async function play(numbers,size,lang) {
@@ -212,6 +267,7 @@ export async function bridgeFlow(browser,{attachKidsEnv,startGame,goNext,assert}
     },i%7);
     for (const nr of numbers) {
       const {goal,start,right} = levels.get(nr), name = "Zagadka "+nr;
+      if (nr===FIRST_LARGE) await falling(g,start);
       assert(g.last("level_start").level===nr && await g.board()===start.join(),name+": otwarta inna zagadka albo inny układ");
       // Tam, gdzie trzeba wygrać, kusi obrona, a tam, gdzie trzeba bronić albo zaplanować, własna najdłuższa linia.
       const move = grow(start,goal==="win" ? -1 : 1,fromCentre(start).filter(i => i!==right)), next = start.with(move,1);
@@ -254,23 +310,62 @@ export async function bridgeFlow(browser,{attachKidsEnv,startGame,goNext,assert}
     await g.close();
   }
 
+  // Dopisane plansze dotykiem: złe pole, potem dobre. Pułapki i żeton na żetonie mają dwa ruchy dziecka.
+  async function added(numbers,size,lang) {
+    const g = await open({lang,solved:ROUTE.filter(nr => !numbers.includes(nr)).map(nr => nr-1)},{size}), words = await g.page.evaluate(() => LINES[state.lang]);
+    for (const nr of numbers) {
+      const {goal,small,start,right} = levels.get(nr), name = "Zagadka "+nr, finish = small ? trio : wins;
+      assert(g.last("level_start").level===nr && g.last("level_start").step===ROUTE.indexOf(nr)+1 && await g.board()===start.join(),name+": otwarta inna zagadka: "+JSON.stringify(g.last("level_start")));
+      const wrong = (small ? range(0,8).filter(i => !start[i]) : free(start)).find(i => i!==right);
+      await g.drop(wrong);
+      await g.wait(2300);
+      const easy = small && goal!=="fork";
+      assert(!g.events.levels.some(level => level.level===nr) && await g.page.evaluate(() => retry)===!easy,name+": złe pole "+wrong+" zaliczyło zagadkę albo nie pokazało skutku");
+      // W zadaniu na jeden ruch pionek sam spada. W pułapce trzeba cofnąć.
+      if (!easy) { await g.drop(right); await g.wait(700); }
+      assert(await g.board()===start.join(),name+": pozycja nie wróciła");
+      await g.drop(right);
+      if (!["win","block"].includes(goal)) {
+        await g.wait(2300);
+        const reply = g.last("computer_move").i, now = start.with(right,1).with(reply,-1), next = finish(now,1);
+        assert(await g.board()===now.join() && next.length && (goal!=="stack" || next.join()===String(reply-7)),name+": po odpowiedzi Misia wygrywa "+next);
+        const line = words[goal==="stack" ? "finishStack" : "finishFork"];
+        assert(await g.read("#say")===line,name+": „"+await g.read("#say")+"” zamiast „"+line+"”");
+        await g.drop(next[0]);
+      }
+      await g.wait(900);
+      const result = g.events.levels.at(-1);
+      assert(result?.level===nr && result.success && result.mistakes===1 && !result.hints,name+": zły wynik "+JSON.stringify(result));
+      if (nr!==numbers.at(-1)) await goNext(g.page,"#next");
+    }
+    await g.close();
+  }
+
   // Zapis z szesnastoma zagadkami otwiera pierwszą nową. Podpowiedzi pod 16 i 17 należą do meczów.
   async function old() {
     const save = {lang:"pl",mode:"large",index:15,courseSig:oldRoute,solved:range(0,15),hints:{4:2,15:1,16:2,17:1},hintsAtWin:{4:2},
       matches:{small:{strength:3,streak:1,wins:4,losses:2,draws:1},large:{strength:2,streak:0,wins:2,losses:0,draws:0}}};
     let g = await open(save);
     const counters = async () => [await g.read("#level"),await g.read("#hint"),await g.read("#score")].join(", ");
-    assert(g.last("level_start").level===19 && await counters()==="4/"+ROUTE.length+", 💡2, ⭐ 16 / "+ROUTE.length,"Stary zapis otwiera: "+await counters());
+    assert(g.last("level_start").level===63 && await counters()==="3/"+ROUTE.length+", 💡2, ⭐ 16 / "+ROUTE.length,"Stary zapis otwiera: "+await counters());
+    for (let n=0;n<3;n++) {
+      await g.page.evaluate(() => finish(1));
+      await goNext(g.page,"#next");
+    }
+    assert(g.last("level_start").level===19 && await counters()==="7/"+ROUTE.length+", 💡2, ⭐ 19 / "+ROUTE.length,"Po dopisanych małych planszach otwiera się: "+await counters());
     const {start,right} = levels.get(19);
+    await falling(g,start);
     for (const left of ["💡1","💡0"]) {
       await g.press("#hint");
       assert(await g.page.evaluate(() => hint)===right && await g.board()===start.join() && await g.read("#hint")===left,"Żarówka nie wskazuje dobrej kolumny albo sama gra");
       await g.press("#reset");
+      await falling(g,start);
     }
     const kept = g.saved();
     await g.close();
     g = await open(kept);
     assert(await g.read("#hint")==="💡0" && g.last("level_start").level===19,"Powrót do gry odnowił podpowiedzi: "+await counters());
+    await falling(g,start);
     await g.drop(right);
     await g.wait(900);
     assert(g.events.levels.at(-1).success && g.events.levels.at(-1).hints===2,"Zły wynik po podpowiedziach: "+JSON.stringify(g.events.levels.at(-1)));
@@ -279,16 +374,16 @@ export async function bridgeFlow(browser,{attachKidsEnv,startGame,goNext,assert}
       assert(await counters()===expected,"Mecz „"+mode+"” po starym zapisie: "+await counters());
     }
     const {solved,hints,hintsAtWin,matches} = g.saved();
-    assert(JSON.stringify([solved,hints,hintsAtWin,matches])===JSON.stringify([[...save.solved,18],{...save.hints,18:2},{...save.hintsAtWin,18:2},save.matches]),
+    assert(JSON.stringify([solved,hints,hintsAtWin,matches])===JSON.stringify([[...save.solved,62,63,64,18],{...save.hints,18:2},{...save.hintsAtWin,18:2},save.matches]),
       "Stary zapis stracił dane: "+JSON.stringify(g.saved()));
     await g.close();
   }
 
   // Gra bez ostatniej zagadki: każdy licznik ma sam zmaleć, a po nowej ostatniej ma przyjść mecz.
   async function shorter() {
-    const cut = html.replace(/\n.*seed:"341341522462".*/,""), total = ROUTE.length-1;
+    const cut = html.replace(/\n.*seed:"55241620465614".*/,""), total = ROUTE.length-1;
     assert(cut!==html,"Nie udało się wyjąć ostatniej zagadki");
-    const g = await open({lang:"en",solved:[...levels.keys()].filter(nr => nr<15).concat(FRESH).map(nr => nr-1)},{html:cut});
+    const g = await open({lang:"en",solved:ROUTE.slice(0,-2).map(nr => nr-1)},{html:cut});
     const counters = [await g.read("#level"),await g.read("#score")];
     await g.press("#help");
     counters.push((await g.read("#legend button")).match(/\d+\/\d+/)[0]);
@@ -304,7 +399,7 @@ export async function bridgeFlow(browser,{attachKidsEnv,startGame,goNext,assert}
 
   // Powtórka po błędzie cofa o dwa kroki trasy, nie o dwa numery, i oddaje dziecku jego miejsce.
   async function review() {
-    const g = await open({lang:"pl",solved:[0,1,2,18]},{luck:.1}), {start,right} = levels.get(20);
+    const g = await open({lang:"pl",solved:ROUTE.slice(0,7).map(nr => nr-1)},{luck:.1}), {start,right} = levels.get(20);
     await g.drop(free(start).find(i => i!==right));
     await g.wait(2300);
     await g.drop(right);
@@ -317,13 +412,13 @@ export async function bridgeFlow(browser,{attachKidsEnv,startGame,goNext,assert}
       opened.push(g.last("level_start").level);
       await g.page.evaluate(() => finish(1));
     }
-    assert(opened.join()==="3,21","Po błędzie na zagadce 20 otwierają się "+opened.join(" i ")+" zamiast 3 i 21");
+    assert(opened.join()==="65,21","Po błędzie na zagadce 20 otwierają się "+opened.join(" i ")+" zamiast 65 i 21");
     await g.close();
   }
 
   // Lista plansz: cała trasa w rozdziałach, wszystko da się dotknąć i przewinąć palcem.
   async function list(size) {
-    const g = await open({lang:"pl",solved:[0,1,2,...range(18,33)]},{size}), name = "Lista "+size.join("×")+": ";
+    const g = await open({lang:"pl",solved:ROUTE.slice(0,19).map(nr => nr-1)},{size}), name = "Lista "+size.join("×")+": ";
     await g.press("#level");
     const {buttons,titles,area,close} = await g.page.evaluate(() => {
       const box = el => { const {x,y,right,bottom} = el.getBoundingClientRect(); return {x,y,right,bottom}; };
@@ -336,7 +431,7 @@ export async function bridgeFlow(browser,{attachKidsEnv,startGame,goNext,assert}
       };
     });
     assert(buttons.map(btn => parseInt(btn.text)).join()===range(1,ROUTE.length).join(),name+"numery "+buttons.map(btn => btn.text).join(" "));
-    assert(titles.length===5 && titles.every(Boolean),name+"rozdziały: "+titles.join(", "));
+    assert(titles.length===7 && titles.every(Boolean),name+"rozdziały: "+titles.join(", "));
     const bad = buttons.find((btn,i) => {
       const next = buttons[i+1];
       return btn.right-btn.x<44 || btn.bottom-btn.y<44 || btn.cut || btn.x<area.x || btn.right>area.right+.5 || next && next.y<btn.bottom && next.x<btn.right;
@@ -349,7 +444,7 @@ export async function bridgeFlow(browser,{attachKidsEnv,startGame,goNext,assert}
     for (const dy of [20,50,90]) await g.finger("touchMove",[middle[0],middle[1]-dy]);
     await g.finger("touchEnd");
     await g.page.waitForFunction(top => $("levels").scrollTop>top+40,from).catch(() => assert(false,name+"nie da się przewinąć palcem"));
-    // Zagadka 51 ma na trasie krok 37.
+    // Zagadka 51 ma na trasie zupełnie inny krok niż numer.
     const step = ROUTE.indexOf(51);
     await g.page.evaluate(k => document.querySelectorAll("#levels button")[k].scrollIntoView({block:"center",behavior:"instant"}),step);
     await g.press("#levels button >> nth="+step);
@@ -362,12 +457,12 @@ export async function bridgeFlow(browser,{attachKidsEnv,startGame,goNext,assert}
   await data().catch(note);
   const parts = [route,old,shorter,...[[411,840],[360,740],[840,385]].map(size => () => list(size))];
   if (!problems.length) parts.unshift(() => play(range(19,28),[411,840],"pl"),() => play(range(29,38),[360,740],"en"),
-    () => play(CHOICE,[840,385],"pl"),() => play(TRAPS,[411,840],"en"),review);
+    () => play(CHOICE,[840,385],"pl"),() => play(TRAPS,[411,840],"en"),() => added(MINIS,[360,740],"pl"),() => added(STACKS,[840,385],"en"),review);
   await Promise.all(Array.from({length:4},async () => {
     for (let part; (part = parts.shift());) await part().catch(note);
   }));
   await Promise.all(contexts.map(ctx => ctx.close()));
   assert(!problems.length,"\n    "+problems.join("\n    "));
   assert(["counterWin","counterBlock"].every(key => spoken.has(key)),"Nie padły odpowiedzi na złe ruchy: "+[...spoken]);
-  return FRESH.length+" zagadek dotykiem, "+Object.entries(hits).map(([bot,row]) => bot+" "+Object.values(row).join("/")).join(", ");
+  return (FRESH.length+MINIS.length+STACKS.length)+" zagadek dotykiem, "+Object.entries(hits).map(([bot,row]) => bot+" "+Object.values(row).join("/")).join(", ");
 }

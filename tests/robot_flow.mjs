@@ -130,8 +130,8 @@ export async function robotFlow(browser, {attachKidsEnv, startGame, assert}) {
       await tab2.goto("https://kids.local/"+id+"/index.html");
       await startGame(tab2);
       const badge2 = (await tab2.textContent("#lvlLabel")).replace(/\s+/g, "");
-      const st2 = JSON.parse(future.raw);
-      assert(badge2.startsWith("2/") && st2.curLevel === 1 && st2.solved.join() === "0,2",
+      const st2 = JSON.parse(future.raw), second = await tab2.evaluate(() => typeof PATH === "undefined" ? 1 : PATH[1]);
+      assert(badge2.startsWith("2/") && st2.curLevel === second && st2.solved.join() === "0,2",
         id + " nie wrócił na pierwszy niezaliczony z solvedKeys: badge=" + badge2 + " state=" + future.raw);
       assert(!events.pageErrors.length, id + ": " + events.pageErrors.join(" "));
       await tab2.close();

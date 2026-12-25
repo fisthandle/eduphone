@@ -480,12 +480,13 @@ const LINES = { pl: {
 
 const EMOJIS = ["🐶","🐱","🦊","🦁","🐸","🐙","🦋","🚀","🚂","🍎","🌻","⭐"];
 // Automatyczna drabinka pamięciowa: 6 emo -> 6 cyfry/kropki -> 8 emo -> 8 cyfry -> 12 -> 16!
+// first: tyle kart ma pierwsza runda na stopniu, żeby z ośmiu nie skoczyć od razu na dwanaście.
 const LADDER = [
   { size: 6, mode: "emo" },
   { size: 6, mode: "num" },
   { size: 8, mode: "emo" },
   { size: 8, mode: "num" },
-  { size: 12, mode: "emo" },
+  { size: 12, mode: "emo", first: 10 },
   { size: 12, mode: "num" },
   { size: 16, mode: "emo" },
   { size: 16, mode: "num" }
@@ -593,7 +594,7 @@ function start() {
   }
   lastWasReview = isReviewRound;
   const cfg = LADDER[effSkill - 1];
-  size = cfg.size;
+  size = !rounds && !isReviewRound && cfg.first || cfg.size;
   mode = cfg.mode;
 
   KB.logAction("level_start", { level: effSkill, skill, mode, size, review: isReviewRound });
@@ -624,6 +625,7 @@ function render() {
   let cols, rows;
   if (size === 6) { cols = land ? 3 : 2; rows = land ? 2 : 3; }
   else if (size === 8) { cols = land ? 4 : 2; rows = land ? 2 : 4; }
+  else if (size === 10) { cols = land ? 5 : 2; rows = land ? 2 : 5; }
   else if (size === 12) { cols = land ? 4 : 3; rows = land ? 3 : 4; }
   else { cols = 4; rows = 4; }
 

@@ -4,8 +4,8 @@ const phones = {pion:[411,840], waski:[360,740], poziom:[840,385]};
 // Mówiące stacje w kolejności z trasy, razem z tymi, które doszły z rodzinami sylab. Ciche stacje mają numery 35–48.
 const plain = [281,282,0,283,19,1,18,2,17,27,28,29,20,284,8,21,22,9,285,10,24,25,26,286,23,287,30,31,32,33,34];
 const silent = Array.from({length:14},(_,i) => 35+i);
-// Zwoje z krótką drogą 17–60, którą sprawdza scrollsFlow.
-const scrollIds = Array.from({length:60},(_,i) => i+1);
+// Zwoje i trzy pierwsze książki, czyli cała droga do ostatniego dawnego zwoju. Krótkie zwoje (17–60 i 101–115) sprawdza scrollsFlow.
+const scrollIds = [...Array.from({length:75},(_,i) => i+1),...Array.from({length:15},(_,i) => i+101)];
 // Wszystkie stacje, także głoski i angielskie. Numer 16 to wolna zabawa.
 const all = Array.from({length:289},(_,i) => i).filter(i => i!==16);
 
@@ -178,8 +178,8 @@ export async function silentFlow(browser,{attachKidsEnv,startGame,goNext,assert}
       }
       await goNext(page,"#next");
     }
-    // Za ostatnim zwojem zaczyna się pierwsza książka. Koniec całej drogi sprawdza booksFlow.
-    assert(await page.evaluate(() => level)===61 && g.events.levels.length===16,"Po ostatnim zwoju nie ma książki");
+    // Za ostatnim zwojem zaczyna się czwarta książka. Koniec całej drogi sprawdza booksFlow.
+    assert(await page.evaluate(() => level)===76 && g.events.levels.length===16,"Po ostatnim zwoju nie ma książki");
     await g.close();
   }
 
@@ -190,7 +190,7 @@ export async function silentFlow(browser,{attachKidsEnv,startGame,goNext,assert}
       flow:{level:4,cleanStreak:0,missStreak:0,lastReview:false,history:[{level:1,ok:true,clean:false,t:0},{level:2,ok:true,clean:true,t:0},{level:3,ok:true,clean:false,t:0}]}};
     const g = await openScroll(old), {page} = g;
     await g.scroll();
-    assert(await page.textContent("#btnLevels")==="1/100" && await page.textContent("#btnHint")==="💡2","Stary zapis nie otwiera pierwszego krótkiego zwoju");
+    assert(await page.textContent("#btnLevels")==="1/115" && await page.textContent("#btnHint")==="💡2","Stary zapis nie otwiera pierwszego krótkiego zwoju");
     const {reviews,reviewDay,...saved} = g.saved(); // terminy powtórek dopisuje wspólna trasa
     const moved = {...old,done:[1,2,3],level:17,courseSig:saved.courseSig};
     assert(JSON.stringify(Object.entries(saved).sort())===JSON.stringify(Object.entries(moved).sort()),"Zmienił się kształt zapisu: "+JSON.stringify(saved));
@@ -199,7 +199,7 @@ export async function silentFlow(browser,{attachKidsEnv,startGame,goNext,assert}
     await page.locator("#pickerGrid button").last().tap();
     await g.heard();
     await g.scroll();
-    assert(await page.textContent("#btnLevels")==="48/100" && await page.textContent("#btnHint")==="💡1","Stary zapis zgubił żarówkę odłożonego zwoju");
+    assert(await page.textContent("#btnLevels")==="48/115" && await page.textContent("#btnHint")==="💡1","Stary zapis zgubił żarówkę odłożonego zwoju");
     await g.drag("apple","basket-blue");
     const won = g.events.levels.at(-1);
     assert(won?.level===4 && won.success && won.hints===1 && won.mistakes===1 && g.saved().done.join()==="1,2,3,4" && g.saved().hints[1]===2,

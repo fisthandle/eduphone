@@ -1,10 +1,12 @@
 // „Przeprawa” i „Przelewanie”: gesty wprost na planszy, nowe plansze na trasie, stare zapisy i głos.
 // Rozwiązania liczy osobny model reguł, a całą trasę obu gier przechodzi nimi prawdziwy palec.
-const RIVER = [0,1,18, 19,16,20,21, 22,23,24, 2,3,25,26, 27,28,17,29,4,30, 31,32,33, 34,35,36,37, 5,6,7,8,9, 38,10,39,11,40,12, 41,42,43,13,14,15];
-const WATER = [20,21,22,23,0,3,2,1,24,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19];
+import {gentleCurve} from "./curve.mjs";
+const RIVER = [0,1,18, 19,16,20,21, 44,45,46, 22,23,24, 2,3,25,26, 27,28,17,29,4,30, 31,32,33, 34,35,36,37, 5,6,7,8, 38,10,39,11,40, 47,41,42,43,13, 48,49,50,51,14, 12,9,15];
+const WATER = [21,23, 25,26,27, 20,0,22,1, 28,29,24,30,31, 32,33,34,2, 35,36,37, 38,3,5,4,39,8, 40,41,6,7, 42,43,44,9, 45,46,10,11,12,15, 13,14,16,17,18,19];
+const FORMER_WATER = [20,21,22,23,0,3,2,1,24,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]; // trasa, którą pamiętają stare zapisy
 // Najkrótsze rozwiązania po numerach plansz: numer ze starego zapisu ma nadal znaczyć tę samą planszę.
-const CROSSINGS = [3,5,7,7,3,3,5,7,9,13,5,7,11,5,5,7,5,3,5,5,5,7,4,4,4,7,7,3,3,3,5,3,5,7,3,5,5,5,3,7,9,3,3,5];
-const POURS = [2,3,2,2,3,3,4,5,5,6,4,4,5,5,6,6,7,7,8,9,1,1,2,1,3];
+const CROSSINGS = [3,5,7,7,3,3,5,7,9,13,5,7,11,5,5,7,5,3,5,5,5,7,4,4,4,7,7,3,3,3,5,3,5,7,3,5,5,5,3,7,9,3,3,5,4,4,6,3,1,3,5,6];
+const POURS = [2,3,2,2,3,3,4,5,5,6,4,4,5,5,6,6,7,7,8,9,1,1,2,1,3,1,1,1,2,2,3,4,1,2,2,2,3,3,1,4,2,3,2,3,4,2,3];
 
 function shortest(start,ways,won) {
   const seen = new Set([JSON.stringify(start)]);
@@ -29,21 +31,40 @@ function ferry({names,farmer,weights,limit,times,keepers},{at,side,time},crew) {
   if (keepers && [0,1].some(bank => crowd(bank,false) && crowd(bank,true)>crowd(bank,false))) return null;
   return {at:next,side:1-side,time:minutes};
 }
-const voyage = board => shortest({at:board.names.map((_,i) => (board.begin?.right || 0)>>i&1),side:board.begin?.side || 0,time:0}, spot => {
+// Zakaz (ban) wyklucza rejsy, które używają jakiejś sztuczki. Tak widać, od której planszy naprawdę jest potrzebna.
+const voyage = (board,ban = () => false) => shortest({at:board.names.map((_,i) => (board.begin?.right || 0)>>i&1),side:board.begin?.side || 0,time:0}, spot => {
   const here = [...board.names.keys()].filter(i => spot.at[i]===spot.side);
   return Array.from({length:board.cap+1},(_,n) => n).filter(n => n || board.farmer)
-    .flatMap(n => crews(here,n)).map(crew => [crew,ferry(board,spot,crew)]).filter(([,next]) => next);
+    .flatMap(n => crews(here,n)).filter(crew => !ban(crew,spot,board)).map(crew => [crew,ferry(board,spot,crew)]).filter(([,next]) => next);
 }, spot => spot.at.every(Boolean));
+const bringsBack = (crew,{side}) => side && crew.length;             // ktoś płynie z powrotem
+const slowTogether = (crew,_,{times}) => crew.length>1 && crew.every(i => times[i]>4); // dwoje wolnych w jednej parze
 
 function pour({type,caps},water,from,to) {
-  if (typeof to==="string") return type==="faucet" ? water.with(from,to==="faucet" ? caps[from] : 0) : water;
+  if (to==="faucet") return type==="closed" ? water : water.with(from,caps[from]);
+  if (to==="drain") return type==="faucet" ? water.with(from,0) : water;
   const much = Math.min(water[from],caps[to]-water[to]);
   return water.with(from,water[from]-much).with(to,water[to]+much);
 }
 const pours = (board,water) => board.caps.flatMap((_,from) => [...board.caps.keys(),"faucet","drain"]
   .filter(to => to!==from).map(to => [[from,to],pour(board,water,from,to)])).filter(([,next]) => next.join()!==water.join());
 const measured = ({goals},water) => goals.every((goal,i) => goal===null || goal===water[i]);
-const measure = board => shortest(board.start,water => pours(board,water),water => measured(board,water));
+// Ślad (trace) to butelki opróżnione po drodze: zakaz może wykluczyć lanie do nich drugi raz.
+const measure = (board,ban = () => false) => shortest([board.start,[]],
+  ([water,trace]) => pours(board,water).filter(([move,next]) => !ban(move,water,next,trace,board))
+    .map(([move,next]) => [move,[next,next[move[0]] || trace.includes(move[0]) ? trace : [...trace,move[0]].sort()]]),
+  ([water]) => measured(board,water));
+const topsUp = ([,to],water) => water[to]>0;                        // leje do butelki, w której jest już woda
+const makesRoom = ([,to],water,next,trace) => trace.includes(to);   // leje drugi raz do opróżnionej
+const spoilsHit = (_,water,next,trace,{goals}) => goals.some((goal,i) => goal!==null && water[i]===goal && next[i]!==goal);
+// Ile jest ustawień wody, w które da się trafić ze startu.
+function puddles(board) {
+  const seen = new Set([board.start.join()]);
+  for (let edge=[board.start]; edge.length;) {
+    edge = edge.flatMap(water => pours(board,water)).map(([,next]) => next).filter(next => !seen.has(next.join()) && seen.add(next.join()));
+  }
+  return seen.size;
+}
 
 export async function crossingFlow(browser,{attachKidsEnv,startGame,goNext,assert}) {
   // Czas gry stoi i rusza tylko na życzenie. Palec, trafianie i rysowanie są prawdziwe.
@@ -128,9 +149,11 @@ export async function crossingFlow(browser,{attachKidsEnv,startGame,goNext,asser
     return g;
   }
 
-  // Zapis kogoś, kto doszedł do tej planszy.
+  // Miejsce na trasie, tak jak widać je na przycisku, i zapis kogoś, kto doszedł do tej planszy.
+  const step = id => RIVER.indexOf(id)+1, place = id => step(id)+"/"+RIVER.length;
   const reached = id => ({solved:RIVER.slice(0,RIVER.indexOf(id))});
 
+  const spot = id => WATER.indexOf(id)+1, poured = id => ({solved:WATER.slice(0,WATER.indexOf(id))});
   async function water(save,size) {
     const g = await open("przelewanie-butelek",save,size), {page} = g;
     g.look = () => page.evaluate(() => {
@@ -138,6 +161,7 @@ export async function crossingFlow(browser,{attachKidsEnv,startGame,goNext,asser
       return {vols:vols.slice(), moves, held:heldIdx, faucet:middle(layout.faucet?.hit), drain:middle(layout.drain?.hit),
         bottles:layout.bottles.map(b => [r.x+b.x,r.y+b.baseY-b.bodyH*.4])};
     });
+    g.lit = () => page.locator("button.pulse").evaluateAll(buttons => buttons.map(b => b.id).join());
     // Lanie wody przewijamy krokami gry, bez rysowania każdej klatki.
     g.settle = async () => {
       await page.evaluate(() => { while (anim) stepPhysics(.05,performance.now()); });
@@ -256,7 +280,7 @@ export async function crossingFlow(browser,{attachKidsEnv,startGame,goNext,asser
   // Powód powrotu widać na brzegu i w pasku reguł. Po trzeciej kłótni „Łatwiej” cofa po trasie.
   async function quarrel() {
     const g = await river(reached(2)), {page,events} = g;
-    assert(await g.label()==="11/44" && g.begun().level===3 && g.begun().step===11,"wilk, koza i kapusta powinny być jedenaste: "+await g.label());
+    assert(await g.label()===place(2) && g.begun().level===3 && g.begun().step===step(2),"zapis nie otworzył wilka, kozy i kapusty: "+await g.label());
     const {lines} = await g.texts();
     // Czerwone piksele krzyżyka nad parą.
     const cross = () => page.evaluate(() => {
@@ -284,10 +308,10 @@ export async function crossingFlow(browser,{attachKidsEnv,startGame,goNext,asser
       assert(!await page.locator("#rules .hot").count(),"para świeci się po powrocie");
     }
     await g.tap("#easier");
-    assert(await g.label()==="10/44" && g.begun().level===25,"„Łatwiej” nie cofa po trasie: "+await g.label());
-    const all = await g.list(13);
-    assert(all.length===44 && all.filter(b => b.open).length===13,"z listy da się wybrać "+all.filter(b => b.open).length+" plansz zamiast 13");
-    assert(g.begun().level===26 && await g.label()==="13/44","trzynaste na liście to nie pies, kot i mysz");
+    assert(await g.label()===place(24) && g.begun().level===25,"„Łatwiej” nie cofa po trasie: "+await g.label());
+    const all = await g.list(step(25)), open = all.filter(b => b.open).length;
+    assert(all.length===RIVER.length && open===step(25),"z listy da się wybrać "+open+" plansz zamiast "+step(25));
+    assert(g.begun().level===26 && await g.label()===place(25),"wybrana na liście plansza to nie pies, kot i mysz");
     await g.close();
   }
 
@@ -350,49 +374,56 @@ export async function crossingFlow(browser,{attachKidsEnv,startGame,goNext,asser
 
   // Kran i zlew działają w obu kolejnościach, a każde dotknięcie coś robi.
   async function tapFirst() {
-    let g = await water({solved:[20,21,22,23]});
+    let g = await water(poured(24));
     const {page,events} = g, {lines} = await g.texts();
-    assert(g.begun().level===1,"zapis nie otworzył planszy z butelkami 5 i 2: "+JSON.stringify(g.begun()));
+    assert(g.begun().level===25,"zapis nie otworzył planszy z butelkami 7 i 2: "+JSON.stringify(g.begun()));
     const vols = async () => (await g.look()).vols.join();
     let heard = events.speaks.length;
-    await g.touch("faucet");
-    assert(g.said(heard).join()===lines.pick,"stuknięty kran milczy: "+JSON.stringify(g.said(heard)));
+    await g.touch("drain");
+    assert(g.said(heard).join()===lines.pick,"stuknięty zlew milczy: "+JSON.stringify(g.said(heard)));
     await page.clock.runFor(300);
-    assert(await page.evaluate(() => bottlePhys.every(b => b.lift>4)),"butelki nie unoszą się do kranu");
+    assert(await page.evaluate(() => bottlePhys.every(b => b.lift>4)),"butelki nie unoszą się do zlewu");
     await g.touch(0);
-    assert(await vols()==="5,0","kran, potem butelka: butelka nie jest pełna, tylko "+await vols());
-    heard = events.speaks.length;
-    await g.touch("drain",0);
     assert(await vols()==="0,0","zlew, potem butelka: woda została, "+await vols());
+    heard = events.speaks.length;
+    await g.touch("faucet",0);
+    assert(await vols()==="7,0","kran, potem butelka: butelka nie jest pełna, tylko "+await vols());
     assert(!g.said(heard).length,"to samo zdanie padło dwa razy w cztery sekundy");
+    await g.touch(0,"drain");
+    assert(await vols()==="0,0","butelka, potem zlew przestały działać");
     await g.touch(0,"faucet");
-    assert(await vols()==="5,0","butelka, potem kran przestały działać");
+    assert(await vols()==="7,0","butelka, potem kran przestały działać");
     // Drugie stuknięcie zakręca kran, więc butelka tylko się wybiera.
     await g.touch("faucet","faucet",1);
-    assert(await vols()==="5,0" && (await g.look()).held===1,"zakręcony kran nadal leje");
+    assert(await vols()==="7,0" && (await g.look()).held===1,"zakręcony kran nadal leje");
     await g.touch(1);
     await g.carry("faucet",1);
-    assert(await vols()==="5,2","kran przeciągnięty do butelki nie nalał: "+await vols());
+    assert(await vols()==="7,2","kran przeciągnięty do butelki nie nalał: "+await vols());
+    // Przy pełnych butelkach działa tylko zlew i sam zaprasza. Po nim przycisk gaśnie.
+    assert(await g.lit()==="emptyBtn","przy pełnych butelkach świeci "+await g.lit());
     await g.carry("drain",1);
-    assert(await vols()==="5,0","zlew przeciągnięty do butelki nie wylał: "+await vols());
+    assert(await vols()==="7,0" && !await g.lit(),"zlew przeciągnięty do butelki nie wylał: "+await vols());
     // Cofnięcie i nowy start zakręcają kran.
     await g.touch("faucet");
     await g.tap("#undoBtn");
     await g.touch(0);
-    assert(await vols()==="5,2" && (await g.look()).held===0,"po cofnięciu kran nadal czeka na butelkę");
+    assert(await vols()==="7,2" && (await g.look()).held===0,"po cofnięciu kran nadal czeka na butelkę");
     await g.touch(0);
-    await g.tap("#fillBtn");
+    await g.tap("#emptyBtn");
     await g.tap("#resetBtn");
     await g.touch(0);
-    assert(await vols()==="0,0","po starcie od nowa kran nadal czeka na butelkę");
+    assert(await vols()==="7,0","po starcie od nowa zlew nadal czeka na butelkę");
     await g.touch(0);
+    await g.tap("#emptyBtn");
+    await g.touch(0);
+    assert(await vols()==="0,0","przycisk zlewu, potem butelka: "+await vols());
     await g.tap("#fillBtn");
     await g.touch(0);
-    assert(await vols()==="5,0","przycisk kranu, potem butelka: "+await vols());
+    assert(await vols()==="7,0","przycisk kranu, potem butelka: "+await vols());
     await g.close();
 
     // Trzy ruchy wystarczą. Po pięciu przelaniach tam i z powrotem wygrana jest, ale nie samodzielna.
-    g = await water({solved:[20,21,22,23,0,3,2,1]});
+    g = await water(poured(24));
     for (let n=0;n<5;n++) for (const way of [[0,1],[1,0]]) await g.carry(...way);
     for (const way of [[0,1],["drain",1],[0,1]]) await g.carry(...way);
     const {success,level,moves,mistakes} = g.events.levels.at(-1) || {};
@@ -400,8 +431,8 @@ export async function crossingFlow(browser,{attachKidsEnv,startGame,goNext,asser
     await g.close();
 
     // Bez kranu: pusta butelka odpowiada też na przeciąganie.
-    g = await water({solved:[20]});
-    assert(g.begun().level===22 && g.begun().scored===false && g.begun().practice===true,"druga plansza trasy to nie oswojenie z przelewaniem: "+JSON.stringify(g.begun()));
+    g = await water();
+    assert(g.begun().level===22 && g.begun().scored===false && g.begun().practice===true,"pierwsza plansza trasy to nie oswojenie z przelewaniem: "+JSON.stringify(g.begun()));
     heard = g.events.speaks.length;
     await g.carry(1,0);
     assert(g.said(heard).join()===lines.dry,"przeciągnięta pusta butelka milczy");
@@ -411,13 +442,43 @@ export async function crossingFlow(browser,{attachKidsEnv,startGame,goNext,asser
     await g.close();
   }
 
+  // Sam kran: zlewu jeszcze nie ma, więc można nalać za dużo. Wtedy ↩ zaprasza po chwili bezczynności, po żarówce i przy pełnych butelkach.
+  async function tapOnly() {
+    const g = await water(poured(22)), {page,events} = g, {lines} = await g.texts();
+    const vols = async () => (await g.look()).vols.join();
+    assert(g.begun().level===23 && !(await g.look()).drain && await page.isHidden("#emptyBtn"),"obok samego kranu stoi zlew: "+JSON.stringify(g.begun()));
+    assert(await g.lit()==="fillBtn","przy pustych butelkach świeci "+await g.lit());
+    await g.carry("faucet",1);
+    assert(await vols()==="0,5" && !await g.lit(),"kran nie nalał do dużej butelki: "+await vols());
+    let heard = events.speaks.length;
+    await page.clock.fastForward(17_000);
+    assert(await g.lit()==="undoBtn" && !g.said(heard).length,"bez wyjścia po chwili świeci "+await g.lit()+", lektor: "+g.said(heard));
+    await g.tap("#undoBtn");
+    await g.carry("faucet",1);
+    heard = events.speaks.length;
+    await g.tap("#hintBtn");
+    assert(g.said(heard).join()===lines.undo && await g.lit()==="undoBtn","żarówka bez wyjścia nie wskazuje ↩: "+g.said(heard));
+    assert(await page.textContent("#hintBtn")==="💡2" && !g.saved().hints[23],"rada, żeby cofnąć, zużyła żarówkę");
+    await g.touch("faucet",0);
+    assert(await vols()==="3,5" && await g.lit()==="undoBtn","przy pełnych butelkach świeci "+await g.lit());
+    for (const left of ["0,5","0,0"]) {
+      await g.tap("#undoBtn");
+      assert(await vols()===left && await g.lit()===(left==="0,0" ? "fillBtn" : ""),"po cofnięciu "+await vols()+", świeci "+await g.lit());
+    }
+    await g.carry("faucet",0);
+    await g.carry(0,1);
+    const result = events.levels.at(-1);
+    assert(result?.success && result.level===23 && result.moves===2 && !result.hints,"po cofnięciu plansza nie przeszła: "+JSON.stringify(result));
+    await g.close();
+  }
+
   // Stare zapisy: zaliczenia, gwiazdki i zużyte żarówki zostają przy swoich planszach, a start jest na nowych.
   async function oldSaves() {
     let g = await river({solved:[0,1,2],hints:{0:2,3:1},hintsAtWin:{0:2},maxUnlocked:3,curLevel:3,courseSig:"16:stary"});
-    assert(await g.label()==="3/44" && g.begun().level===19,"stary zapis przeprawy nie otworzył nowej planszy: "+await g.label());
-    let all = await g.list(12);
-    assert(all.map((b,i) => b.done ? i+1 : 0).filter(Boolean).join()==="1,2,11","zaliczenia przeprawy są przy złych planszach");
-    assert(all.filter(b => b.open).length===14,"otwarte plansze przeprawy: "+all.filter(b => b.open).length+" zamiast 14");
+    assert(await g.label()===place(18) && g.begun().level===19,"stary zapis przeprawy nie otworzył nowej planszy: "+await g.label());
+    let all = await g.list(step(3));
+    assert(all.map((b,i) => b.done ? i+1 : 0).filter(Boolean).join()===[0,1,2].map(step).join(),"zaliczenia przeprawy są przy złych planszach");
+    assert(all.filter(b => b.open).length===step(3)+2,"otwarte plansze przeprawy: "+all.filter(b => b.open).length+" zamiast "+(step(3)+2));
     assert(g.begun().level===4 && await g.page.textContent("#hintBtn")==="💡1","lis, gęś i ziarno odzyskały żarówkę");
     await g.list(1);
     assert(await g.page.textContent("#hintBtn")==="💡0","pierwsza plansza przeprawy odzyskała żarówki");
@@ -426,21 +487,36 @@ export async function crossingFlow(browser,{attachKidsEnv,startGame,goNext,asser
     const later = g.saved();
     await g.close();
     g = await river(later);
-    assert(await g.label()==="1/44","wybrana powtórka zginęła po wyjściu");
+    assert(await g.label()===place(0),"wybrana powtórka zginęła po wyjściu");
     await g.close();
 
     g = await water({lang:"pl",solved:[0,1],stars:{0:3,1:2},hints:{1:2,3:1},hintsAtWin:{1:2},maxUnlocked:2,curLevel:2,courseSig:"20:stary"});
-    assert(await g.label()==="1/25" && g.begun().level===21,"stary zapis przelewania nie otworzył nowej planszy: "+await g.label());
-    all = await g.list(7);
-    assert(all.map((b,i) => b.done ? i+1 : 0).filter(Boolean).join()==="5,8","zaliczenia przelewania są przy złych planszach");
-    assert(all[4].text.endsWith("⭐⭐⭐") && !all[7].text.endsWith("⭐⭐⭐"),"gwiazdki są przy złych planszach");
-    assert(all.length===25 && all.filter(b => b.open).length===11,"otwarte plansze przelewania: "+all.filter(b => b.open).length+" zamiast 11");
+    assert(await g.label()==="1/"+WATER.length && g.begun().level===22,"stary zapis przelewania nie otworzył nowej planszy: "+await g.label());
+    all = await g.list(spot(2));
+    assert(all.length===WATER.length && all.map((b,i) => b.done ? i+1 : 0).filter(Boolean).join()===[0,1].map(spot).join(),"zaliczenia przelewania są przy złych planszach");
+    assert(all[spot(0)-1].text.endsWith("⭐⭐⭐") && !all[spot(1)-1].text.endsWith("⭐⭐⭐"),"gwiazdki są przy złych planszach");
     assert(g.begun().level===3 && await g.page.textContent("#hintBtn")==="💡1","plansza z trzema butelkami odzyskała żarówkę");
-    await g.list(5);
+    await g.list(spot(0));
     assert(await g.page.textContent("#hintBtn")==="💡","plansza z butelkami 5 i 2 odzyskała żarówki");
     const {solved,stars,hints} = g.saved();
     assert(solved.join()==="0,1" && stars[0]===3 && stars[1]===2 && hints[1]===2 && hints[3]===1,"zapis przelewania się zmienił");
     await g.close();
+
+    // Na liście zostaje otwarte wszystko, co było: do najdalszej planszy i dwie za nią. Także po wyjściu i powrocie.
+    for (const [solved,maxUnlocked] of [[[],21],[[0,1],2],[FORMER_WATER.slice(0,12),7]]) {
+      const before = FORMER_WATER.slice(0,FORMER_WATER.indexOf(maxUnlocked)+3), missing = WATER.find(id => !solved.includes(id));
+      let save = {lang:"pl",solved,maxUnlocked,curLevel:maxUnlocked,courseSig:"25:stary"}, open;
+      for (const visit of ["po aktualizacji","po powrocie"]) {
+        g = await water(save);
+        assert(visit==="po powrocie" || g.begun().level===missing+1,"zapis z planszą "+maxUnlocked+" nie zaczyna od pierwszej niezaliczonej: "+JSON.stringify(g.begun()));
+        all = await g.list();
+        const shut = before.filter(id => !all[spot(id)-1].open), count = all.filter(b => b.open).length;
+        assert(!shut.length && all[spot(missing)-1].open,visit+" zamknęły się plansze: "+shut);
+        assert(count===(open ??= count),visit+" otwartych jest "+count+" plansz zamiast "+open);
+        save = g.saved();
+        await g.close();
+      }
+    }
 
     // Nowy gracz ma na start cztery plansze, jak dotąd.
     for (const start of [river,water]) {
@@ -498,27 +574,34 @@ export async function crossingFlow(browser,{attachKidsEnv,startGame,goNext,asser
     return path.length;
   }
 
-  // Nowe plansze i to, że od ósmego miejsca losowe przelewanie przegrywa.
+  // Krzywa obu tras i to, że ocenianych plansz nie wygrywa się na ślepo.
   async function boards() {
     let g = await river();
     const {ferries,chapters} = await g.page.evaluate(() => ({chapters:CHAPTERS.map(([,boards]) => boards),
       ferries:LEVELS.map(({names,cap,farmer,weights,limit,times,keepers,begin,practice}) => ({names,cap,farmer,weights,limit,times,keepers,begin,practice}))}));
-    assert(ferries.length===44 && chapters.flat().join()===RIVER.join() && await g.label()==="1/44","trasa przeprawy: "+chapters.flat());
-    // Jedna zasada na rozdział, a każda na co najmniej trzech planszach. Liczba miejsc rośnie raz i nie wraca.
-    const rule = b => b.times ? "most" : b.weights ? "waga" : b.keepers ? "straż" : b.farmer ? "rolnik "+b.cap : "bez rolnika";
-    for (const boards of chapters) {
-      const rules = new Set(boards.map(id => rule(ferries[id])));
-      assert(boards.length>=3 && rules.size===1,"rozdział miesza zasady: "+boards+" → "+[...rules]);
-    }
-    const order = RIVER.map(id => rule(ferries[id])).filter((x,i,list) => x!==list[i-1]);
-    assert(order.join()==="rolnik 1,rolnik 2,bez rolnika,waga,straż,most","zasady wracają albo zmieniają kolejność: "+order);
-    // Pierwsza kłótnia jest jedna, a druga dochodzi dopiero po niej.
-    const fights = chapters.slice(0,4).map(boards => boards.map(id => ferries[id].names.filter(name => ferries[id].names.includes(CHASE[name])).length));
-    assert(JSON.stringify(fights)==="[[0,0,0],[1,1,1,1],[2,2,2],[2,2,2,2]]","kłótnie dochodzą za szybko: "+JSON.stringify(fights));
+    assert(ferries.length===RIVER.length && chapters.flat().join()===RIVER.join() && await g.label()===place(0),"trasa przeprawy: "+chapters.flat());
+    // Czego trzeba na planszy: rodzaj łodzi i zasady widać w danych, a sztuczkę po tym, że bez niej nie ma drogi.
+    gentleCurve(assert,"przeprawa",chapters,{uses:id => {
+      const b = ferries[id], fights = b.farmer ? b.names.filter(name => b.names.includes(CHASE[name])).length : 0;
+      return [b.times ? "most" : b.weights ? "waga" : b.keepers ? "straż" : b.farmer ? "rolnik" : "bez rolnika", b.cap>1 && "drugie miejsce",
+        fights>0 && "kłótnia", fights>1 && "dwie kłótnie", b.farmer && !voyage(b,bringsBack) && "ktoś wraca",
+        b.weights?.some(kg => kg>5) && "ciężary do 10", b.times && !voyage(b,slowTogether) && "dwoje wolnych razem"];
+    }});
     await g.close();
     g = await water();
-    const bottles = await g.page.evaluate(() => LEVELS);
-    assert(bottles.length===25 && await g.label()==="1/25","przelewanie ma "+bottles.length+" plansz zamiast 25");
+    const {bottles,parts} = await g.page.evaluate(() => ({bottles:LEVELS,parts:CHAPTERS}));
+    assert(bottles.length===WATER.length && parts.flat().join()===WATER.join() && await g.label()==="1/"+WATER.length,"trasa przelewania: "+parts.flat());
+    // Kran, zlew, butelki i kreski widać w danych, a sztuczkę po tym, że bez niej nie da się trafić.
+    gentleCurve(assert,"przelewanie",parts,{effort:id => measure(bottles[id]).length, uses:id => {
+      const b = bottles[id], marks = b.goals.filter(goal => goal!==null).length, closed = b.type==="closed";
+      return [!closed && "kran", b.type==="faucet" && "zlew", b.caps.length>2 && "trzecia butelka", b.caps.length>3 && "czwarta butelka",
+        marks>1 && "druga kreska", marks>2 && "trzecia kreska", (b.start.filter(Boolean).length>1 || !measure(b,topsUp)) && "dolewanie",
+        closed && !measure(b,makesRoom) && "robienie miejsca", !measure(b,spoilsHit) && "psucie trafionej kreski"];
+    }});
+    WATER.forEach((id,k) => {
+      const [before,now] = [WATER[Math.max(0,k-1)],id].map(i => puddles(bottles[i]));
+      assert(now<=before*3.5,"przelewanie, krok "+(k+1)+": ustawień wody jest nagle "+now+" zamiast "+before);
+    });
     await g.close();
     let seed = 7;
     const random = n => { seed = Math.imul(seed^seed>>>15,seed|1)+0x6d2b79f5|0; return ((seed^seed>>>14)>>>0)%n; };
@@ -538,18 +621,35 @@ export async function crossingFlow(browser,{attachKidsEnv,startGame,goNext,asser
       if (lucky<35) lost++;
       assert(lucky<60 || board.practice,"losowy gracz wygrywa ocenianą planszę "+id+" "+lucky+" razy na 200");
     }
-    assert(lost>22,"losowy gracz przegrywa tylko "+lost+" z 44 plansz przeprawy");
-    for (const id of WATER.slice(7)) {
+    assert(lost>RIVER.length/2,"losowy gracz przegrywa tylko "+lost+" plansz przeprawy z "+RIVER.length);
+    // Trzech graczy na ślepo: losowy, lejący w kółko do następnej butelki i taki, który zawsze leje najwięcej.
+    const anyhow = ways => ways[random(ways.length)];
+    const next = (ways,water,n) => {
+      const from = n%water.length, to = (from+1)%water.length;
+      return ways.find(([way]) => way.join()===[from,to].join()) || ways.find(([way]) => way[0]===from) || ways[0];
+    };
+    const most = (ways,water) => {
+      const much = ([[from],then]) => Math.abs(then[from]-water[from]);
+      return ways.reduce((best,way) => much(way)>much(best) ? way : best);
+    };
+    const wins = (id,turn) => {
       const board = bottles[id];
+      let water = board.start;
+      for (let n=0,ways;n<3*POURS[id] && !measured(board,water) && (ways = pours(board,water)).length;n++) water = turn(ways,water,n)[1];
+      return measured(board,water);
+    };
+    let half = 0;
+    for (const id of WATER) {
+      await new Promise(done => setTimeout(done)); // długie liczenie nie może wstrzymać pozostałych przeglądarek
       let lucky = 0;
-      for (let game=0;game<200;game++) {
-        for (let water=board.start,n=0;n<3*POURS[id] && !measured(board,water);n++) {
-          const ways = pours(board,water);
-          water = ways[random(ways.length)][1];
-          if (measured(board,water)) lucky++;
-        }
-      }
-      assert(lucky<35,"losowe przelewanie wygrywa planszę "+id+" "+lucky+" razy na 200");
+      for (let game=0;game<200;game++) if (wins(id,anyhow)) lucky++;
+      if (lucky<35) half++;
+      assert(lucky<35===!bottles[id].practice,"losowe przelewanie wygrywa planszę "+id+" "+lucky+" razy na 200, a ocena: "+!bottles[id].practice);
+    }
+    assert(half>WATER.length/2,"losowy gracz przegrywa tylko "+half+" plansz przelewania z "+WATER.length);
+    for (const [name,turn] of Object.entries({"w kółko":next,"jak najwięcej":most})) {
+      const won = WATER.filter(id => wins(id,turn)), cheap = won.filter(id => id>24 && !bottles[id].practice);
+      assert(won.length<WATER.length/2 && !cheap.length,"lanie "+name+" przechodzi "+won.length+" plansz, w tym oceniane nowe: "+cheap);
     }
   }
 
@@ -570,13 +670,13 @@ export async function crossingFlow(browser,{attachKidsEnv,startGame,goNext,asser
 
   const problems = [], jobs = [
     ["Przeprawa, łódka za palcem",boatFollowsFinger], ["Przeprawa, kłótnia",quarrel], ["Przeprawa, odmowa",refusals], ["Przeprawa, wyjście",stillStuck],
-    ["Przelewanie, kran i zlew",tapFirst], ["Stare zapisy",oldSaves], ["Plansze",boards], ["Ekrany",screens],
-    ...[[0,7],[7,12],[12,18],[18,25],[25,30],[30,33],[33,36],[36,39],[39,44]].map(([a,b]) => ["Trasa przeprawy "+(a+1)+"–"+b,() => route(RIVER,CROSSINGS,a,b,crossRiver,river)]),
-    ...[[0,12],[12,16],[16,20],[20,23],[23,25]].map(([a,b]) => ["Trasa przelewania "+(a+1)+"–"+b,() => route(WATER,POURS,a,b,pourWater,water)])
+    ["Przelewanie, kran i zlew",tapFirst], ["Przelewanie, sam kran",tapOnly], ["Stare zapisy",oldSaves], ["Plansze",boards], ["Ekrany",screens],
+    ...[[0,7],[7,12],[12,17],[17,24],[24,30],[30,34],[34,39],[39,44],[44,49],[49,52]].map(([a,b]) => ["Trasa przeprawy "+(a+1)+"–"+b,() => route(RIVER,CROSSINGS,a,b,crossRiver,river)]),
+    ...[[0,12],[12,21],[21,27],[27,33],[33,38],[38,42],[42,45],[45,47]].map(([a,b]) => ["Trasa przelewania "+(a+1)+"–"+b,() => route(WATER,POURS,a,b,pourWater,water)])
   ];
   await Promise.all(Array.from({length:6},async () => {
     for (let job;(job = jobs.shift());) await job[1]().catch(error => problems.push(job[0]+": "+String(error.message).split("\n")[0]));
   }));
   assert(!problems.length,"\n    "+problems.sort().join("\n    "));
-  return "44 przeprawy i 25 pomiarów dotykiem, gesty, kłótnie, kran w obu kolejnościach i stare zapisy";
+  return RIVER.length+" przepraw i "+WATER.length+" pomiarów dotykiem, gesty, kłótnie, kran w obu kolejnościach i stare zapisy";
 }

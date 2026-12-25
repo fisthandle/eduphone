@@ -1,5 +1,8 @@
 // Każde dotknięcie ma odpowiedź: „Cztery w rzędzie” po błędzie, „Znajdź pary” przy różnych kartach
 // i instrumenty „Zmień Regułę” przed pierwszą melodią. Zegar gry stoi, a palec i rysowanie są prawdziwe.
+import fs from "node:fs";
+import vm from "node:vm";
+
 const KEYS = ["tryWin","tryBlock","counterWin","counterBlock","counterFork","danger"];
 
 // Niezależny model zagadki: linię liczy od położonego żetonu, a dobry ruch sprawdza na wszystkich odpowiedziach Misia.
@@ -89,7 +92,7 @@ export async function turnsFlow(browser,{attachKidsEnv,startGame,goNext,assert})
     const save = {lang,mode:"large",index:15,solved:all.filter(i => !mine(i+1)),hints:{[from-1]:2,[to-1]:1},matches};
     const g = await open("cztery-w-rzedzie",save,size), {page,events} = g;
     await startGame(page);
-    const [levels,words] = await page.evaluate(() => [LEVELS,LINES[state.lang]]);
+    const [levels,words,path] = await page.evaluate(() => [LEVELS,LINES[state.lang],PATH]);
     const board = () => page.evaluate(() => b.join());
     const picture = () => page.evaluate(() => canvas.toDataURL());
     // Wygląd każdego pola małej planszy z osobna.
@@ -120,7 +123,8 @@ export async function turnsFlow(browser,{attachKidsEnv,startGame,goNext,assert})
     };
 
     let turn = 0;
-    for (let nr=from;nr<=to;nr++) {
+    const numbers = path.map(id => id+1).filter(mine);
+    for (const [n,nr] of numbers.entries()) {
       const level = levels[nr-1], {cols,start,free,chances,good,verdict} = puzzle(level), name = "Cztery, plansza "+nr;
       const opened = g.actions("level_start").at(-1).level;
       assert(opened===nr,"Zamiast planszy "+nr+" otwarta jest "+opened);
@@ -196,9 +200,9 @@ export async function turnsFlow(browser,{attachKidsEnv,startGame,goNext,assert})
       }
       await page.clock.runFor(900);
       const result = events.levels.at(-1);
-      assert(events.levels.length===nr-from+1 && result.success && result.level===nr && result.mistakes===mistakes,
+      assert(events.levels.length===n+1 && result.success && result.level===nr && result.mistakes===mistakes,
         name+": zły wynik "+JSON.stringify(result)+", pomyłek "+mistakes);
-      if (nr<to) await goNext(page,"#next");
+      if (numbers[n+1]) await goNext(page,"#next");
     }
     const {solved,hints,matches:kept} = g.saved();
     assert(all.every(i => solved.includes(i)) && JSON.stringify(hints)===JSON.stringify(save.hints) && JSON.stringify(kept.small)===JSON.stringify(matches.small),
@@ -230,8 +234,9 @@ export async function turnsFlow(browser,{attachKidsEnv,startGame,goNext,assert})
     const deck = () => page.evaluate(() => cards.map(c => c.id));
     const luck = value => page.evaluate(v => { Math.random = () => v; },value);
 
+    // Z ośmiu kart na dwanaście prowadzi runda z dziesięcioma: pierwsza na piątym stopniu.
     const ids = await deck(), [a,b,c] = [...new Set(ids)].map(id => ids.indexOf(id)).slice(0,3);
-    assert(ids.length===12,"Pary: stary zapis nie otworzył 12 kart, jest "+ids.length);
+    assert(ids.length===10,"Pary: na piątym stopniu pierwsza runda ma mieć 10 kart, ma "+ids.length);
     await touch(a);
     await touch(b);
     await page.clock.runFor(1200);
@@ -277,6 +282,7 @@ export async function turnsFlow(browser,{attachKidsEnv,startGame,goNext,assert})
     await again(true);
     assert(await round(2)===2 && g.saved().skill===5,"Pary: powtórka zmieniła stopień");
     await again(false);
+    assert((await deck()).length===12,"Pary: druga runda na piątym stopniu nie ma 12 kart");
     assert(await round(3)===3 && g.saved().skill===5,"Pary: awans już po dwóch rundach i powtórce");
     await again(false);
     assert(await round(6)===6 && g.saved().skill===6,"Pary: po trzeciej rundzie z 12 kartami nie ma awansu");
@@ -333,7 +339,8 @@ export async function turnsFlow(browser,{attachKidsEnv,startGame,goNext,assert})
   }
 
   async function band() {
-    const done = [1,2,3,4,5,6,7,8], old = {level:9,lang:"pl",done,hints:{3:1,9:2},hintsAtWin:{3:1}};
+    const {PATH,CHAPTERS} = vm.runInNewContext(fs.readFileSync(new URL("../kids-library/games/zmien-regule/boards.js",import.meta.url),"utf8")+";({PATH,CHAPTERS})");
+    const done = [...PATH.slice(0,PATH.indexOf(9))], old = {level:9,lang:"pl",done,hints:{3:1,9:2},hintsAtWin:{3:1}};
     // Co słychać i które rysunki instrumentów właśnie się ruszają.
     async function listen(save) {
       const g = await open("zmien-regule",save,save.lang==="en" ? [840,385] : undefined), {page} = g;
@@ -400,7 +407,7 @@ export async function turnsFlow(browser,{attachKidsEnv,startGame,goNext,assert})
     // Melodia: słychać ją, ale nic nie podskakuje, a dotknięcie w trakcie niczego nie zmienia.
     let played = 0;
     await g.press("#action");
-    for (const length of [3,4]) {
+    for (const length of [2,3]) {
       const point = await page.locator('[data-choice="1"]').boundingBox();
       await page.clock.runFor(900);
       await g.tap([point.x+point.width/2,point.y+point.height/2]);
@@ -421,10 +428,10 @@ export async function turnsFlow(browser,{attachKidsEnv,startGame,goNext,assert})
     g.clean();
 
     // Bez karty na wejściu cel pada dopiero po pokazie, żeby lektor nie zagłuszał instrumentów.
-    const late = await listen({...old,lang:"en",level:8,done:done.slice(0,7),courseSig:await page.evaluate(() => state.courseSig)});
+    const late = await listen({...old,lang:"en",level:4,done:done.slice(0,7),courseSig:await page.evaluate(() => state.courseSig)});
     await startGame(late.page);
     await late.press("#lvlLabel");
-    await late.press("#options button:nth-child(9)");
+    await late.press(`#options div:nth-of-type(${CHAPTERS.findIndex(([,[first]]) => first===9)+1}) button`);
     late.said();
     await late.heard();
     await late.rest();

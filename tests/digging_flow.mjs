@@ -1,12 +1,20 @@
-// „Wykop” w koparce: 31 krótkich plansz, na których liczy się każde nabranie.
-// Dotyk jest prawdziwy, a czas gry przesuwa test. Drogę przez planszę znajduje osobny model ziemi, a nie solver z gry.
+// Koparka: krótkie „Wykopy”, na których liczy się każde nabranie, i warsztat z olejem. Trasa idzie rozdziałami.
+// Dotyk jest prawdziwy, a czas gry przesuwa test. Drogę przez planszę znajdują osobne modele ziemi i oleju, a nie solver z gry.
+import {gentleCurve} from "./curve.mjs";
+import {workshop} from "./hydraulics.mjs";
 import {eyes} from "./machines_flow.mjs";
 
 const TALL = {width:411,height:840}, NARROW = {width:360,height:740}, WIDE = {width:840,height:385};
-const EASY = [14,15,16,44,17];
-const ROUTE = [...EASY,1,2,18,19,3,20,21,4,22,23,5,24,25,26,6,27,28,7,29,30,31,8,32,33,34,9,35,36,37,10,38,39,11,40,41,12,42,43];
-// Krótkie plansze w kolejności z trasy. STARTS zaczynają coś nowego, a na SPARE paliwa jest o jedno nabranie więcej, niż trzeba.
-const BOARDS = ROUTE.filter(n => n>13), STARTS = [14,44,18,22,30,37], SPARE = [18,19,20,21,22,23,30,31];
+// Łatwe wykopy, warsztat, trudniejsze wykopy, a na końcu reszta warsztatu i budowa.
+const BLOCKS = [
+  [[14,15,16,17],[44,45,46],[47,65,18,19,20,21]],
+  [[48,1],[49,3],[50,2],[51,6,52],[53,4,54],[55,56,5]],
+  [[22,23,26],[24,25,27,28,29],[30,32,34,36],[31,33,35],[37,38,39,40,41,42,43]],
+  [[57,7,58],[59,60,8],[61,62,66,9],[10,11],[63,64,12]]
+];
+const CHAPTERS = BLOCKS.flat(), ROUTE = CHAPTERS.flat(), stepOf = n => ROUTE.indexOf(n)+1;
+// Wykopy i misje w kolejności z trasy. Na SPARE paliwa jest o jedno nabranie więcej, niż trzeba.
+const BOARDS = [BLOCKS[0],BLOCKS[2]].flat(2), MISSIONS = [BLOCKS[1],BLOCKS[3]].flat(2), SPARE = [18,19,20,21,22,23,26,30,31];
 const without = (...ids) => ({done:ROUTE.filter(n => !ids.includes(n))});
 const RING = [252,181,38], RED = [201,70,47], HINT = [255,210,60], WHITE = [255,253,244], INK = [35,57,75];
 const SAY = {empty:"Zapas się skończył. Spróbuj jeszcze raz.",heavy:"Za ciężko! Spróbuj jeszcze raz.",here:"Spróbuj nabrać tutaj.",last:"To weź na końcu.",again:"Zacznij od początku."};
@@ -44,7 +52,7 @@ function sideOf(soil, [big,c,r]) {
   const top = soil.map(depth);
   return big || r===top[c] ? 0 : top[c+1]>r ? 1 : -1;
 }
-function model({ground, pond, load, wide}) {
+export function model({ground, pond, load, wide}) {
   const first = columns(ground), hole = pond && columns(pond);
   function moves(soil) {
     const top = soil.map(depth), out = [];
@@ -61,11 +69,11 @@ function model({ground, pond, load, wide}) {
   // Mniej niż zero to przeciążenie. Bez skarbu wywrotka ma być załadowana do pełna.
   const missing = (soil, weight) => load && (weight>load || !goals(soil).length) ? load-weight : goals(soil).length;
   // Pełne przeszukanie warstwami: najmniej nabrań i jedna z najkrótszych dróg do wygranej (albo do przeciążenia).
-  function solve(end = left => !left) {
+  function solve(end = left => !left, allowed = () => true) {
     let edge = new Map([["",{soil:first,weight:0,path:[]}]]);
     for (let least=1; least<=LONGEST; least++) {
       const next = new Map();
-      for (const at of edge.values()) for (const move of moves(at.soil)) {
+      for (const at of edge.values()) for (const move of moves(at.soil).filter(move => allowed(move,at.soil))) {
         const {got,soil} = take(at.soil,move), weight = at.weight+heft(got), left = missing(soil,weight), path = [...at.path,move];
         if (end(left)) return {least,path};
         if (left>0) next.set(soil.join("/"),{soil,weight,path});
@@ -114,6 +122,22 @@ function model({ground, pond, load, wide}) {
   }
   const seenFrom = side => [first,hole ?? []].map(all => side(all).join("/")).join(" ").replace("#","g")+load;
   return {first,moves,solve,bots,luck,rut,still:settle(first).join()===first.join(),signature:[seenFrom(all => all),seenFrom(all => all.toReversed())].sort()[0]};
+}
+
+// Czego trzeba na planszy i ile trwa najkrótsza droga. Wykop liczy się w nabraniach, a misja w gestach.
+// Wysoka burta i mur to nic nowego: łyżka od pierwszej planszy jedzie na wywrotkę górą.
+export function needs(id, {digs, missions}) {
+  if (!digs[id]) { const game = workshop(missions[id]); return {least:game.solve()?.path.length,uses:game.uses()}; }
+  const rules = digs[id], {ground, fuel, load, pond, wide} = rules, {solve} = model(rules), {least} = solve();
+  return {least,uses:["nabieranie",
+    !(solve(undefined,(move, soil) => !sideOf(soil,move)).least<=least) && "z boku",
+    fuel && "paliwo",
+    /[rpwm]/.test(ground) && "przeszkoda",
+    fuel===least && "co do nabrania",
+    wide && !(model({...rules,wide:false}).solve().least<=fuel) && "szeroka łyżka",
+    pond && "staw",
+    load && "ciężar"
+  ].filter(Boolean)};
 }
 
 export async function diggingFlow(browser, {attachKidsEnv, startGame, assert}) {
@@ -235,28 +259,54 @@ export async function diggingFlow(browser, {attachKidsEnv, startGame, assert}) {
     } finally { await ctx.close(); }
   }
 
-  // Każda plansza przeszukana do końca. Jedno nabranie w zapasie jest na wejściu w zasadę i wszędzie tam,
+  // Krzywa całej trasy, policzona z danych gry: jedna nowa rzecz naraz, fala między rozdziałami i ocena tylko tam, gdzie ślepe próby przegrywają.
+  const curve = () => play({},async ({look}) => {
+    const data = await look(() => ({digs:DIGS,missions:MISSIONS,chapters:CHAPTERS.map(([,ids]) => ids)})), {digs, missions, chapters} = data;
+    const route = chapters.flat(), known = Object.fromEntries(route.map(id => [id,needs(id,data)])), wrong = [];
+    const stuck = route.filter(id => !known[id].least), games = chapters.map(([id]) => !!digs[id]);
+    assert(!stuck.length,"Nie da się przejść plansz: "+stuck);
+    assert(route.length===new Set(route).size && chapters.every(([first,...rest]) => rest.every(id => !digs[id]===!digs[first])),"Plansza stoi na trasie dwa razy albo rozdział miesza wykop z warsztatem");
+    assert(games.filter((dig,i) => dig!==games[i-1]).length<=4,"Wykopy i warsztat mają iść dużymi blokami, a nie na przemian");
+    // Nabranie i gest to różne miary, więc falę sprawdzamy w każdej z dwóch gier osobno. Olej, wąż i bąbel to po jednym ruchu: wystarczą im dwie plansze.
+    for (const [name,mine] of [["wykopy",id => digs[id]],["warsztat",id => !digs[id]]])
+      gentleCurve(assert,name,chapters.filter(([first]) => mine(first)),{uses:id => known[id].uses,effort:id => known[id].least,fewer:{olej:2,"wąż":2,"bąbel":2}});
+    let before = 0, free = route.filter(id => digs[id]?.practice).length;
+    for (const id of route.filter(id => !digs[id])) {
+      const game = workshop(missions[id]), {good,all} = game.settings(), budget = 3*known[id].least, random = game.luck(budget);
+      const blind = Object.keys(game.bots).filter(name => game.bots[name](budget)), easy = blind.length>0 || random>=30;
+      if (before>4*good/all) wrong.push(`${id}: wygrywa ${good} z ${all} ustawień, ${(before*all/good).toFixed(1)} raza mniej niż na poprzedniej`);
+      if (easy!==!!missions[id].practice) wrong.push(`${id}: ${easy ? "wygrywa ją „"+(blind[0] ?? "losowo")+"”, a jest oceniana" : "trzeba ją rozumieć, a nie jest oceniana"}`);
+      before = good/all;
+      if (easy || random>=17.5) free++;
+    }
+    assert(!wrong.length,wrong.join("; "));
+    assert(free<route.length/2,`Na ślepo da się przejść ${free} z ${route.length} plansz, a połowa trasy znaczy „Opanowane”`);
+  });
+
+  // Każdy wykop przeszukany do końca. Jedno nabranie w zapasie jest na wejściu w zasadę i wszędzie tam,
   // gdzie ślepe sposoby i tak nie wystarczają. Na pozostałych paliwa jest co do nabrania.
   const rules = () => play({},async ({look}) => {
     const all = await look(() => DIGS), seen = new Map(), wrong = [];
     let before = 0;
     for (const id of BOARDS) {
       if (!all[id]) { wrong.push(id+": nie ma takiej planszy"); continue; }
-      const {first,moves,solve,bots,luck,rut,still,signature} = model(all[id]), {least} = solve(), easy = EASY.includes(id), {ground,fuel,load} = all[id];
+      const {first,moves,solve,bots,luck,rut,still,signature} = model(all[id]), {least} = solve(), {ground,fuel,load,practice} = all[id];
       if (!least) { wrong.push(id+": nie da się przejść"); continue; }
-      const blind = scoops => easy ? [] : [
+      const blind = scoops => [
         ...Object.entries(bots).map(([name,bot]) => [name,luck(bot,scoops)]).filter(([,won]) => won>10).map(([name,won]) => `${id}: „${name}” wygrywa ${won.toFixed()} razy na 100`),
         ...[0,1,2,3,4].flatMap(c => [[false,c],[true,c]]).filter(way => rut(way,scoops)).map(([big,c]) => `${id}: wygrywa kopanie wciąż w jednym miejscu (${big ? "szeroką " : ""}${c})`)
       ];
-      const due = easy || load ? undefined : SPARE.includes(id) || !blind(least+1).length ? least+1 : least;
-      if (fuel!==due) wrong.push(`${id}: paliwa na ${fuel}, a powinno być na ${due}`);
-      wrong.push(...blind(fuel));
+      // Planszy „zobacz” nie da się przegrać: paliwa nie ma albo zostaje na dwa zbędne nabrania. Wygrywa ją też kopanie na ślepo, więc gra jej nie ocenia.
+      const due = load ? undefined : SPARE.includes(id) || !blind(least+1).length ? least+1 : least;
+      if (practice ? fuel<least+2 : fuel!==due) wrong.push(`${id}: paliwa na ${fuel}, a powinno być na ${practice ? least+2 : due}`);
+      if (!practice) wrong.push(...blind(fuel));
+      else if (!blind(fuel).length) wrong.push(id+": trzeba ją rozumieć, a nie jest oceniana");
       if (SPARE.includes(id) && moves(first).some(move => !(model({...all[id],ground:rows(take(first,move).soil)}).solve().least<fuel))) wrong.push(id+": już pierwsze nabranie potrafi przekreślić planszę");
       // Wywrotka uniesie co do klocka najlżejszą drogę do skarbu. Najkrótsza jest za ciężka.
       if (load && ground.includes("*") && (model({...all[id],load:load-1}).solve().least || model({...all[id],load:0}).solve().least>=least)) wrong.push(`${id}: nośność ${load} nie wymaga szukania lżejszej drogi`);
       if (load && !solve(left => left<0).least) wrong.push(id+": wywrotki nie da się przeciążyć");
       if (!still) wrong.push(id+": ziemia osuwa się przed pierwszym ruchem");
-      if (!STARTS.includes(id) && least<before) wrong.push(`${id}: krótsza od poprzedniej w rozdziale`);
+      if (!CHAPTERS.some(([start]) => start===id) && least<before) wrong.push(`${id}: krótsza od poprzedniej w rozdziale`);
       before = least;
       if (seen.has(signature)) wrong.push(`${id} jest powtórką ${seen.get(signature)}`);
       seen.set(signature,id);
@@ -323,7 +373,7 @@ export async function diggingFlow(browser, {attachKidsEnv, startGame, assert}) {
   // 44: gotowy dół, a kamień w jego ścianie. Gest bez słów prowadzi w dół i w bok. Wyjęcie od góry też jest dobre.
   const sideways = () => play({state:without(44)},async ({page,events,stirs,wait,at,lead,tapBucket,middle,place,ring,cell,column,row,SKY,toTruck,dig,board,pick}) => {
     const {n} = await at(), label = (await page.textContent("#btnLevels")).trim(), round = [18,28], spoken = events.speaks.length;
-    assert(n===44 && label==="4/43",`Po planszy 16 powinna być 44 jako 4/43, a jest ${n} jako ${label}`);
+    assert(n===44 && label===stepOf(44)+"/"+ROUTE.length,`Plansza 44 ma być na ekranie jako ${stepOf(44)}/${ROUTE.length}, a jest ${n} jako ${label}`);
     const {first} = await board(44), way = [await stirs(await cell(2,1,1,2)),await stirs(await cell(2,3,1.5,1))];
     assert(Math.min(...way)>.01 && await ring(await middle(3,3),round,RING)>.4,`Gest nie pokazuje drogi w dół i w bok: ${way}`);
     await lead([[column(2),SKY],[column(2),row(3)+2]]);
@@ -547,8 +597,9 @@ export async function diggingFlow(browser, {attachKidsEnv, startGame, assert}) {
   });
 
   // Druga łyżka na półce pulsuje, dopóki dziecko jej nie założy. Potem już nie, także gdy wróci wąska.
-  const invites = () => play({state:without(30,31,32)},async ({pick,press,stirs,around}) => {
-    for (const id of [30,31]) {
+  const invites = () => play({},async ({look,pick,press,stirs,around}) => {
+    const digs = await look(() => DIGS), [first,second,third] = BOARDS.filter(id => digs[id].wide);
+    for (const id of [first,second]) {
       await pick(id);
       const calm = await stirs(await around("narrow",28)), calls = await stirs(await around("wide",38));
       await press("wide");
@@ -557,8 +608,8 @@ export async function diggingFlow(browser, {attachKidsEnv, startGame, assert}) {
       const back = await stirs(await around("wide",38));
       assert(calls>.01 && !calm && !on && !back,`Plansza ${id}: zaproszenie do drugiej łyżki ${calls}, na wąskiej ${calm}, po założeniu ${on}, po powrocie do wąskiej ${back}`);
     }
-    await pick(32);
-    assert(!await stirs(await around("wide",38)),"Od planszy 32 druga łyżka nie powinna już zapraszać");
+    await pick(third);
+    assert(!await stirs(await around("wide",38)),`Na planszy ${third}, trzeciej z dwiema łyżkami, druga nie powinna już zapraszać`);
   });
 
   // „?” objaśnia kanister i skrzynię w klockach tylko tam, gdzie są. Wskaźniki i łyżki rysuje sama gra, także na karcie startowej.
@@ -587,45 +638,37 @@ export async function diggingFlow(browser, {attachKidsEnv, startGame, assert}) {
     }
   });
 
-  // Zapis sprzed „Wykopów”: nic nie ginie, a pierwszy brak to pierwsza krótka plansza.
+  // Stare zapisy (wymyślone): sprzed „Wykopów” i z trasy 43 plansz. Zaliczone zostaje zaliczone, zużyta podpowiedź zużyta,
+  // z listy otwiera się wszystko, a gra zaczyna od pierwszej niezaliczonej planszy na nowej trasie.
   async function oldSave() {
     const old = {lang:"pl",level:9,last:9,done:[1,2,3,4,5,6,7,8],hints:{"5":2,"6":1},hintsAtWin:{"5":1}};
-    const save = await play({state:old},async ({page,at,dig,board,badge,pick}) => {
-      const label = (await page.textContent("#btnLevels")).trim(), {n} = await at();
-      assert(n===14 && label==="1/43",`Stary zapis powinien otworzyć pierwszy wykop jako 1/43, a otwiera ${n} jako ${label}`);
-      await page.click("#btnLevels");
-      const list = await page.locator("#pickerGrid button").evaluateAll(all => all.map(b => [+b.dataset.level,b.classList.contains("done")]));
-      assert(list.map(([n]) => n).join()===[...ROUTE,13].join() && list.filter(([,done]) => done).map(([n]) => n).sort((a,b) => a-b).join()===old.done.join(),
-        "Lista plansz ma złą kolejność albo zgubiła zaliczone: "+JSON.stringify(list));
-      await page.click("#btnPickerClose");
-      for (const [n,left] of [[5,0],[6,1],[14,2]]) {
-        await pick(n);
-        assert(await badge()==="💡"+left,`Na planszy ${n} powinno zostać podpowiedzi: ${left}, jest ${await badge()}`);
-      }
-      const {first,solve} = await board(14);
-      await dig(solve().path,first);
-      await page.click("#btnNext");
-      assert((await at()).n===15,"Po pierwszym wykopie powinien być drugi");
-    });
-    const extra = Object.keys(save).filter(key => ![...Object.keys(old),"courseSig"].includes(key));
-    assert(!extra.length && save.done.join()===[...old.done,14].join() && save.hints[5]===2 && save.hints[6]===1 && save.hintsAtWin[5]===1,
-      "Zapis zmienił kształt albo zgubił dane: "+JSON.stringify(save));
-    await play({state:{...save,level:8,last:8}},async ({at,look}) => {
-      assert((await at()).n===8 && await look(() => store.done.length)===9,"Powtórka wybrana z listy nie przetrwała wyjścia z gry: "+(await at()).n);
-    });
-    // Zapis z trasy 42 plansz: czeka nowa plansza 44, a po niej ta, na której dziecko stało. Podpowiedzi się nie odnawiają.
-    const recent = {lang:"pl",level:19,last:19,done:[14,15,16,17,1,2,18],hints:{"18":2,"19":1},hintsAtWin:{"18":2},courseSig:"42:14ybsez"};
-    const kept = await play({state:recent},async ({page,at,dig,board,badge,pick}) => {
-      const label = (await page.textContent("#btnLevels")).trim(), {n} = await at();
-      assert(n===44 && label==="4/43",`Zapis z 42 planszami powinien otworzyć 44 jako 4/43, a otwiera ${n} jako ${label}`);
-      const {first,solve} = await board(44);
-      await dig(solve().path,first);
-      await page.click("#btnNext");
-      assert((await at()).n===19 && await badge()==="💡1",`Po planszy 44 powinna wrócić 19 z jedną podpowiedzią, a jest ${(await at()).n} i ${await badge()}`);
-      await pick(18);
-      assert(await badge()==="💡0","Zużyte podpowiedzi na 18 wróciły: "+await badge());
-    });
-    assert(kept.done.join()===[...recent.done,44].join() && kept.hints[18]===2 && kept.hints[19]===1 && kept.hintsAtWin[18]===2,"Zapis z 42 planszami zgubił dane: "+JSON.stringify(kept));
+    const recent = {lang:"pl",level:26,last:26,done:[14,15,16,44,17,1,2,18,19,3,20,21,4,22,23,5,24,25],hints:{"5":2,"26":2,"4":1},hintsAtWin:{"5":2},courseSig:"43:gm17ji"};
+    for (const [raw,start,badges] of [[old,14,[[5,0],[6,1],[14,2]]],[recent,45,[[26,0],[5,0],[4,1],[12,2],[45,2]]]]) {
+      const save = await play({state:raw},async ({page,at,dig,board,badge,pick}) => {
+        const shown = async () => (await page.textContent("#btnLevels")).trim();
+        assert((await at()).n===start && await shown()===stepOf(start)+"/"+ROUTE.length,`Stary zapis powinien otworzyć planszę ${start} jako ${stepOf(start)}/${ROUTE.length}, a otwiera ${(await at()).n} jako ${await shown()}`);
+        await page.click("#btnLevels");
+        const list = await page.locator("#pickerGrid button").evaluateAll(all => all.map(b => [+b.dataset.level,b.classList.contains("done"),b.disabled]));
+        assert(list.map(([n]) => n).join()===[...ROUTE,13].join() && !list.some(([,,shut]) => shut),"Lista plansz ma złą kolejność albo coś zamyka: "+JSON.stringify(list));
+        assert(list.filter(([,done]) => done).map(([n]) => n).sort((a,b) => a-b).join()===[...raw.done].sort((a,b) => a-b).join(),"Lista zgubiła zaliczone plansze: "+JSON.stringify(list));
+        await page.click("#btnPickerClose");
+        for (const [n,left] of badges) {
+          await pick(n);
+          assert((await at()).n===n && await badge()==="💡"+left,`Na planszy ${n} powinno zostać podpowiedzi: ${left}, jest ${await badge()}`);
+        }
+        const {first,solve} = await board(start);
+        await dig(solve().path,first);
+        await page.click("#btnNext");
+        const next = ROUTE.find(n => n!==start && !raw.done.includes(n));
+        assert((await at()).n===next,`Po planszy ${start} powinna czekać ${next}, a jest ${(await at()).n}`);
+      });
+      const extra = Object.keys(save).filter(key => ![...Object.keys(old),"courseSig"].includes(key));
+      assert(!extra.length && save.done.join()===[...raw.done,start].join() && Object.entries(raw.hints).every(([n,used]) => save.hints[n]===used) && save.hintsAtWin[5]===raw.hintsAtWin[5],
+        "Zapis zmienił kształt albo zgubił dane: "+JSON.stringify(save));
+      await play({state:{...save,level:8,last:8}},async ({at,look}) => {
+        assert((await at()).n===8 && await look(() => store.done.length)===raw.done.length+1,"Powtórka wybrana z listy nie przetrwała wyjścia z gry: "+(await at()).n);
+      });
+    }
   }
 
   // Palcem: rezygnacja, wysoka burta, pełna łyżka daleko od wywrotki, dotknięta ziemia i obrót telefonu.
@@ -703,26 +746,86 @@ export async function diggingFlow(browser, {attachKidsEnv, startGame, assert}) {
     assert((await at()).hold.join()==="*","Wąska łyżka powinna zmieścić się obok przewodu");
   });
 
-  // Misje 10–12 prowadzi się tym samym gestem: ciągnę łyżkę, a potem jej dotykam.
-  const missions = () => play({state:without(10,11,12)},async ({page,events,wait,at,lead,tapBucket,press,pick}) => {
-    const fit = async (part, slot) => { await press(part); await press(slot); };
-    const carry = async (...stops) => { await tapBucket(); await lead(stops); await tapBucket(); await wait(900); };
-    const ready = {
-      10:async () => { await fit("loose","coupler"); await carry([224,170],[384,170]); },
-      11:async () => { await lead([[222,225]]); await carry([222,120],[384,120],[384,185]); },
-      12:async () => { await press("vent"); await fit("oil","inlet"); await fit("check","valve"); await fit("s8","spring"); await carry([224,120],[384,120],[384,200]); }
+  // Misje jedna po drugiej, także te sprzed zmiany: najkrótszą drogę z modelu oleju przechodzi prawdziwy palec.
+  const missions = (ids, viewport) => play({viewport,state:without(...ids)},async ({page,events,look,wait,finger,at,place,press,lead,tapBucket,logged}) => {
+    const slots = {oil:"inlet",hose:"coupler",check:"valve",c:"cylinder",s:"spring"}, taps = {"bąbel":"vent","zielony":"route","czerwony":"drain"};
+    const spots = {"kopiec":[222,225],"góra":[222,120],"nad celem":[384,120],"nisko":[384,192]};
+    const act = async gesture => {
+      const [what,level] = gesture.split(" ");
+      if (what==="łyżka") { await tapBucket(); await wait(900); }
+      else if (spots[gesture]) await lead([spots[gesture]]);
+      else if (what==="tłok") {
+        const [x,y] = await place("pump"), way = await look(to => k*(to-s.stroke),31*level);
+        await finger("touchStart",[x,y]);
+        for (const part of [.5,1]) await finger("touchMove",[x,y+way*part]);
+        await wait(100);
+        await finger("touchEnd");
+        await wait(100);
+      } else if (taps[what]) {
+        while (level && await look(low => s.lifts[s.route].h>low+1,level*124/16)) await wait(100);
+        await press(taps[what]);
+      } else { await press(gesture); await press(slots[gesture] ?? slots[gesture[0]]); }
     };
-    for (const n of [10,11,12]) {
-      await pick(n);
-      await ready[n]();
-      const win = events.levels.at(-1);
-      assert(win?.level===n && win.success && !win.mistakes,`Misja ${n} nie przeszła wspólnym gestem: `+JSON.stringify({win,stan:await at()}));
+    for (const id of ids) {
+      const {n} = await at(), job = await look(id => MISSIONS[id],id), {path = []} = workshop(job).solve() ?? {};
+      assert(n===id,`Po kolei powinna być misja ${id}, a jest ${n}`);
+      for (const gesture of path) await act(gesture);
+      await wait(100);
+      const end = await look(() => ({won:s.won,wysoko:s.lifts.map(l => l.h),olej:s.oil,tłok:s.stroke})), win = events.levels.at(-1);
+      assert(end.won && win?.level===id && win.success && !win.mistakes,`Misja ${id}: droga z modelu (${path.join(", ")}) nie wygrywa: `+JSON.stringify({end,win}));
       await page.click("#btnNext");
       await wait(100);
     }
+    // Rodzic czyta z dziennika miejsce na trasie, to samo, które dziecko widzi na ekranie.
+    const practice = await look(ids => ids.filter(n => MISSIONS[n].practice),ids), starts = logged("level_start").slice(0,ids.length);
+    const wrong = starts.filter(({level,step,scored,practice:easy},i) => level!==ids[i] || step!==stepOf(level) || scored===easy || easy!==practice.includes(level));
+    assert(!wrong.length,"Wejście na planszę ma podawać miejsce na trasie i to, czy gra ją ocenia: "+JSON.stringify(wrong));
   });
 
-  // Każda plansza na każdym ekranie: wykop, maszyna i wskaźniki w kadrze, w łyżkę i przyciski da się trafić.
+  // Na planszy „zobacz” nowość woła dotykiem, a naturalny pierwszy gest zawsze coś pokazuje.
+  const novelties = () => play({},async ({page,look,wait,place,press,ring,stirs,finger,pick,said}) => {
+    const wrong = [], calls = await look(() => Object.fromEntries(PATH.filter(n => MISSIONS[n]?.calls).map(n => [n,MISSIONS[n].calls])));
+    const lit = async id => ring(await place(id),id==="pump" ? [28,40] : [20,36],RING);
+    for (const [n,ids] of Object.entries(calls)) {
+      await pick(n);
+      for (const id of ids) if (await lit(id)<.4) wrong.push(`${n}: ${id} nie woła`);
+    }
+    // Skrzynia stoi już na kresce, a dziecko i tak pompuje: ładunek drży, więc widać, że wyżej nie pojedzie.
+    await pick(55);
+    const [x,y] = await place("pump"), box = await look(() => [view.x+k*192,view.y+k*(base-s.lifts[0].h-60),k*80,k*56]), calm = await stirs(box);
+    await finger("touchStart",[x,y]);
+    for (const down of [20,40,60]) await finger("touchMove",[x,y+down]);
+    const shaken = await stirs(box);
+    await finger("touchEnd");
+    if (calm>.005 || shaken<.02 || await look(() => s.mistakes)) wrong.push(`55: pompowanie ładunku, który już stoi na kresce, nic nie pokazuje (${calm}, potem ${shaken}) albo liczy się jako pomyłka`);
+    await press("route");
+    await wait(100);
+    if (await lit("route")>.3) wrong.push("55: obrócony kurek nadal woła");
+    // Cel i obie podpowiedzi każdej misji to całe zdania w obu językach.
+    const mute = await look(() => PATH.filter(n => MISSIONS[n]).flatMap(n => [goalKey(n),...tipsOf(n)].filter(key => !LINES.pl[key] || !LINES.en[key]).map(key => n+" "+key)));
+    if (mute.length) wrong.push("bez zdania: "+mute);
+    await pick(50);
+    for (let i=0; i<2; i++) await page.click("#btnHint");
+    if (!said("Odkręć niebieski korek.")) wrong.push("50: druga podpowiedź nie mówi o korku");
+    // Nic nie milczy: dotknięte gniazdo, część, uchwyt albo łyżka bez siły odzywają się i coś zmieniają na ekranie.
+    // Porównujemy tę samą chwilę z dotknięciem i bez niego, więc samo pulsowanie zaproszeń się nie liczy.
+    for (const n of [...Object.keys(calls).map(Number),10,63,64]) for (const id of await look(n => { load(n,false); return [...new Set(targets.map(t => t.id))]; },n)) {
+      await look(n => load(n,false),n);
+      await wait(100);
+      const heard = await look(() => window.tones);
+      let seen = 0;
+      await press(id);
+      if (await look(() => window.tones)===heard) wrong.push(`${n}: dotknięte „${id}” milczy`);
+      for (let i=0; i<3; i++) {
+        await page.clock.fastForward(30);
+        seen = Math.max(seen,await look(n => { const all = [0,0,W,H], touched = s; remember(all,"touch"); load(n,false); draw(); const {changed} = motion(all,"touch"); s = touched; return changed; },n));
+      }
+      if (seen<.001) wrong.push(`${n}: po dotknięciu „${id}” nic nie widać (${seen.toFixed(4)})`);
+    }
+    assert(!wrong.length,wrong.join("; "));
+  });
+
+  // Każda plansza na każdym ekranie: wykop, maszyna i wskaźniki w kadrze, w łyżkę, części i przyciski da się trafić.
   const layout = () => play({},async ({page,look,turn}) => {
     const wrong = [];
     for (const viewport of [TALL,NARROW,WIDE]) {
@@ -742,28 +845,66 @@ export async function diggingFlow(browser, {attachKidsEnv, startGame, assert}) {
         if (parts.length!==(s.dig.wide ? 2 : 0) || parts.some(t => t.x<shelf.x+24 || t.y<shelf.y+24 || t.x>W-24 || t.y>H-24)) bad.push("łyżki na półce: "+parts.length);
         return bad.map(text => `${W}×${H}, plansza ${id}: ${text}`);
       }),BOARDS));
-      for (const [open,close,all] of [["#btnLevels","#btnPickerClose","#pickerGrid button"],["#btnHelp","#btnHelpPlay","#helpLegend button"]]) {
-        await look(() => load(30));
-        await page.click(open);
-        const small = await page.locator(all).evaluateAll(all => all.map(b => b.getBoundingClientRect()).filter(b => b.width<44 || b.height<44 || b.left<0 || b.right>innerWidth).length);
-        const cut = await page.locator("dialog[open]").evaluate(box => box.scrollHeight>box.clientHeight);
-        if (cut) wrong.push(`${viewport.width}×${viewport.height}: okno ${open} trzeba przewijać`);
-        if (small) wrong.push(`${viewport.width}×${viewport.height}: ${small} przycisków w ${open} jest za małych albo poza ekranem`);
-        await page.click(close);
-      }
+      wrong.push(...await look(ids => ids.flatMap(id => {
+        load(id);
+        const right = W-(shelf.wide ? shelf.w : 0), foot = H-(shelf.wide ? 0 : shelf.h);
+        return targets.filter(t => t.id!=="load" && (t.x<20 || t.y<20 || t.x>(t.part ? W : right)-20 || t.y>(t.part ? H : foot)-20)).map(t => `${W}×${H}, misja ${id}: „${t.id}” poza ekranem`);
+      }),MISSIONS));
+      await look(() => load(30));
+      await page.click("#btnHelp");
+      const small = await page.locator("#helpLegend button").evaluateAll(all => all.map(b => b.getBoundingClientRect()).filter(b => b.width<44 || b.height<44 || b.left<0 || b.right>innerWidth).length);
+      if (await page.locator("dialog[open]").evaluate(box => box.scrollHeight>box.clientHeight)) wrong.push(`${viewport.width}×${viewport.height}: pomoc trzeba przewijać`);
+      if (small) wrong.push(`${viewport.width}×${viewport.height}: ${small} przycisków w pomocy jest za małych albo poza ekranem`);
+      await page.click("#btnHelpPlay");
     }
     assert(!wrong.length,wrong.join("; "));
   });
 
-  const list = () => play({},async ({page,look}) => {
-    const first = await look(() => s.n);
-    await page.click("#btnLevels");
-    const many = await page.locator("#pickerGrid button").count();
-    assert(first===14 && many===44,`Na początku trasy powinien czekać pierwszy „Wykop”, a na liście 43 plansze i warsztat. Jest plansza ${first} i ${many} pozycji`);
+  // Lista plansz: rozdział to rząd z obrazkiem, a do ostatniego rzędu dojeżdża się palcem.
+  const list = () => play({},async ({page,look,wait,turn,finger,tap,at}) => {
+    assert((await at()).n===14,"Na początku trasy powinien czekać pierwszy „Wykop”, a jest plansza "+(await at()).n);
+    for (const viewport of [TALL,NARROW,WIDE]) {
+      await turn(viewport);
+      await look(() => load(14));
+      await page.click("#btnLevels");
+      const size = `${viewport.width}×${viewport.height}: `, box = sel => page.locator(sel).boundingBox(), grid = await box("#pickerGrid"), close = await box("#btnPickerClose");
+      const rows = await page.locator("#pickerGrid .chapter").evaluateAll(all => all.map(row => {
+        const art = row.querySelector("canvas"), drawn = art?.getContext("2d").getImageData(0,0,art.width,art.height).data.filter((v,i) => i%4===3 && v>200).length;
+        const ids = [...row.querySelectorAll("button")], small = ids.filter(b => { const {width,height,left,right} = b.getBoundingClientRect(); return width<44 || height<44 || left<0 || right>innerWidth; });
+        return {ids:ids.map(b => +b.dataset.level),steps:ids.map(b => parseInt(b.textContent)),small:small.length,drawn:drawn/art?.width/art?.height || 0,look:art?.toDataURL()};
+      }));
+      assert(JSON.stringify(rows.map(row => row.ids))===JSON.stringify(CHAPTERS),size+"rzędy listy to nie rozdziały trasy: "+JSON.stringify(rows.map(row => row.ids)));
+      assert(rows.flatMap(row => row.steps).every((step,i) => step===i+1),size+"numery na liście nie idą po kolei: "+rows.flatMap(row => row.steps));
+      assert(rows.every(row => row.drawn>.12) && new Set(rows.map(row => row.look)).size===CHAPTERS.length,size+"rozdział bez własnego obrazka: "+rows.map(row => row.drawn.toFixed(2)));
+      assert(!rows.some(row => row.small),size+"plansze na liście są za małe albo wychodzą za ekran");
+      assert(close.y>=grid.y+grid.height || close.y+close.height<=grid.y,size+"przycisk zamknięcia zasłania listę");
+      assert(!(viewport===WIDE ? Math.min(grid.y,close.y)<56 : grid.x<68 && grid.y<56),size+"lista wchodzi pod przycisk Wstecz");
+      // Palec przesuwa listę, aż ostatnia plansza stanie w całości między górą listy a przyciskiem zamknięcia.
+      const last = page.locator(`#pickerGrid [data-level="${ROUTE.at(-1)}"]`), x = grid.x+grid.width/2;
+      const inside = async () => { const b = await last.boundingBox(); return b.y>=grid.y-1 && b.y+b.height<=grid.y+grid.height+1; };
+      for (let i=0; i<12 && !await inside(); i++) {
+        await finger("touchStart",[x,grid.y+grid.height-12]);
+        for (let q=1; q<=6; q++) { await finger("touchMove",[x,grid.y+grid.height-12-(grid.height-24)*q/6]); await new Promise(done => setTimeout(done,16)); }
+        await finger("touchEnd");
+        await new Promise(done => setTimeout(done,250));
+      }
+      assert(await inside(),size+"do ostatniej planszy nie da się dojechać palcem");
+      const b = await last.boundingBox();
+      await tap([b.x+b.width/2,b.y+b.height/2]);
+      assert((await at()).n===ROUTE.at(-1),size+"dotknięta ostatnia plansza się nie otwiera");
+      // Lista otwiera się tam, gdzie dziecko jest, a nagłówek pokazuje obrazek rozdziału.
+      await page.click("#btnLevels");
+      assert(await inside(),size+"po otwarciu listy nie widać bieżącej planszy");
+      const head = await page.locator("#chapter canvas").evaluate(art => art.toDataURL());
+      assert(head===rows.at(-1).look,size+"nagłówek nie pokazuje obrazka rozdziału");
+      await page.click("#btnPickerClose");
+      await wait(100);
+    }
   });
   const jobs = [
-    () => route(BOARDS.slice(23),WIDE), () => route(BOARDS.slice(16,23),NARROW), () => route(BOARDS.slice(9,16),TALL), () => route(BOARDS.slice(0,9),NARROW),
-    list, firstTap, dry, pipe, rules, gestures, hints, oldSave, heavy, buckets, obstacles, missions, firstSteps, layout, sideways, spare, bulbs, invites, help,
+    () => route(BOARDS.slice(27),WIDE), () => route(BOARDS.slice(18,27),NARROW), () => route(BOARDS.slice(9,18),TALL), () => route(BOARDS.slice(0,9),NARROW),
+    curve, () => missions(MISSIONS.slice(0,15),NARROW), () => missions(MISSIONS.slice(15),TALL), () => missions(MISSIONS.filter(n => n>47),WIDE),
+    list, firstTap, dry, pipe, rules, gestures, hints, oldSave, heavy, buckets, obstacles, novelties, firstSteps, layout, sideways, spare, bulbs, invites, help,
   ];
   const problems = [];
   await Promise.all(Array.from({length:5}, async () => {
@@ -772,5 +913,5 @@ export async function diggingFlow(browser, {attachKidsEnv, startGame, assert}) {
     }
   }));
   assert(!problems.length,"\n  "+problems.sort().join("\n  "));
-  return "31 wykopów wygranych palcem, ruch w bok za gestem, spokojny start, zapas paliwa, przeszkody, przeciążenie, podpowiedzi, pomoc, stary zapis i układ w 3 rozmiarach";
+  return `${CHAPTERS.length} rozdziałów z łagodną krzywą, ${BOARDS.length} wykopów i ${MISSIONS.length} misji wygranych palcem, gracze na ślepo, zapas paliwa, przeszkody, podpowiedzi, pomoc, lista, stare zapisy i układ w 3 rozmiarach`;
 }

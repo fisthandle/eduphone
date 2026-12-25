@@ -7,6 +7,7 @@
 <title>Zmień Regułę i Rytm</title>
 <link rel="stylesheet" href="/_shared/kids-studio.css">
 <script src="/_shared/kids-start.js" data-pictures="🟡 🟦 🧺"></script>
+<script src="boards.js"></script>
 <style>
 * { box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent }
 [hidden] { display:none !important }
@@ -48,14 +49,14 @@ article { width:min(100%,470px); max-height:100%; min-height:0; display:grid; ga
   grid-template-rows:auto minmax(0,1fr) auto; padding:12px 12px 16px; background:#fff4d8;
   border:3px solid #e8b169; border-radius:24px; text-align:center }
 h2 { font-size:22px; margin:0 }
-#top { display:flex; align-items:center; justify-content:center; gap:8px }
-#top h2 { flex:1 }
-#top button { flex:0 1 104px; font-size:16px; white-space:nowrap }
-#top button.current { color:white; background:#237557 }
 #options { display:grid; gap:6px; padding:3px 4px 5px; grid-template-columns:repeat(4,minmax(0,1fr)); overflow:auto }
 #options button { font-size:18px }
 #options button.done { background:#c5ead2 }
 #options button.current,#play { color:white; background:#238555 }
+#options.levels { grid-template-columns:32px minmax(0,1fr); align-items:center }
+#options.levels span { font-size:20px; overflow-wrap:anywhere; line-height:1.1 }
+#options.levels div { display:grid; gap:5px; grid-template-columns:repeat(auto-fill,minmax(44px,1fr)) }
+#options.levels button { padding:0; font-size:17px }
 #options.legend { grid-template-columns:repeat(2,minmax(0,1fr)) }
 #options.legend button { font-size:14px; text-align:left }
 #options.winText { display:block; font-size:20px }
@@ -68,9 +69,9 @@ h2 { font-size:22px; margin:0 }
   main { margin:5px 5px 5px 0 }
 }
 @media (max-height:460px) {
-  article { gap:5px; padding:6px 10px 10px; width:min(100%,650px) }
+  article { gap:5px; padding:6px 10px 10px; width:min(100%,712px) }
   #options.legend { grid-template-columns:repeat(4,minmax(0,1fr)) }
-  #options.levels { grid-template-columns:repeat(8,minmax(0,1fr)) }
+  #options.levels { grid-template-columns:repeat(2,32px minmax(0,1fr)) }
   h2 { font-size:18px }
 }
 </style>
@@ -91,7 +92,7 @@ h2 { font-size:22px; margin:0 }
 </main>
 <div id="veil" hidden>
   <article role="dialog" aria-modal="true" aria-labelledby="heading">
-    <div id="top"><button id="rulesTab" hidden>🔔 1–16</button><h2 id="heading"></h2><button id="tablesTab" hidden>▦ 17–48</button></div>
+    <h2 id="heading"></h2>
     <div id="options"></div>
     <button id="play"></button>
   </article>
@@ -123,6 +124,7 @@ const LINES = {
     introEcho: "Posłuchaj i zapamiętaj instrumenty. Potem zagraj tak samo.",
     introBack: "Posłuchaj i zagraj od końca. Zacznij od ostatniego dźwięku.",
     introDrum: "Bębenek próbuje cię zmylić. Powtórz po kolei tylko pozostałe instrumenty.",
+    dualTwo: "Zapamiętaj dwa dźwięki. Posortuj dwie karty. Potem zagraj melodię z pamięci.",
     dual: "Zapamiętaj trzy dźwięki. Posortuj cztery karty. Potem zagraj melodię z pamięci.",
     dualBack: "Zapamiętaj trzy dźwięki. Posortuj cztery karty. Potem zagraj melodię od końca.",
     introFree: "Wymyśl własną melodię albo otwórz warsztat i zmieniaj regułę sortowania.",
@@ -165,6 +167,7 @@ const LINES = {
     introEcho: "Listen and remember the instruments. Then play them in the same order.",
     introBack: "Listen and play in reverse. Start with the last sound.",
     introDrum: "Ignore the drum. Play the other instruments in order.",
+    dualTwo: "Remember two sounds. Sort two cards. Then play the tune from memory.",
     dual: "Remember three sounds. Sort four cards. Then play the tune from memory.",
     dualBack: "Remember three sounds. Sort four cards. Then play the tune in reverse.",
     introFree: "Make up a tune or open the workshop and change the sorting rule.",
@@ -200,35 +203,27 @@ function conflict(count,rule="color",target=Math.floor(Math.random()*count)) {
   const distractor = (target+1+Math.floor(Math.random()*(count-1)))%count;
   return {[rule]:target,[other(rule)]:distractor};
 }
-function deck(level,count) {
-  const first = level === 2 ? "shape" : level <= 3 ? "color" : pick(["color","shape"]);
-  const framed = level === 7 || level === 8;
-  const dual = level === 14 || level === 15;
-  const switches = dual ? [2] : level < 3 || framed ? [] : level < 5 ? [3] : [3,6];
-  const inhibit = level === 6 || level === 8;
-  const n = dual ? 4 : level <= 2 ? 5 : level <= 4 || inhibit ? 6 : 8;
-  // Include both rules on ordinary trials, independent of the four STOP trials.
-  const rules = framed ? shuffle(Array.from({length:n},(_,i) => i%2 ? "color" : "shape")) : [];
+function deck({bins,cards:n,rule=pick(["color","shape"]),bell=[],stops=0,frames,tunes}) {
+  // Include both rules on ordinary trials, independent of the STOP trials.
+  const rules = Array.isArray(frames) ? frames : shuffle(Array.from({length:n},(_,i) => i%2 ? "color" : "shape"));
   // A repeated bin and a different bin rule out constant and cyclic tapping.
-  const pair = conflict(count);
+  const pair = conflict(bins);
   const opening = shuffle([pair.color,pair.shape,pick([pair.color,pair.shape])]);
   const cards = [];
-  let rule = first;
   for (let i=0;i<n;i++) {
-    const change = switches.includes(i);
+    const change = bell.includes(i);
     if (change) rule = other(rule);
-    if (framed) rule = rules[i];
-    const card = change ? {...cards[i-1].card} : conflict(count,rule,dual ? undefined : opening[i]);
+    if (frames) rule = rules[i];
+    const card = change ? {...cards[i-1].card} : conflict(bins,rule,tunes ? undefined : opening[i]);
     cards.push({card,rule});
   }
-  if (inhibit) {
-    for (const i of shuffle([1,2,3,4,5,6]).slice(0,4).sort((a,b)=>b-a))
-      cards.splice(i,0,{card:conflict(count),rule:cards[i-1].rule,stop:true});
-  }
+  // Pierwszy w życiu STOP jest zawsze na drugiej karcie, następne wypadają gdziekolwiek poza początkiem.
+  const spots = stops === 1 ? [1] : shuffle(cards.map((_,i) => i+1)).slice(0,stops);
+  for (const i of spots.sort((a,b)=>b-a)) cards.splice(i,0,{card:conflict(bins),rule:cards[i-1].rule,stop:true});
   return cards;
 }
-function tune(length,ignoreDrum) {
-  const ids = ignoreDrum ? [0,1,3,4] : [0,1,2,3,4];
+function tune(length,drums) {
+  const ids = drums ? [0,1,3,4] : [0,1,2,3,4];
   const notes = [];
   for (let i=0;i<length;i++) {
     // Different endpoints make the direction audible even in a three-note phrase.
@@ -237,22 +232,18 @@ function tune(length,ignoreDrum) {
     const nextInLine = i === 2 ? (2*notes[1]-notes[0]+5)%5 : -1;
     notes.push(pick(choices.filter(id => id !== nextInLine)));
   }
-  if (ignoreDrum) {
-    notes.splice(3,0,2);
-    notes.splice(pick([0,1,2]),0,2);
-  }
+  if (drums) for (const at of drums > 1 ? [3,pick([0,1,2])] : [length-1]) notes.splice(at,0,2);
   return notes;
 }
 function challenge(level) {
-  if (level > 16) return {scored:true,practice:level < 21,count:0,cards:[],tunes:[]}; // tabelka; cztery pierwsze na rozgrzewkę
-  const count = level < 4 || level === 14 ? 2 : 3;
-  const dual = level === 14 || level === 15;
-  const lengths = {9:[3,4],10:[5],11:[3],12:[4],13:[4],14:[3],15:[3]};
+  const spec = ROUNDS[level];
+  if (!spec) return {scored:level !== WORKSHOP,practice:level > WORKSHOP && level < 21,count:3,cards:[],tunes:[]}; // cztery pierwsze tabelki na rozgrzewkę
+  const {bins,cards,tunes=[],drums,back,frames,stops,bell,sign,practice} = spec;
   return {
-    scored:level !== 16, count, dual, reverse:[11,12,15].includes(level),
-    framed:[7,8].includes(level), inhibit:[6,8].includes(level),
-    cards:level <= 8 || dual ? deck(level,count) : [],
-    tunes:(lengths[level] || []).map(n => tune(n,level === 13))
+    scored:true, practice, count:bins, dual:!!cards && tunes.length > 0, reverse:!!back, drums,
+    framed:!!frames, inhibit:!!stops, bell:!!bell, sign,
+    cards:cards ? deck(spec) : [],
+    tunes:tunes.map(n => tune(n,drums))
   };
 }
 </script>
@@ -288,7 +279,6 @@ const KB = {
 window.KIDS_STUDIO_CFG = { gameId:"zmien-regule", lang:"pl-PL", quietPerTap:true };
 </script>
 <script src="/_shared/kids-studio.js"></script>
-<script src="boards.js"></script>
 <script src="table.js"></script>
 <script>
 "use strict";
@@ -296,24 +286,19 @@ const $ = id => document.getElementById(id);
 const stage = $("stage"), canvas = $("scene");
 let ctx = canvas.getContext("2d");
 const MAX_HINTS = 2;
-// Numery w zapisie i raportach są stałe: 16 to warsztat, a tabelki mają 17–48. Trasa przeplata je z resztą.
-const WORKSHOP = 16, FIRST_TABLE = 17, LAST = WORKSHOP+TABLES.length;
-const SCORED = Array.from({length:LAST},(_,i) => i+1).filter(n => n !== WORKSHOP);
-const ROUTE = [1,2,3,4,17,18,19,5,20,21,22,6,23,24,25,7,26,27,28,8,29,30,31,9,32,33,34,10,35,36,37,11,38,39,
-  12,40,41,13,42,43,14,44,45,15,46,47,48];
 const raw = KB.load();
 const state = {
-  level: raw.level === WORKSHOP || SCORED.includes(raw.level) ? raw.level : 1,
+  level: raw.level === WORKSHOP || PATH.includes(raw.level) ? raw.level : 1,
   lang: raw.lang === "en" ? "en" : "pl",
-  done: SCORED.filter(n => Array.isArray(raw.done) && raw.done.includes(n)),
+  done: PATH.filter(n => Array.isArray(raw.done) && raw.done.includes(n)),
   hintsAtWin: raw.hintsAtWin,
   courseSig: raw.courseSig,
-  hints: Object.fromEntries(SCORED.map(n => [n, Math.max(0,Math.min(MAX_HINTS,raw.hints?.[n] | 0))]))
+  hints: Object.fromEntries(PATH.map(n => [n, Math.max(0,Math.min(MAX_HINTS,raw.hints?.[n] | 0))]))
 };
 const t = key => LINES[state.lang][key];
 const say = key => KB.speak(t(key),KIDS_STUDIO_CFG.lang);
 const guard = KidsAdaptive.createConfidenceGuard();
-const course = KidsCourse.track(state,SCORED,state.done);
+const course = KidsCourse.track(state,PATH,state.done);
 let round, phase, phrase, index, moves, mistakes, started, dialog, nextLevel;
 let delivery, drag, held, hintUntil, changeUntil, missUntil, arrived, playing, playbackTimer, played;
 let trying, introduced = 0;
@@ -324,29 +309,34 @@ const notes = () => round.tunes[phrase];
 const log = (action,detail={}) => KB.logAction(action,
   {level:state.level,scored:round.scored && !round.practice,...(round.practice && {practice:true}),...detail});
 function after(level) {
-  const left = ROUTE.filter(n => !state.done.includes(n)), at = ROUTE.indexOf(level);
-  const next = left.find(n => ROUTE.indexOf(n) > at) ?? left[0] ?? ROUTE[at+1] ?? WORKSHOP;
+  const next = course.next(level) ?? PATH[stepOf(level)] ?? WORKSHOP;
   // Do tabelek wchodzi się zawsze przez pierwszą, bo ona pokazuje zasadę.
-  return next > WORKSHOP && left.includes(FIRST_TABLE) ? FIRST_TABLE : next;
+  return TABLES[next] && !state.done.includes(FIRST_TABLE) ? FIRST_TABLE : next;
+}
+// Łatwiejsza plansza tego samego rodzaju (karty albo melodie): poprzednia w rozdziale, a z pierwszej początek wcześniejszego rozdziału.
+function easierThan(level) {
+  const kind = n => ROUNDS[n] && !ROUNDS[n].tunes, at = CHAPTERS.findIndex(([,boards]) => boards.includes(level));
+  const boards = CHAPTERS[at][1], i = boards.indexOf(level);
+  return boards[i-1] ?? CHAPTERS.slice(0,at).findLast(([,[first]]) => kind(first) === kind(level))?.[1][0];
 }
 function intro() {
   if (!round.scored) return "introFree";
   if (tabling()) return table.goal;
-  if (round.dual) return round.reverse ? "dualBack" : "dual";
+  if (round.dual) return round.reverse ? "dualBack" : round.cards.length < 3 ? "dualTwo" : "dual";
   if (round.framed) return round.inhibit ? "framesStop" : "frames";
-  if (round.inhibit) return "introStop";
   if (sorting()) {
+    const {rule} = step() || round.cards.at(-1);
     if (state.level === 1) return "first";
-    if (state.level === 2) return "shape";
-    return state.level >= 5 ? "memory" : "switchIntro";
+    if (!round.bell) return !round.inhibit ? rule : rule === "color" ? "stopColor" : "stopShape";
+    return round.inhibit ? "introStop" : round.sign ? "memory" : "switchIntro";
   }
-  if (state.level === 13) return "introDrum";
+  if (round.drums) return "introDrum";
   return round.reverse ? "introBack" : "introEcho";
 }
 function instruction() {
   if (phase === "free") return "playFree";
   if (phase === "listen") return round.dual ? "remember" : "listen";
-  if (state.level === 13) return "ignore";
+  if (round.drums) return "ignore";
   return round.reverse ? "backward" : "forward";
 }
 
@@ -439,7 +429,7 @@ function listen(delay=0) {
 function beginEcho() {
   phase = "echo";
   index = hintUntil = missUntil = 0;
-  const melody = notes().filter(id => state.level !== 13 || id !== 2);
+  const melody = notes().filter(id => !round.drums || id !== 2);
   round.answer = round.reverse ? melody.reverse() : melody;
   layout();
   say(instruction());
@@ -449,14 +439,14 @@ function hud() {
   document.documentElement.lang = state.lang;
   KIDS_STUDIO_CFG.lang = state.lang === "pl" ? "pl-PL" : "en-US";
   document.title = t("title");
-  $("lvlLabel").textContent = round.scored ? "▦ " + state.level + "/" + LAST : "🛠️ 16";
+  $("lvlLabel").textContent = round.scored ? "▦ " + stepOf(state.level) + "/" + PATH.length : "🛠️";
   $("langBtn").textContent = state.lang.toUpperCase();
   const left = MAX_HINTS - state.hints[state.level];
   $("hintBtn").hidden = !round.scored || phase === "listen";
   $("hintBtn").textContent = "💡" + (left || 0);
   $("hintBtn").setAttribute("aria-disabled",String(!left));
   for (const [id,key] of Object.entries({lvlLabel:"levels",langBtn:"lang",hintBtn:"hint",resetBtn:"reset",helpBtn:"help"}))
-    $(id).ariaLabel = t(key) + (id === "lvlLabel" ? " " + state.level : id === "hintBtn" && round.scored ? " " + left : "");
+    $(id).ariaLabel = t(key) + (id === "lvlLabel" && round.scored ? " " + stepOf(state.level) : id === "hintBtn" && round.scored ? " " + left : "");
   $("action").hidden = round.scored && (sorting() || (phase === "echo" && round.dual));
   $("action").textContent = round.scored ? (phase === "listen" ? "▶ "+t("listen") : "🔁 "+t("again"))
     : sorting() ? "♫ "+t("free") : "🛠️ "+t("workshop");
@@ -477,7 +467,7 @@ function announce(from, skipRepeat=false) {
   const rule = step().rule;
   showRule();
   if (from) log("rule_change",{from,to:rule,index});
-  if (from || state.level >= 5 && round.scored) sound(1,.8);
+  if (from || round.sign) sound(1,.8);
   let cue = state.level === 1 ? "first" : rule;
   if (round.framed) cue = intro();
   else if (!from && round.inhibit) cue = rule === "color" ? "stopColor" : "stopShape";
@@ -506,12 +496,12 @@ function start(level) {
   phrase = index = moves = mistakes = hintUntil = missUntil = changeUntil = 0;
   started = arrived = performance.now();
   KB.save(state);
-  // Na planszy 9 instrumentów można dotykać i ich słuchać aż do pierwszej melodii.
-  trying = level === 9;
-  if (level <= 8) beginSort();
-  else if (level > WORKSHOP) {
+  // Tam, gdzie instrumenty dopiero się przedstawiają, można ich dotykać i słuchać aż do pierwszej melodii.
+  trying = !!ROUNDS[level]?.meet;
+  if (round.cards.length && !round.dual) beginSort();
+  else if (TABLES[level]) {
     phase = "table";
-    openTable(TABLES[level-FIRST_TABLE]);
+    openTable(TABLES[level]);
     layout();
     if (!KidsStart.goal(t(intro()),state.lang,showMeeting)) showMeeting();
     KidsVoice.changedGoal(intro()); // po tabelkach sortownia i orkiestra znów podają swój cel
@@ -523,10 +513,10 @@ function start(level) {
     if (KidsStart.goal(t(intro()),state.lang,meet) || !meet) greet();
     else meet();
   }
-  log("level_start",{mode:round.dual ? "dual" : phase});
+  log("level_start",{mode:round.dual ? "dual" : phase,step:stepOf(level) || undefined});
 }
 let resumePlayback;
-function show(mode,tables=state.level>WORKSHOP) {
+function show(mode) {
   if (!dialog) resumePlayback = playing;
   drag?.cancel();
   silenceSequence();
@@ -540,23 +530,23 @@ function show(mode,tables=state.level>WORKSHOP) {
   options.className = "";
   $("heading").textContent = t(mode);
   $("play").textContent = "▶ " + t(mode === "help" ? "play" : mode === "win" ? "next" : "close");
-  $("rulesTab").hidden = $("tablesTab").hidden = mode !== "levels";
-  $("rulesTab").className = tables ? "" : "current";
-  $("tablesTab").className = tables ? "current" : "";
-  function add(label,fn,style="") {
+  function add(label,fn,style="",list=options) {
     const el = document.createElement("button");
     el.textContent = label;
     el.className = style;
     el.onclick = fn;
-    options.append(el);
+    list.append(el);
   }
   if (mode === "levels") {
     options.className = "levels";
-    for (let n=tables ? FIRST_TABLE : 1;n<=(tables ? LAST : WORKSHOP);n++) {
-      const done = state.done.includes(n);
-      add((n === 16 ? "🛠️ " : done ? "✓ " : "") + n, () => closeModal(n),
-        n === state.level ? "current" : done ? "done" : "");
+    for (const [icon,boards] of [...CHAPTERS,["🛠️",[WORKSHOP]]]) {
+      const head = document.createElement("span"), list = document.createElement("div");
+      head.textContent = icon;
+      options.append(head,list);
+      for (const n of boards) add(stepOf(n) || "♪", () => closeModal(n),
+        n === state.level ? "current" : state.done.includes(n) ? "done" : "",list);
     }
+    options.querySelector(".current").scrollIntoView({block:"center"});
   } else if (mode === "help") {
     options.className = "legend";
     KidsStart.replay(options, state.lang, () => say(intro()));
@@ -582,14 +572,14 @@ function show(mode,tables=state.level>WORKSHOP) {
     }
     say(intro());
   } else if (mode === "easy") {
-    const easier = [11,13].includes(state.level) ? 9 : state.level-1;
-    add("↘ " + easier, () => closeModal(easier));
+    const easier = easierThan(state.level);
+    add("↘ " + stepOf(easier), () => closeModal(easier));
     options.style.gridTemplateColumns = "1fr";
     say("howEasy");
   } else {
     options.className = "winText";
     options.textContent = t(sorting() || tabling() ? "niceSort" : "niceEcho");
-    $("play").textContent += "  " + (nextLevel === 16 ? "🛠️" : nextLevel);
+    $("play").textContent += "  " + (stepOf(nextLevel) || "🛠️");
   }
   if (mode !== "easy") options.style.gridTemplateColumns = "";
   $("play").focus();
@@ -622,21 +612,21 @@ function win() {
   nextLevel = after(level);
   show("win");
   KB.logLevel(level,true,mistakes,hints,moves,timeSec);
-  KB.report(state.done.length,state.done.length === SCORED.length);
+  KB.report(state.done.length,state.done.length === PATH.length);
 }
 function miss() {
   mistakes++;
   missUntil = performance.now()+900;
-  const easier = guard.recordMiss().bounceBack && ![1,9].includes(state.level);
+  const easier = guard.recordMiss().bounceBack && easierThan(state.level);
   if (sorting()) {
-    round.cards = deck(state.level,round.count);
+    round.cards = deck(ROUNDS[state.level]);
     // Seria zaczyna się od nowa, więc lektor powtarza jej regułę.
     if (KidsVoice.remind("miss")) KidsVoice.changedGoal("");
     beginSort(easier);
   } else {
     index = 0;
     phase = "listen";
-    if (round.dual) round.cards = deck(state.level,round.count);
+    if (round.dual) round.cards = deck(ROUNDS[state.level]);
     if (!easier) listen(900);
   }
   if (easier) {
@@ -710,8 +700,6 @@ $("switch").onclick = () => {
   announce(from);
 };
 $("lvlLabel").onclick = () => show("levels");
-$("rulesTab").onclick = () => show("levels",false);
-$("tablesTab").onclick = () => show("levels",true);
 $("helpBtn").onclick = () => { log("help"); show("help"); };
 $("play").onclick = () => closeModal(dialog === "win" ? nextLevel : null);
 $("resetBtn").onclick = () => { log("reset"); start(state.level); };
@@ -910,7 +898,7 @@ function token(card,x,y,r) {
 }
 function progress(x,y,w,h) {
   const n = sorting() ? round.cards.length : phase === "listen" ?
-    notes().filter(id => state.level !== 13 || id !== 2).length : round.answer.length;
+    notes().filter(id => !round.drums || id !== 2).length : round.answer.length;
   const stride = Math.min(w/(n+1),h*2.7,30);
   for (let i=0;i<n;i++) {
     const pos = x+(i-(n-1)/2)*stride*(round.reverse ? -1 : 1);
@@ -954,7 +942,7 @@ function sign() {
   label(t(title).toUpperCase(),mid,h*.205,Math.min(h*.135,17),round.inhibit ? "#ffe39b" : "#b8e4d7",w*.674);
   if (sorting()) {
     const rule = current.rule;
-    const showRule = !round.scored || state.level < 5 || lit || hint;
+    const showRule = !round.sign || lit || hint;
     if (round.framed && showRule && !hint) {
       for (const [i,key] of ["frame","plain"].entries()) {
         const cy = h*(.42+.228*i);
@@ -966,7 +954,7 @@ function sign() {
     } else if (showRule) {
       label(t(rule),mid,h*.422,Math.min(h*.222,28),"#fff5d5",w*.89);
       symbols(rule,mid,h*.663,Math.min(h*.083,15));
-    } else if (state.level === 5) {
+    } else if (round.sign === "pale") {
       ctx.globalAlpha = .6;
       symbols(rule,mid,h*.525,Math.min(h*.063,10));
     } else {
@@ -1065,7 +1053,7 @@ function workshop() {
   }
   const px = held ? held.x : x-dx, py = held ? held.y-12 : y;
   if (!held) oval(px,beltY-2,r*.98,r*.095,"#173e4850");
-  if (state.level <= 2 && !held) {
+  if (round.scored && stepOf(state.level) < 3 && !held) {
     ctx.shadowColor = "#fff5ab";
     ctx.shadowBlur = 12+10*Math.sin(clock*.004);
     box(px-r,py-r,2*r,2*r,r*.23,"#fff5ab");
@@ -1228,6 +1216,11 @@ function theatre() {
     ctx.translate(-50,-50);
     instrument(i,Math.sin(age*.038)*pulse);
     ctx.restore();
+    if (round.drums && i === 2) { // ten instrument nie należy do melodii
+      const a = diameter*.31;
+      dot(0,0,diameter*.44,null,"#ff4a35",diameter*.075);
+      line(-a,-a,a,a,"#ff4a35",diameter*.075);
+    }
     if (pulse>0) {
       ctx.globalAlpha = Math.min(1,pulse*2);
       label("♪",diameter*.32,-diameter*(.38+.14*(1-pulse)),23,"#fff9c1",20);

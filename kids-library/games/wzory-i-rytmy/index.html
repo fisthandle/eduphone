@@ -47,11 +47,19 @@ svg { display:block; width:89%; height:89%; pointer-events:none; overflow:visibl
 @keyframes breathe { 0%,100% { opacity:0 } 50% { opacity:.85 } }
 @media(prefers-reduced-motion:reduce) { .invite::after { animation:none; opacity:0 } }
 .source .slot { background:#e1f4ef }
+.tower { height:calc(var(--top)*var(--block) + var(--size) + 4px); display:flex; flex-direction:column; align-items:center; justify-content:flex-end }
+.tower i { width:calc(var(--size)*.7); height:var(--block); border:solid #fffdf9; border-width:1px 0; border-radius:5px; background:#5aa9e0; box-shadow:inset 0 -3px #1c5c9444 }
+.tower .slot { margin-top:4px }
+.towers { gap:3px }
+#stage:has(.towers) { padding-inline:2px }
+.mine i { background:#9a80e2 }
 #feedback { min-height:38px; font-size:16px; color:#624595 }
 #feedback .mini, .v-item .mini { --size:36px; background:#e8f6e8 }
 #feedback.bad { color:#964500 }
 #stage.good .gap { border-color:#439467; background:#d8f6df }
 #stage.bad .gap { border-color:#c56821; background:#ffebda }
+#stage.good .mine i { background:#53b57c }
+#stage.bad .mine i { background:#e6914f }
 .choices { gap:9px; padding:6px 0 9px; --size:clamp(54px,21vw,94px) }
 .choice { background:#fff; touch-action:none; cursor:grab; border:2px solid #e8d7b8 }
 #ghost { position:fixed; top:0; left:0; z-index:20; pointer-events:none; background:#fff; box-shadow:0 5px 15px #3a25424d; will-change:transform }
@@ -215,62 +223,88 @@ function shuffle(items) {
   return values;
 }
 const pick = arr => arr[Math.floor(Math.random()*arr.length)];
-const patterns = [
-  null,
-  ["AB",6,[4,5]], ["AAB",8,[6,7]], ["ABC",8,[6,7]],
-  ["AB",8,[2,5]], ["ABB",9,[3,5]], ["ABAC",10,[3,6]],
-  ["AB",6,[2,3,4,5]], ["AAB",6,[1,2,3,4]], ["ABAC",8,[2,3,4,5,6]]
+// Plansze to dane. unit: kawałek, który wraca; colour i shape: osobne rytmy barw i kształtów; steps: schodki; jumps: skoki liczb do wylosowania.
+// size: długość wzoru, row: klocki w rzędzie, holes: okienka (liczby kończą się na ostatnim), max: największa liczba, bars: nad liczbami stoją słupki.
+// show: pierwsze spotkanie z nowością. Wystarcza jedna wygrana i nie ma oceny.
+const BOARDS = {
+  1:{mode:"repeat",unit:"AB",size:6,row:2,holes:[4,5]},
+  2:{mode:"repeat",unit:"AAB",size:8,row:3,holes:[6,7]},
+  3:{mode:"repeat",unit:"ABC",size:8,row:4,holes:[6,7]},
+  4:{mode:"repair",unit:"AB",size:8,row:4,holes:[2,5],show:true},
+  5:{mode:"repair",unit:"ABB",size:9,row:3,holes:[3,5]},
+  6:{mode:"repair",unit:"ABAC",size:10,row:5,holes:[3,6]},
+  7:{mode:"transfer",unit:"AB",size:6,row:3,holes:[2,3,4,5],show:true},
+  8:{mode:"transfer",unit:"AAB",size:6,row:3,holes:[1,2,3,4]},
+  9:{mode:"transfer",unit:"ABAC",size:8,row:4,holes:[2,3,4,5,6]},
+  10:{mode:"features",colour:"AB",shape:["AAB","ABB"],size:8,row:4,holes:[6,7]},
+  11:{mode:"grow",steps:["A","BB","AAA","BBBB"],holes:[5,6]},
+  12:{mode:"grow",steps:["A","AB","ABC","ABCD"],holes:[2,5]},
+  13:{mode:"numbers",jumps:[[1]],row:3,holes:[4,5],max:20},
+  14:{mode:"numbers",jumps:[[-2]],row:3,holes:[4,5],max:20},
+  15:{mode:"numbers",jumps:[[2],[3],[4]],row:3,holes:[3,5]},
+  16:{mode:"numbers",jumps:[[1,3],[2,-1],[3,1],[1,2]],row:3,holes:[4,5]},
+  17:{mode:"repeat",colour:"AAB",shape:["A"],size:9,row:3,holes:[7,8],show:true},
+  18:{mode:"repair",colour:"A",shape:["AABB"],size:8,row:4,holes:[5,6]},
+  19:{mode:"features",colour:"AB",shape:["AABB"],size:12,row:4,holes:[10,11],show:true},
+  20:{mode:"features",colour:"AB",shape:["AAB","ABB"],size:12,row:3,holes:[10,11]},
+  21:{mode:"grow",steps:["A","AA","AAA","AAAA"],holes:[6,7,8,9],show:true},
+  22:{mode:"numbers",jumps:[[1]],row:6,holes:[4,5],max:12,bars:true,show:true},
+  23:{mode:"numbers",jumps:[[-1]],row:6,holes:[4,5],max:12,bars:true},
+  24:{mode:"numbers",jumps:[[2]],row:6,holes:[4,5],max:15,bars:true,show:true},
+  25:{mode:"numbers",jumps:[[1,2]],row:7,holes:[5,6],max:15,bars:true,show:true},
+  26:{mode:"numbers",jumps:[[2,-1]],row:7,holes:[5,6],max:12,bars:true}
+};
+// Trasa rozdziałami: każdy dokłada jedną rzecz. Zapis postępu trzyma numery plansz, więc nowa dostaje następny (27), gdziekolwiek trafi.
+const CHAPTERS = [
+  [1,2,3], [4,5,6], [7,8,9],         // co dalej, luka w środku, ten sam rytm z innych obrazków
+  [17,18], [19,20,10],               // zmienia się jedna cecha, potem dwie, każda we własnym rytmie
+  [21,11,12],                        // schodki
+  [22,13,23], [24,14,15], [25,26,16] // liczby po kolei, większy skok, dwa skoki na zmianę
 ];
+const ROUTE = CHAPTERS.flat(), LAST = ROUTE.length;
+const stepOf = id => ROUTE.indexOf(id)+1;
 
-function numbers(level, previous) {
-  const jumps = level === 13 ? [1] : level === 14 ? [pick([-1,-2])] :
-    level === 15 ? [pick([2,3,4])] : pick([[1,3],[2,-1],[3,1],[1,2]]);
-  const holes = level === 15 ? [3,5] : [4,5];
-  const offsets = [0];
-  for (let i=0; i<5; i++) offsets.push(offsets[i]+jumps[i%jumps.length]);
+function numbers({mode,jumps:choices,holes,max = 30,bars}, previous) {
+  const jumps = pick(choices), offsets = [0];
+  for (let i=0; i<holes.at(-1); i++) offsets.push(offsets[i]+jumps[i%jumps.length]);
   // Każda luka musi pomieścić po trzy dystraktory z dowolnej strony.
   const lo = Math.max(1-Math.min(...offsets), ...holes.map(i => 4-offsets[i]));
-  const hi = Math.min(30-Math.max(...offsets), ...holes.map(i => 27-offsets[i]));
+  const hi = Math.min(max-Math.max(...offsets), ...holes.map(i => max-3-offsets[i]));
   const start = pick(Array.from({length:hi-lo+1},(_,i) => lo+i).filter(x => x !== previous?.values[0]));
   const values = offsets.map(x => start+x);
-  const trays = holes.map(i => KidsAdaptive.spreadNumberChoices(values[i], {count:4,min:1,max:30}));
-  return { values, holes, trays, jumps, mode:"numbers" };
+  const trays = holes.map(i => KidsAdaptive.spreadNumberChoices(values[i], {count:4,min:1,max}));
+  // Najwyższy słupek, jaki może tu stanąć, także po pomyłce.
+  return { values, holes, trays, jumps, mode, top:bars && Math.max(...values,...trays.flat()) };
 }
 
-function puzzle(level, previous) {
-  if (level >= 13) return numbers(level, previous);
-  const transfer = level >= 7 && level <= 9;
-  const pool = shuffle(transfer ? VEHICLES : pick([FRUIT,VEHICLES,SHAPES]));
-  if (pool[0] === previous?.values[0]) pool.push(pool.shift());
-  const decode = (letters, tiles) => [...letters].map(c => tiles["ABCD".indexOf(c)]);
-  let values, holes, unit, source, mode;
-  if (level <= 9) {
-    const [letters,length,missing] = patterns[level];
-    const sequence = letters.repeat(Math.ceil(length/letters.length)).slice(0,length);
-    values = decode(sequence,pool);
-    holes = missing;
-    unit = values.slice(0,letters.length);
-    if (transfer) source = decode(sequence,shuffle(FRUIT));
-    mode = transfer ? "transfer" : level <= 3 ? "repeat" : "repair";
-  } else if (level === 10) {
-    const color = previous ? 1-SHAPES.indexOf(previous.values[0])%2 : pick([0,1]);
-    const shape = pick([[0,0,2],[0,2,2],[2,2,0],[2,0,0]]);
-    values = Array.from({length:8},(_,i) => SHAPES[shape[i%3]+(color+i)%2]);
-    unit = values.slice(0,6);
-    holes = [6,7];
-    mode = "features";
+function puzzle(board, previous) {
+  const {mode,holes,size} = board;
+  if (mode === "numbers") return numbers(board, previous);
+  let values, unit, source, pool = SHAPES;
+  if (board.colour) {
+    const {colour} = board, shape = pick(board.shape), turn = pick([0,1]);
+    const first = previous ? 1-SHAPES.indexOf(previous.values[0])%2 : pick([0,1]);
+    const at = (letters,i) => "AB".indexOf(letters[i%letters.length]);
+    values = Array.from({length:size},(_,i) => SHAPES[(first+at(colour,i))%2+2*((turn+at(shape,i))%2)]);
+    let piece = 1;
+    while (piece%colour.length || piece%shape.length) piece++; // kawałek kończy się, gdy oba rytmy zaczynają się od nowa
+    unit = values.slice(0,piece);
   } else {
-    values = decode(level === 11 ? "ABBAAABBBB" : "AABABCABCD",pool);
-    holes = level === 11 ? [5,8] : [2,5];
-    mode = "grow";
+    pool = shuffle(mode === "transfer" ? VEHICLES : pick([FRUIT,VEHICLES]));
+    if (pool[0] === previous?.values[0]) pool.push(pool.shift());
+    const letters = board.steps ? board.steps.join("") : board.unit.repeat(size).slice(0,size);
+    const decode = tiles => [...letters].map(c => tiles["ABCD".indexOf(c)]);
+    values = decode(pool);
+    unit = values.slice(0,board.unit?.length);
+    if (mode === "transfer") source = decode(shuffle(FRUIT));
   }
-  const tray = shuffle(level === 10 ? SHAPES : pool);
+  const tray = shuffle(pool);
   return { values, holes, trays:holes.map(() => tray), unit, source, mode };
 }
 
 // Druga próba wymaga przeniesienia reguły na nowy układ, także przy stałym cyklu dotknięć.
 function freshPuzzle(level, previous) {
-  const next = puzzle(level, previous);
+  const next = puzzle(BOARDS[level], previous);
   if (!previous) return next;
   const first = next.trays[0];
   const pos = first.indexOf(next.values[next.holes[0]]);
@@ -282,35 +316,29 @@ function freshPuzzle(level, previous) {
 }
 
 const state = KB.load();
-const LAST = 16;
-const flow = KidsFlow.create({max:LAST, allowSkip:false, state:{
-  level:Math.min(LAST,Math.max(1,Math.trunc(state.curLevel || state.skill) || 1))
-}});
+// Dawny zapis miał jedną liczbę: zaliczone plansze od 1 do maxUnlocked.
+state.solved ||= Array.from({length:state.maxUnlocked || 0}, (_,i) => i+1);
+const course = KidsCourse.track(state,ROUTE,() => state.solved);
 const guard = KidsAdaptive.createConfidenceGuard();
 state.hintsByLevel ||= {};
-KidsCourse.follow(LAST, () => Array.from({length:state.maxUnlocked || 0}, (_,i) => i+1));
-let level = flow.getState().level;
+let level = state.curLevel = course.gap ?? state.curLevel;
 let review = false, round, active, filled, drag;
 let phase, passed, moves, started, nextLevel;
 const titles = {repeat:"Co dalej?", repair:"Napraw rytm", transfer:"Ten sam rytm", features:"Kolor i kształt", grow:"Schodki", numbers:"Skoki liczb"};
 const clues = {repeat:"unit", repair:"unit", transfer:"match", features:"pair", grow:"steps", numbers:"jumps"};
 const used = () => state.hintsByLevel[level] || 0;
+const wins = () => BOARDS[level].show ? 1 : 2; // ile wzorów z rzędu daje gwiazdkę
 const say = key => KB.speak(LINES.pl[key]);
 const log = (action,detail={}) => KB.logAction(action,{level,review,...detail});
 const mini = x => '<span class="mini">'+picture(x)+'</span>';
 
-function save() {
-  state.skill = state.curLevel = flow.getState().level;
-  KB.save(state);
-}
+const blocks = n => Array.from({length:n}, () => document.createElement("i"));
 
 function track(items, source=false) {
   const box = document.createElement("div");
   box.className = source ? "track source" : "track target";
-  // Na L1–L2 każdy rząd zaczyna rytm od nowa. Od L3 trzeba go śledzić przez koniec rzędu.
-  const units = level <= 2;
-  box.classList.toggle("units",units);
-  const cols = units ? round.unit.length : items.length === 9 ? 3 : items.length/2;
+  const {row,bars} = BOARDS[level];
+  box.classList.toggle("units",items.length%row > 0);
   let strip;
   items.forEach((value,i) => {
     const gap = source ? -1 : round.holes.indexOf(i);
@@ -325,12 +353,18 @@ function track(items, source=false) {
         paint();
       };
     }
-    if (round.mode === "grow" ? [0,1,3,6].includes(i) : i%cols === 0) {
+    if (round.mode === "grow" ? [0,1,3,6].includes(i) : i%row === 0) {
       strip = document.createElement("div");
       strip.className = "strip";
       box.append(strip);
     }
-    strip.append(el);
+    if (bars) {
+      const tower = document.createElement("div");
+      tower.className = gap < 0 ? "tower" : "tower mine";
+      tower.append(...blocks(gap < 0 ? value : 0),el);
+      strip.classList.add("towers");
+      strip.append(tower);
+    } else strip.append(el);
   });
   return box;
 }
@@ -346,9 +380,14 @@ function resize() {
     group.style.gap = wide ? "5px" : "";
   }
   const rows = wide ? 1 : board.querySelector(".target").childElementCount;
-  const width = (board.clientWidth - (cols-1)*5 - 4)/cols;
+  const width = (board.clientWidth - (cols-1)*(round.top ? 3 : 5) - 4)/cols;
   const height = (board.clientHeight - (groups.length-1)*10 - groups.length*(rows-1)*9)/groups.length/rows;
-  board.style.setProperty("--size", Math.floor(Math.min(112,width,height))+"px");
+  // Słupki i liczby pod nimi dzielą się wysokością planszy.
+  const size = Math.floor(Math.min(112,width,round.top ? board.clientHeight*.24 : height));
+  board.style.setProperty("--size", size+"px");
+  if (!round.top) return;
+  board.style.setProperty("--top", round.top);
+  board.style.setProperty("--block", Math.floor(Math.min(size*.5,(board.clientHeight-size-8)/round.top))+"px");
 }
 
 function updateHint() {
@@ -359,7 +398,7 @@ function updateHint() {
 function paint() {
   const playing = phase === "play";
   $("stage").className = playing ? "" : phase;
-  $("progress").textContent = "●".repeat(passed)+"○".repeat(2-passed);
+  $("progress").textContent = "●".repeat(passed)+"○".repeat(wins()-passed);
   $("resetBtn").disabled = $("hintBtn").disabled = !playing;
   document.querySelectorAll(".gap").forEach((el,i) => {
     const value = filled[i];
@@ -368,7 +407,11 @@ function paint() {
     el.setAttribute("aria-label","Okienko "+(i+1)+", "+(labels[value] || value || "puste"));
     el.classList.toggle("filled",value != null);
     el.classList.toggle("active",playing && active === i);
-    el.classList.toggle("invite",playing && active === i && level <= 2 && value == null);
+    el.classList.toggle("invite",playing && active === i && stepOf(level) <= 2 && value == null);
+    if (round.top) {
+      el.parentElement.querySelectorAll("i").forEach(block => block.remove());
+      el.before(...blocks(value));
+    }
   });
   const ready = filled.every(x => x != null);
   const check = $("checkBtn");
@@ -404,7 +447,7 @@ function beginDrag(e,value) {
   if (drag || phase !== "play") return;
   const ghost = $("ghost");
   const size = e.currentTarget.offsetWidth;
-  const slots = [...document.querySelectorAll(".gap")].map(el => el.getBoundingClientRect());
+  const slots = [...document.querySelectorAll(".gap")].map(el => (el.closest(".tower") || el).getBoundingClientRect());
   function hit(p) {
     return slots.findIndex(r => p.clientX >= r.left-2 && p.clientX <= r.right+2 &&
       p.clientY >= r.top-2 && p.clientY <= r.bottom+2);
@@ -440,7 +483,7 @@ function startBoard(previous) {
   active = 0;
   filled = round.holes.map(() => null);
   $("goal").textContent = titles[round.mode];
-  $("skillBadge").textContent = (review ? "↻ " : "★ ")+level+"/"+LAST;
+  $("skillBadge").textContent = (review ? "↻ " : "★ ")+stepOf(level)+"/"+LAST;
   $("feedback").replaceChildren();
   $("board").replaceChildren();
   if (round.source) $("board").append(track(round.source,true));
@@ -449,7 +492,8 @@ function startBoard(previous) {
   paint();
   resize();
   // Kolejny level_start oznacza w GameActivity porzucenie poprzedniego poziomu.
-  log(passed ? "pattern_start" : "level_start",{part:passed+1,mode:round.mode});
+  const practice = !!BOARDS[level].show;
+  log(passed ? "pattern_start" : "level_start",{part:passed+1,mode:round.mode,step:stepOf(level),scored:!practice,practice});
 }
 
 function startLevel(target, isReview=false) {
@@ -468,7 +512,7 @@ function feedback() {
     out.textContent = "↻  "+round.jumps.map(n => (n>0 ? "+" : "−")+Math.abs(n)).join("   •   ");
     say("missedNumbers");
   } else if (round.mode === "grow") {
-    const rows = level === 11 ? [[3,6],[6,10]] : [[1,3],[3,6]];
+    const rows = [[0,1],[1,3],[3,6],[6,10]].filter(([a,b]) => round.holes.some(i => i >= a && i < b));
     out.innerHTML = rows.map(([a,b]) => round.values.slice(a,b).map(mini).join("")).join(" • ");
     say("missedSteps");
   } else {
@@ -484,38 +528,34 @@ function assess() {
   nextLevel = level;
   if (ok) {
     passed++;
-    if (passed === 2) guard.recordWin();
-    KidsLab.sfx(passed === 2 ? "win" : "good");
-    $("feedback").textContent = passed === 2 ? "★ Brawo!" : "✓ Jeszcze jeden!";
-    if (passed === 1 && KidsVoice.introduce("again",level)) say("again");
+    KidsLab.sfx(passed === wins() ? "win" : "good");
+    $("feedback").textContent = passed === wins() ? "★ Brawo!" : "✓ Jeszcze jeden!";
+    if (passed < wins() && KidsVoice.introduce("again",level)) say("again");
   } else {
     passed = 0;
     feedback();
   }
-  if (!ok || passed === 2) {
+  if (!ok || passed === wins()) {
+    if (ok) guard.recordWin();
     const timeSec = Math.max(1,Math.round((performance.now()-started)/1000));
     const hints = KidsHints.finish(state,level,used(),ok);
-    KIDS_STUDIO_CFG.quietWinCheer = level === LAST && !review;
+    const bounce = !ok && guard.recordMiss().bounceBack, fresh = ok && !state.solved.includes(level);
+    if (fresh) state.solved.push(level);
+    // Po wygranej najpierw braki. Kto ma już wszystko i gra jeszcze raz, idzie po kolei.
+    if (!review && ok) nextLevel = course.next(level) ?? (fresh ? undefined : ROUTE[stepOf(level)]);
+    if (!review && bounce) nextLevel = ROUTE[Math.max(0,stepOf(level)-2)];
+    KIDS_STUDIO_CFG.quietWinCheer = !nextLevel;
     KB.logLevel(level,ok,ok ? 0 : 1,hints,moves,timeSec);
-    const bounce = !ok && guard.recordMiss().bounceBack;
     if (!review) {
-      if (bounce) {
-        nextLevel = Math.max(1,level-1);
-        flow.getState().level = nextLevel;
-      }
-      if (ok) {
-        nextLevel = flow.record({level,success:true,hints,timeSec}).level;
-        state.maxUnlocked = Math.max(state.maxUnlocked || 0,level);
-        KB.report(level,level === LAST);
-        if (level === LAST) {
-          phase = "done";
-          $("goal").textContent = "16 / 16 ★";
-          say("done");
-        }
-      }
-      if (nextLevel !== level) log("adapt",{from:level,to:nextLevel,reason:bounce ? "step_down" : "quick_step"});
+      if (ok) KB.report(state.solved.length,state.solved.length === LAST);
+      if (!nextLevel) {
+        phase = "done";
+        $("goal").textContent = LAST+" / "+LAST+" ★";
+        say("done");
+      } else if (nextLevel !== level) log("adapt",{from:level,to:nextLevel,reason:bounce ? "step_down" : "quick_step"});
+      state.curLevel = nextLevel ?? ROUTE[0];
     }
-    save();
+    KB.save(state);
   }
   paint();
 }
@@ -524,17 +564,11 @@ $("checkBtn").onclick = () => {
   if (drag) return;
   if (phase === "play") {
     if (filled.every(x => x != null)) assess();
-  } else if (phase === "done") {
-    flow.getState().level = 1;
-    save();
-    startLevel(1);
-  } else if (phase === "good" && passed === 1) {
+  } else if (phase === "good" && passed < wins()) {
     startBoard(round);
-  } else if (review) {
-    startLevel(flow.getState().level);
-  } else if (phase === "good" && nextLevel >= 3 && Math.random() < .2) {
-    startLevel(1+Math.floor(Math.random()*(level-1)),true);
-  } else startLevel(nextLevel);
+  } else if (phase === "good" && !review && stepOf(level) > 1 && Math.random() < .2) {
+    startLevel(pick(ROUTE.slice(0,stepOf(level)-1)),true);
+  } else startLevel(state.curLevel);
 };
 $("resetBtn").onclick = () => {
   drag?.cancel();
@@ -550,7 +584,7 @@ $("hintBtn").onclick = () => {
     return;
   }
   state.hintsByLevel[level] = used()+1;
-  save();
+  KB.save(state);
   updateHint();
   log("hint",{hintsUsed:used()});
   say(clues[round.mode]);

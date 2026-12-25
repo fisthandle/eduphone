@@ -58,7 +58,7 @@ export async function voicesFlow(browser, {attachKidsEnv, startGame, assert}) {
           await touch("touchEnd");
           await wait(50);
         },
-        async pick(n) {
+        async pick(n) { // miejsce na liście, licząc od jeden
           await page.tap("#btnLevels", {force:true}); // po trzech złych próbach pulsuje, więc nigdy nie stoi
           await page.locator("#pickerGrid button").nth(n-1).tap();
           await wait(50);
@@ -104,9 +104,11 @@ export async function voicesFlow(browser, {attachKidsEnv, startGame, assert}) {
     check(!await arrow(page, row, part), name+": strzałka zostaje po poprawce");
   }
 
+  // Gry same otwierają pierwszą niezaliczoną planszę trasy, więc w zapisie brakuje tylko tej jednej.
+  const allBut = id => Array.from({length:99}, (_, i) => i+1).filter(n => n !== id);
   // Zapis sprzed zmiany: podpowiedzi jako lista, bez podpisu trasy.
-  const pegs = () => visit("pianino 6–9", "wnetrze-pianina", {level:6, last:6, done:[1,2,3,4,5], hints:[0,1,0,0,0,2]}, [411, 840], async game => {
-    const {page, card, wait, said, pick, drag, saved} = game;
+  const pegs = () => visit("pianino 6–9", "wnetrze-pianina", {level:6, last:6, done:allBut(6), hints:[0,1,0,0,0,2]}, [411, 840], async game => {
+    const {page, card, wait, said, drag, saved} = game, pick = async id => game.pick(await page.evaluate(id => stepOf(id), id));
     const thickness = page.locator('[data-tool="thickness"]:not(.v-item)'), calls = () => thickness.evaluate(b => b.getAnimations().length);
     // Klatki, które gra rysuje sama: stojąca animacja daje cztery razy ten sam obraz.
     const lively = async () => {
@@ -118,7 +120,7 @@ export async function voicesFlow(browser, {attachKidsEnv, startGame, assert}) {
       return shots.size > 1;
     };
     check(card === M6 && (await said())[0] === M6, "pianino 6: na wejściu nie mówi o kołku, tylko: "+card);
-    check(await page.getAttribute("#btnHint", "aria-disabled") === "true" && String(saved().done) === "1,2,3,4,5" && saved().hints[6] === 2 && saved().hints[2] === 1,
+    check(await page.getAttribute("#btnHint", "aria-disabled") === "true" && saved().done.length === await page.evaluate(() => PATH.length - 1) && saved().hints[6] === 2 && saved().hints[2] === 1,
       "pianino: dawny zapis stracił zaliczenia albo zużyte podpowiedzi "+JSON.stringify(saved()));
     check(await lively(), "pianino 6: nowy kołek nie pulsuje");
     check(!await arrow(page, 0, "peg"), "pianino 6: strzałka przed pierwszą próbą");
@@ -160,7 +162,7 @@ export async function voicesFlow(browser, {attachKidsEnv, startGame, assert}) {
     check(!await calls(), "pianino 7: grubość pulsuje mimo użycia");
   });
 
-  const frets = () => visit("pianino 4", "wnetrze-pianina", {level:4, last:4, done:[1,2,3]}, [360, 740], async game => {
+  const frets = () => visit("pianino 4", "wnetrze-pianina", {level:4, last:4, done:allBut(4)}, [360, 740], async game => {
     const {page, drag, said, wait} = game;
     await pluck(game);
     await wait(1500);
@@ -179,7 +181,7 @@ export async function voicesFlow(browser, {attachKidsEnv, startGame, assert}) {
     check((await said()).length === spoken, "pianino 4: po wygranej pada spóźniona uwaga");
   });
 
-  const repair = () => visit("pianino 16", "wnetrze-pianina", {level:16, last:16, done:Array.from({length:15}, (_, i) => i+1)}, [840, 385], async game => {
+  const repair = () => visit("pianino 16", "wnetrze-pianina", {level:16, last:16, done:allBut(16)}, [840, 385], async game => {
     const {page, said, wait} = game;
     const row = await page.evaluate(() => rows.findLastIndex((s, i) => Math.abs(cents(pitch(s), goals[i])) > 23));
     await pluck(game, row);
@@ -190,7 +192,7 @@ export async function voicesFlow(browser, {attachKidsEnv, startGame, assert}) {
     await follow(game, "pianino 16, struna "+(row+1), row, "peg");
   });
 
-  const english = () => visit("pianino po angielsku", "wnetrze-pianina", {lang:"en", level:6, done:[1,2,3,4,5]}, [411, 840], async ({card, said}) =>
+  const english = () => visit("pianino po angielsku", "wnetrze-pianina", {lang:"en", level:6, done:allBut(6)}, [411, 840], async ({card, said}) =>
     check(card === M6_EN && (await said())[0] === M6_EN, "pianino 6 po angielsku mówi: "+card));
 
   // Przeciągnięcie na scenie Teatru, we współrzędnych sceny 560 × 340.
@@ -226,21 +228,21 @@ export async function voicesFlow(browser, {attachKidsEnv, startGame, assert}) {
     return last(1);
   }
 
-  const rocket = () => visit("teatr 2", "teatr-cieni", {missionIdx:1, done:[1]}, [411, 840], async game => {
+  const rocket = () => visit("teatr 2", "teatr-cieni", {done:allBut(2)}, [411, 840], async game => {
     const rocket = [290, 175, 30], lamp = [125, 112, 44];
     const shake = await knock(game, "teatr 2, rakieta", [296, 182], rocket, lamp);
     check(shake > 100 && shake < 350, "teatr 2: rakieta nie drga pod palcem");
     check(!await knock(game, "teatr 2, puste miejsce", [230, 268], rocket, lamp), "teatr 2: rakieta drga bez dotknięcia");
   });
-  const teddy = () => visit("teatr 7", "teatr-cieni", {missionIdx:6, done:[1,2,3,4,5,6]}, [840, 385], async game => {
+  const teddy = () => visit("teatr 7", "teatr-cieni", {done:allBut(7)}, [840, 385], async game => {
     const shake = await knock(game, "teatr 7, miś", [345, 256], [345, 256, 20], [280, 45, 46]);
     check(shake > 100 && shake < 350, "teatr 7: miś nie drga pod palcem");
   });
 
   // Zapis sprzed zmiany: bez podpisu trasy, obie podpowiedzi planszy 4 zużyte.
-  const puppets = () => visit("teatr 4", "teatr-cieni", {missionIdx:3, done:[1,2,3], hints:{4:2}}, [360, 740], async game => {
+  const puppets = () => visit("teatr 4", "teatr-cieni", {done:allBut(4), hints:{4:2}}, [360, 740], async game => {
     const {page, saved, wait} = game;
-    check(await page.evaluate(() => MISSIONS[missionIdx].id) === 4 && String(saved().done) === "1,2,3" && saved().hints[4] === 2
+    check(await page.evaluate(() => MISSIONS[missionIdx].id) === 4 && saved().done.length === await page.evaluate(() => PATH.length - 1) && saved().hints[4] === 2
       && await page.getAttribute("#btnHint", "aria-disabled") === "true", "teatr: dawny zapis stracił planszę, zaliczenia albo zużyte podpowiedzi");
     const ready = await page.evaluate(() => [0,1,2,4,5,3].flatMap(i => { loadMission(i, true); return evaluateGoal().matched.map(ok => ok && i+1); }).filter(Boolean));
     check(!ready.length, "teatr: ramka spełniona na starcie planszy "+ready);
@@ -255,7 +257,7 @@ export async function voicesFlow(browser, {attachKidsEnv, startGame, assert}) {
     await won(game, "teatr 4");
   });
 
-  const flowers = () => visit("teatr 8", "teatr-cieni", {missionIdx:7, done:[1,2,3,4,5,6,7]}, [411, 840], async game => {
+  const flowers = () => visit("teatr 8", "teatr-cieni", {done:allBut(8)}, [411, 840], async game => {
     const {page, said, events, wait} = game;
     const spoiled = await page.evaluate(() => sim.zones[1].x - blockerShadowInterval(sim.blockers[0], sim.sunHour).dx);
     const warnings = async () => (await said()).filter(text => text === FLOWERS).length;
@@ -273,7 +275,7 @@ export async function voicesFlow(browser, {attachKidsEnv, startGame, assert}) {
     check(await page.evaluate(() => said.at(-1) === ""), "teatr 8: po wygranej słychać nieaktualne ostrzeżenie");
   });
 
-  const goals = () => visit("teatr 10–12", "teatr-cieni", {missionIdx:9, done:[1,2,3,4,5,6,7,8,9]}, [840, 385], async game => {
+  const goals = () => visit("teatr 10–12", "teatr-cieni", {done:allBut(10)}, [840, 385], async game => {
     const {page, said, pick, wait} = game;
     await page.tap("#btnSlotPm");
     await move(game, [132, 224], [280, 224]);
@@ -289,7 +291,7 @@ export async function voicesFlow(browser, {attachKidsEnv, startGame, assert}) {
       [12, () => [sim.moonAngle, 0].map(angle => [EARTH_X + MOON_ORBIT_R*Math.cos(angle), EARTH_Y + MOON_ORBIT_R*Math.sin(angle)])],
     ]) {
       await wait(4500);
-      await pick(n);
+      await pick(await page.evaluate(id => stepOf(id), n));
       await move(game, ...await page.evaluate(places));
       await wait(1000);
       check((await said()).at(-1) === STEP, "teatr "+n+": nie mówi, że czas na następny cel");

@@ -419,18 +419,13 @@ const LEVELS = [
   {"n":6,"br":2,"bc":3,"puzzle":[0,0,5,0,0,0,0,6,3,0,0,0,0,0,0,0,5,2,5,2,0,4,0,0,0,0,0,1,0,4,4,0,0,0,6,5],"solution":[1,4,5,3,2,6,2,6,3,5,4,1,3,1,4,6,5,2,5,2,6,4,1,3,6,5,2,1,3,4,4,3,1,2,6,5],"blanks":23}
 ];
 
-// Pozycja na ścieżce nie jest identyfikatorem. Pierwsze 24 indeksy w zapisie
-// i raportach wciąż prowadzą do dokładnie tych samych plansz.
+// Numer planszy (od 1) jest w zapisie i raportach, więc nowe plansze dochodzą
+// tylko na końcu listy. Kolejność na ścieżce podaje osobno CHAPTERS.
 const legacyCount = LEVELS.length;
-const lessons = [];
-function chapter(title, ids) {
-  lessons.push({title, ids});
-}
 
 // Pary krótkich rzędów lub kolumn. Każdy pasek jest niezależny i ma
 // dokładnie jedno wolne miejsce. Zawsze potrzeba dwóch różnych symboli.
 function strips(n, vertical) {
-  const ids = [];
   for (let k = 0; k < n * 2; k++) {
     const cols = vertical ? 2 : n, rows = vertical ? n : 2;
     const solution = [], puzzle = [];
@@ -443,19 +438,18 @@ function strips(n, vertical) {
         puzzle[offset] = j === blank ? 0 : value;
       }
     }
-    ids.push(LEVELS.push({n, cols, rows, vertical, solution, puzzle, blanks:2}) - 1);
+    LEVELS.push({n, cols, rows, vertical, solution, puzzle, blanks:2});
   }
-  return ids;
 }
 
 // Na kwadratach 2×2 i 3×3 obowiązują tylko wiersze i kolumny.
 // Litery w masce oznaczają kolejne wolne pola od lewego górnego rogu.
 function squares(n, masks) {
-  return masks.split(" ").map((mask, k) => {
+  masks.split(" ").forEach((mask, k) => {
     const solution = Array.from({length:n*n}, (_, i) =>
       (Math.floor(i/n) + (k%2 ? n-1 : 1) * (i%n) + k) % n + 1);
     const puzzle = solution.map((v, i) => mask.includes("abcdefghi"[i]) ? 0 : v);
-    return LEVELS.push({n, solution, puzzle, blanks:mask.length}) - 1;
+    LEVELS.push({n, solution, puzzle, blanks:mask.length});
   });
 }
 
@@ -463,33 +457,69 @@ function squares(n, masks) {
 // układ o pół obrotu i zmieniamy symbole, zachowując reguły bloków.
 function examples(source, counts) {
   const {n, br, bc, solution, puzzle} = LEVELS[source-1];
-  return counts.map((blanks,k) => {
+  counts.forEach((blanks,k) => {
     const shift = (source+k) % (n-1) + 1;
     const full = solution.map(v => (v-1+shift)%n+1);
     const holes = puzzle.flatMap((v,i)=>v ? [] : [i]);
     const hidden = new Set([...holes.slice(k),...holes.slice(0,k)].slice(-blanks));
     const task = full.map((v,i)=>hidden.has(i) ? 0 : v);
     if (!(k%2)) { full.reverse(); task.reverse(); }
-    return LEVELS.push({n, br, bc, solution:full, puzzle:task, blanks}) - 1;
+    LEVELS.push({n, br, bc, solution:full, puzzle:task, blanks});
   });
 }
 
-chapter("↔ Dwa w rzędzie", strips(2, false));
-chapter("↕ Dwa w kolumnie", strips(2, true));
-chapter("2 × 2", squares(2, "ab cd bd ac abc bcd acd abd"));
-chapter("↔ Trzy w rzędzie", strips(3, false));
-chapter("↕ Trzy w kolumnie", strips(3, true));
-const intro3 = squares(3, "ae ci bf di ag ef ac fh");
-chapter("3 × 3 · para", intro3);
-chapter("3 × 3 · po trzy", squares(3, "afg ceg bei dhf acg efh abi cdi"));
-chapter("3 × 3 · skrzyżowania", squares(3, "abdh cefg bdfi adei acdh bceg acdfh bdefi"));
-chapter("4 × 4 · małe bloki", [0, 1, ...examples(4,[2,2,3]), 2, ...examples(5,[3,3])]);
-chapter("4 × 4 · poszukaj par", [3, ...examples(6,[4,4,5]), 4, ...examples(7,[5,6]), 5]);
-chapter("4 × 4 · po kolei", [6, 7, ...examples(10,[7,8]), 8, 9]);
-chapter("4 × 4 · cała plansza", [10, 11, ...examples(14,[9,10]), 12, 13]);
-chapter("6 × 6 · większe bloki", [...examples(15,[2,3,4,5,6]), ...examples(16,[7,8,9]), 14]);
-chapter("6 × 6 · po kolei", [...examples(16,[11,12]), 15, ...examples(17,[14,15]), 16]);
-chapter("6 × 6 · poszukaj grup", [17, 18, 19, 20, 21, 22, 23]);
+strips(2, false);                                                // 25–28
+strips(2, true);                                                 // 29–32
+squares(2, "ab cd bd ac abc bcd acd abd");                       // 33–40
+strips(3, false);                                                // 41–46
+strips(3, true);                                                 // 47–52
+squares(3, "ae ci bf di ag ef ac fh");                           // 53–60
+squares(3, "afg ceg bei dhf acg efh abi cdi");                   // 61–68
+squares(3, "abdh cefg bdfi adei acdh bceg acdfh bdefi");         // 69–76
+examples(4, [2,2,3]); examples(5, [3,3]);                        // 77–81
+examples(6, [4,4,5]); examples(7, [5,6]);                        // 82–86
+examples(10, [7,8]); examples(14, [9,10]);                       // 87–90
+examples(15, [2,3,4,5,6]); examples(16, [7,8,9]);                // 91–98
+examples(16, [11,12]); examples(17, [14,15]);                    // 99–102
+
+// 103–111: po trzy plansze na jedną nową myśl. Najpierw pole, dla którego trzeba spojrzeć
+// na rząd i kolumnę naraz, potem sam blok, na końcu postać z jednym możliwym miejscem w grupie.
+for (const [n, br, bc, full, task] of [
+  [3, 0, 0, "123231312", "003001312"],
+  [3, 0, 0, "213321132", "010321030"],
+  [3, 0, 0, "231312123", "231010020"],
+  [4, 2, 2, "1234341221434321", "0230341221430320"],
+  [4, 2, 2, "2143432112343412", "2143400110043412"],
+  [4, 2, 2, "1234432134122143", "1030432130102143"],
+  [6, 2, 3, "536124421365365412214536142653653241", "530100001305305410010530142653653241"],
+  [6, 2, 3, "415362236145541623362451124536653214", "415060236145501600360051100506650014"],
+  [6, 2, 3, "261543543216154362326154435621612435", "201540040210154002326154400021012400"],
+]) {
+  const [solution, puzzle] = [full, task].map(row => [...row].map(Number));
+  LEVELS.push({n, br, bc, solution, puzzle, blanks:puzzle.filter(v => !v).length});
+}
+
+// W rozdziale dochodzi jedna rzecz, a następny nie zaczyna się trudniej, niż skończył się poprzedni.
+const CHAPTERS = [
+  ["↔ Dwa w rzędzie", 25,26,27,28],
+  ["↕ Dwa w kolumnie", 29,30,31,32],
+  ["2 × 2", 33,34,35,36,37,38,39,40],
+  ["↔ Trzy w rzędzie", 41,42,43,44,45,46],
+  ["↕ Trzy w kolumnie", 47,48,49,50,51,52],
+  ["3 × 3 · po dwa", 53,54,55,56,57,58,61,62],
+  ["3 × 3 · po trzy", 59,60,63,64,65,66,67,68,69],
+  ["3 × 3 · po cztery", 70,71,72,73,74,76],
+  ["3 × 3 · skrzyżowania", 103,104,105,75],
+  ["4 × 4 · cztery postacie", 1,2,77,78,79,3,80,81,4],
+  ["4 × 4 · małe bloki", 106,107,108],
+  ["4 × 4 · poszukaj par", 82,83,84,5,86],
+  ["4 × 4 · po kolei", 85,6,7,8,87,88],
+  ["4 × 4 · cała plansza", 9,10,11,12,89,90,13,14],
+  ["6 × 6 · większe bloki", 91,92,93,94,95,96,97,98,15,99],
+  ["6 × 6 · jedno miejsce", 109,110,111],
+  ["6 × 6 · cała plansza", 100,16,101,102,17,18,19,20,21,22,23,24]
+];
+const lessons = CHAPTERS.map(([title, ...numbers]) => ({title, ids:numbers.map(n => n-1)}));
 const path = lessons.flatMap(l => l.ids);
 const lessonFor = id => lessons.find(l => l.ids.includes(id));
 
@@ -573,6 +603,10 @@ function sizeBoard() {
 }
 
 const FIRST_GOAL = "Kogo tu jeszcze brakuje?";
+const FIELD_GOAL = "Przyjrzyj się migającemu polu. Kto tu pasuje?";
+const GROUP_GOAL = "Spójrz na podświetloną grupę. Która postać może stanąć tylko w migającym polu?";
+// Pierwsza plansza z nową myślą sama pokazuje jedno pole i to, na co trzeba spojrzeć. Nie zużywa to podpowiedzi.
+const SHOWN = { 103:FIELD_GOAL, 106:FIELD_GOAL, 109:GROUP_GOAL };
 function loadLevel(idx) {
   drag?.cancel();
   activeHint = held = null;
@@ -604,13 +638,16 @@ function loadLevel(idx) {
   document.getElementById("rule").textContent = lesson.title;
   document.getElementById("easier").disabled = lesson === lessons[0];
   document.getElementById("resume").hidden = !LEVELS[state.returnTo];
+  const shown = SHOWN[levelIdx + 1];
+  if (shown && !moves) activeHint = findHint();
   // Po pierwszej próbie same pary nie świadczą jeszcze o opanowaniu sudoku.
-  const scored = step === 1 || (cur.n >= 3 && cur.blanks >= 3);
-  KB.logAction("level_start", {level:levelIdx + 1, size:cur.n, step, lesson:lesson.title, scored});
+  const scored = step === 1 || (cur.n >= 3 && cur.blanks >= 3 && !shown);
+  KB.logAction("level_start", {level:levelIdx + 1, size:cur.n, step, lesson:lesson.title, scored, practice:!scored});
   renderTray();
   renderBoard();
-  KidsStart.goal(FIRST_GOAL);
-  if (KidsVoice.introduce(FIRST_GOAL,levelIdx)) kbSpeak(FIRST_GOAL);
+  const say = line => { if (KidsVoice.introduce(line,levelIdx)) kbSpeak(line); };
+  const card = KidsStart.goal(FIRST_GOAL, "pl", shown && (() => say(shown)));
+  say(shown && !card ? shown : FIRST_GOAL);
 }
 
 function renderTray() {
@@ -816,7 +853,7 @@ document.getElementById("hintBtn").onclick = () => {
   KB.logAction("hint", { level: levelIdx + 1, cell: activeHint.cell, hintsUsed });
   updateHintBtn();
   renderBoard();
-  kbSpeak(activeHint.group ? hintVoice.hidden.say : hintVoice.field.say);
+  kbSpeak(activeHint.group ? GROUP_GOAL : FIELD_GOAL);
 };
 
 document.getElementById("resetBtn").onclick = () => {
@@ -846,7 +883,7 @@ document.getElementById("lvlLabel").onclick = openLevelPicker;
 document.getElementById("lvlPickerClose").onclick = () => document.getElementById("lvlPicker").classList.remove("show");
 document.getElementById("easier").onclick = () => {
   const earlier = lessons.slice(0, lessons.indexOf(lessonFor(levelIdx)));
-  const limit = Math.max(2, cur.blanks);
+  const limit = Math.max(2, cur.blanks-1);
   const previous = earlier.reverse().find(group => group.ids.some(i => LEVELS[i].blanks <= limit));
   const options = previous.ids.filter(i => LEVELS[i].blanks <= limit);
   changeBoard(options.find(i => !state.solved.includes(i)) ?? options[0], "practice");
@@ -870,11 +907,6 @@ requestAnimationFrame(sizeBoard);
 
 
 // === UNIFIED_VOICE_JS_START ===
-
-const hintVoice = {
-  field: { say: "Przyjrzyj się migającemu polu. Kto tu pasuje?" },
-  hidden: { say: "Spójrz na podświetloną grupę. Która postać może stanąć tylko w migającym polu?" }
-};
 
 (function() {
   const CFG = {
@@ -955,6 +987,7 @@ const hintVoice = {
     kbStop();
     overlay.classList.remove("show");
     logAct("intro_close", {});
+    KidsStart.resume();
   }
 
   document.getElementById("vSpeakBtn").onclick = () => {

@@ -75,12 +75,13 @@ dialog{color:inherit;border:4px solid #b96637;background:#fff2cf;border-radius:2
  max-width:100%;max-height:calc(100dvh - 65px);margin:auto auto max(6px,calc((100dvh - 500px)/2));text-align:center}
 dialog::backdrop{background:#241611a6}
 h2{font-size:21px;margin:0 0 10px}
-#grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:12px}
+#grid{display:grid;gap:6px;margin-bottom:12px}
+#grid div{display:grid;grid-template-columns:repeat(5,minmax(44px,1fr));gap:8px;align-items:center}
+#grid span{font-size:27px;line-height:1}
 #grid .done{background:#92e4ae}
 #grid .current{outline:3px solid #228dd4}
 #legend{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin:6px 0 12px}
 #legend button{font-size:15px}
-@media(max-width:440px){#grid{grid-template-columns:repeat(4,1fr)}}
 @media(orientation:landscape){
  main{grid-template-columns:37% minmax(0,1fr);grid-template-rows:108px minmax(0,1fr) 60px;gap:4px 9px;padding-top:5px}
  header{align-items:flex-end;padding:0 0 6px;position:relative}
@@ -92,6 +93,8 @@ h2{font-size:21px;margin:0 0 10px}
  #board{grid-area:1/2/4/3;grid-template-rows:32px minmax(0,1fr) 82px}
  #actions button{font-size:15px} #legend{grid-template-columns:repeat(4,1fr);margin:4px 0 9px;gap:6px}
  dialog{margin:auto auto 6px}
+ #grid{grid-template-columns:1fr 1fr;gap:6px 14px}
+ #grid div{gap:5px}
 }
 </style>
 </head>
@@ -228,6 +231,9 @@ const LINES = {
     q16: "Czy po pięciu ruchach bez zderzenia robot stanie na gwiazdce?",
     q17: "Zacznij od ósmej. Czy zawsze mijają trzy godziny?",
     q18: "Tym razem napęd jest w środku. Sprawdź ruch kół po obu stronach.",
+    q19: "Czy obie szalki ważą tyle samo?",
+    q23: "Zacznij od drugiej. Czy zawsze mijają dwie godziny?",
+    q24: "Zacznij od jedenastej. Czy zawsze mija godzina?",
     why_scale: "Dlaczego jest równo? Która inna para waży tyle samo?",
     why_pattern: "Dlaczego tak wygląda rytm? Który koralik powtarza się w każdym rzędzie dwa razy?",
     why_fox: "Dlaczego lis ma taką pierwszą literę? Co zaczyna się tak samo? Lew, kot czy robot?",
@@ -322,6 +328,9 @@ const LINES = {
     q16: "Will five moves bring the robot safely to the star?",
     q17: "Start at eight. Is each clock three hours later?",
     q18: "This time the drive is in the middle. Check the gears on both sides.",
+    q19: "Do both pans weigh the same?",
+    q23: "Start at two. Is each clock two hours later?",
+    q24: "Starting at eleven, does each clock show one hour later?",
     why_scale: "Why are they level? Which other pair weighs the same?",
     why_pattern: "Why does the pattern look like this? Which bead appears twice in each row?",
     why_fox: "Why does fox start with that letter? Which starts the same way? Fish, cat or robot?",
@@ -357,8 +366,9 @@ function pattern(unit,start) {
 function word(image,goal,start,letters) {
   return {type:"word",image,goal:[...goal],start:[...start],choices:[...letters]};
 }
-function robot(start,star,walls) {
-  return {type:"robot",start,star,walls,choices:[0,1,2,3]};
+// `lost`: dwie drogi powrotne przez mur, z których żadna nie jest odpowiedzią na „Dlaczego?”.
+function robot(start,star,walls,lost) {
+  return {type:"robot",start,star,walls,lost,choices:[0,1,2,3]};
 }
 function gear(driver,direction,start) {
   return {type:"gear",driver,direction,start,choices:[-1,0,1]};
@@ -373,22 +383,45 @@ function lesson(n,lang) {
     case 2:return pattern([0,1,0],[0,1,0,0,2,0]);
     case 3:return en?word("cat","CAT","CAP","CAPTN"):word("cat","KOT","KOP","KOPTS");
     case 4:return pattern([0,0,2],[0,0,2,0,0,2]);
-    case 5:return robot([1,0,0],[2,1],[[1,1],[3,0]]);
+    case 5:return robot([1,0,0],[2,1],[[1,1],[3,0]],[[3,3,2],[3,2,3]]);
     case 6:return scale(8,[2,4]);
     case 7:return gear(0,1,[1,1]);
     case 8:return en?word("fox","FOX","FOX","FOXIA"):word("fox","LIS","LIS","LISOA");
     case 9:return clock(3,1,[4,6],[2,3,4,5,6]);
     case 10:return pattern([1,3,2,3],[1,0,2,3,1,3,2,1]);
-    case 11:return robot([0,1,1,0],[2,0],[[0,0],[1,0],[1,2],[2,2]]);
+    case 11:return robot([0,1,1,0],[2,0],[[0,0],[1,0],[1,2],[2,2]],[[3,3,2,2],[2,2,3,3]]);
     case 12:return scale(9,[1,2]);
     case 13:return word("bot","ROBOT","BOROT","ROBAT");
     case 14:return gear(0,-1,[1,-1,1]);
     case 15:return clock(10,2,[11,1],[10,11,12,1,2]);
-    case 16:return robot([1,1,1,0,0],[3,0],[[0,1],[1,0],[2,2],[3,1]]);
+    case 16:return robot([1,1,1,0,0],[3,0],[[0,1],[1,0],[2,2],[3,1]],[[3,3,3,2,2],[2,3,3,2,3]]);
     case 17:return clock(8,3,[11,2],[9,10,11,1,2]);
     case 18:return gear(1,1,[1,-1,-1]);
+    case 19:return scale(4,[3,3]);
+    case 20:return {...scale(6,[4,2]),asks:19};
+    case 21:return {...robot([1,1],[1,1],[[2,2],[0,0]]),asks:5};
+    case 22:return {...gear(0,-1,[-1]),asks:7,practice:true}; // jedno koło, trzy strzałki do wyboru
+    case 23:return clock(2,2,[4,5],[3,4,5,6,7]);
+    case 24:return clock(11,1,[12,2],[11,12,1,2,3]);
   }
 }
+// Trasa rozdziałami: w każdym dochodzi jedna rzecz. Nowa lekcja dostaje numer na końcu listy, bo zapis
+// i dziennik używają numeru, a dziecko widzi miejsce na trasie.
+const CHAPTERS=[
+  ["⚖️",[1,19,20]],
+  ["💭",[6,12]], // Miś zaczyna pytać „Dlaczego?”
+  ["🔴",[2,4,10]],
+  ["🤖",[21,5,11,16]],
+  ["⚙️",[22,7,14,18]],
+  ["🕒",[9,23]],
+  ["🕛",[24,15,17]], // po dwunastej znów jest pierwsza
+  ["🔤",[3,8,13]]
+];
+const ROUTE=CHAPTERS.flatMap(([,ids])=>ids);
+const stepOf=id=>ROUTE.indexOf(id)+1;
+// Pierwszy rozdział i pierwsza lekcja nowego rodzaju są bez „Dlaczego?”: najpierw widać, o co w niej chodzi.
+const curious=id=>!CHAPTERS[0][1].includes(id)
+  &&ROUTE.slice(0,stepOf(id)-1).some(n=>lesson(n).type===lesson(id).type);
 function route(p,arrows) {
   let x=0,y=2;
   const path=[[x,y]];
@@ -417,13 +450,15 @@ function solved() {
 function explanations() {
   switch(p.type) {
     case "scale":return [p.total,p.total+1,p.total-1].map(n=>[n-6,6]);
-    case "pattern":return [3,1,2];
+    case "pattern":{
+      const twice=p.unit.find((v,i)=>p.unit.indexOf(v)!==i);
+      return [...new Set([twice,...p.unit,...p.choices])].slice(0,3);
+    }
     case "word":return p.image==="bot"?["rocket","cat","fox"]:[state.lang==="en"?"fish":"lion","cat","bot"];
     case "robot":{
       // Compare three complete return journeys, including two through walls.
       const back=values.slice().reverse().map(v=>(v+2)%4);
-      const detours=level===11?[[3,3,2,2],[2,2,3,3]]:[[3,3,3,2,2],[2,3,3,2,3]];
-      return [back,...detours].map(arrows=>{
+      return [back,...p.lost].map(arrows=>{
         const path=[p.star];
         for(const v of arrows) {
           const [x,y]=path.at(-1);
@@ -433,7 +468,7 @@ function explanations() {
       });
     }
     case "gear":{
-      const other=-rotation(level===18?3:1);
+      const other=-rotation(p.driver?values.length:1);
       return [other,-other,0].map(v=>[-p.direction,v]);
     }
     case "clock":return [p.jump,p.jump%3+1,(p.jump+1)%3+1];
@@ -451,8 +486,8 @@ const state=KB.load();
 state.lang=state.lang==="en"?"en":"pl";
 state.used=state.used||{};
 state.done=Array.isArray(state.done)?state.done:[];
-const flow=KidsFlow.create({max:18,kind:"mission"});
-const course=KidsCourse.track(state,18,state.done);
+const flow=KidsFlow.create({max:ROUTE.length,kind:"mission"});
+const course=KidsCourse.track(state,ROUTE,state.done);
 const guard=KidsAdaptive.createConfidenceGuard();
 let sceneDirty=true;
 let level,p,values,choices,selected,paint,won,running,trial,started,moves,mistakes;
@@ -460,6 +495,7 @@ let message,changed=0,surprised=0,nudged=0,why=null,drag=null,slow=false;
 const tr=k=>LINES[state.lang][k];
 const used=()=>state.used[level]||0;
 const log=(action,detail={})=>KB.logAction(action,{level,...detail});
+const question=()=>"q"+(p.asks??level); // kilka nowych lekcji pyta tym samym zdaniem co dawna
 function speak(key) { KB.speak(tr(key),KIDS_STUDIO_CFG.lang); }
 function say(key,voice=true) {
   message=key;
@@ -484,19 +520,19 @@ function sync() {
   document.documentElement.lang=state.lang;
   KIDS_STUDIO_CFG.lang=state.lang==="en"?"en-US":"pl-PL";
   $("brand").textContent=state.lang==="en"?"Teach Teddy!":"Popraw Misia!";
-  $("levels").textContent="▦ "+level+"/18";
+  $("levels").textContent="▦ "+stepOf(level)+"/"+ROUTE.length;
   $("lang").textContent=state.lang.toUpperCase();
   $("hintBtn").textContent="💡"+(MAX_HINTS-used());
   $("hintBtn").setAttribute("aria-disabled",String(used()>=MAX_HINTS||won||!!running));
   for(const id of ["levels","lang","hintBtn","resetBtn","helpBtn"]) $(id).ariaLabel=tr(id);
   $("title").textContent=tr(p.type)+(p.type==="clock"?"  ·  +"+p.jump:"");
-  $("count").textContent="★ "+state.done.length+"/18";
+  $("count").textContent="★ "+state.done.length+"/"+ROUTE.length;
   $("say").textContent=tr(message);
   $("tray").replaceChildren();
   $("actions").replaceChildren();
   if(won) {
     $("tray").textContent="★  ★  ★";
-    button("actions",level===18&&!course.next(level)?"▦ "+tr("levels"):tr("next")+"  ▶",advance,"forward");
+    button("actions",level===ROUTE.at(-1)&&!course.next(level)?"▦ "+tr("levels"):tr("next")+"  ▶",advance,"forward");
   } else if(running) {
     $("tray").textContent="●   ●   ●";
   } else if(why) {
@@ -540,26 +576,27 @@ function begin(n,repeat=false) {
   choices=["clock","scale","word"].includes(p.type)?shuffle(p.choices):p.choices;
   won=slow=false; trial=running=why=selected=paint=null;
   guard.reset();
-  message="q"+level;
+  message=question();
   changed=surprised=nudged=0;
-  sync();say(message,KidsVoice.changedGoal(message)||repeat);log("level_start");
+  sync();say(message,KidsVoice.changedGoal(level)||repeat);
+  log("level_start",{step:stepOf(level),scored:!p.practice,practice:!!p.practice});
 }
 function advance() {
   if(!won)return;
-  const next=course.next(level) ?? (level<18 ? flow.getState().level : 0);
+  const next=course.next(level) ?? (level===ROUTE.at(-1) ? 0 : ROUTE[flow.getState().level-1]);
   if(!next)return pickLevel();
   begin(next);
 }
 function finish() {
   won=true; why=null; changed=performance.now(); guard.recordWin();
-  say("win_"+(level===18?"far":p.type));
+  say("win_"+(p.driver?"far":p.type));
   log("teach",{moves,mistakes,original:same(values,p.start)});
   if(!state.done.includes(level)) state.done.push(level);
   const timeSec=(performance.now()-started)/1000;
   const hints=KidsHints.finish(state,level,used(),true);
-  flow.record({level,success:true,mistakes,hints,timeSec});
+  flow.record({level:stepOf(level),success:true,mistakes,hints,timeSec});
   KB.logLevel(level,true,mistakes,hints,moves,timeSec);
-  KB.report(state.done.length,state.done.length===18);
+  KB.report(state.done.length,state.done.length===ROUTE.length);
   KB.save(state);
   sync();
 }
@@ -582,14 +619,14 @@ function select(i) {
 function choose(v) {
   if(selected!==null)return change(selected,v);
   paint=paint===v?null:v;
-  say(paint===null?"q"+level:"choose");
+  say(paint===null?question():"choose");
   sync();
 }
 function change(i,v) {
   moves++;
   values[i]=v;
   selected=paint=trial=null;
-  message="q"+level;
+  message=question();
   knock();log("change",{i,value:v});
   sync();
 }
@@ -654,9 +691,9 @@ function test(original) {
 function result() {
   running=null;
   if(!trial.ok)return miss(p.type==="robot"&&!trial.hit?"lost":"miss_"+p.type);
-  if(level<6)return finish();
+  if(!curious(level))return finish();
   why={pictures:explanations(),order:shuffle([0,1,2])};
-  say("why_"+(p.type==="word"?p.image:level===18?"far":p.type));sync();
+  say("why_"+(p.type==="word"?p.image:p.driver?"far":p.type));sync();
 }
 function answer(i) {
   if(!why)return;
@@ -705,11 +742,17 @@ function pickLevel() {
   KB.stopSpeak();log("levels");
   $("pickTitle").textContent=tr("levels");
   $("grid").replaceChildren();
-  for(let n=1;n<=18;n++) {
-    const b=button("grid",n,()=>{$("picker").close();begin(n);});
-    b.classList.toggle("current",level===n);
-    b.classList.toggle("done",state.done.includes(n));
-    b.ariaLabel=n+" "+tr(lesson(n,state.lang).type);
+  for(const [icon,ids] of CHAPTERS) {
+    const row=document.createElement("div");
+    row.innerHTML="<span aria-hidden=\"true\">"+icon+"</span>";
+    $("grid").append(row);
+    for(const n of ids) {
+      const b=button("grid",stepOf(n),()=>{$("picker").close();begin(n);});
+      b.classList.toggle("current",level===n);
+      b.classList.toggle("done",state.done.includes(n));
+      b.ariaLabel=stepOf(n)+" "+tr(lesson(n,state.lang).type);
+      row.append(b);
+    }
   }
   $("close").textContent=tr("back");
   openDialog("picker");
@@ -851,7 +894,7 @@ function teddy(w,h) {
     for(let i=-1;i<=1;i++)oval(px+i*6,py-6,2.4,3,"#854526");
     oval(px,py+4,7,6,"#944c32");
   }
-  if(level===18&&won)medal(0,86,28);
+  if(level===ROUTE.at(-1)&&won)medal(0,86,28);
   c.restore();
 }
 // Klocki do wymiany podskakują, a przybite drżą w miejscu.
@@ -1004,9 +1047,9 @@ function cog(x,y,r,angle,light,dark) {
   oval(0,0,9,9,light,ink,1.3);line(dark,3,-4,0,4,0);
   c.restore();
 }
-function gearX(i){return (i-values.length/2)*(values.length===2?100:75);}
+function gearX(i){return (i-values.length/2)*(values.length<3?100:75);}
 function gears() {
-  const r=values.length===2?50:37.5;
+  const r=values.length<3?50:37.5;
   box(-160,48,320,128,26,"#173e40","#538e86",3);
   const a=trial?progress()*Math.PI*2:0;
   for(let i=0;i<=values.length;i++) {
@@ -1045,7 +1088,7 @@ function target(i,x,y,w,h) {
   const b=button("targets","",()=>select(i));
   b.dataset.index=i;b.ariaLabel=symbol(values[i]);
   b.classList.toggle("chosen",selected===i);
-  b.classList.toggle("pulse",paint!==null||level<=2&&!moves&&selected===null);
+  b.classList.toggle("pulse",paint!==null||CHAPTERS.some(([,ids])=>ids[0]===level)&&!moves&&selected===null);
   Object.assign(b.style,{left:midX+x*zoom+"px",top:topY+y*zoom+"px",
     width:Math.max(52,w*zoom)+"px",height:Math.max(52,h*zoom)+"px"});
 }
@@ -1058,7 +1101,7 @@ function placeTargets() {
       case "pattern":target(i,...beadPos(i),60,60);break;
       case "word":target(i,wordX(i),192,wordWidth(),65);break;
       case "robot":target(i,programX(i),198,54,57);break;
-      case "gear":target(i,gearX(gearIndex(i)),145,67,165);break;
+      case "gear":target(i,gearX(gearIndex(i)),145,values.length<3?96:67,165);break;
       case "clock":target(i,64,i?187:68,i?98:130,i?98:130);break;
     }
   });
@@ -1162,7 +1205,7 @@ function draw(now) {
   }
   requestAnimationFrame(draw);
 }
-begin(course.gap ?? (Number.isInteger(state.level)&&state.level>=1&&state.level<=18?state.level:1));
+begin(course.gap ?? (ROUTE.includes(state.level)?state.level:ROUTE[0]));
 const observer=new ResizeObserver(resize);
 observer.observe($("stage"));observer.observe($("room"));
 resize();requestAnimationFrame(draw);

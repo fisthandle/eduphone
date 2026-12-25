@@ -212,14 +212,13 @@ class KidsLibTest(unittest.TestCase):
         ]
         raw = "\n".join(json.dumps(x) for x in easy + hard + flow)
         summary = kids_lib.summarize_events(
-            raw, {}, days=7, now=now,
+            raw, {"course": {"g_easy": [4, 30]}}, days=7, now=now,
             catalog_games=[{"id": "g_easy", "title": "Łatwa"}, {"id": "g_new", "title": "Nowa"}],
-            game_states={"g_easy": {"maxUnlocked": 4}},
         )
         self.assertIn("Szybkie rozwiązania", summary)
         self.assertIn("Powtarzające się błędy", summary)
         self.assertIn("Jedna próba", summary)
-        self.assertIn("odblokowany poz. 5", summary)
+        self.assertIn("zaliczone plansze: 4 z 30", summary)
         self.assertIn("Bez sesji w tym okresie: Nowa", summary)
 
     def test_report_uses_the_visible_step_only_during_its_round(self) -> None:
@@ -240,10 +239,7 @@ class KidsLibTest(unittest.TestCase):
             {**train, "type": "game_level", "success": False, "reason": "exit"},
         ]
         raw = "\n".join(json.dumps({"ts": now.isoformat(), **ev}) for ev in events)
-        states = {robot["id"]: {"maxUnlocked": 19}}
-        summary = kids_lib.summarize_events(raw, {}, 7, now, game_states=states)
-        self.assertNotIn("odblokowany poz. 20", summary)
-        rows = {r["game_id"]: r for r in kids_lib.build_game_insights(raw, 7, now, game_states=states)}
+        rows = {r["game_id"]: r for r in kids_lib.build_game_insights(raw, 7, now)}
         self.assertEqual(rows[robot["id"]]["independent_levels"], [163])
         self.assertEqual(rows[robot["id"]]["dropoff"], "poz. 163 (1×)")
         self.assertEqual(rows[train["id"]]["dropoff"], "poz. 18 (1×)")
@@ -352,7 +348,6 @@ class KidsLibTest(unittest.TestCase):
                     {"id": "geografia-mario", "title": "Podróże po Świecie", "unlockDate": "2026-12-22"},
                 ]
             },
-            game_states={"wyjedz-autkiem": {"maxUnlocked": 3}},
         )
         self.assertIn("Szybkie rozwiązania", brief)
         self.assertIn("Dostępne bez sesji w tym okresie** — Szachy Odkrywcy", brief)
@@ -444,7 +439,7 @@ class KidsLibTest(unittest.TestCase):
         self.assertIn("poziomy: 0/1", summary)
         self.assertNotIn("inne", summary)
         self.assertFalse(kids_lib.detect_telemetry_anomalies(raw, 7, now))
-        [row] = kids_lib.build_game_insights(raw, 7, now, game_states={"gra": {"maxUnlocked": 6}})
+        [row] = kids_lib.build_game_insights(raw, 7, now)
         self.assertEqual((row["wins"], row["fails"], row["max_level"]), (0, 1, 0))
         self.assertEqual((row["return_days"], row["dropoff"], row["verdict"]), (0, "—", "Jedna próba"))
         self.assertEqual(row["help_opens"], 1)

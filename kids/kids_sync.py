@@ -336,7 +336,7 @@ def cmd_sync(args: argparse.Namespace) -> int:
     pull_reports(target, library_dir)
     # Automatyczna detekcja anomalii na świeżo pobranej telemetrii (np. farma podpowiedzi, ślepe klikanie).
     try:
-        ev_text, _, mf_data, _ = _load_report_inputs(library_dir)
+        ev_text, _, mf_data = _load_report_inputs(library_dir)
         alerts = detect_telemetry_anomalies(ev_text, days=7, manifest=mf_data)
         anom_path = library_dir / "reports" / "anomalies.md"
         anom_path.parent.mkdir(parents=True, exist_ok=True)

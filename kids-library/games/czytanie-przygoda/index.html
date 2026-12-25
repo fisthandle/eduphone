@@ -237,6 +237,11 @@ const LINES = {
     q55: "Daj małe jabłko sowie.", q56: "Włóż rybę do kosza.",
     q57: "Daj złoty klucz smokowi.", q58: "Włóż klejnot do dzbana.",
     q59: "Daj niebieską lampę kotu.", q60: "Włóż młotek do skrzyni.",
+    q101: "Otwórz skrzynię obok kota.", q102: "Napraw koło obok smoka.", q103: "Zapal lampę obok sowy.",
+    q104: "Otwórz skrzynię pod sową.", q105: "Napraw koło pod lampą.", q106: "Daj kotu rybę spod kosza.",
+    q107: "Otwórz skrzynię między kotem a sową.", q108: "Zapal lampę między koszem a dzbanem.", q109: "Napraw koło między smokiem a kotem.",
+    q110: "Otwórz drzwi, które NIE są czerwone.", q111: "Zapal lampę, która NIE jest mała.", q112: "Daj kotu rybę, która NIE jest duża.",
+    q113: "Najpierw zapal lampę, potem otwórz drzwi.", q114: "Najpierw napraw koło, potem daj młotek sowie.", q115: "Najpierw otwórz skrzynię, potem daj klejnot smokowi.",
     h1: "Jedno słowo mówi, jaki ma być kolor. Drugie mówi, czego szukasz.",
     h2: "Przyjrzyj się uchwytom. Sprawdź też kolor.",
     h3: "Porównaj wielkość narzędzi tego samego rodzaju.",
@@ -352,6 +357,11 @@ const LINES = {
     q55: "Give the small apple to the owl.", q56: "Put the fish in the basket.",
     q57: "Give the golden key to the dragon.", q58: "Put the gem in the jug.",
     q59: "Give the blue lamp to the cat.", q60: "Put the hammer in the chest.",
+    q101: "Open the chest next to the cat.", q102: "Fix the wheel next to the dragon.", q103: "Light the lamp next to the owl.",
+    q104: "Open the chest below the owl.", q105: "Fix the wheel below the lamp.", q106: "Give the cat the fish below the basket.",
+    q107: "Open the chest between the cat and the owl.", q108: "Light the lamp between the basket and the jug.", q109: "Fix the wheel between the dragon and the cat.",
+    q110: "Open the door that is NOT red.", q111: "Light the lamp that is NOT small.", q112: "Give the cat the fish that is NOT big.",
+    q113: "First light the lamp, then open the door.", q114: "First fix the wheel, then give the hammer to the owl.", q115: "First open the chest, then give the gem to the dragon.",
     h1: "One word gives the color. The other names the thing.",
     h2: "Look at the handles. Check the color too.",
     h3: "Compare the sizes of the tools of the same kind.",
@@ -415,7 +425,7 @@ const LINES = {
   }
 };
 const syllables = {
-  pl: "RY-BA SO-WA CZER-WO-NY ZIE-LO-NY KU-BEK MA-ŁY MŁO-TEK JABŁ-KO NIE-BIE-SKIE-GO KO-SZA O-TWÓRZ SKRZY-NIĘ ZŁO-TYM KLU-CZEM ZA-PAL ZIE-LO-NĄ LAM-PĘ PO-CHOD-NIĄ NA-PRAW MA-ŁE KO-ŁO DU-ŻYM MŁOT-KIEM RY-BĘ KO-TU O-BOK SO-WY MIĘ-DZY DZBA-NEM KSIĄŻ-KĄ KLO-CEK KTÓ-RY O-KRĄ-GŁY KSIĄŻ-KI KTÓ-RA CZER-WO-NA NAJ-PIERW PO-TEM SMO-KO-WI KSIĄŻ-KĘ MA-ŁE-GO DU-ŻĄ NIE-BIE-SKĄ KLEJ-NOT SO-WIE CZER-WO-NE KO-TA NIE-BIE-SKI STO-ŁU MA-ŁĄ SKRZY-NI KTÓ-RE LAM-PA SKRZY-NIA KSIĄŻ-KA MA-ŁA DU-ŻA DU-ŻY DU-ŻE BIA-ŁY BRĄ-ZO-WY ZIE-LO-NE ZŁO-TE ZŁO-TY CZER-WO-NĄ NIE-BIE-SKIE KUB-KA DZBA-NA A-LE BA-GA-ŻE BAR-DZO BY-ŁO CA-ŁE CA-ŁY CIEM-KU CIEM-NO CIE-SZY CZE-GO CZE-KAĆ CZER-WO-NE-GO CZER-WO-NEJ CZY-TA CZY-TAĆ DE-TEK-TYW DO-BRĄ DO-BRE DO-BRY DO-DA-WAJ DO-MU DO-STAŁ DO-STA-ŁA DO-STA-NIE DRO-GI DRU-GĄ DRU-GI DRU-GIE DRU-GIEJ DRZWIA-MI DZBA-NIE GŁOD-NI GŁOD-NY I-NA-CZEJ IN-NE-MU JABŁ-KA JA-KI JA-KIE-GO JED-NEJ JED-NO JE-DZE-NIU JE-GO KLEJ-NO-TY KLU-CZA KLU-CZE KO-CHA KO-CIE KO-MU KO-MUŚ KO-SZU KUB-KI KWIA-TY LE-ŻAŁ LE-ŻY LO-CHU LU-BI MO-GĘ MU-SI NA-KARM NA-MA-LO-WA-NE NA-PI-SAŁ NA-PÓJ NA-PRA-WIŁ NIE-GO NIE-SIE NO-CY NO-SIŁ O-BU-DZIĆ OD-DAJ O-GNIEM O-GRO-DU O-NA O-TWIE-RAJ O-TWO-RZYŁ PASZ-CZY PIERW-SZY PI-JE PŁY-NĄĆ PŁY-NIE PO-CZE-KAĆ PO-CZY-TAĆ PO-DAJ PO-JE-DZIE PO-MA-GAŁ PO-MÓŻ PO-WĄ-CHAĆ PRE-ZENT PRO-WA-DZĄ PRZE-CIE-KA PU-STA RA-NO RO-BI RY-BY SCHO-WAŁ SKAR-BEM SKAR-BIE SKRZY-NIE SMO-KA SPA-KUJ SPA-ŁA SPRÓ-BUJ STO-JĄ STO-LE SWO-JĄ SZU-KA ŚWIA-TŁO TE-RAZ TRZE-BA TRZE-CIM TWO-JA TYL-KO U-RO-DZI-NY U-WA-GA WIE-ŻY WIĘ-CEJ WO-DA WOL-NO WO-ŁA WRA-CAM WRÓ-CI-LI WSZYS-CY WYS-PĘ WYS-PIE ZA-MEK ZAM-KI ZA-NIM ZA-PAD-ŁA ZA-PA-LIĆ ZE-PSU-ŁA ZE-PSU-ŁO ZE-PSU-TE ZGAS-ŁA ZIE-LO-NA ZJAD-ŁA ZŁA-MAŁ ZNA-CZY ZO-STAŁ",
+  pl: "RY-BA SO-WA CZER-WO-NY ZIE-LO-NY KU-BEK MA-ŁY MŁO-TEK JABŁ-KO NIE-BIE-SKIE-GO KO-SZA O-TWÓRZ SKRZY-NIĘ ZŁO-TYM KLU-CZEM ZA-PAL ZIE-LO-NĄ LAM-PĘ PO-CHOD-NIĄ NA-PRAW MA-ŁE KO-ŁO DU-ŻYM MŁOT-KIEM RY-BĘ KO-TU O-BOK SO-WY MIĘ-DZY DZBA-NEM KSIĄŻ-KĄ KLO-CEK KTÓ-RY O-KRĄ-GŁY KSIĄŻ-KI KTÓ-RA CZER-WO-NA NAJ-PIERW PO-TEM SMO-KO-WI KSIĄŻ-KĘ MA-ŁE-GO DU-ŻĄ NIE-BIE-SKĄ KLEJ-NOT SO-WIE CZER-WO-NE KO-TA NIE-BIE-SKI STO-ŁU MA-ŁĄ SKRZY-NI KTÓ-RE LAM-PA SKRZY-NIA KSIĄŻ-KA MA-ŁA DU-ŻA DU-ŻY DU-ŻE BIA-ŁY BRĄ-ZO-WY ZIE-LO-NE ZŁO-TE ZŁO-TY CZER-WO-NĄ NIE-BIE-SKIE KUB-KA DZBA-NA A-LE BA-GA-ŻE BAR-DZO BY-ŁO CA-ŁE CA-ŁY CIEM-KU CIEM-NO CIE-SZY CZE-GO CZE-KAĆ CZER-WO-NE-GO CZER-WO-NEJ CZY-TA CZY-TAĆ DE-TEK-TYW DO-BRĄ DO-BRE DO-BRY DO-DA-WAJ DO-MU DO-STAŁ DO-STA-ŁA DO-STA-NIE DRO-GI DRU-GĄ DRU-GI DRU-GIE DRU-GIEJ DRZWIA-MI DZBA-NIE GŁOD-NI GŁOD-NY I-NA-CZEJ IN-NE-MU JABŁ-KA JA-KI JA-KIE-GO JED-NEJ JED-NO JE-DZE-NIU JE-GO KLEJ-NO-TY KLU-CZA KLU-CZE KO-CHA KO-CIE KO-MU KO-MUŚ KO-SZU KUB-KI KWIA-TY LE-ŻAŁ LE-ŻY LO-CHU LU-BI MO-GĘ MU-SI NA-KARM NA-MA-LO-WA-NE NA-PI-SAŁ NA-PÓJ NA-PRA-WIŁ NIE-GO NIE-SIE NO-CY NO-SIŁ O-BU-DZIĆ OD-DAJ O-GNIEM O-GRO-DU O-NA O-TWIE-RAJ O-TWO-RZYŁ PASZ-CZY PIERW-SZY PI-JE PŁY-NĄĆ PŁY-NIE PO-CZE-KAĆ PO-CZY-TAĆ PO-DAJ PO-JE-DZIE PO-MA-GAŁ PO-MÓŻ PO-WĄ-CHAĆ PRE-ZENT PRO-WA-DZĄ PRZE-CIE-KA PU-STA RA-NO RO-BI RY-BY SCHO-WAŁ SKAR-BEM SKAR-BIE SKRZY-NIE SMO-KA SPA-KUJ SPA-ŁA SPRÓ-BUJ STO-JĄ STO-LE SWO-JĄ SZU-KA ŚWIA-TŁO TE-RAZ TRZE-BA TRZE-CIM TWO-JA TYL-KO U-RO-DZI-NY U-WA-GA WIE-ŻY WIĘ-CEJ WO-DA WOL-NO WO-ŁA WRA-CAM WRÓ-CI-LI WSZYS-CY WYS-PĘ WYS-PIE ZA-MEK ZAM-KI ZA-NIM ZA-PAD-ŁA ZA-PA-LIĆ ZE-PSU-ŁA ZE-PSU-ŁO ZE-PSU-TE ZGAS-ŁA ZIE-LO-NA ZJAD-ŁA ZŁA-MAŁ ZNA-CZY ZO-STAŁ SO-WĄ LAM-PĄ KO-TEM KO-SZEM SMO-KIEM",
   en: "HAM-MER AP-PLE BAS-KET O-PEN GOLD-EN BE-TWEEN BE-LOW DRAG-ON TA-BLE IN-SIDE A-BOUT A-GAIN AL-READ-Y AN-OTH-ER AP-PLES A-SLEEP BE-CAUSE BE-FORE BE-HIND BIRTH-DAY BRO-KEN CAN-NOT CARE-FUL CAR-RIED COM-ING DE-TEC-TIVE DUN-GEON EAT-EN EMP-TY EV-ERY-ONE FLOW-ERS GAR-DEN GET-TING HAP-PY HUN-GRY IS-LAND LET-TER LOOK-ING MORN-ING NO-BOD-Y ON-LY O-PENED OTH-ER PAINT-ED PRES-ENT SEC-OND SOME-ONE THIRST-Y TO-NIGHT TOW-ER TREAS-URE WA-TER"
 };
 for(const lang of ["pl","en"]) {
@@ -433,16 +443,19 @@ const places=[
   {pl:"Chatka",en:"Cottage",ids:range(29,40),paint:cottage,shelves:true,gift:pennant},
   {pl:"Jaskinia",en:"Cave",ids:range(41,52),paint:cave,live:sparkles,stand:stone,gift:crystal},
   {pl:"Wieża",en:"Tower",ids:[...range(53,60),4],paint:terrace,live:sparkles,stand:stone,gift:lantern},
-  {pl:"Warsztat",en:"Workshop",ids:range(5,8),paint:workshop,shelves:true},
-  {pl:"Port",en:"Harbour",ids:range(9,12),paint:()=>landscape("sea"),live:waves,shelves:true},
-  {pl:"Las Skarbów",en:"Treasure Wood",ids:range(13,16),paint:()=>landscape("forest"),live:sparkles}
+  // Nowe słowo jest najpierw na trzech krótkich zwojach, a dopiero potem w długim zdaniu: „obok” i „pod” w Warsztacie,
+  // „między” i „NIE” w Porcie, „najpierw” i „potem” w Lesie Skarbów.
+  {pl:"Warsztat",en:"Workshop",ids:[...range(5,7),...range(101,103),8,...range(104,106)],paint:workshop,shelves:true},
+  {pl:"Port",en:"Harbour",ids:[...range(107,109),9,...range(110,112),10,11],paint:()=>landscape("sea"),live:waves,shelves:true},
+  {pl:"Las Skarbów",en:"Treasure Wood",ids:[...range(113,115),...range(12,16)],paint:()=>landscape("forest"),live:sparkles}
 ];
-// Za zwojami są książki. Każda dzieje się w jednym z tych miejsc.
+// Każda książka dzieje się w jednym z tych miejsc.
 books.forEach((book,i)=>{
   const {paint,live,stand,shelves}=places.find(p=>p.pl===book.where);
   Object.assign(book,{paint,live,stand,shelves,ids:range(61+5*i,65+5*i)});
 });
-const lands=[...places,...books];
+// Trzy pierwsze książki mają krótsze zdania niż Las Skarbów, więc są przed nim.
+const lands=[...places.slice(0,-1),...books.slice(0,3),places.at(-1),...books.slice(3)];
 const ORDER=lands.flatMap(place=>place.ids);
 const stepOf=id=>ORDER.indexOf(id)+1;
 const state=KB.load();
@@ -541,7 +554,27 @@ const levels=[
     ["lamp-blue","cat","lamp-red book-blue book-red owl"],
     ["hammer","chest-open","fish gem basket mug"]
   ].map(([from,to,rest])=>({items:from+" "+to+" "+rest,steps:[[from,to]]})),
-  ...books.flatMap(book=>book.pages)
+  ...books.flatMap(book=>book.pages),
+  // 101–103: obok.
+  {rows:["cat chest torch","key owl chest"], steps:[["key",p=>p.type==="chest" && beside(p,"cat")]]},
+  {rows:["wheel dragon key","hammer cat wheel"], steps:[["hammer",p=>p.type==="wheel" && beside(p,"dragon")]]},
+  {rows:["owl lamp lamp dragon","torch cat lamp key"], steps:[["torch",p=>p.type==="lamp" && beside(p,"owl")]]},
+  // 104–106: pod.
+  {rows:["owl key dragon","chest hammer chest"], steps:[["key",p=>p.type==="chest" && below(p,"owl")]]},
+  {rows:["lamp key mug","wheel hammer wheel"], steps:[["hammer",p=>p.type==="wheel" && below(p,"lamp")]]},
+  {rows:["basket owl mug","fish cat fish"], steps:[[p=>p.type==="fish" && below(p,"basket"),"cat"]]},
+  // 107–109: między.
+  {rows:["cat chest owl","key chest hammer"], steps:[["key",p=>p.type==="chest" && beside(p,"cat") && beside(p,"owl")]]},
+  {rows:["basket lamp jug lamp","key lamp basket torch"], steps:[["torch",p=>p.type==="lamp" && beside(p,"basket") && beside(p,"jug")]]},
+  {rows:["owl wheel dragon wheel cat","torch hammer key"], steps:[["hammer",p=>p.type==="wheel" && beside(p,"dragon") && beside(p,"cat")]]},
+  // 110–112: NIE.
+  {items:"key door-red door-blue chest-blue torch lamp-red", steps:[["key","door-blue"]]},
+  {items:"torch lamp-small lamp-big key chest-small chest-big", steps:[["torch","lamp-big"]]},
+  {items:"fish-big fish-small cat owl apple-big apple-small", steps:[["fish-small","cat"]]},
+  // 113–115: najpierw, potem.
+  {items:"torch lamp key door hammer wheel", steps:[["torch","lamp"],["key","door"]]},
+  {items:"hammer wheel owl cat torch lamp", steps:[["hammer","wheel"],["hammer","owl"]]},
+  {items:"key chest dragon cat hammer wheel", steps:[["key","chest"],["gem","dragon"]]}
 ];
 let level,place,props,won,mistakes,moves,elapsed,wonAt,noticeUntil,step,held,drag,gesture,miss;
 // Zwój do wskazywania: słowo, o które pyta, i trafienia z rzędu.
@@ -575,7 +608,7 @@ function makeScene() {
   const {items,rows,table}=mission();
   if(rows) {
     const mirror=Math.random()<.5;
-    const shelves=[8,9,66].includes(level) && Math.random()<.5?[...rows].reverse():rows;
+    const shelves=[8,9,66,101,102,103,107,108,109].includes(level) && Math.random()<.5?[...rows].reverse():rows;
     return shelves.flatMap((s,row)=>{
       const ids=s.split(" ");
       if(mirror) ids.reverse();
@@ -591,10 +624,13 @@ function prop(id,row,col) {
   return {id,type,color,small:tint==="small",open:tint==="open",asleep:tint==="asleep",row,col};
 }
 // Szczeble od najkrótszych zwojów: pierwszy numer i ile ich jest. Zgadujący schodzi o jeden.
-const RUNGS=[[17,3],[20,9],[29,12],[41,12],[53,8],[4,4],[8,9]];
+const RUNGS=[[17,3],[20,9],[29,12],[41,12],[53,8],[4,4]];
+// Długi zwój i pierwszy z trzech krótkich, które uczą tego samego słowa.
+const LESSONS={8:101,9:107,10:110,11:110,12:113,13:113,14:113,15:113,16:113};
 function shorterLevel() {
   // Z książki schodzi się na stronę poprzedniej, a z pierwszej do zwojów z wieży.
-  const lower=level>65?[place.ids[0]-5,4]:level>60?[53,8]:RUNGS[RUNGS.findIndex(([from,count])=>level>=from && level<from+count)-1];
+  const lower=place===books[0]?RUNGS[4]:place.pages?[place.ids[0]-5,4]:LESSONS[level]?[LESSONS[level],3]:
+    level>100?RUNGS[5]:RUNGS[RUNGS.findIndex(([from,count])=>level>=from && level<from+count)-1];
   return lower && lower[0]+(level+(state.detours|0))%lower[1];
 }
 // Kolejne słowo jest losowe, ale inne niż przed chwilą: trafić trzeba trzy razy z rzędu, a po dwóch nie wiadomo, co przyjdzie.
@@ -761,7 +797,8 @@ function attempt(from,to) {
     // Złe pytanie wraca po dwóch innych.
     if(quiz && !guessing) readUntil=now+1600;
     // Na krótkim zwoju wskazana rzecz pokazuje swój napis: dziecko porówna oba, zamiast czytać komunikat.
-    if(!ask || key==="easier") message(quiz && key!=="easier"?tr("To pytanie wróci.","This question will come back."):line(key));
+    const later=to && mission().steps.slice(step+1).some(([a,b])=>matches(from,a) && matches(to,b) || matches(to,a) && matches(from,b));
+    if(!ask || key==="easier") message(key==="easier"?line(key):quiz?tr("To pytanie wróci.","This question will come back."):later?tr("Jeszcze nie teraz.","Not yet."):line(key));
     if(key==="easier" && KidsVoice.remind(key)) say(key);
     return;
   }
@@ -855,7 +892,7 @@ function help() {
   gesture?.cancel();
   $("helpTitle").textContent=tr("Jak grać?","How to play");
   $("legend").replaceChildren();
-  const icons=["1/100","PL / EN","💡","↺","?","➜","⬅","▶","1 2 3 4"];
+  const icons=["1/"+ORDER.length,"PL / EN","💡","↺","?","➜","⬅","▶","1 2 3 4"];
   const keys=["levels","language","hint","reset","help","next","back","play","recall"];
   const names=[...Object.values(labels()),tr("Wstecz","Back"),tr("Graj","Play")];
   if(mission().quiz) names.push(tr("Zakładki","Tabs"));

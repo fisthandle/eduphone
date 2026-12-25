@@ -81,6 +81,7 @@ import { stageFlow } from "./stage_flow.mjs";
 import { chessCourseFlow } from "./chess_course_flow.mjs";
 import { islandsFlow } from "./islands_flow.mjs";
 import { bearFlow } from "./bear_flow.mjs";
+import { wordsFlow } from "./words_flow.mjs";
 import { surpriseFlow } from "./surprise_flow.mjs";
 import { queueFlow } from "./queue_flow.mjs";
 import { tenframeFlow } from "./tenframe_flow.mjs";
@@ -98,6 +99,15 @@ import { harborFlow } from "./harbor_flow.mjs";
 import { diggingFlow } from "./digging_flow.mjs";
 import { sandboxFlow } from "./sandbox_flow.mjs";
 import { booksFlow } from "./books_flow.mjs";
+import { tradeFlow } from "./trade_flow.mjs";
+import { tubesFlow } from "./tubes_flow.mjs";
+import { mazeFlow } from "./maze_flow.mjs";
+import { studioFlow } from "./studio_flow.mjs";
+import { draughtsFlow } from "./draughts_flow.mjs";
+import { swingFlow } from "./swing_flow.mjs";
+import { patternsFlow } from "./patterns_flow.mjs";
+import { shipyardFlow } from "./shipyard_flow.mjs";
+import { currentFlow } from "./current_flow.mjs";
 import { fillBooklets } from "./booklets.mjs";
 
 const require = createRequire(import.meta.url);
@@ -553,10 +563,8 @@ async function main() {
           if (id !== "misje-poza-ekranem") {
             const start = events.actions.find((a) => a.action === "level_start");
             const detail = start && JSON.parse(start.detail);
-            const exploration = id === "slowka-mario";
-            const warmup = ["budowle-i-cienie", "cztery-w-rzedzie", "geografia-mario", "waga-z-klockami", "kolorowe-szybki", "atomy-na-lodzie", "przelewanie-butelek", "przeprawa-rzeka", "winda-i-pietra", "kto-kogo-karmi", "wieza-muzykantow",
-              "niespodzianka"].includes(id);
-            if (!detail || (exploration ? detail.level !== 0 : !(detail.level > 0) || (detail.scored === false) !== warmup)) {
+            // Pierwsza plansza bez oceny to rozgrzewka, a nie swobodna zabawa: musi to powiedzieć. Rozgrzewka z oceną też jest błędem.
+            if (!detail || !(detail.level > 0) || (detail.scored === false) !== !!detail.practice) {
               errs.push(`${id}(${vp.name}): brak właściwego level_start dla Androida: ${start?.detail}`);
             }
           }
@@ -678,8 +686,8 @@ async function main() {
     await runCheck("Flow 2c: przelewanie-butelek — realne kliknięcia w butelki na Canvasie (5L -> przelej 2L -> 3L cel)", async () => {
       const ctx = await browser.newContext({ viewport: { width: 411, height: 840 }, deviceScaleFactor: 2 });
       const page = await ctx.newPage();
-      // Plansza z butelkami 5 i 2 stoi na trasie po czterech planszach oswajających.
-      const { events } = await attachKidsEnv(page, { stateBox: { raw: JSON.stringify({ solved: [20, 21, 22, 23] }) } });
+      // Zaliczone jest wszystko poza planszą z butelkami 5 i 2, więc gra otwiera właśnie ją.
+      const { events } = await attachKidsEnv(page, { stateBox: { raw: JSON.stringify({ solved: [...Array(60).keys()].slice(1) }) } });
       await page.goto("https://kids.local/przelewanie-butelek/index.html", { waitUntil: "load" });
       await startGame(page);
 
@@ -690,10 +698,10 @@ async function main() {
       const b1x = box.x + box.width * 0.73;
       const by = box.y + box.height * 0.78;
 
-      // Klik 5L -> Nalej (#fillBtn) -> odczekaj animację napełniania
+      // Klik 5L -> Nalej (#fillBtn, pulsuje przy pustych butelkach -> force: true) -> odczekaj animację napełniania
       await page.mouse.click(b0x, by);
       await page.waitForTimeout(180);
-      await page.click("#fillBtn", { timeout: 4000 });
+      await page.click("#fillBtn", { timeout: 4000, force: true });
       await page.waitForTimeout(1400);
 
       // Klik 5L -> Klik 2L (przelej 2L -> w 5L zostają dokładnie 3L = cel!)
@@ -1790,7 +1798,7 @@ async function main() {
         await page.goto("https://kids.local/wnetrze-pianina/index.html", { waitUntil: "load" });
         await startGame(page);
         await page.click("#btnLevels", { timeout: 4000 });
-        await page.locator("#pickerGrid button").nth(3).click({ timeout: 4000 });
+        await page.locator("#pickerGrid button").nth(await page.evaluate(() => stepOf(4)-1)).click({ timeout: 4000 });
         await page.waitForTimeout(150);
         const pitchCheat = await page.evaluate(() => {
           const say = document.getElementById("say");
@@ -1828,7 +1836,7 @@ async function main() {
     await runCheck("Flow 13: Oddech roślin i deszcz", () => natureFlow(browser, helpers));
     await runCheck("Flow 14: Światło i kolorowe cienie", () => shadowsFlow(browser, helpers));
     await runCheck("Flow 15: Różne trasy robota i samodzielne powtórki", () => robotFlow(browser, helpers));
-    await runCheck("Flow 16: Odtworzenie melodii ze słuchu", () => pianoFlow(browser, helpers));
+    await runCheck("Flow 16: Pianino — wzór, melodia, próg, kołek i grubość ze słuchu, każde najpierw osobno", () => pianoFlow(browser, helpers));
     await runCheck("Flow 17: Trwały limit i nowa próba bez pomocy", () => hintsFlow(browser, helpers));
     await runCheck("Flow 18: Budowa i próby obciążeniowe wszystkich mostów", () => bridgesFlow(browser, helpers));
     await runCheck("Flow 19: Zmiana planszy bez fałszywej oceny", () => switchFlow(browser, helpers));
@@ -1837,7 +1845,7 @@ async function main() {
     await runCheck("Flow 22: Parkingi i minimalna liczba przesunięć", () => carsProgression(browser, helpers));
     await runCheck("Flow 23: Kolorowe szybki, obrót i kolejność warstw", () => glassFlow(browser, helpers));
     await runCheck("Flow 24: Sudoku od małych plansz do bloków", () => sudokuProgression(browser, helpers));
-    await runCheck("Flow 25: Liczenie bez podawania sumy", () => countingFlow(browser, helpers));
+    await runCheck("Flow 25: Policz zwierzątka — 33 plansze w 12 rozdziałach, liczenie bez podawania sumy", () => countingFlow(browser, helpers));
     await runCheck("Flow 26: Pociąg, ciągłość sylab i osobny wybór głosek", () => syllablesFlow(browser, helpers));
     await runCheck("Flow 27: Małe ciężary i spokojny start na wadze", () => balanceProgression(browser, helpers));
     await runCheck("Flow 28: Lustro 50 poz., kontrast kolorów i pakiety 32–40 poz.", () => mirrorAndPacksFlow(browser, helpers));
@@ -1908,7 +1916,7 @@ async function main() {
       }
     });
     await runCheck("Flow 36: Elektryk — początek samym dotykaniem, działający obwód nie gaśnie", () => wiringFlow(browser, helpers));
-    await runCheck("Flow 37: Fabryka pogody — wiatr spod palca i plansze 3–15", () => windFlow(browser, helpers));
+    await runCheck("Flow 37: Fabryka pogody — wiatr spod palca i cała trasa rozdziałami", () => windFlow(browser, helpers));
     await runCheck("Flow 38: Pianino i Teatr cieni — głos przy nowym celu i odpowiedź na każdy dotyk", () => voicesFlow(browser, helpers));
     await runCheck("Flow 39: Autka — powrót na właściwy parking i 60 plansz ze szlabanem", () => gateFlow(browser, helpers));
     await runCheck("Flow 40: Cztery w rzędzie, Znajdź pary i Zmień Regułę — każdy dotyk ma odpowiedź", () => turnsFlow(browser, helpers));
@@ -1927,26 +1935,26 @@ async function main() {
     await runCheck("Flow 53: Sudoku i Skarb — zwierzak w ręce i łagodniejsze plansze", () => pickupFlow(browser, helpers));
     await runCheck("Flow 54: Wiatrak i Wynalazki — akumulator zbiera prąd, a ustawienie na oko dzwoni", () => crankFlow(browser, helpers));
     await runCheck("Flow 55: Kto kogo karmi — każdy ma co jeść", () => foodFlow(browser, helpers));
-    await runCheck("Flow 56: Kosmodrom — palec rusza z dowolnego miejsca, a pas orbity widać", () => launchFlow(browser, helpers));
-    await runCheck("Flow 57: Ciało i roślina — po nieudanej próbie widać, czego zabrakło", () => bodyFlow(browser, helpers));
+    await runCheck("Flow 56: Kosmodrom — 37 misji w 13 rozdziałach, palec rusza z dowolnego miejsca, a pas orbity widać", () => launchFlow(browser, helpers));
+    await runCheck("Flow 57: Ciało i roślina — 44 misje, każde narzędzie najpierw samo; po nieudanej próbie widać, czego zabrakło", () => bodyFlow(browser, helpers));
     await runCheck("Flow 58: Zbuduj wodociąg — woda pokazuje, gdzie ucieka", () => pipesFlow(browser, helpers));
     await runCheck("Flow 59: Cztery w rzędzie — zagadki między małą a dużą planszą", () => bridgeFlow(browser, helpers));
     await runCheck("Flow 60: Zmień Regułę — tabelka, w której kartę wskazują wiersz i kolumna", () => tableFlow(browser, helpers));
     await runCheck("Flow 61: Misje 25–40 — sprawna ręka i zabawy we dwoje", () => handsFlow(browser, helpers));
-    await runCheck("Flow 62: Elektryk — 30 napraw: latarnia, dzwonek, choinka, lodówka i wiatraczek", () => repairsFlow(browser, helpers));
+    await runCheck("Flow 62: Elektryk — 37 napraw: latarnia, dzwonek, choinka, lodówka i wiatraczek", () => repairsFlow(browser, helpers));
     await runCheck("Flow 63: Film Misia — kolejność zdarzeń: taśma gra dokładnie to, co ułożono", () => filmFlow(browser, helpers));
-    await runCheck("Flow 64: Akademia — 24 sprawy: zapytaj świadka i skreśl, kto nie pasuje", () => witnessFlow(browser, helpers));
-    await runCheck("Flow 65: Lustra — 45 plansz światła: dwa i trzy lustra, stałe lustro, dwie wiązki, kolorowe szkła", () => mirrorsFlow(browser, helpers));
-    await runCheck("Flow 66: Koła zębate — 40 plansz: koło pośrodku, usterka, dwie maszyny, pasek, dwa piętra", () => gearsFlow(browser, helpers));
-    await runCheck("Flow 67: Kalendarz — koło dnia, tygodnia i roku: 130 plansz, okno, zdjęcia i karty wskazówek", () => calendarFlow(browser, helpers));
-    await runCheck("Flow 68: Teatr cieni — 24 plansze: dwa cienie naraz, kolorowe latarki, cień rano i po południu", () => stageFlow(browser, helpers));
-    await runCheck("Flow 69: Szachy — kurs figur: 72 plansze, każda figura osobno, potem dwie razem", () => chessCourseFlow(browser, helpers));
-    await runCheck("Flow 70: Wyspy i góry — 33 nowe wyprawy: skały, sztormowa fala, przypływ, mało ziemi", () => islandsFlow(browser, helpers));
+    await runCheck("Flow 64: Akademia — łagodna trasa, sprawy z sową i skarby", () => witnessFlow(browser, helpers));
+    await runCheck("Flow 65: Lustra — 81 plansz, na każdej najwyżej jedna nowa rzecz, wszystkie zagrane palcem", () => mirrorsFlow(browser, helpers));
+    await runCheck("Flow 66: Koła zębate — 77 plansz: kierunek, szybkość, siła, usterka, dwie maszyny, pasek, dwa piętra", () => gearsFlow(browser, helpers));
+    await runCheck("Flow 67: Kalendarz — koło dnia, tygodnia i roku: 132 plansze, okno, zdjęcia i karty wskazówek", () => calendarFlow(browser, helpers));
+    await runCheck("Flow 68: Teatr cieni — cała trasa palcem: cienie, kolorowe latarki, Słońce i Księżyc", () => stageFlow(browser, helpers));
+    await runCheck("Flow 69: Szachy — 121 plansz w 18 rozdziałach: każda figura i każda zasada najpierw osobno", () => chessCourseFlow(browser, helpers));
+    await runCheck("Flow 70: Wyspy i góry — 68 wypraw w rozdziałach, po jednej nowości na rozdział", () => islandsFlow(browser, helpers));
     await runCheck("Flow 71: Słówka — osiem misji ze słuchu z misiem: polecenia, przyimki, uczucia, „najpierw… potem”", () => bearFlow(browser, helpers));
     await runCheck("Flow 72: Niespodzianka — kto co wie: 120 plansz, dom w przekroju, prezent i chmurki myśli", () => surpriseFlow(browser, helpers));
-    await runCheck("Flow 73: Rzeka i śluza — 24 plansze kolejki łódek: kto wpływa razem, zapas wody, dwie komory", () => queueFlow(browser, helpers));
+    await runCheck("Flow 73: Rzeka i śluza — 51 plansz po jednej nowej rzeczy: kolejka łódek, zapas wody, kamienie, bystrze, zastawka", () => queueFlow(browser, helpers));
     await runCheck("Flow 74: Waga — ramka dziesiątki: pięć i jeszcze, do dziesięciu, ile brakuje (60 zadań)", () => tenframeFlow(browser, helpers));
-    await runCheck("Flow 75: Czytanie — 44 krótkie zwoje: jedno słowo, dwa, trzy, cztery", () => scrollsFlow(browser, helpers));
+    await runCheck("Flow 75: Czytanie — 59 krótkich zwojów: od jednego słowa do „najpierw, potem”", () => scrollsFlow(browser, helpers));
     await runCheck("Flow 76: Pociąg — odczep zbędny wagon i nieme bilety", () => ticketsFlow(browser, helpers));
     await runCheck("Flow 77: Znajdź pary — rymy ze słuchu", () => rhymesFlow(browser, helpers));
     await runCheck("Flow 78: Podróże — kolorowa mapa prawdziwych granic", () => colormapFlow(browser, helpers));
@@ -1958,8 +1966,19 @@ async function main() {
     await runCheck("Flow 84: Robot — żarówka najpierw świeci miejsce, potem klocek", () => bulbFlow(browser, helpers));
     await runCheck("Flow 85: Port — statek do czerwonej linii, przeciwwaga na cały kurs i równa barka", () => harborFlow(browser, helpers));
     await runCheck("Flow 86: Koparka — wykopy: piasek się osypuje, glina stoi, kamień waży trzy", () => diggingFlow(browser, helpers));
-    await runCheck("Flow 87: Piaskownica — 14 plansz do przejścia, a olej przecieka tylko z pośpiechu", () => sandboxFlow(browser, helpers));
+    await runCheck("Flow 87: Piaskownica — 35 plansz, każdy materiał najpierw osobno, a olej przecieka tylko z pośpiechu", () => sandboxFlow(browser, helpers));
     await runCheck("Flow 88: Czytanie — książeczki: opowieść na pięciu stronach i pytania „Pamiętasz?”", () => booksFlow(browser, helpers));
+
+    await runCheck("Flow 89: Wieża rur — łagodna trasa, nowe plansze i stary zapis", () => tubesFlow(browser, helpers));
+    await runCheck("Flow 90: Port Przedsiębiorcy — reszta, zysk, budżet i dwa porty po kolei", () => tradeFlow(browser, helpers));
+    await runCheck("Flow 91: Słówka — nowe słowa po sześć: najpierw obejrzyj i posłuchaj, potem wybierz", () => wordsFlow(browser, helpers));
+    await runCheck("Flow 92: Labirynt — zaułek, klucze, wir, most i wiadukt, każde najpierw w małym labiryncie", () => mazeFlow(browser, helpers));
+    await runCheck("Flow 93: Warsztat twórczy — farby, zaczarowane lustro i rytm ze słuchu", () => studioFlow(browser, helpers));
+    await runCheck("Flow 94: Warcaby — każdy ruch i każda zasada najpierw na osobnej planszy", () => draughtsFlow(browser, helpers));
+    await runCheck("Flow 95: Wahadło i Wynalazki — każda część najpierw sama, a dobra chwila zawsze starcza dziecku", () => swingFlow(browser, helpers));
+    await runCheck("Flow 96: Wzory — kolor, kształt, schodki i skoki liczb po kolei, a nad pierwszymi liczbami słupki", () => patternsFlow(browser, helpers));
+    await runCheck("Flow 97: Stocznia — basen, barka i okręt: każda rzecz najpierw sama, każda wyprawa palcem", () => shipyardFlow(browser, helpers));
+    await runCheck("Flow 98: Magnes i Wiatrak — baterie, zwoje, ciepło i każda budowla najpierw osobno", () => currentFlow(browser, helpers));
   } finally {
     await browser.close();
   }

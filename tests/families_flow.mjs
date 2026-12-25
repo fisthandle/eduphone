@@ -700,13 +700,24 @@ export async function familiesFlow(browser,{attachKidsEnv,startGame,goNext,asser
     },
     // Kolejność: kto czyta, ma bilet najwyżej jako trzydziesty, a kto się myli, jedzie dalej po kolei.
     async route() {
+      // Rozdział biletów wnosi jedną nowość: czeka na trzy plansze poprzedniego, a małe litery najpierw jadą w rodzinach sylab.
+      const gentle = (levels,path) => path.forEach((nr,i) => {
+        const {chapter} = levels[nr][0], before = path.slice(0,i).map(b => levels[b][0]);
+        if (chapter) assert(before.filter(t => t.chapter===chapter-1).length>2,"Bilet "+nr+" z rozdziału "+(chapter+1)+" jedzie "+(i+1)+"., przed trzema planszami poprzedniego rozdziału");
+        if (chapter>1) assert(before.filter(t => t.asks?.every(a => a.goal===a.goal.toLowerCase())).length>1,"Bilet "+nr+" ma małe litery, zanim pokazały je rodziny sylab");
+      });
       await Promise.all([async () => {
+        const g = await open(null), levels = await g.page.evaluate(() => LEVELS);
+        gentle(levels,await travel(g,120,Object.fromEntries(levels.map((_,nr) => [nr,[1]]))));
+        await g.close();
+      },async () => {
         const g = await open(null), levels = await g.page.evaluate(() => LEVELS), cut = new Map(await g.page.evaluate(() => [...cuts]));
         const path = await travel(g,278), ticket = path.findIndex(nr => levels[nr][0].tickets)+1;
         assert(ticket && ticket<=30,"Kto czyta bez błędu, ma pierwszy bilet jako "+ticket+". planszę");
         assert(new Set(path).size===278,"Droga bez błędów powtarza plansze: "+(278-new Set(path).size));
         const signs = path.slice(0,ticket).flatMap(nr => levels[nr][0].asks || []).filter(a => a.read).length;
         assert(signs>=4,"Kto się nie myli, przed pierwszym biletem czyta w rodzinach tylko "+signs+" napisy");
+        gentle(levels,path);
         const count = new Map();
         for (const nr of path) for (const t of levels[nr]) {
           // Po kolei [sylaba, czy trzeba ją przeczytać po cichu].

@@ -10,14 +10,14 @@
 const $ = id => document.getElementById(id);
 const MAX_HINTS = 2, WAKE_MS = 20000, HUD = 58, EDGE = 7;
 const BOARDS = CHAPTERS.flatMap((rows,chapter)=>rows.map(text=>[text,chapter])).map(([text,chapter],i)=>DIG.board(text,i+1,chapter));
-const IDS = BOARDS.map(({id})=>id), KINDS = Object.keys(ANIMALS);
+const KINDS = Object.keys(ANIMALS), stepOf = id => PATH.indexOf(id)+1;
 const clamp = (low,x,high) => Math.max(low,Math.min(high,x));
 
 const state = KB.load();
 state.done ??= [];
 state.skipped ??= [];
 state.hintsUsedByLevel ??= {};
-const course = KidsCourse.track(state,IDS,()=>state.done.concat(state.skipped || []));
+const course = KidsCourse.track(state,PATH,()=>state.done.concat(state.skipped || []));
 const flow = KidsFlow.create({kind:"mission",max:BOARDS.length,allowSkip:true});
 let lang = state.lang==="en" ? "en" : "pl";
 let board, run, started, awake, waker, won, drag, pending=0, cards=[], timers=[];
@@ -561,19 +561,19 @@ function miss() {
 let scene;
 function finish() {
   won=true;
-  const id=board.id, at=IDS.indexOf(id), hints=KidsHints.finish(state,id,spent(),true), timeSec=seconds(), mistakes=run.lost, moves=run.digs.length;
-  const quick=flow.record({level:at+1,success:true,mistakes,hints,timeSec}).level>at+2;
-  const first=!state.done.includes(id), end=first && IDS.every(other=>other===id || state.done.includes(other));
+  const id=board.id, step=stepOf(id), hints=KidsHints.finish(state,id,spent(),true), timeSec=seconds(), mistakes=run.lost, moves=run.digs.length;
+  const quick=flow.record({level:step,success:true,mistakes,hints,timeSec}).level>step+1;
+  const first=!state.done.includes(id), end=first && PATH.every(other=>other===id || state.done.includes(other));
   if (first) state.done.push(id);
   // Po serii szybkich, samodzielnych wygranych omijamy jedną planszę z tego samego rozdziału, ale nie taką z nową zasadą.
   const ahead=course.next(id);
-  if (quick && first && state.skipped && ahead>id && BOARDS[ahead-1].chapter===board.chapter && !cue(BOARDS[ahead-1])) {
+  if (quick && first && state.skipped && stepOf(ahead)>step && BOARDS[ahead-1].chapter===board.chapter && !cue(BOARDS[ahead-1])) {
     state.skipped.push(ahead);
     log("skip",{skipped:ahead});
   }
   // Gdy zostały już tylko ominięte, wracają i żadna następna nie znika.
   if (course.next(id)===undefined) state.skipped=false;
-  state.level=end ? IDS[0] : course.next(id) ?? IDS[(at+1)%IDS.length];
+  state.level=end ? PATH[0] : course.next(id) ?? PATH[step%PATH.length];
   if (first) state.fresh=board.sites.map(site=>site.kind);
   delete state.run;
   KB.save(state);
@@ -698,7 +698,7 @@ function labels() {
   window.KIDS_STUDIO_CFG.lang=txt("pl-PL","en-US");
   document.documentElement.lang=lang;
   $("btnLang").textContent=lang.toUpperCase();
-  $("lvlLabel").textContent=board.id;
+  $("lvlLabel").textContent=stepOf(board.id);
   $("hintBtn").textContent="💡 "+(MAX_HINTS-spent());
   $("hintBtn").classList.toggle("asleep",!awake && spent()<MAX_HINTS);
   $("museumBtn").classList.toggle("fresh",!!state.fresh?.length);
@@ -764,7 +764,7 @@ function start(id,{reset=false}={}) {
   labels();
   KB.save(state);
   const practice=board.chapter===0 && board.shovels>2 && board.id>1;
-  log("level_start",{chapter:board.chapter+1,scored:!practice,practice,reset});
+  log("level_start",{step:stepOf(board.id),chapter:board.chapter+1,scored:!practice,practice,reset});
   if (run.digs.length && !reset) judge();
   if (reset) return;
   const rule=cue(board), goal=rule || (board.sites.length>1 ? "two" : "goal");
@@ -793,9 +793,9 @@ function invite() {
 let chapter=0;
 function showPicker() {
   $("lesson").replaceChildren(...ready ? [emblem(chapter)] : []);
-  $("levels").replaceChildren(...BOARDS.filter(b=>b.chapter===chapter).map(({id})=>{
+  $("levels").replaceChildren(...PATH.filter(id=>BOARDS[id-1].chapter===chapter).map(id=>{
     const el=make((state.done.includes(id) ? "won " : "")+(id===board.id ? "here" : ""),"button");
-    el.textContent=id;
+    el.textContent=stepOf(id);
     el.onclick=()=>start(id);
     return el;
   }));
@@ -850,7 +850,7 @@ function legend() {
   $("legend").replaceChildren(
     ...ready ? [tile("foil",ART.sheet("tri",60,false))] : [], tile("spade",make("shovel")), ...ready ? [tile("skull",ART.skull("cerato",88))] : [],
     tile("flipper",grip("i-flip")), tile("turner",grip("i-turn")), ...ready ? [tile("paper",ART.sheet("tri",60,true))] : [], tile("museum",icon("i-hall")),
-    tile("hint","💡"), tile("reset","↺"), tile("level",String(board.id)), tile("lang",lang.toUpperCase()), tile("next","▶"));
+    tile("hint","💡"), tile("reset","↺"), tile("level",String(stepOf(board.id))), tile("lang",lang.toUpperCase()), tile("next","▶"));
 }
 function showHelp() { legend(); $("helpOverlay").hidden=false; speak("intro"); }
 $("helpBtn").onclick=showHelp;
@@ -863,5 +863,5 @@ addEventListener("resize",()=>{
   sweep();
   arrange();
 });
-start(course.gap ?? state.level ?? IDS[0]);
+start(course.gap ?? state.level ?? PATH[0]);
 Promise.all(["piasek","dolki","palik",...KINDS].map(ART.load)).then(()=>{ ready=true; arrange(); });

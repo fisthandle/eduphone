@@ -1,11 +1,15 @@
-// „Fabryka pogody”: palec prowadzi chmurę, po puszczeniu wiatr cichnie, a plansze 3–15 przechodzą prawdziwym dotykiem.
+// „Fabryka pogody”: palec prowadzi chmurę, po puszczeniu wiatr cichnie, a każda plansza trasy przechodzi prawdziwym dotykiem.
+// Łagodną krzywą liczy solver na modelu wyjętym z gry: czego nie da się pominąć na planszy i czego chce jej cel.
 import fs from "node:fs";
+import {gentleCurve} from "./curve.mjs";
 
 const GAME = new URL("../kids-library/games/fabryka-pogody/index.html",import.meta.url);
 const GUST = .55;
 const RING = [255,245,168];
 // Rozwiązania policzone poza ekranem: [co, gdzie albo ile, ile sekund potem]. Chmurę i strzałkę palec przez ten czas trzyma.
 const PLANS = {
+  1:[["sun",.15,4]],
+  2:[["temp",8,3]],
   3:[["cloud",.565,4]],
   4:[["cloud",.28,5]],
   5:[["cloud",.565,2.5],["temp",19,8]],
@@ -19,14 +23,47 @@ const PLANS = {
   13:[["sun",.5,3.5],["cloud",.92,3.6],["temp",14,1.1],["temp",22,.6],["cloud",.18,5.4],["temp",3,6]],
   14:[["sun",.15,3.5],["cloud",.645,3],["temp",4,3],["temp",28,12]],
   15:[["peak",2.2,.5],["sun",.13,3.5],["sun",.36,.3],["cloud",.55,2.5],["temp",10,2.6],["cloud",.89,7]],
+  17:[["sun",.5,4]],
+  18:[["sun",.565,6]],
+  19:[["temp",8,3]],
+  20:[["sun",.2,.5],["temp",5,3]],
+  21:[["sun",.42,3.5],["cloud",.85,5]],
+  22:[["temp",24,2]],
+  23:[["cloud",.12,3]],
+  24:[["temp",-6,4]],
+  25:[["cloud",.645,3],["temp",-2,4]],
+  26:[["peak",2,3]],
+  27:[["sun",.645,4],["peak",2,4]],
+  28:[["peak",2,5]],
+  29:[["temp",8,5]],
+  30:[["cloud",.16,3],["cloud",.645,5]],
+  31:[["cloud",.93,6]],
+  32:[["cloud",.87,4.5],["temp",5,3]],
+  33:[["temp",20,6]],
+  34:[["sun",.25,3],["sun",.645,5]],
+  35:[["cloud",.565,10]],
+  36:[["sun",.15,3.5],["cloud",.565,11]],
+  37:[["temp",-2,2]],
+  38:[["temp",16,.5],["cloud",.565,5]],
+  39:[["cloud",.83,2.2],["cloud",.17,5]],
+  40:[["sun",.5,3.5],["cloud",.17,2.2],["cloud",.83,5]],
+  41:[["cloud",.72,4]],
+  42:[["cloud",.83,4]],
 };
 
 // Sam model pogody z gry, bez ekranu. Wygrana przychodzi także wtedy, gdy palec jeszcze trzyma chmurę.
 const source = fs.readFileSync(GAME,"utf8"), from = source.indexOf("const DT=1/60");
-const {atmosphere,advance,toward} = new Function(source.slice(from,source.indexOf("</script>",from))
-  +";return {atmosphere,advance,toward:typeof toward==='function' ? toward : null}")();
-function wins(level,plan,rest = 15) {
-  const s = atmosphere(level);
+const {atmosphere,advance,toward,goal,works,BOARDS,CHAPTERS,PATH,PEAK} = new Function(source.slice(from,source.indexOf("</script>",from))
+  +";return {"+["atmosphere","advance","toward","goal","works","BOARDS","CHAPTERS","PATH","PEAK"].map(name => name+":typeof "+name+"==='undefined' ? null : "+name)+"}")();
+const TOOLS = {sun:"słońce",temp:"termometr",wind:"wiatr",peak:"szczyt"};
+const RANGE = {sun:[.09,.91,20],temp:[-10,32,42],wind:[.03,.97,20],peak:[.1,2.4,23]};
+const set = (s,what,value) => {
+  if (what==="temp") s.temp = value;
+  if (what==="sun") s.sun = value;
+  if (what==="peak" && s.height) s.height = value;
+};
+// Zwraca stan w chwili wygranej albo nic. Ten sam stan można potem zapytać, czego chciał cel.
+function wins(level,plan,rest = 15,s = atmosphere(level)) {
   const run = (sec,wind) => {
     for (let i=0;i<sec*60;i++) {
       s.wind = wind ? wind() : 0;
@@ -36,12 +73,24 @@ function wins(level,plan,rest = 15) {
     s.wind = 0;
   };
   for (const [what,value,sec] of plan) {
-    if (what==="temp") s.temp = value;
-    if (what==="sun") s.sun = value;
-    if (what==="peak" && s.height) s.height = value;
-    if (run(sec,what==="cloud" ? () => toward(s,value) : what==="arrow" ? () => value*GUST : null)) return true;
+    set(s,what,value);
+    if (run(sec,what==="cloud" ? () => toward(s,value) : what==="arrow" ? () => value*GUST : null)) return s;
   }
-  return !!run(rest);
+  return run(rest) ? s : null;
+}
+// Pojedyncze gesty, które plansza przyjmuje: co któryś krok zakresu i dokładnie nad tym, co stoi na scenie.
+function gestures(level,every,...secs) {
+  const s = atmosphere(level), spots = [s.sea,s.garden,s.shelter,PEAK];
+  return Object.entries(RANGE).filter(([tool]) => works(s,tool)).flatMap(([tool,[lo,hi,n]]) => {
+    const values = Array.from({length:Math.floor(n/every)+1},(_,i) => lo+(hi-lo)*i*every/n);
+    if (tool==="sun" || tool==="wind") values.push(...spots);
+    return values.flatMap(value => secs.map(sec => [tool==="wind" ? "cloud" : tool,tool==="temp" ? Math.round(value) : value,sec]));
+  });
+}
+// Czy da się wygrać tyloma gestami, nie ruszając jednego pokrętła?
+function solvable(level,count,without,plan = []) {
+  if (plan.length && wins(level,plan)) return true;
+  return plan.length<count && gestures(level,3,1,4,9).some(step => step[0]!==(without==="wind" ? "cloud" : without) && solvable(level,count,without,[...plan,step]));
 }
 
 export async function windFlow(browser,{attachKidsEnv,startGame,goNext,assert}) {
@@ -66,8 +115,8 @@ export async function windFlow(browser,{attachKidsEnv,startGame,goNext,assert}) 
     const look = () => page.evaluate(() => {
       const r = canvas.getBoundingClientRect(), base = windY+Math.max(51,H*.205);
       const high = base-Math.max(0,base-windY-44)*relief(world,world.x)/2.4;
-      return {left:r.left, top:r.top, W, H, sunY, windY, level:world.level, x:world.x, wind:world.wind, height:world.height, soil:world.soil,
-        moves, mistakes, sounds, cloud:[r.left+world.x*W,r.top+high], peak:[r.left+PEAK*W,r.top+peakY(world.height)]};
+      return {left:r.left, top:r.top, W, H, sunY, windY, level:world.level, x:world.x, sun:world.sun, wind:world.wind, height:world.height,
+        soil:world.soil, water:world.water, moves, mistakes, sounds, cloud:[r.left+world.x*W,r.top+high], peak:[r.left+PEAK*W,r.top+peakY(world.height)]};
     });
     async function tap(point) {
       await finger("touchStart",point);
@@ -107,14 +156,23 @@ export async function windFlow(browser,{attachKidsEnv,startGame,goNext,assert}) 
       const errors = [...events.pageErrors,...events.consoleErrors,...events.missingAssets];
       assert(!errors.length,errors.join(", "));
     };
-    return {page,events,stateBox,finger,run,look,tap,move,act,pixels,ring,clean,close:() => ctx.close()};
+    // Kolejne czynności, dopóki plansza nie jest wygrana. Potem jeszcze chwila na skutek ostatniej.
+    async function play(plan) {
+      const before = done();
+      for (const step of plan) if (done()===before) await act(step);
+      for (let t=0; t<4 && done()===before; t+=.5) await run(.5);
+      return done()>before;
+    }
+    const says = key => page.evaluate(key => LINES[lang][key],key);
+    return {page,events,stateBox,finger,run,look,tap,move,act,play,says,pixels,ring,clean,close:() => ctx.close()};
   }
-  const upTo = n => Array.from({length:n},(_,i) => i+1);
-  const others = list => upTo(15).filter(n => !list.includes(n));
+  assert(CHAPTERS && PATH,"Plansze nie są podzielone na rozdziały, więc na każdej uczy się czego innego");
+  const others = list => PATH.filter(id => !list.includes(id));
+  const place = id => PATH.indexOf(id)+1+"/"+PATH.length;
 
   // Pierwszy odruch na planszy 3: chwycić chmurę i pociągnąć ją nad kwiaty.
   async function firstGrab() {
-    const g = await open([411,840],{level:3,done:[1,2]});
+    const g = await open([411,840],{level:3,done:others([3,4])});
     try {
       await g.run(.3);
       const s = await g.look(), heard = g.events.speaks.length;
@@ -142,7 +200,7 @@ export async function windFlow(browser,{attachKidsEnv,startGame,goNext,assert}) 
 
   // Wieje, dopóki palec trzyma strzałkę albo chmurę. Smugi suną po niebie, a po puszczeniu chmura stoi.
   async function letGo() {
-    const g = await open([411,840],{level:4,done:[1,2,3]});
+    const g = await open([411,840],{level:4,done:others([4])});
     try {
       await g.run(.3);
       const s = await g.look(), sky = [s.left+20,s.cloud[1]-40,90,80];
@@ -246,7 +304,7 @@ export async function windFlow(browser,{attachKidsEnv,startGame,goNext,assert}) 
 
   // Przerwany gest cofa chmurę i ucisza wiatr. Obrót ekranu też.
   async function interrupted() {
-    const g = await open([411,840],{level:3,done:[1,2]});
+    const g = await open([411,840],{level:3,done:others([3])});
     try {
       const s = await g.look();
       for (const stop of [() => g.finger("touchCancel"),() => g.page.evaluate(() => window.dispatchEvent(new Event("blur"))),
@@ -290,30 +348,30 @@ export async function windFlow(browser,{attachKidsEnv,startGame,goNext,assert}) 
     }
   }
 
-  // Zapis sprzed zmiany: zaliczenia i zużyte podpowiedzi zostają, a obręcz czeka na planszy, od której dziecko wraca.
+  // Zapis sprzed rozdziałów otwiera pierwszą brakującą planszę. Zaliczenia i zużyte żarówki zostają, a wybrać można każdą.
   async function oldSave() {
     const old = {courseSig:"15:b3p4g0",hints:{3:2,4:2},hintsAtWin:{3:2,4:2},level:5,lang:"pl",done:[1,2,3,4]};
     const g = await open([411,840],old);
     try {
-      await g.run(.3);
-      const s = await g.look();
-      assert(s.level===5 && await g.page.textContent("#btnHint")==="💡2","Stary zapis otworzył planszę "+s.level);
-      assert(await g.ring(s.cloud,90)>100,"Po powrocie na planszę 5 nie ma obręczy wokół chmury");
+      assert((await g.look()).level===PATH[0] && await g.page.textContent("#btnLevels")===place(PATH[0]),"Stary zapis otworzył planszę "+(await g.look()).level);
       await g.page.tap("#btnLevels");
-      assert(await g.page.locator("#pickerGrid .done").count()===4,"Stary zapis zgubił zaliczone plansze");
-      await g.page.locator("#pickerGrid button").nth(2).tap();
-      assert(await g.page.textContent("#btnHint")==="💡0","Zużyte podpowiedzi wróciły");
-      await g.act(PLANS[3][0]);
-      assert(g.events.levels.at(-1)?.success && !g.events.levels.at(-1).hints,"Powtórka planszy 3 nie wygrała samodzielnie");
+      const tiles = await g.page.locator("#pickerGrid .chapter button").evaluateAll(list => list.map(b => ({done:b.classList.contains("done"),open:!b.disabled})));
+      assert(PATH.filter((id,i) => tiles[i].done).sort((a,b) => a-b).join()===old.done.join(),"Stary zapis zgubił zaliczone plansze albo pokazuje je przy złych numerach");
+      assert(tiles.length===PATH.length && tiles.every(tile => tile.open),"Stary zapis zamknął plansze, na których dziecko już było");
+      await g.page.locator("#pickerGrid button").nth(PATH.indexOf(3)).tap();
+      assert((await g.look()).level===3 && await g.page.textContent("#btnHint")==="💡0","Zużyte podpowiedzi wróciły");
+      assert(await g.play(PLANS[3]) && !g.events.levels.at(-1).hints,"Powtórka planszy 3 nie wygrała samodzielnie");
       const now = JSON.parse(g.stateBox.raw);
-      assert(JSON.stringify({...now,level:5})===JSON.stringify(old),"Zapis zmienił kształt: "+g.stateBox.raw);
+      assert(JSON.stringify({...now,courseSig:old.courseSig,level:old.level})===JSON.stringify(old),"Zapis zmienił kształt: "+g.stateBox.raw);
+      await goNext(g.page,"#btnNext");
+      assert((await g.look()).level===21,"Dalej po planszy 3 omija zaliczoną 4 i prowadzi do brakującej, a jest "+(await g.look()).level);
       g.clean();
     } finally { await g.close(); }
   }
 
   // Żarówka na planszy 3 pokazuje chmurę temu, kto już umie ją złapać, ale jej nie rusza.
   async function bulb() {
-    const g = await open([411,840],{level:3,done:[1,2]});
+    const g = await open([411,840],{level:3,done:others([3])});
     try {
       await g.act(["cloud",.25,1]);
       const s = await g.look();
@@ -326,69 +384,190 @@ export async function windFlow(browser,{attachKidsEnv,startGame,goNext,assert}) 
     } finally { await g.close(); }
   }
 
-  // Plansze 3–15 prawdziwym dotykiem, w trzech układach ekranu i dwóch językach.
-  async function route(size,lang,boards) {
-    const g = await open(size,{level:boards[0],lang,done:others(boards)});
+  // Zanim dziecko czegoś dotknie, pogoda trwa, ale niczego nie ubywa: przy padającym deszczu można się namyślać.
+  async function patience() {
+    const g = await open([411,840],{level:22,done:others([22])});
     try {
-      for (const nr of boards) {
-        assert((await g.look()).level===nr,"Dalej prowadzi do "+(await g.look()).level+" zamiast "+nr);
-        const before = g.events.levels.length;
-        for (const step of PLANS[nr]) if (g.events.levels.length===before) await g.act(step);
-        const result = g.events.levels.at(-1);
-        assert(g.events.levels.length===before+1 && result.success && result.level===nr && !result.mistakes,
-          "Plansza "+nr+" nie wygrywa znanym rozwiązaniem: "+JSON.stringify([result,await g.look()]));
-        if (nr!==boards.at(-1)) await goNext(g.page,"#btnNext");
-      }
+      const before = await g.look(), heard = g.events.speaks.length;
+      await g.run(30);
+      const after = await g.look();
+      assert(after.soil===before.soil && after.water===before.water && !after.mistakes && !g.events.levels.length && g.events.speaks.length===heard,
+        "Plansza 22 zmienia się, choć nikt jej nie dotknął: "+JSON.stringify(after));
+      assert(await g.play(PLANS[22]),"Plansza 22 nie wygrywa po namyśle");
       g.clean();
     } finally { await g.close(); }
   }
 
-  // Zgadywanie: jeden gest, wszystko na maksa i losowe trójki gestów. Na 6 sam mróz jest poprawną odpowiedzią.
-  async function guessing() {
-    assert(toward,"Model gry nie zna wiatru, który wieje do palca");
-    let seed = 7;
-    const random = () => (seed = seed*48271%2147483647)/2147483647;
-    const grid = (n,lo,hi) => Array.from({length:n},(_,i) => lo+(hi-lo)*i/(n-1));
-    const single = [...grid(20,.03,.97).map(x => ["cloud",x,9]),...grid(43,-10,32).map(t => ["temp",t,9]),
-      ...grid(12,.09,.91).map(x => ["sun",x,9]),...grid(7,.1,2.4).map(h => ["peak",h,9]),["arrow",1,6],["arrow",-1,6]];
-    const gesture = () => {
-      const kind = random(), sec = .5+3*random();
-      return kind<.4 ? ["cloud",random(),sec+.5] : kind<.7 ? ["temp",Math.round(42*random()-10),sec] :
-        kind<.85 ? ["sun",.09+.82*random(),sec] : ["peak",.1+2.3*random(),sec];
-    };
-    for (let level=5;level<=15;level++) {
-      const frost = level===6 ? ([what,value]) => what!=="temp" || value>1 : () => true;
-      const lazy = single.filter(frost).filter(step => wins(level,[step]));
-      assert(!lazy.length,"Plansza "+level+" ulega jednemu gestowi: "+JSON.stringify(lazy));
-      for (const temp of level===6 ? [32] : [32,-10]) for (const sun of [.09,.91]) for (const way of [["cloud",.98,6],["cloud",.02,6],["arrow",1,6]]) for (const peak of [.1,2.4]) {
-        const all = [["sun",sun,1],["peak",peak,.5],["temp",temp,2],way];
-        for (const plan of [all,all.toReversed()]) assert(!wins(level,plan),"Plansza "+level+" ulega skrajnym ustawieniom: "+JSON.stringify(plan));
+  // Tu pomoże już tylko nowa próba: lektor o niej mówi, a ↺ mruga, dopóki dziecko go nie dotknie.
+  async function deadEnd(level,plan,line) {
+    const g = await open([411,840],{level,done:others([level])}), calls = () => g.page.locator("#btnReset.call").count();
+    try {
+      for (const step of plan) await g.act(step);
+      await g.run(.3);
+      assert(!g.events.levels.length && (await g.look()).mistakes===1 && await calls()===1,"Plansza "+level+": ↺ nie mruga, choć tej próby nie da się wygrać");
+      assert(g.events.speaks.at(-1).text===await g.says(line),"Plansza "+level+": lektor mówi "+g.events.speaks.at(-1).text);
+      await g.page.tap("#btnReset");
+      assert(!await calls() && await g.play(PLANS[level]),"Plansza "+level+" nie wygrywa po ↺");
+      g.clean();
+    } finally { await g.close(); }
+  }
+
+  // Każda plansza ma zdanie celu i pochwały w obu językach. Żarówka odsyła tylko do tego, czym na planszy da się ruszać,
+  // i nie dolewa wody do kałuży, a „teraz łąka po lewej” pada tylko tam, gdzie łąka jest po lewej.
+  async function sentences() {
+    const g = await open([411,840],{});
+    try {
+      const wrong = await g.page.evaluate(({RANGE,path,asks}) => {
+        const wrong = new Set(), rnd = i => { const v = Math.sin(i*12.9898+4.1)*43758.5453; return v-Math.floor(v); };
+        const missing = key => ["pl","en"].some(l => !LINES[l][key]);
+        for (const id of path) {
+          const {task,cheer} = BOARDS[id];
+          if (missing(task || "m"+id+"_intro") || missing(cheer || "win"+id)) wrong.add(id+": brak zdania");
+          for (let game=0;game<12;game++) {
+            world = atmosphere(id);
+            const tools = Object.keys(RANGE).filter(tool => works(world,tool));
+            for (let n=0;n<4;n++) {
+              const i = id*100+game*10+n, tool = tools[Math.floor(rnd(i)*tools.length)], [lo,hi] = RANGE[tool], value = lo+(hi-lo)*rnd(i+.5);
+              if (tool!=="wind") world[{sun:"sun",temp:"temp",peak:"height"}[tool]] = value;
+              for (let t=0;t<240 && world.settled<=.4;t++) {
+                world.wind = tool==="wind" ? toward(world,value) : 0;
+                advance(world);
+                if (world.settled) continue; // cel już spełniony, za chwilę wygrana
+                const key = advice(), about = asks[key], told = news();
+                if (missing(key) || about && !works(world,about)) wrong.add(id+": "+key);
+                if (key==="hCool" && world.soil>=3.6) wrong.add(id+": przy kałuży "+key);
+                if (told && missing(told) || told==="west" && world.shelter>world.garden) wrong.add(id+": "+told);
+              }
+            }
+          }
+        }
+        return [...wrong];
+      },{RANGE,path:PATH,asks:{hSea:"sun",hGentle:"sun",hDry:"sun",hMelt:"sun",hShade:"sun",hWind:"wind",hLeft:"wind",hCross:"wind",relief:"peak",hHigh:"peak",hLow:"peak",
+        temp:"temp",hCool:"temp",hBit:"temp",hStop:"temp",hSnow:"temp",hBoth:"temp",hFreeze:"temp"}});
+      assert(!wrong.length,"Zdania na planszach: "+wrong.join(", "));
+    } finally { await g.close(); }
+  }
+
+  // Lista plansz: rozdział w wierszu, każdy kafelek pod palcem i na wierzchu, nic pod ⬅.
+  async function list(size) {
+    const g = await open(size,{done:others([PATH.at(-1)])}), where = size.join("×");
+    try {
+      await g.page.tap("#btnLevels");
+      const {rows,tiles,below} = await g.page.evaluate(() => {
+        const box = b => {
+          b.scrollIntoView({block:"nearest"});
+          const r = b.getBoundingClientRect();
+          return {text:b.textContent, fits:r.width>=44 && r.height>=44 && r.right<=innerWidth && r.bottom<=innerHeight && (r.x>=68 || r.y>=56),
+            top:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===b};
+        };
+        return {rows:[...document.querySelectorAll(".chapter")].map(row => row.childElementCount), tiles:[...document.querySelectorAll("#pickerGrid button")].map(box), below:[$("btnFree"),$("btnClose")].map(box)};
+      });
+      assert(rows.join()===CHAPTERS.map(([,boards]) => boards.length).join() && tiles.length===PATH.length,where+": lista ma wiersze "+rows);
+      const bad = [...tiles,...below].filter(tile => !tile.fits || !tile.top);
+      assert(!bad.length,where+": nie da się trafić w "+bad.map(tile => tile.text));
+      await g.page.locator("#pickerGrid button").nth(11).tap();
+      assert((await g.look()).level===PATH[11] && await g.page.textContent("#btnLevels")===place(PATH[11]),where+": dwunasty kafelek otwiera planszę "+(await g.look()).level);
+      await g.page.tap("#btnLevels");
+      await g.page.tap("#btnFree");
+      assert((await g.look()).level===16 && await g.page.textContent("#btnLevels")==="🛠️",where+": z listy nie da się wejść do swobodnej zabawy");
+      g.clean();
+    } finally { await g.close(); }
+  }
+
+  // Odcinek trasy prawdziwym dotykiem. Reszta jest zaliczona, więc ostatnia wygrana kończy całą trasę.
+  async function route(size,lang,from,to) {
+    const boards = PATH.slice(from-1,to), g = await open(size,{level:boards[0],lang,done:others(boards)});
+    try {
+      for (const id of boards) {
+        const {level,step,scored,practice} = JSON.parse(g.events.actions.findLast(a => a.action==="level_start").detail);
+        assert(level===id && step===PATH.indexOf(id)+1 && scored!==practice && await g.page.textContent("#btnLevels")===place(id),
+          "Na miejscu "+place(id)+" stoi plansza "+level+" z krokiem "+step);
+        const before = g.events.levels.length, won = await g.play(PLANS[id]), result = g.events.levels.at(-1);
+        assert(won && g.events.levels.length===before+1 && result.level===id && !result.mistakes,
+          "Plansza "+id+" nie wygrywa znanym rozwiązaniem: "+JSON.stringify([result,await g.look()]));
+        if (id!==boards.at(-1)) await goNext(g.page,"#btnNext");
       }
-      let lucky = 0;
-      for (let i=0;i<200;i++) lucky += wins(level,[gesture(),gesture(),gesture()]);
-      assert(level===6 || lucky<=14,"Losowe gesty wygrywają planszę "+level+" "+lucky+" razy na 200");
+      assert(g.events.progress.at(-1).done && g.events.progress.at(-1).score===PATH.length,"Ostatnia brakująca plansza nie kończy trasy");
+      g.clean();
+    } finally { await g.close(); }
+  }
+
+  // Trasa: stare numery zostają, w rozdziale dochodzi jedna rzecz, a pokrętło nie pojawia się, zanim dziecko je pozna.
+  async function curve() {
+    assert(new Set(PATH).size===PATH.length && [...PATH].sort((a,b) => a-b).join()===Object.keys(BOARDS).filter(id => id!=="16").join(),
+      "Na trasie brakuje planszy, jakaś jest dwa razy albo swobodna zabawa (16) trafiła na trasę: "+PATH);
+    // Nowość najpierw działa sama. Finał nie uczy niczego nowego.
+    const busy = CHAPTERS.slice(0,-1).map(([,boards]) => boards[0]).filter(id => !BOARDS[id].practice || Object.keys(TOOLS).filter(tool => works(atmosphere(id),tool)).length>1);
+    assert(!busy.length,"Rozdział zaczyna się od planszy, która jest oceniana albo ma kilka pokręteł naraz: "+busy);
+    const known = {};
+    // Czego trzeba: pokrętła, bez którego nie ma tak krótkiego rozwiązania, i tego, o co w chwili wygranej pyta sam cel gry.
+    // Pokrętła sprawdzamy do trzeciej planszy, dalej dziecko już je zna.
+    const uses = id => {
+      const won = wins(id,PLANS[id]), spoils = change => !goal({...won,...change});
+      assert(won,"Znane rozwiązanie planszy "+id+" już nie działa");
+      const tools = Object.keys(TOOLS).filter(tool => works(won,tool)), vital = tools.filter(tool => !(known[tool]>2) && !solvable(id,PLANS[id].length,tool));
+      for (const tool of vital) known[tool] = (known[tool] || 0)+1;
+      const early = tools.filter(tool => !known[tool]);
+      assert(!early.length,"Na planszy "+id+" można ruszać tym, czego dziecko jeszcze nie zna: "+early.map(tool => TOOLS[tool]));
+      return [...vital.map(tool => TOOLS[tool]), spoils({drift:1}) && "zatrzymany deszcz", spoils({snow:0,packed:false}) && "śnieg",
+        spoils({snow:0}) && spoils({soil:0}) && "deszcz i śnieg", spoils({pond:0,returned:0}) && "odwilż", spoils({fire:1}) && "pożar",
+        (won.plants==="greenhouse" || spoils({hail:false})) && "grad", spoils({other:0}) && "dwa brzegi", won.height>0 && won.x>PEAK+.1 && "za górę"];
+    };
+    // Śnieg wraca na każdej planszy ze szczytem, a szczyt na 28 i 7. Na 6 dziecko samo wybiera, czy podnosi górę.
+    gentleCurve(assert,"fabryka",CHAPTERS.map(([,boards]) => boards),{uses,effort:id => PLANS[id].length,fewer:{"śnieg":2,"szczyt":2}});
+  }
+
+  // Zgadywanie. Plansza, na której wystarczy jeden gest, to ćwiczenie. Na ocenianych przegrywa też gracz, który daje wszystko na maksa albo losuje.
+  async function guessing() {
+    let practice = 0;
+    for (const id of PATH) {
+      const s = atmosphere(id), single = [...gestures(id,1,9),...works(s,"wind") ? [["arrow",1,6],["arrow",-1,6]] : []], lazy = single.filter(step => wins(id,[step]));
+      assert(!lazy.length===!s.practice,"Plansza "+id+(s.practice ? " jest ćwiczeniem, a nie wygrywa jej żaden pojedynczy gest" : " ulega jednemu gestowi: "+JSON.stringify(lazy)));
+      if (s.practice) { practice++; continue; }
+      for (const temp of [32,-10]) for (const sun of [.09,.91]) for (const way of [["cloud",.98,6],["cloud",.02,6],["arrow",1,6]]) for (const peak of [.1,2.4]) {
+        const all = [["sun",sun,1],["peak",peak,.5],["temp",temp,2],way].filter(([what]) => works(s,what==="cloud" || what==="arrow" ? "wind" : what));
+        for (const plan of [all,all.toReversed()]) assert(!wins(id,plan),"Plansza "+id+" ulega skrajnym ustawieniom: "+JSON.stringify(plan));
+      }
+      let seed = id*7919, lucky = 0;
+      const random = () => (seed = seed*48271%2147483647)/2147483647;
+      const tools = Object.keys(RANGE).filter(tool => works(s,tool));
+      const gesture = () => {
+        const tool = tools[Math.floor(random()*tools.length)], [lo,hi] = RANGE[tool], value = lo+(hi-lo)*random();
+        return [tool==="wind" ? "cloud" : tool,tool==="temp" ? Math.round(value) : value,.5+4*random()];
+      };
+      for (let i=0;i<200;i++) lucky += !!wins(id,[gesture(),gesture(),gesture()]);
+      assert(lucky<(id>15 ? 35 : 15),"Losowe gesty wygrywają planszę "+id+" "+lucky+" razy na 200");
     }
-    for (const level of [6,7]) for (const sun of [atmosphere(level).sun,.15]) for (let temp=4;temp<=10;temp++) {
-      assert(!wins(level,[["sun",sun,0],["temp",temp,30]]),"Plansza "+level+": sam chłód "+temp+" °C wygrywa");
+    assert(practice<PATH.length/2,"Ślepy gracz przechodzi "+practice+" z "+PATH.length+" plansz, czyli połowę trasy");
+    // Na 6 sam mróz jest poprawną odpowiedzią, ale nic innego pojedynczo nie wystarcza.
+    assert(!gestures(6,1,9).some(([what,value,sec]) => (what!=="temp" || value>1) && wins(6,[[what,value,sec]])),"Plansza 6 ulega czemuś innemu niż mróz");
+    for (const id of [6,7]) for (const sun of [atmosphere(id).sun,.15]) for (let temp=4;temp<=10;temp++) {
+      assert(!wins(id,[["sun",sun,0],["temp",temp,30]]),"Plansza "+id+": sam chłód "+temp+" °C wygrywa");
     }
   }
 
+  const portrait = [411,840], narrow = [360,740], landscape = [840,385];
   const parts = [
-    ["zgadywanie",guessing], ["pierwsze złapanie",firstGrab], ["puszczenie",letGo], ["zapas na 3",() => margin(3,1.8)], ["zapas na 4",() => margin(4,2.4)],
+    ["krzywa",curve], ["zgadywanie",guessing], // liczą bez przeglądarki, więc idą przed nią
+    ["pierwsze złapanie",firstGrab], ["puszczenie",letGo], ["zapas na 3",() => margin(3,1.8)], ["zapas na 4",() => margin(4,2.4)],
     ["śnieg na 6",() => snow(6)], ["śnieg na 7",() => snow(7)],
     ["dotknięcia na 1",() => answers(1,[["jezioro",lake],["łąka",meadow]])],
     ["dotknięcia na 2",() => answers(2,[["chmura",s => s.cloud],["jezioro",lake],["wzgórze",s => [s.left+s.W*.4,s.top+s.H*.68]]])],
     ["dotknięcia na 8",() => answers(8,[["góra",s => [s.left+s.W*.65,s.top+s.H*.68]],["jezioro",lake]])],
-    ["przerwany gest",interrupted], ["chmura nad szczytem",crowded], ["stary zapis",oldSave], ["żarówka",bulb],
-    ["plansze 3–7",() => route([411,840],"pl",[3,4,5,6,7])], ["plansze 8–10 i 15",() => route([840,385],"en",[8,9,10,15])],
-    ["plansze 11–14",() => route([360,740],"pl",[11,12,13,14])],
+    ["dotknięcia na 22",() => answers(22,[["nieruchome słońce",s => [s.left+s.W*s.sun,s.top+s.sunY]],["nieruchoma chmura",s => s.cloud]])],
+    ["przerwany gest",interrupted], ["chmura nad szczytem",crowded], ["stary zapis",oldSave], ["żarówka",bulb], ["namysł",patience], ["zdania",sentences],
+    ["wyczerpana chmura",() => deadEnd(19,[["temp",-8,14],["temp",8,1]],"reset")], ["pęknięte szkło",() => deadEnd(38,[["temp",0,.5],["cloud",.565,4]],"storm")],
+    ...[portrait,narrow,landscape].map(size => ["lista "+size.join("×"),() => list(size)]),
+    ...[[1,10,portrait,"pl"],[11,18,landscape,"en"],[19,26,narrow,"pl"],[27,32,portrait,"en"],[33,36,narrow,"pl"],[37,41,landscape,"pl"]]
+      .map(([from,to,size,lang]) => ["plansze "+from+"–"+to,() => route(size,lang,from,to)])
   ];
+  assert(parts.at(-1)[0].endsWith("–"+PATH.length),"Dopisz nowe plansze do przejścia dotykiem: trasa ma ich "+PATH.length);
   const wrong = [], queue = [...parts];
-  await Promise.all(Array.from({length:6}, async () => {
+  await Promise.all(Array.from({length:4}, async () => {
     for (let part; (part = queue.shift());) {
       await part[1]().catch(error => wrong.push(part[0]+": "+String(error.message).split("\n")[0]));
     }
   }));
   assert(!wrong.length,"\n    "+wrong.join("\n    "));
-  return parts.length+" części: plansze 3–15 dotykiem, wiatr tylko spod palca";
+  return parts.length+" części: "+PATH.length+" plansz dotykiem, łagodna krzywa, wiatr tylko spod palca";
 }

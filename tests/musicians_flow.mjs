@@ -58,6 +58,7 @@ const BOARDS = vm.runInNewContext(read("boards.js")+";CHAPTERS").flatMap((rows,c
   const [id,who,...clues] = row.split(" ");
   return {id:+id, chapter:chapter+1, who, clues, size:who.length-clues.filter(key => key.endsWith("_sleeps")).length};
 }));
+const boardOf = id => BOARDS.find(b => b.id===id), place = id => BOARDS.indexOf(boardOf(id));
 // Ocena wieży prosto z gry, do porównania z własnym rozumieniem zdań.
 const holds = vm.runInNewContext(read("rules.js")+";holds");
 const LINES = (() => {
@@ -79,7 +80,7 @@ const BLIND = {
 };
 
 function boardsAreSound(assert) {
-  assert(BOARDS.length===110 && BOARDS.every((b,i) => b.id===i+1),"Trasa zgubiła planszę");
+  assert(BOARDS.length===114 && BOARDS.map(b => b.id).sort((a,b) => a-b).every((id,i) => id===i+1),"Trasa zgubiła planszę");
   assert(new Set(BOARDS.map(b => b.who+b.clues)).size===BOARDS.length,"Dwie plansze są takie same");
   const hits = {}, luck = {}, heard = new Set();
   for (const board of BOARDS) {
@@ -97,6 +98,7 @@ function boardsAreSound(assert) {
     // Nowe słowo: zdanie bez imion jeszcze nie padło.
     const kinds = clues.map(key => LINES.pl[key].replace(/[,.]/g,"").split(" ").filter(word => !animal(word)).join(" ").replace(/pierwsz.|ostatni.?/,x => x.slice(0,6)));
     board.fresh = clues.find((_,i) => !heard.has(kinds[i]));
+    assert(kinds.filter(kind => !heard.has(kind)).length<2,name+"dochodzą dwa nowe słowa naraz");
     kinds.forEach(kind => heard.add(kind));
     for (const [bot,play] of Object.entries(BLIND)) {
       const key = bot+", "+(size<4 && who.length<4 ? "trójki" : "większe");
@@ -214,13 +216,13 @@ export async function musiciansFlow(browser,{attachKidsEnv,startGame,goNext,asse
     try {
       const g = await open(ctx,{raw:JSON.stringify({done:BOARDS.map(b => b.id).filter(id => !ids.includes(id)),lang})}), {page,events} = g;
       const words = LINES[lang], opening = key => key==="read" ? words.read : key==="march" ? words.march : words.goal;
-      assert(g.said(0)[0]===opening(BOARDS[ids[0]-1].chapter===7 ? "read" : BOARDS[ids[0]-1].chapter===5 ? "march" : "goal"),"Zły cel na karcie: "+g.said(0)[0]);
+      assert(g.said(0)[0]===opening(boardOf(ids[0]).chapter===7 ? "read" : boardOf(ids[0]).chapter===5 ? "march" : "goal"),"Zły cel na karcie: "+g.said(0)[0]);
       const order = [];
       let heard = 1;
       while (order.length<ids.length) {
-        const info = g.actions("level_start").at(-1), id = info.level, board = BOARDS[id-1];
+        const info = g.actions("level_start").at(-1), id = info.level, board = boardOf(id);
         assert(ids.includes(id) && !order.includes(id),"Plansza "+id+" wróciła mimo zaliczenia");
-        assert(info.scored===board.scored && info.practice===!board.scored && info.chapter===board.chapter,"Zły opis planszy "+id+": "+JSON.stringify(info));
+        assert(info.step===place(id)+1 && info.scored===board.scored && info.practice===!board.scored && info.chapter===board.chapter,"Zły opis planszy "+id+": "+JSON.stringify(info));
         const told = () => g.said(heard).filter(text => ![words.goal,words.march,words.read].includes(text));
         for (let i=0;i<25 && told().length<board.clues.length && !(board.chapter===7 && i>6);i++) await g.wait(1000);
         await g.wait(1500);
@@ -255,8 +257,8 @@ export async function musiciansFlow(browser,{attachKidsEnv,startGame,goNext,asse
         if (order.length<ids.length) { await goNext(page,"#nextBtn"); await g.wait(200); }
       }
       // Omijane po szybkich wygranych wracają na końcu. Plansza z nowym słowem nigdy nie jest omijana.
-      const late = order.filter((id,i) => order.slice(0,i).some(n => n>id));
-      assert(late.every(id => !BOARDS[id-1].fresh) && [...late].sort((a,b) => a-b).join()===late.join(),"Zła kolejność plansz: "+order);
+      const late = order.filter((id,i) => order.slice(0,i).some(n => place(n)>place(id)));
+      assert(late.every(id => !boardOf(id).fresh) && [...late].sort((a,b) => place(a)-place(b)).join()===late.join(),"Zła kolejność plansz: "+order);
       assert(events.progress.at(-1).score===BOARDS.length && events.progress.at(-1).done && await page.textContent("#nextBtn")==="↺","Koniec trasy nie jest końcem");
       const known = new Set([...Object.values(words),...await page.evaluate(() => Object.values(KidsStudioPools).flat())]);
       const strange = [...events.speaks,...events.speakSeqs.flat()].filter(s => !known.has(s.text));
@@ -279,7 +281,7 @@ export async function musiciansFlow(browser,{attachKidsEnv,startGame,goNext,asse
       await g.go(30);
       assert(await g.page.textContent("#hintBtn")==="💡0" && await g.line()==="","Plansza ze starego zapisu nie pasuje do nowej: "+await g.line());
 
-      const board = BOARDS[40], [answer] = board.good, tests = board.clues.map(key => meaning(LINES.pl[key]));
+      const board = boardOf(41), [answer] = board.good, tests = board.clues.map(key => meaning(LINES.pl[key]));
       await g.go(41);
       const before = g.events.levels.length;
       // Okno bez kompletu muzykantów niczego nie ocenia.
@@ -354,7 +356,7 @@ export async function musiciansFlow(browser,{attachKidsEnv,startGame,goNext,asse
     const ctx = await phone(411,840);
     try {
       let g = await open(ctx,{raw:JSON.stringify({done:BOARDS.map(b => b.id).filter(id => id<51),level:51})});
-      const board = BOARDS[50], [answer] = board.good, lines = board.clues.map(key => LINES.pl[key]);
+      const board = boardOf(51), [answer] = board.good, lines = board.clues.map(key => LINES.pl[key]);
       assert(await g.level()===51 && g.said(1)[0]===lines[0],"Po karcie lektor nie zaczyna od pierwszej wskazówki: "+g.said(0));
       await g.wait(15_000);
       assert(g.said(1).join()===lines.join(),"Wskazówki nie padły po kolei: "+g.said(1));
@@ -416,7 +418,7 @@ export async function musiciansFlow(browser,{attachKidsEnv,startGame,goNext,asse
       // Cicha kartka milczy po dotknięciu, a żarówka ją czyta.
       await g.go(106);
       await g.wait(3000);
-      const quiet = BOARDS[105];
+      const quiet = boardOf(106);
       heard = g.events.speaks.length;
       await g.tap((await g.look()).clues[1]);
       await g.wait(500);
@@ -426,7 +428,7 @@ export async function musiciansFlow(browser,{attachKidsEnv,startGame,goNext,asse
       assert(quiet.clues.some(key => LINES.en[key]===g.said(heard)[0]),"Żarówka nie czyta kartki: "+g.said(heard));
       // Po nieudanym koncercie lektor czyta pierwszą złamaną kartkę, więc dziecko porównuje napis z tym, co słyszy.
       await g.go(99);
-      const card = BOARDS[98], off = orders(card.who,card.size).find(line => !card.good.includes(line));
+      const card = boardOf(99), off = orders(card.who,card.size).find(line => !card.good.includes(line));
       heard = g.events.speaks.length;
       await g.arrange(off);
       const {success} = await g.concert();
@@ -446,8 +448,8 @@ export async function musiciansFlow(browser,{attachKidsEnv,startGame,goNext,asse
       for (const [width,height] of [[840,385],[360,740],[411,840],[915,412],[1280,800]]) {
         await g.page.setViewportSize({width,height});
         await g.wait(200);
-        for (const id of [1,8,30,60,62,66,76,78,79,84,94,95,110]) {
-          const {who,size,good:[answer]} = BOARDS[id-1];
+        for (const id of [1,8,30,60,62,111,66,76,78,79,84,94,95,110]) {
+          const {who,size,good:[answer]} = boardOf(id);
           for (const line of ["",answer,...orders(who,size).filter((_,i) => i%29===7)].slice(0,id===84 || id===76 ? 9 : 3)) {
             const bad = await g.page.evaluate(([n,line]) => {
               if (board.id!==n) start(n);
@@ -479,9 +481,9 @@ export async function musiciansFlow(browser,{attachKidsEnv,startGame,goNext,asse
 
   const problems = [];
   await Promise.all(Object.entries({
-    pion:() => route([1,3,5,8,14,27,84],[411,840]),
-    poziom:() => route([51,60,76,82,104],[840,385]),
-    angielski:() => route([4,37,56,70,89,99],[360,740],"en"),
+    pion:() => route([1,3,5,8,14,27,111,113,84],[411,840]),
+    poziom:() => route([51,60,112,114,76,82,104],[840,385]),
+    angielski:() => route([4,37,56,113,70,89,99],[360,740],"en"),
     przebudowa:rebuild, słuch:ears, kadr:frame
   }).map(([name,part]) => part().catch(e => problems.push(name+" → "+String(e.message).split("\n")[0]))));
   assert(!problems.length,"\n    "+problems.join("\n    "));

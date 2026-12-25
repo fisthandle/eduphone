@@ -1,5 +1,6 @@
 "use strict";
-// Plansze z generatora: numer, kto czeka na trawie (od lewej) i wskazówki w kolejności czytania.
+// Plansze: numer, kto czeka na trawie (od lewej) i wskazówki w kolejności czytania.
+// Numer jest w zapisie, więc nowa plansza dostaje następny wolny, a jej miejsce na trasie to miejsce na liście.
 // Litery i wskazówki tłumaczy rules.js. Dobre ustawienie wynika ze wskazówek, więc nie jest tu zapisane.
 const CHAPTERS = [
   // Droga do Bremy: dwa i trzy zwierzęta, „na samym dole”, „na samej górze”, „tuż nad”
@@ -76,9 +77,13 @@ const CHAPTERS = [
     "61 dcrhg r_under_g h_below_g d_above_r c_sleeps",
     "62 chgdr d_nothigh g_sleeps r_low d_apart_h"
   ],
-  // Orszak: „pierwszy”, „ostatni”, „tuż przed”, „tuż za”
+  // Orszak: „pierwszy”, „ostatni”, „tuż przed”, „tuż za”, każde słowo na osobnej planszy
   [
+    "111 gh h_first",
+    "112 gd d_last",
+    "113 hrd d_ahead_h r_first",
     "63 dgh g_first g_ahead_d",
+    "114 rdc c_first d_after_r",
     "64 rdh h_after_r d_last",
     "65 rgd r_after_d g_after_r",
     "66 ghdc h_first c_last g_ahead_c",

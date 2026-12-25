@@ -259,8 +259,8 @@ export async function mirrorAndPacksFlow(browser, { attachKidsEnv, startGame, as
           whites
         };
       });
-      assert(mig.total === 32 && mig.solvedLen === 16 && mig.curLevel === 16 && mig.badge === "17/32",
-        "Migracja 16/16 w Ułóż z klocków powinna zachować 16 zaliczeń i otworzyć 17/32: " + JSON.stringify(mig));
+      assert(mig.total === 36 && mig.solvedLen === 16 && mig.curLevel === 32 && mig.badge === "5/36",
+        "Migracja 16/16 w Ułóż z klocków powinna zachować 16 zaliczeń i otworzyć pierwszy dołożony obrazek 5/36: " + JSON.stringify(mig));
       assert(mig.whites.length === 0, "Ułóż z klocków nie może mieć białego klocka: " + JSON.stringify(mig.whites));
 
       // Rozwiąż L5 (z obrotem), sprawdź że po wygranej ↻ jest zablokowany, a #voiceIntro nie wznawia auto-przejścia
@@ -332,7 +332,7 @@ export async function mirrorAndPacksFlow(browser, { attachKidsEnv, startGame, as
       {
         id: "szachy-mario",
         verify: () => {
-          if (LEVELS.length !== 108) return "len=" + LEVELS.length;
+          if (LEVELS.length !== 121) return "len=" + LEVELS.length;
           for (let i = 24; i < LEVELS.length; i++) {
             const sol = solution(LEVELS[i], start(LEVELS[i]));
             if (!sol) return "unsolvable:" + (i + 1);
@@ -344,8 +344,8 @@ export async function mirrorAndPacksFlow(browser, { attachKidsEnv, startGame, as
       {
         id: "klocki-mario",
         verify: () => {
-          if (LEVELS.length !== 36) return "len=" + LEVELS.length;
-          for (let i = 20; i < LEVELS.length; i++) {
+          if (LEVELS.length !== 46) return "len=" + LEVELS.length;
+          for (const i of CHAPTERS.slice(2).flat()) { // dwa pierwsze rozdziały to rozgrzewka bez oceny
             loadLevel(i);
             if (!solveRemaining()) return "unsolvable:" + (i + 1);
             // Bramka antybanalna: zachłanny bot (kolejne klocki w pierwsze wolne pole bez obrotu) musi przegrać dla każdego turns=0..3
@@ -384,8 +384,7 @@ export async function mirrorAndPacksFlow(browser, { attachKidsEnv, startGame, as
       {
         id: "wieza-rur",
         verify: () => {
-          if (LEVELS.length !== 36) return "len=" + LEVELS.length;
-          for (let i = 20; i < LEVELS.length; i++) {
+          for (let i = 0; i < LEVELS.length; i++) {
             loadLevel(i);
             const sol = solveBFS(tubes, 12000);
             if (!sol || sol.capped || !sol.first) return "unsolvable_12k:" + (i + 1);

@@ -125,10 +125,7 @@
   }
   .p-btn.done { background: #DDF5E6; border-color: #43B047; }
   .p-btn.cur { border-color: #D98218; outline: 3px solid #FBD000; }
-  .p-btn.sandbox-row {
-    grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 8px;
-    background: #EAF7EC; border-color: #2E8B32; color: #1B5A1E; font-size: 16px; padding: 10px;
-  }
+  .p-btn.sandbox-row { background: #EAF7EC; border-color: #2E8B32; }
 
   @media (max-width: 380px) and (orientation: portrait) {
     .app { padding: 6px; gap: 5px; }
@@ -194,7 +191,7 @@
   .overlay { padding-top: 60px; }
   @media (orientation: landscape) {
     .overlay { padding-top: 8px; }
-    .picker-grid { grid-template-columns: repeat(6,minmax(0,1fr)); }
+    .picker-grid { grid-template-columns: repeat(8,minmax(0,1fr)); }
   }
   #tabs button { min-height: 46px; flex-direction: row; gap: 4px; }
   #tabs b { font-size: 18px; }
@@ -233,7 +230,7 @@
 <div class="app">
   <div class="hud">
     <div class="hud-left">
-      <button class="lvl-pill" id="btnLevels" aria-label="Wybierz poziom">1/17</button>
+      <button class="lvl-pill" id="btnLevels" aria-label="Wybierz poziom">1</button>
     </div>
     <div class="hud-pills">
       <button class="pill sandbox" id="btnSandbox" data-tool="sandbox" aria-label="Swobodny warsztat">🛠️</button>
@@ -279,7 +276,7 @@
   <div class="modal-card">
     <div class="modal-head">
       <span style="font-size:26px">🎶</span>
-      <span class="modal-title" id="pickerTitle">Wybierz zadanie (1–17)</span>
+      <span class="modal-title" id="pickerTitle">Wybierz zadanie</span>
     </div>
     <div class="picker-grid" id="pickerGrid"></div>
     <div class="v-actions">
@@ -354,6 +351,11 @@ const LINES = {
     intro: "Dotknij nutki i słuchaj. Pociągnij strunę i puść. Na gryfie przesuwaj złoty próg, a kołkiem kręć ruchem w górę lub w dół. Poszukaj tego samego dźwięku!",
     m1: "Szarpnij obie struny. Która gra niżej? Zagraj ją jeszcze raz.",
     m2: "Wypróbuj trzy struny. Zagraj jeszcze raz tę, która brzmi najwyżej.",
+    m18: "Szarpnij obie struny. Która gra wyżej?",
+    m19: "Dotknij nutki i znajdź taką samą strunę.",
+    m21: "Dotknij nutki i znajdź taką samą piszczałkę.",
+    m22: "Dotknij nutki i powtórz dwa dźwięki.",
+    m29: "Zmień grubość struny i zagraj jak we wzorze.",
     m3: "Dotknij nutki. Przesuń złoty próg i szarpnij strunę. Brzmi tak samo?",
     m4: "Posłuchaj wzoru. Przesuwaj próg i szarp strunę, aż zabrzmi tak samo.",
     m5: "Złap dwa dźwięki po kolei. Po pierwszym posłuchaj nowego wzoru.",
@@ -372,6 +374,7 @@ const LINES = {
     m17: "Zbuduj własny instrument. Zmieniaj długości i naciąg strun lub przesuwaj korki piszczałek.",
     chooseLow: "Która struna brzmi niżej? Szarpnij ją!",
     chooseHigh: "Która struna brzmi najwyżej? Szarpnij ją!",
+    chooseSame: "Która gra tak samo jak wzór?",
     compare: "Posłuchaj wzoru i spróbuj jeszcze raz.",
     low: "Za nisko. Spróbuj jeszcze raz.",
     high: "Za wysoko. Spróbuj jeszcze raz.",
@@ -391,6 +394,7 @@ const LINES = {
     shortHint: "Im krótszy drgający kawałek struny, tym wyższy dźwięk.",
     pegHint: "Przeciągaj kołek powoli. Większy naciąg daje wyższy dźwięk.",
     massHint: "Przy takim samym naciągu gruba struna brzmi niżej od cienkiej.",
+    pipeHint: "Dłuższa piszczałka gra niżej, a krótsza wyżej.",
     sequence: "Zanuć melodię. Potem odszukaj jej początek i zagraj całość.",
     harmony: "Posłuchaj, jak oba dźwięki falują razem. Szukaj spokojnego brzmienia.",
     repairHint: "Posłuchaj tylko pierwszego dźwięku i sprawdź pierwszą strunę. Potem porównaj kolejne.",
@@ -427,6 +431,11 @@ const LINES = {
     intro: "Touch the music button and listen. Pull a string and let go. Slide the golden fret, or drag a peg up and down to turn it. Can you match the sound?",
     m1: "Pluck both strings. Which one sounds lower? Play it again.",
     m2: "Try all three strings. Play the highest one again.",
+    m18: "Pluck both strings. Which one sounds higher?",
+    m19: "Tap the note and find the same string.",
+    m21: "Tap the note and find the same pipe.",
+    m22: "Tap the note and copy two sounds.",
+    m29: "Change the string thickness and match the example.",
     m3: "Tap the music button. Slide the golden fret and pluck. Does it sound the same?",
     m4: "Listen to the example. Slide the fret and pluck until the sounds match.",
     m5: "Match two notes in turn. Listen for a new example after the first one.",
@@ -445,6 +454,7 @@ const LINES = {
     m17: "Build your own instrument. Change string lengths and tension or slide the pipe plugs.",
     chooseLow: "Which string sounds lower? Pluck it!",
     chooseHigh: "Which string sounds highest? Pluck it!",
+    chooseSame: "Which one sounds like the example?",
     compare: "Listen to the example and try again.",
     low: "Too low. Try again.",
     high: "Too high. Try again.",
@@ -464,6 +474,7 @@ const LINES = {
     shortHint: "The shorter the vibrating part of the string, the higher the note.",
     pegHint: "Drag the peg slowly. More tension makes a higher note.",
     massHint: "With equal tension, the thicker string sounds lower.",
+    pipeHint: "A longer pipe sounds lower. A shorter one sounds higher.",
     sequence: "Hum the tune. Find the starting note and play the whole tune.",
     harmony: "Listen for the two sounds pulsing together. Find a steady sound.",
     repairHint: "Listen for the first note and check the first string. Then compare the others.",
@@ -509,50 +520,95 @@ function string(L, mu = STEEL, T = baseT) { return { L, mu, T, initialT:T }; }
 function fret(n) { return 0.52 * 2 ** (-n / 12); }
 function pipe(n) { return { pipe: true, L: 343 / (4 * noteHz(n)) }; }
 function cents(a, b) { return 1200 * Math.log2(a / b); }
-const titles = [
-  ["Niski ton","Low note"], ["Wysoki ton","High note"], ["Próg","Fret"],
-  ["Długość","Length"], ["Dwie nuty","Two notes"], ["Naciąg","Tension"],
-  ["Grubość","Thickness"], ["Dwa sposoby","Two ways"], ["Bas","Bass"],
-  ["Piszczałki","Pipes"], ["Pianino","Piano"], ["Organy","Organ"],
-  ["Oktawa","Octave"], ["Kwinta","Fifth"], ["Naprawa","Repair"],
-  ["Naprawa trio","Repair a trio"], ["Warsztat","Workshop"]
+// Plansze. Numer jest w zapisie i dzienniku na zawsze, 17 to wolny warsztat, a nowa plansza dostaje następny wolny numer: 33.
+// mode: co dziecko ma w rękach. frets i notes: struny w progach albo piszczałki i klawisze w półtonach od C.
+// ask: która zagra niżej, wyżej albo tak jak wzór. tune: ile dźwięków powtórzyć. aim: między jakimi progami leży wzór.
+// cents: o ile wolno się pomylić (sto to półton). steps: wzory po kolei. swap: zamiana cienkiej struny na grubą.
+// fresh: nowy uchwyt, który pulsuje do pierwszego użycia. live: struna gra przez cały czas, kiedy dziecko ją zmienia.
+// practice: wygrywa tu także zgadywanie. text i goal: polecenie na ekranie i na głos.
+const LOW = [1,3.8], HIGH = [8.5,12], PIPES = [0,5,12], SCALE = [0,2,4,7,9];
+const boards = {
+  1:{name:["Niski ton","Low note"], icon:"🐻", mode:"choose", frets:[0,12], ask:"low", goal:"lowGoal", practice:true},
+  18:{name:["Wyższy ton","Higher note"], icon:"🐦", mode:"choose", frets:[0,7], ask:"high", practice:true},
+  2:{name:["Wysoki ton","High note"], icon:"🐦", mode:"choose", frets:[0,7,14], ask:"high", goal:"highGoal", practice:true},
+  19:{name:["Taka sama","The same one"], icon:"👂", mode:"choose", frets:[0,12], ask:"same", practice:true},
+  20:{name:["Jedna z trzech","One of three"], icon:"👂", mode:"choose", frets:[0,7,14], ask:"same", text:"m19", practice:true},
+  21:{name:["Która gra?","Which pipe?"], icon:"👂", mode:"pipe", notes:[0,4,8,12], ask:"same"},
+  22:{name:["Kuku","Cuckoo"], icon:"🎵", mode:"pipe", notes:[0,12], tune:2, practice:true},
+  23:{name:["Trzy klawisze","Three keys"], icon:"🎹", mode:"piano", notes:PIPES, tune:2, text:"m22"},
+  10:{name:["Piszczałki","Pipes"], icon:"🎵", mode:"pipe", notes:PIPES, tune:3},
+  24:{name:["Cztery klawisze","Four keys"], icon:"🎹", mode:"piano", notes:[0,4,7,12], tune:3, text:"m10"},
+  3:{name:["Próg","Fret"], icon:"🎸", mode:"finger", from:.52, aim:[[7,7]], cents:95, goal:"matchGoal", fresh:"fret", live:true},
+  25:{name:["W dół","Down low"], icon:"🎸", mode:"finger", from:.25, aim:[[1.5,5]], cents:75, text:"m4", goal:"matchGoal"},
+  4:{name:["Długość","Length"], icon:"🎸", mode:"finger", from:.369, aim:[LOW,HIGH], cents:60, goal:"matchGoal"},
+  26:{name:["Po kolei","One by one"], icon:"🎶", mode:"finger", from:.369, aim:[LOW,HIGH], steps:2, cents:65, text:"m5", goal:"twoGoal"},
+  5:{name:["Dwie nuty","Two notes"], icon:"🎶", mode:"finger", from:.369, aim:[LOW,HIGH], steps:2, cents:43, goal:"twoGoal"},
+  27:{name:["Kołek","Peg"], icon:"🔩", mode:"peg", pull:[100,114], cents:60, text:"m6", fresh:"peg", live:true},
+  6:{name:["Naciąg","Tension"], icon:"🔩", mode:"peg", pull:[80,111], cents:32, fresh:"peg"},
+  8:{name:["Dwa sposoby","Two ways"], icon:"🎼", mode:"finger", from:.44, aim:[[5.2,6.9]], steps:2, then:"peg", cents:32, goal:"waysGoal", won:"wonBoth"},
+  28:{name:["Cienka i gruba","Thin and thick"], icon:"🧵", mode:"choose", metals:[STEEL,COPPER], ask:"low", text:"m1", goal:"lowGoal", practice:true},
+  29:{name:["Zamiana strun","Swap strings"], icon:"🧵", mode:"swap", metals:[STEEL,COPPER], pull:[95,95], cents:32, fresh:"thickness", practice:true},
+  7:{name:["Grubość","Thickness"], icon:"🧵", mode:"peg", metals:[STEEL,COPPER], pull:[80,111], cents:32, fresh:"thickness"},
+  9:{name:["Bas","Bass"], icon:"🎻", mode:"peg", metals:[COPPER], pull:[77,90], cents:32},
+  30:{name:["Rozstrojona","Out of tune"], icon:"🔧", mode:"repair", lengths:[.44,.32], cents:38, text:"m15", goal:"repairGoal"},
+  15:{name:["Naprawa","Repair"], icon:"🔧", mode:"repair", lengths:[.44,.32], cents:23, goal:"repairGoal"},
+  16:{name:["Naprawa trio","Repair a trio"], icon:"🔧", mode:"repair", lengths:[.46,.38,.31], cents:23, goal:"repairGoal"},
+  31:{name:["Razem","Together"], icon:"🎻", mode:"chord", ratio:2, second:.29, cents:28, text:"m13", goal:"chordGoal", won:"octave", live:true},
+  13:{name:["Oktawa","Octave"], icon:"🎻", mode:"chord", ratio:2, second:.29, cents:14, goal:"chordGoal", won:"octave"},
+  14:{name:["Kwinta","Fifth"], icon:"🎻", mode:"chord", ratio:1.5, second:.385, cents:14, goal:"chordGoal", won:"fifth"},
+  32:{name:["Duże pianino","Big piano"], icon:"🎹", mode:"piano", notes:SCALE, tune:2, text:"m22"},
+  11:{name:["Pianino","Piano"], icon:"🎹", mode:"piano", notes:SCALE, tune:3},
+  12:{name:["Organy","Organ"], icon:"🎶", mode:"pipe", notes:SCALE, tune:4},
+  17:{name:["Warsztat","Workshop"], icon:"🛠️", mode:"guitar", goal:"createGoal"}
+};
+// Droga dziecka: każdy rozdział dokłada jedną rzecz i zaczyna od planszy, na której od razu ją słychać.
+const CHAPTERS = [
+  [1,18,2],          // niżej i wyżej
+  [19,20,21],        // tak jak wzór
+  [22,23,10,24],     // melodia: dwa i trzy dźwięki
+  [3,25,4],          // krótsza struna gra wyżej
+  [26,5],            // dwa wzory po kolei
+  [27,6,8],          // napięta struna gra wyżej
+  [28,29,7,9],       // gruba struna gra niżej
+  [30,15,16],        // która struna się rozstroiła
+  [31,13,14],        // dwie struny naraz
+  [32,11,12]         // długie melodie
 ];
-const icons = ["🐻","🐦","🎸","🎸","🎶","🔩","🧵","🎼","🎻","🎵","🎹","🎶","🎻","🎻","🔧","🔧","🛠️"];
+const PATH = CHAPTERS.flat(), FREE = 17;
+const stepOf = level => PATH.indexOf(level)+1;
 const raw = KB.load() || {};
 const state = {
   lang: raw.lang === "en" ? "en" : "pl",
-  level: clamp(Math.trunc(Number(raw.level)) || 1, 1, 17),
-  last: clamp(Math.trunc(Number(raw.last)) || 1, 1, 16),
-  done: [...new Set((Array.isArray(raw.done) ? raw.done : []).filter(n => Number.isInteger(n) && n >= 1 && n <= 16))],
+  level: raw.level in boards ? Number(raw.level) : PATH[0],
+  last: PATH.includes(raw.last) ? raw.last : PATH[0],
+  done: [...new Set(Array.isArray(raw.done) ? raw.done : [])].filter(n => PATH.includes(n)),
   hintsAtWin: {...raw.hintsAtWin},
   courseSig: raw.courseSig,
-  hints: Object.fromEntries(Array.from({length: 16}, (_, i) => {
-    const used = raw.hints?.[Array.isArray(raw.hints) ? i : i + 1];
-    return [i + 1, clamp(used | 0, 0, MAX_HINTS)];
-  }))
+  hints: Object.fromEntries(PATH.map(n => [n, clamp(raw.hints?.[Array.isArray(raw.hints) ? n-1 : n] | 0, 0, MAX_HINTS)]))
 };
 const tr = (pl, en) => state.lang === "pl" ? pl : en;
-const course = KidsCourse.track(state,16,state.done);
+const course = KidsCourse.track(state,PATH,state.done);
 const line = key => LINES[state.lang][key];
 const save = () => KB.save(state);
-const free = () => state.level === 17;
+const free = () => state.level === FREE;
 
 const minT = 68, maxT = 126;
 const random = (lo, hi) => lo + Math.random()*(hi-lo);
 const pick = items => items[Math.floor(Math.random()*items.length)];
-const melody = () => !free() && (mode === "pipe" || mode === "piano");
+const shuffle = items => items.map(item => [Math.random(),item]).sort((a,b) => a[0]-b[0]).map(([,item]) => item);
+let task;
+const melody = () => !!task.tune;
+const byEar = () => melody() || task.ask === "same"; // bez wysłuchanego wzoru nic się tu nie liczy
 const hasFret = () => mode === "finger" || mode === "guitar";
 const hasPeg = i => ["peg","repair","guitar"].includes(mode) || (mode === "chord" && i === 1);
-const goalsByLevel = [null,"lowGoal","highGoal","matchGoal","matchGoal","twoGoal","m6",
-  "m7","waysGoal","m9","m10","m11","m12","chordGoal","chordGoal","repairGoal","repairGoal","createGoal"];
-const mission = () => step && state.level === 8 ? "again8" : step && state.level === 5 ? "second" : "m"+state.level;
-let mode, rows, goals, step, won, heardMelody, loud = true;
+const hasSwap = () => !!task.metals && !task.ask;
+const mission = () => step ? (task.then ? "again8" : "second") : task.text || "m"+state.level;
+let mode, rows, goals, step, won, heardExample, loud = true;
 let moves, mistakes, started, message, preview, drag, attempts, winTime, slow, played, remark;
 let width = 0, height = 0, clock = 0, dirty = true;
 const phrase = [];
-// Nowy uchwyt pulsuje do pierwszego użycia: kołek na planszy 6, grubość na 7. Na 9 grubość to już rozwiązanie.
 const tried = new Set();
-const fresh = (part,n) => state.level === n && !tried.has(part);
+const fresh = part => task.fresh === part && !tried.has(part);
 const guard = window.KidsAdaptive.createConfidenceGuard({
   threshold: 3,
   onBounceBack() {
@@ -562,72 +618,57 @@ const guard = window.KidsAdaptive.createConfidenceGuard({
 });
 function log(action, data = {}) { KB.logAction(action, {level: state.level, mode, ...data}); }
 function setup(instrument) {
-  const n = state.level;
+  task = boards[state.level];
+  mode = instrument || task.mode;
   step = moves = mistakes = attempts = phrase.length = 0;
   started = performance.now();
   won = slow = false;
   guard.reset();
   message = mission();
-  if (n <= 2) {
-    mode = "choose";
-    rows = (n === 1 ? [0,12] : [0,7,14]).map(k => string(fret(k)));
-    if (Math.random() < .5) rows.reverse();
-    if (n === 2 && Math.random() < .5) rows.unshift(rows.pop());
-    goals = [n === 1 ? Math.min(...rows.map(pitch)) : Math.max(...rows.map(pitch))];
-  } else if (n <= 5 || n === 8) {
-    mode = "finger";
-    rows = [string(n === 8 ? .44 : n === 3 ? .52 : .369)];
-    goals = n === 3 ? [noteHz(7)] : n === 8 ? [random(354,389)] :
-      [noteHz(random(1,3.8)),noteHz(random(8.5,12))];
-    if (n === 4) goals = [pick(goals)];
-    if (n === 5 && Math.random() < .5) goals.reverse();
-  } else if (n <= 9) {
-    mode = "peg";
-    const heavy = n === 9 || (n === 7 && Math.random() < .5);
-    const mu = heavy ? COPPER : STEEL;
-    const tension = n === 9 ? random(77,90) : random(80,111);
-    rows = [string(.34, n === 7 && !heavy ? COPPER : STEEL, tension < 95 ? 122 : 70)];
+  goals = [];
+  const {frets, notes, metals, lengths, tune, ask, aim, pull, from, steps = 1} = task;
+  const make = k => mode === "pipe" ? pipe(k) : string(fret(k));
+  if (free()) {
+    rows = mode === "guitar" ? [string(.34,COPPER),string(fret(4)),string(fret(9))] : SCALE.map(make);
+  } else if (tune) {
+    rows = notes.map(make);
+    // A turn in each phrase prevents an ascending or descending sweep from winning.
+    const peak = Math.random() < .5;
+    const middle = pick(peak ? notes.slice(1) : notes.slice(0,-1));
+    const side = notes.filter(k => peak ? k < middle : k > middle);
+    const song = [pick(side),middle,pick(side)];
+    song.push(pick(notes.filter(k => k !== song[2])));
+    goals = song.slice(0,tune).map(noteHz);
+  } else if (ask) {
+    rows = notes ? notes.map(make) : shuffle(metals ? metals.map(mu => string(.34,mu)) : frets.map(make));
+    const tones = rows.map(pitch);
+    goals = [ask === "low" ? Math.min(...tones) : ask === "high" ? Math.max(...tones) : pick(tones)];
+  } else if (aim) {
+    rows = [string(from)];
+    goals = shuffle(aim).slice(0,steps).map(range => noteHz(random(...range)));
+  } else if (pull) {
+    // Struna zaczyna od złej grubości i daleko od właściwego naciągu.
+    const mu = pick(metals || [STEEL]), tension = random(...pull);
+    rows = [string(.34, metals && mu === STEEL ? COPPER : STEEL, mode === "swap" ? tension : tension < 95 ? 122 : 70)];
     goals = [stringHz(.34,tension,mu)];
-  } else if (n <= 12 || (free() && ["pipe","piano"].includes(instrument))) {
-    mode = instrument || (n === 11 ? "piano" : "pipe");
-    const notes = n === 10 ? [0,5,12] : [0,2,4,7,9];
-    rows = notes.map(k => mode === "piano" ? string(fret(k)) : pipe(k));
-    goals = [];
-    if (!free()) {
-      // A turn in each phrase prevents an ascending or descending sweep from winning.
-      const peak = Math.random() < .5;
-      const middle = pick(peak ? notes.slice(1) : notes.slice(0,-1));
-      const side = notes.filter(k => peak ? k < middle : k > middle);
-      goals = [pick(side),middle,pick(side)];
-      if (n === 12) goals.push(pick(notes.filter(k => k !== goals[2])));
-      goals = goals.map(noteHz);
-    }
-  } else if (n <= 14) {
-    mode = "chord";
+  } else if (mode === "chord") {
     const root = random(258,276);
-    goals = [root, root*(n === 13 ? 2 : 1.5)];
-    rows = [string(.52, STEEL, STEEL*(1.04*root)**2),
-      string(n === 13 ? .29 : .385, STEEL, pick([minT,maxT]))];
-  } else if (n <= 16) {
-    mode = "repair";
-    const intact = Math.floor(Math.random()*(n-13));
-    goals = [];
-    rows = (n === 15 ? [.44,.32] : [.46,.38,.31]).map((L,i) => {
+    goals = [root, root*task.ratio];
+    rows = [string(.52, STEEL, STEEL*(1.04*root)**2), string(task.second, STEEL, pick([minT,maxT]))];
+  } else {
+    const intact = Math.floor(Math.random()*lengths.length);
+    rows = lengths.map((L,i) => {
       const t = random(86,104);
       goals.push(stringHz(L,t,STEEL));
       return string(L,STEEL,i === intact ? t : pick([72,120]));
     });
-  } else {
-    mode = "guitar";
-    rows = [string(.34,COPPER),string(fret(4)),string(fret(9))];
-    goals = [];
   }
-  setMelodyReady(false);
+  setExampleReady(false);
 }
 
-function setMelodyReady(ready) {
-  heardMelody = ready;
-  $("reference").classList.toggle("needed",melody() && !ready);
+function setExampleReady(ready) {
+  heardExample = ready;
+  $("reference").classList.toggle("needed",byEar() && !ready);
 }
 
 // Karplus–Strong with a fractional delay. The two-point damping filter
@@ -678,7 +719,7 @@ function tone(hz, kind, position = .32) {
     if (!voices.delete(voice)) return;
     gate.gain.setTargetAtTime(0,audio.currentTime,.012);
     src.stop(audio.currentTime+.08);
-  }};
+  }, bend(now) { src.playbackRate.setTargetAtTime(now/hz,audio.currentTime,.01); }};
   voices.add(voice);
   src.onended = () => { voices.delete(voice); gate.disconnect(); };
   src.start();
@@ -706,10 +747,10 @@ function example() {
   drag?.cancel();
   KB.stopSpeak();
   silence();
-  if (mode !== "choose") tell(mission());
+  if (!task.ask) tell(mission());
   log("listen");
   phrase.length = 0;
-  setMelodyReady(false);
+  setExampleReady(task.ask === "same"); // pojedynczy dźwięk słychać od razu, melodia liczy się dopiero cała
   const sequence = melody() || mode === "repair";
   let i = sequence ? 0 : step;
   function next() {
@@ -721,7 +762,7 @@ function example() {
       if (melody() && audio.state !== "running") return stopExample();
       if (sequence && i < goals.length) return next();
       // Only the final note's full time slot completes a model. Interruptions cancel this timer.
-      if (melody()) setMelodyReady(true);
+      if (melody()) setExampleReady(true);
       stopExample();
     }, sequence ? (slow ? 960 : 680) : 1300);
   }
@@ -755,8 +796,8 @@ function hint() {
   save();
   log("hint", {hintsUsed: state.hints[i], step});
   const key = melody() ? "sequence" : mode === "repair" ? "repairHint" :
-    mode === "chord" ? "harmony" : [7,9].includes(i) ? "massHint" :
-    mode === "peg" ? "pegHint" : "shortHint";
+    mode === "chord" ? "harmony" : task.metals ? "massHint" :
+    mode === "peg" ? "pegHint" : mode === "pipe" ? "pipeHint" : "shortHint";
   tell(key,true);
   sync();
 }
@@ -770,7 +811,7 @@ function miss(key) {
 }
 function check(i) {
   const n = state.level, s = rows[i], hz = pitch(s);
-  if (melody() && !heardMelody) return tell(mission());
+  if (melody() && !heardExample) return tell(mission());
   played = i;
   moves++;
   log("play", {i, hz, step});
@@ -784,7 +825,7 @@ function check(i) {
   } else if (mode === "repair") {
     s.heard = true;
     const error = cents(hz,goals[i]);
-    s.tuned = Math.abs(error) <= 23;
+    s.tuned = Math.abs(error) <= task.cents;
     if (!s.tuned) {
       s.misses = (s.misses || 0)+1;
       return miss(s.misses >= 2 ? (error < 0 ? "low" : "high") : "repair");
@@ -792,26 +833,26 @@ function check(i) {
     if (!rows.every(r => r.heard && r.tuned)) return tell("repair");
   } else {
     if (mode === "chord" && i === 0) return tell(mission());
-    if (mode === "choose" && !rows.every(r => r.heard)) {
+    if (task.ask && !rows.every(r => r.heard)) {
       s.heard = true;
-      if (rows.every(r => r.heard)) tell(n === 1 ? "chooseLow" : "chooseHigh",true);
+      if (rows.every(r => r.heard)) tell({low:"chooseLow",high:"chooseHigh",same:heardExample ? "chooseSame" : mission()}[task.ask],true);
       return;
     }
+    if (byEar() && !heardExample) return tell(mission(),KidsVoice.remind(line(mission())));
     const error = cents(hz,goals[mode === "chord" ? 1 : step]);
-    const tolerance = n === 3 ? 95 : n === 4 ? 60 : n === 5 ? 43 : mode === "chord" ? 14 : 32;
-    if (Math.abs(error) > tolerance) {
+    if (Math.abs(error) > (task.cents || 1)) {
       attempts++;
-      if (attempts < 2 || mode === "choose") return miss("compare");
-      if (n === 9 && s.mu === STEEL && s.T === minT) return miss("limit");
+      if (attempts < 2 || task.ask || mode === "swap") return miss("compare");
+      if (task.metals?.length === 1 && s.mu === STEEL && s.T === minT) return miss("limit");
       return miss(error < 0 ? "low" : "high");
     }
-    if (!step && (n === 5 || n === 8)) {
+    if (!step && task.steps) {
       step++;
       attempts = 0;
       guard.recordWin();
-      if (n === 8) {
-        mode = "peg";
-        rows = [string(.44)];
+      if (task.then) {
+        mode = task.then;
+        rows = [string(task.from)];
         goals.push(goals[0]);
       }
       tell(mission(),true);
@@ -826,10 +867,9 @@ function check(i) {
   const used = KidsHints.finish(state,n,state.hints[n],true);
   save();
   KB.logLevel(n,true,mistakes,used,moves,(winTime-started)/1000);
-  KB.report(state.done.length,state.done.length === 16);
-  tell(n <= 5 ? "wonLength" : n === 6 ? "wonTension" : n === 8 ? "wonBoth" :
-    n <= 9 ? "wonMass" : n === 11 ? "wonPiano" : n <= 12 ? "wonPipe" :
-    n === 13 ? "octave" : n === 14 ? "fifth" : "fixed");
+  KB.report(state.done.length,state.done.length === PATH.length);
+  tell(task.won || (task.metals ? "wonMass" :
+    {peg:"wonTension",pipe:"wonPipe",piano:"wonPiano",repair:"fixed"}[mode] || "wonLength"));
   sync();
 }
 // Canvas coordinates are CSS pixels. Drawing and hit testing use the same geometry.
@@ -895,14 +935,14 @@ function scope(g) {
   const w = width-x-13, y = g.top*.5;
   box(0,0,width,g.top,0,gradient(0,0,0,g.top,["#225153","#123538"]));
   segment(0,g.top-2,width,g.top-2,"#f7cd79",2);
-  text(tr(...titles[state.level-1]),left,y-10,18,cream,"left",x-left-9);
+  text(tr(...task.name),left,y-10,18,cream,"left",x-left-9);
   if (melody()) {
     goals.forEach((_,i) => oval(left+7+i*19,y+14,6,6,won || i < phrase.length ? gold : "#194045","#99cebf",2));
   } else {
-    const label = free() ? iconsForMode[mode] : mode === "choose" ? "♪" :
+    const label = free() ? iconsForMode[mode] : task.ask || mode === "swap" ? "♪" :
       mode === "finger" ? tr("Próg","Fret") : tr("Kołek","Peg");
     text(label,left,y+14,14,mint,"left");
-    if ([5,8].includes(state.level)) text((step+1)+"/2",x-12,y+14,13,cream,"right");
+    if (task.steps) text((step+1)+"/2",x-12,y+14,13,cream,"right");
   }
   box(x,y-26,w,52,10,"#092d32",won ? gold : "#548583",2);
   for (let k=1;k<10;k++) segment(x+w*k/10,y-21,x+w*k/10,y+21,"#a4e7e51a");
@@ -1040,15 +1080,15 @@ function drawStrings(g) {
     if (won) box(4,y-30,width-8,60,20,"#ffdb4f38",gold,2);
     segment(pegX(),y,x,y,"#211714",6);
     segment(pegX(),y,x,y,"#ac9b84",2.5);
-    if (mode === "choose" && !s.heard) {
+    if (task.ask && !s.heard) {
       ctx.globalAlpha = .3 + .2*Math.sin(clock/240);
       box(x-8,y-18,x1-x+16,36,17,"#fff4be");
       ctx.globalAlpha = 1;
     }
-    if (fresh("peg",6)) {
+    if (fresh("peg") || fresh("fret")) {
       const t = clock/750%1, r = 27+17*t;
       ctx.globalAlpha = 1-t;
-      oval(pegX(),y,r,r,"transparent","#fff4be",6);
+      oval(hasFret() ? x : pegX(),y,r,r,"transparent","#fff4be",6);
       ctx.globalAlpha = 1;
     }
     wave(x,y,x1,y,s,Math.min(dy*.22,36));
@@ -1061,7 +1101,7 @@ function drawStrings(g) {
       for (let j=-1;j<=1;j++) segment(x+5*j,y-9,x+5*j,y+9,"#855018",2);
     } else pin(x,y,6);
     if (rows.length === 1) {
-      const label = hasFret() ? tr("Przesuń próg","Slide the fret") : tr("Obróć kołek","Turn the peg");
+      const label = hasFret() ? tr("Przesuń próg","Slide the fret") : mode === "swap" ? tr("Zmień strunę","Swap the string") : tr("Obróć kołek","Turn the peg");
       const ty = y-Math.min(dy*.29,92);
       box(width*.35-67,ty-17,134,34,13,"#2b1d17ed","#dbad6c");
       text(label,width*.35,ty,15,cream);
@@ -1084,10 +1124,12 @@ function drawPipes(g) {
   }
   rows.forEach((s,i) => {
     const x = 13 + (i+.5)*dx, w = Math.min(68,dx*.76), end = rim+s.L*scale;
-    const a = strength(s), active = a > .2 || won;
+    const a = strength(s), active = a > .2 || won, waiting = task.ask && !s.heard;
     const outer = x-w/2;
     const metal = brass(outer,0,w,0);
-    if (active) box(outer-6,rim-17,w+12,end-rim+39,15,"#fbd00025",gold,3);
+    if (waiting) ctx.globalAlpha = .55 + .35*Math.sin(clock/240);
+    if (active || waiting) box(outer-6,rim-17,w+12,end-rim+39,15,"#fbd00025",gold,3);
+    ctx.globalAlpha = 1;
     box(outer,rim,w,end-rim+11,8,metal,ink,2);
     box(outer+7,rim,w-14,end-rim,6,gradient(outer+7,0,w-14,0,["#1b4e56","#2b787c","#143f48"]));
     // Displacement envelope for the fundamental of a closed pipe.
@@ -1193,7 +1235,7 @@ function draw(now) {
   }
 }
 function frame(now) {
-  const pulse = mode === "choose" ? rows.some(s => !s.heard) : fresh("peg",6);
+  const pulse = task.ask ? rows.some(s => !s.heard) : fresh("peg") || fresh("fret");
   if (width && height && (dirty || pulse || (won && now-winTime<1650) || rows.some(s => s.hit != null || s.down || s.released != null))) {
     for (const s of rows) {
       if (s.hit != null && now-s.hit > (s.pipe ? 1400 : 5100)) s.hit = null;
@@ -1224,6 +1266,10 @@ function excite(s,position=.32) {
   s.released=null;
   s.voice=tone(pitch(s),mode === "piano" || mode === "pipe" ? mode : "string",position);
   dirty=true;
+}
+function strum(i,position) {
+  if (mode === "chord" && i === 1) excite(rows[0]);
+  excite(rows[i],position);
 }
 function pressKey(i) {
   const s=rows[i];
@@ -1292,17 +1338,19 @@ canvas.addEventListener("pointerdown",ev => {
   unlock();
   const original = {L:s.L,T:s.T};
   const adjustment = ["peg","fret","plug"].includes(kind);
-  if (adjustment || kind === "pluck") {
+  if (kind === "pluck" || kind === "plug") {
     s.voice?.stop();
     s.hit = null;
-    if (adjustment && !free()) tell(mission());
   }
+  if (adjustment && !free()) tell(mission());
   if (kind === "key") pressKey(i);
   if (kind === "pluck") s.position = clamp((p.x-x)/(g.x1-x),.09,.91);
   function adjust(dx,dy) {
     if (kind === "peg") s.T = clamp(original.T-dy*.31,minT,maxT);
     if (kind === "fret") s.L = clamp(original.L-.52*dx/(g.x1-g.x0),.16,s.mu === COPPER ? .34 : .52);
     if (kind === "plug") s.L = clamp(original.L+dy/pipeGeometry(g).scale,343/(4*1500),pipe(0).L);
+    else if (task.live && (s.hit == null || performance.now()-s.hit > 700)) strum(i);
+    else if (s.hit != null) s.voice?.bend(pitch(s));
     dirty = true;
   }
   drag = window.KidsSafeDrag.begin(ev,{
@@ -1313,6 +1361,7 @@ canvas.addEventListener("pointerdown",ev => {
     onCancel() {
       if (kind === "key") releaseKey(i,true);
       Object.assign(s,original);
+      if (adjustment) s.voice?.bend(pitch(s));
       s.pull = 0;
       dirty = true;
     },
@@ -1327,8 +1376,7 @@ canvas.addEventListener("pointerdown",ev => {
       } else if (kind === "key") releaseKey(i);
       else {
         s.pull = 0;
-        if (mode === "chord" && i === 1) excite(rows[0]);
-        excite(s,s.position);
+        strum(i,s.position);
         check(i);
       }
     }
@@ -1358,7 +1406,7 @@ function sync() {
   window.KIDS_STUDIO_CFG.lang=tr("pl-PL","en-US");
   document.documentElement.lang=state.lang;
   document.title=line("title");
-  $("btnLevels").textContent=n+"/17";
+  $("btnLevels").textContent=free() ? "🛠️" : stepOf(n)+"/"+PATH.length;
   $("reference").hidden=free() || won;
   $("reference").setAttribute("aria-label",line("target"));
   $("btnLang").textContent=state.lang.toUpperCase();
@@ -1368,7 +1416,7 @@ function sync() {
   $("btnSandbox").classList.toggle("active",free());
   tell(message);
   $("btnNext").hidden=!won;
-  $("btnNext").textContent=n === 16 && !course.next(n) ? tr("Warsztat 🛠️","Workshop 🛠️") : tr("Dalej ▶","Next ▶");
+  $("btnNext").textContent=following() === FREE ? tr("Warsztat 🛠️","Workshop 🛠️") : tr("Dalej ▶","Next ▶");
   for (const [id,key] of Object.entries({Levels:"levels",Lang:"lang",Hint:"hint",Reset:"reset",Help:"help",ReplaySay:"say",Sandbox:"sandbox"}))
     $("btn"+id).setAttribute("aria-label",line(key));
   const tabs=$("tabs"), tools=$("tools");
@@ -1377,9 +1425,9 @@ function sync() {
   tools.replaceChildren();
   if (free()) {
     for (const [kind,icon,label] of [["guitar","🎸",tr("Gitara","Guitar")],["piano","🎹",tr("Pianino","Piano")],["pipe","🎵",tr("Fletnia","Pipes")]])
-      tool(tabs,kind,icon,label,()=>load(17,kind),kind === mode ? "sel" : "");
+      tool(tabs,kind,icon,label,()=>load(FREE,kind),kind === mode ? "sel" : "");
   }
-  if (n === 7 || n === 9) {
+  if (hasSwap()) {
     const s = rows[0];
     tool(tools,"thickness","🧵",s.mu===STEEL ? tr("Na grubą","Thicker") : tr("Na cienką","Thinner"),()=>{
       silence();
@@ -1388,9 +1436,9 @@ function sync() {
       tell(mission());
       log("thickness",{mu:s.mu});
       sync();
-    },fresh("thickness",7) ? "fresh" : "");
+    },fresh("thickness") ? "fresh" : "");
   }
-  tools.hidden = won || (!free() && n !== 7 && n !== 9);
+  tools.hidden = won || (!free() && !hasSwap());
   if (free()) {
     tool(tools,"volume",loud ? "🔉" : "🔈",loud ? tr("Ciszej","Softer") : tr("Głośniej","Louder"),()=>{
       loud=!loud;
@@ -1405,12 +1453,13 @@ $("reference").onclick=example;
 function load(n,instrument) {
   pause();
   state.level=n;
-  if (n!==17) state.last=n;
+  if (n!==FREE) state.last=n;
   setup(instrument);
   sync();
   save();
-  log("level_start",{activity:mode, mode:free()?"sandbox":"puzzle", scored:!free()});
-  if (!instrument && KidsVoice.changedGoal(goalsByLevel[n])) speak(goalsByLevel[n]);
+  const practice=!!task.practice, goal=task.goal || mission();
+  log("level_start",{activity:mode, mode:free()?"sandbox":"puzzle", ...!free() && {step:stepOf(n),practice}, scored:!free() && !practice});
+  if (!instrument && KidsVoice.changedGoal(goal)) speak(goal);
 }
 function picker() {
   pause();
@@ -1418,22 +1467,22 @@ function picker() {
   $("btnPickerClose").textContent=tr("✕ Zamknij","✕ Close");
   const grid=$("pickerGrid");
   grid.replaceChildren();
-  titles.forEach((title,i)=>{
-    const n=i+1, btn=document.createElement("button");
-    btn.className="p-btn"+(state.done.includes(n) ? " done" : "")+(state.level===n ? " cur" : "")+(n===17 ? " sandbox-row" : "");
-    btn.textContent=icons[i]+" "+n;
-    btn.setAttribute("aria-label",n+" "+tr(...title));
+  for (const n of [...PATH,FREE]) {
+    const {name,icon}=boards[n], at=n===FREE ? "" : " "+stepOf(n), btn=document.createElement("button");
+    btn.className="p-btn"+(state.done.includes(n) ? " done" : "")+(state.level===n ? " cur" : "")+(n===FREE ? " sandbox-row" : "");
+    btn.textContent=icon+at;
+    btn.setAttribute("aria-label",(at+" "+tr(...name)).trim());
     btn.onclick=()=>{
       $("pickerOverlay").classList.remove("show");
       load(n);
       log("level_pick");
     };
     grid.append(btn);
-  });
+  }
   $("pickerOverlay").classList.add("show");
 }
 const legend=[
-  ["levels","1/17","Poziom","Level"],["sandbox","🛠️","Warsztat","Workshop"],
+  ["levels","1/"+PATH.length,"Poziom","Level"],["sandbox","🛠️","Warsztat","Workshop"],
   ["lang","PL","Język","Language"],["hint","💡","Wskazówka","Hint"],
   ["reset","↺","Od nowa","Reset"],["help","?","Pomoc","Help"],
   ["say","🗣️","Powtórz","Repeat"],["target","🎵","Wzór","Listen"],
@@ -1484,9 +1533,10 @@ $("btnLang").onclick=()=>{
 };
 $("btnReplaySay").onclick=()=>speak(message);
 $("btnHint").onclick=hint;
-$("btnSandbox").onclick=()=>load(free() ? state.last : 17);
+$("btnSandbox").onclick=()=>load(free() ? state.last : FREE);
 $("btnReset").onclick=()=>{ log("reset"); load(state.level,free() ? mode : undefined); };
-$("btnNext").onclick=()=>{ if (won) load(course.next(state.level) ?? state.level+1); };
+const following=()=>course.next(state.level) ?? PATH[stepOf(state.level)] ?? FREE;
+$("btnNext").onclick=()=>{ if (won) load(following()); };
 load(course.gap ?? state.level);
 new ResizeObserver(resize).observe($("sceneWrap"));
 resize();

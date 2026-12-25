@@ -25,27 +25,34 @@ button[hidden] { display:none }
 #btnNext,#btnHelpPlay,.active { background:#187b60; color:white }
 header { background:#20434a; color:white; gap:8px }
 #btnReplaySay { background:none; box-shadow:none; border:none; font-size:15px; flex:1; text-align:left }
-#chapter { color:#ffce6c; letter-spacing:2px; font:italic 900 22px Georgia }
+#chapter { flex:none; display:grid; place-items:center; width:48px; height:42px; background:#fff7dd; border-radius:12px; font-size:24px }
+#chapter canvas { height:36px }
 canvas { display:block; width:100%; height:100%; min-width:0; min-height:0 }
 #helpLegend canvas,#kidsStartPictures canvas { display:inline-block; vertical-align:middle; width:auto; height:40px }
 dialog { width:min(94vw,420px); padding:14px; color:inherit; border:2px solid #224550;
   background:#fbf4df; border-radius:22px; max-height:96dvh }
 dialog::backdrop { background:#122f39a8 }
-dialog footer,#helpLegend,#pickerGrid { display:grid; gap:8px; grid-template-columns:repeat(4,1fr) }
+dialog footer,#helpLegend { display:grid; gap:8px; grid-template-columns:repeat(4,1fr) }
 dialog footer { margin-top:14px; grid-template-columns:1fr 2fr }
-#pickerGrid { grid-template-columns:repeat(5,1fr); gap:6px }
-#pickerGrid button { font-size:15px; min-width:0 }
+/* Lista plansz zaczyna się pod przyciskiem Wstecz i przewija palcem, a ✕ stoi pod nią. */
+#pickerOverlay { width:min(96vw,420px); max-width:none; margin:58px auto auto; max-height:calc(100dvh - 66px); padding:8px }
+#pickerOverlay[open] { display:grid; grid-template-rows:minmax(0,1fr) auto }
+#pickerGrid { display:grid; gap:7px 14px; overflow-y:auto; overscroll-behavior:contain; outline:none }
+#pickerGrid,#pickerGrid * { touch-action:pan-y }
+.chapter { display:grid; grid-template-columns:48px minmax(0,1fr); gap:5px; align-items:start }
+.chapter canvas { width:48px; height:41px }
+.chapter div { display:grid; gap:5px; grid-template-columns:repeat(auto-fill,minmax(46px,1fr)) }
+.chapter button { font-size:15px; min-width:0 }
 #pickerGrid .done { background:#bfe8cd }
 #pickerGrid .active { background:#187b60 }
-#pickerGrid button:last-child { grid-column:span 2 }
 #btnPickerClose { width:100%; margin-top:10px }
 @media (max-width:380px) { nav { padding-right:3px; gap:2px } }
 @media (orientation:landscape) {
   body { grid-template-columns:62px minmax(0,1fr); grid-template-rows:50px minmax(0,1fr) }
   nav { grid-row:1/3; flex-direction:column; padding:56px 4px 4px }
   nav button { width:48px }
-  #pickerOverlay { width:min(94vw,700px) }
-  #pickerGrid { grid-template-columns:repeat(12,1fr) }
+  #pickerOverlay { width:min(94vw,700px); max-height:calc(100dvh - 62px) }
+  #pickerGrid { grid-template-columns:1fr 1fr }
   dialog { margin:56px auto auto; max-height:calc(100dvh - 60px) }
 }
 </style>
@@ -70,6 +77,7 @@ window.KIDS_STUDIO_CFG = { gameId:"koparka-hydrauliczna", quickRound:false, lang
 <script>const KB = KidsLab.bridge("koparka-hydrauliczna");</script>
 <script src="/_shared/kids-studio.js"></script>
 <script src="digs.js"></script>
+<script src="missions.js"></script>
 <script src="dig-play.js"></script>
 <script src="dig-view.js"></script>
 <script>
@@ -83,6 +91,8 @@ const LINES = {
     g9:"Wyrównaj most i unieś ciężarówkę.", g10:"Załaduj ziemię na wywrotkę.",
     g11:"Przenieś kamienie, omijając niebieską rurę.", g12:"Odłóż głaz delikatnie na platformę.",
     g13:"Wypróbuj własną maszynę.",
+    lift:"Podnieś ładunek do kreski.", both:"Podnieś oba ładunki.", lower:"Opuść most do kreski.",
+    cork:"Odkręć niebieski korek.", gentle:"Otwórz łyżkę tuż nad platformą.",
     stone:"Załaduj kamień na wywrotkę.", stones:"Załaduj oba kamienie.", chest:"Wydobądź skarb spod ziemi.",
     pond:"Wykop staw wzdłuż kreski.", load:"Załaduj wywrotkę do pełna.",
     dig:"Ciągnij łyżkę, a potem jej dotknij.", swap:"Dotknij drugiej łyżki, żeby ją zmienić.",
@@ -116,6 +126,8 @@ const LINES = {
     g9:"Level the bridge and raise the truck.", g10:"Load soil onto the dump truck.",
     g11:"Move the stones above the blue pipe.", g12:"Lower the rock gently onto the platform.",
     g13:"Try your own machine.",
+    lift:"Lift the load to the line.", both:"Lift both loads.", lower:"Lower the bridge to the line.",
+    cork:"Open the blue vent.", gentle:"Open the bucket just above the platform.",
     stone:"Load the stone onto the truck.", stones:"Load both stones.", chest:"Dig up the buried treasure.",
     pond:"Dig the pond along the line.", load:"Fill the truck right up.",
     dig:"Drag the bucket, then tap it.", swap:"Tap the other bucket to switch.",
@@ -156,44 +168,33 @@ const course = KidsCourse.track(store,PATH,store.done);
 const stepOf = n => PATH.indexOf(n)+1;
 const phrase = key => LINES[store.lang][key];
 const speak = key => KB.speak(phrase(key),window.KIDS_STUDIO_CFG.lang);
-const icons = ["🪨","📦","🌉","🪨","🚩","🚗","🚙","🔒","🚛","🚜","💦","🏗️","🛠️"];
+const chapterOf = n => CHAPTERS.find(([,boards])=>boards.includes(n))[0];
 const digGoal = n => {
   const {ground,pond}=DIGS[n], many=ground.split("*").length-1;
   return pond?"pond":!many?"load":stepOf(n)>stepOf(21)?"chest":many>1?"stones":"stone";
 };
-const goalKey = n => DIGS[n]?digGoal(n):"g"+n;
-const iconOf = n => icons[n-1] ?? {stone:"🪣",stones:"🪣",chest:"💎",pond:"🌊",load:"⚖️"}[digGoal(n)];
+const goalKey = n => DIGS[n]?digGoal(n):MISSIONS[n].goal ?? "g"+n;
+const tipsOf = n => MISSIONS[n].tips ?? ["a"+n,"b"+n];
+const icons = {
+  stone:"🪣",stones:"🪣",chest:"💎",pond:"🌊",load:"⚖️",
+  rock:"🪨",crate:"📦",barrier:"🚧",bridge:"🌉",flag:"🚩",car:"🚗",truck:"🚛",site:"🏗️"
+};
+const iconOf = n => icons[DIGS[n]?digGoal(n):MISSIONS[n].lifts?.[0][0] ?? "site"];
 const legend = {levels:"▦",workshop:"🛠️",language:"PL",hint:"💡",reset:"↺",help:"?",repeat:"◖",next:"➜"};
 // Nazwy z PICTURES to rysunki z gry, reszta to napisy.
 const legendHere = ()=>({...legend,...s.dig
   ? {dig:"narrow",...s.dig.wide && {swap:"wide"},...s.dig.fuel && {tank:"tank"},...s.dig.load && {crate:"crate"}}
   : {pump:"↕",tap:"🔴",arm:"narrow",parts:"🔧"}});
-const cylinders = ["c1","c2","c4"], springs = ["s2","s4","s8"];
-// [load, weight, travel]. Stroke length is 124, output piston area is four.
-const loads = {
-  1:[["rock",2,124]], 2:[["crate",2,124]], 3:[["bridge",2,124]],
-  4:[["rock",4,93]], 5:[["flag",1,124],["rock",4,93]], 6:[["car",4,93]],
-  7:[["car",4,93]], 8:[["rock",3,62],["crate",3,62]],
-  9:[["bridge",4,77],["truck",4,93]], 13:[["rock",4,124]]
-};
-const shelves = {
-  1:["oil"], 2:["oil"], 3:["hose","oil"], 4:cylinders, 5:cylinders, 6:["check"],
-  7:springs, 8:springs, 9:["check",...springs], 10:["hose"], 11:[],
-  12:["oil","check",...springs],
-  13:["mode","weight","glass","oil","air","hose",...cylinders,"check",...springs]
-};
-const partsHere = ()=>s.dig?s.dig.wide?["narrow","wide"]:[]:shelves[s.n];
+const partsHere = ()=>s.dig?s.dig.wide?["narrow","wide"]:[]:s.shelf;
 let s, drag, ghost, guard, now=0;
 function machine(n,arm) {
   return {
-    n, arm, free:n===13, moves:0, mistakes:0, start:Date.now(), won:false, selected:"",
-    lifts:(loads[n]||[]).map(([kind,weight,goal])=>({kind,weight,goal,h:0,peak:0})),
-    oil:![1,2,3,12].includes(n), bubble:[2,9,12].includes(n), hose:![3,10].includes(n),
-    area:n<=4?4:n===5?2:1, check:n>=4 && ![6,9,12].includes(n),
-    spring:[7,8,9,12].includes(n)?2:8, glass:n===8, broken:false, route:0,
-    stroke:0, flow:0, flap:0, relief:0, resist:0, drain:false, pressure:0,
-    x:224, y:n===11?180:218, curl:0, carrying:false, delivered:false, drop:null, fx:null,
-    ...DIGS[n] && digState(n)
+    n, arm, free:n===13, moves:0, mistakes:0, start:Date.now(), won:false, selected:"", used:[],
+    oil:true, bubble:false, hose:true, area:1, check:!MISSIONS[n]?.simple, spring:8, glass:false, broken:false, route:0,
+    stroke:0, flow:0, flap:0, relief:0, resist:0, nudge:-1, drain:false, pressure:0, hand:4, shelf:[], calls:[],
+    x:224, y:218, curl:0, carrying:false, delivered:false, drop:null, fx:null, weight:2,
+    ...MISSIONS[n], ...DIGS[n] && digState(n),
+    lifts:(MISSIONS[n]?.lifts ?? []).map(([kind,weight,goal,more])=>({kind,weight,goal,h:more?.at ?? 0,peak:0,...more}))
   };
 }
 function sync(key=goalKey(s.n)) {
@@ -206,12 +207,11 @@ function sync(key=goalKey(s.n)) {
   $("btnSandbox").classList.toggle("active",s.free);
   $("btnReplaySay").textContent=(s.won?"✓ ":"◖ ")+phrase(key);
   $("btnNext").hidden=!s.won;
-  $("chapter").textContent=s.dig?iconOf(s.n):["I","II","III","IV","∞"][Math.floor((s.n-1)/3)];
   for(const [i,id] of ["Levels","Sandbox","Lang","Hint","Reset","Help","ReplaySay","Next"].entries())
     $("btn"+id).setAttribute("aria-label",phrase(Object.keys(legend)[i]));
 }
 function cancel() { drag?.cancel(); }
-function load(n,voice=true,arm=n>=10 && n!==13) {
+function load(n,voice=true,arm=!!(DIGS[n] || MISSIONS[n].arm)) {
   cancel(); KB.stopSpeak();
   const past=s?.n===n && (s.scoops?.length?s.scoops:s.past);
   s=machine(n,arm);
@@ -220,8 +220,10 @@ function load(n,voice=true,arm=n>=10 && n!==13) {
   if(!s.free) store.last=n;
   guard=KidsAdaptive.createConfidenceGuard({onBounceBack:()=>{s.invite=now+4;}});
   KB.save(store);
-  KB.logAction("level_start",{level:n,mode:s.free?"sandbox":"puzzle",scored:!s.free});
+  const practice=!!(s.dig ?? s).practice;
+  KB.logAction("level_start",{level:n,...!s.free && {step:stepOf(n)},mode:s.free?"sandbox":"puzzle",scored:!s.free && !practice,practice});
   sync(); resize();
+  $("chapter").replaceChildren(s.free?"🛠️":PICTURES[chapterOf(n)]());
   if(voice && KidsVoice.changedGoal(goalKey(n))) speak(goalKey(n));
 }
 function finish() {
@@ -239,7 +241,7 @@ function miss(reason,failed=true) {
 }
 $("btnLevels").onclick=()=>{
   cancel(); KB.stopSpeak();
-  $("pickerGrid").replaceChildren(...[...PATH,13].map(n=>{
+  const button=n=>{
     const b=document.createElement("button");
     b.dataset.level=n;
     b.textContent=n===13?"🛠️":stepOf(n)+" "+iconOf(n);
@@ -247,8 +249,14 @@ $("btnLevels").onclick=()=>{
     b.classList.toggle("active",n===s.n); b.classList.toggle("done",store.done.includes(n));
     b.onclick=()=>{ $("pickerOverlay").close(); load(n); };
     return b;
-  }));
+  };
+  $("pickerGrid").replaceChildren(...CHAPTERS.map(([picture,boards])=>{
+    const row=document.createElement("div"), list=document.createElement("div");
+    row.className="chapter"; list.append(...boards.map(button)); row.append(PICTURES[picture](),list);
+    return row;
+  }),button(13));
   $("pickerOverlay").showModal();
+  $("pickerGrid").querySelector(".active").scrollIntoView({block:"center"});
 };
 $("btnPickerClose").onclick=()=>$("pickerOverlay").close();
 $("btnSandbox").onclick=()=>load(s.free?store.last:13);
@@ -264,7 +272,7 @@ $("btnHint").onclick=()=>{
   const used=store.hints[s.n]||0;
   if(s.free) return;
   if(used>=2) { KB.logAction("hint_blocked",{level:s.n}); return; }
-  const key=s.dig?digHint(!used):(used?"b":"a")+s.n;
+  const key=s.dig?digHint(!used):tipsOf(s.n)[used];
   if(!key) return;
   store.hints[s.n]=used+1; KB.save(store);
   KB.logAction("hint",{level:s.n,used:used+1});
@@ -327,13 +335,14 @@ function bypass() {
   if(!s.relief) { sound("boing"); sound("hiss"); }
   s.relief=1; s.pressure=s.spring; s.flow=0; s.flap=0;
 }
-const aligned = l=>s.n===9 && l.kind==="bridge" ? Math.abs(l.h-l.goal)<=5 : l.h>=l.goal-.01;
-const locked = ()=>s.n===8 && !aligned(s.lifts[1]);
+const aligned = l=>l.level ? Math.abs(l.h-l.goal)<=l.level : l.h>=l.goal-.01;
+const locked = ()=>s.latch && !aligned(s.lifts[1]);
 // Same output piston throughout. The latch stalls movement, not the mass.
-const pumpCapacity = () => (s.free || s.n<=3 || s.n===8 ? 8 : 4)/s.area;
+const pumpCapacity = () => s.hand/s.area;
 // The flag circuit catches only at the top. On a return stroke the
 // pump refills from the tank if the outlet is shut, never through the flap.
-const holdsLoad = () => s.check && !(s.n===5 && !s.route && !aligned(s.lifts[0]));
+const slips = () => { const l=s.lifts[s.route]; return l.once && !aligned(l); };
+const holdsLoad = () => s.check && !slips();
 const outletFlow = () => s.drain || (s.flow<0 && holdsLoad()) ? 0 : s.flow;
 function pump(value) {
   const l=s.lifts[s.route], dx=value-s.stroke;
@@ -359,10 +368,11 @@ function pump(value) {
   if(s.pressure>s.spring) { bypass(); s.stroke=value; return; }
   if(s.glass && s.pressure>5) { burst(); return; }
   if(jammed || required>available || s.drain) { s.resist=1; return; }
-  const ceiling=s.n===9 && !s.route?124:l.goal;
+  const ceiling=l.level?124:l.goal;
   // Only accept as much input volume as the output chamber can receive.
   const travel=Math.min(dx,(ceiling-l.h)*4/s.area);
-  if(travel<=0) return;
+  // Wyżej już nie pojedzie, więc ładunek drży, zamiast zostawić pompowanie bez odpowiedzi.
+  if(travel<=0) { s.strain={i:s.route,at:now}; return; }
   s.stroke+=travel; l.h+=travel*s.area/4; l.peak=Math.max(l.peak,l.h);
   s.flow=1; s.flap=1;
 }
@@ -370,10 +380,8 @@ function checkWin() {
   if(s.free || s.arm || s.won || s.drain || s.broken) return;
   if(s.lifts.every(aligned)) finish();
 }
-const wall=()=>s.n===11 || s.n===12;
-const platform=()=>s.n===12;
 function canLift() {
-  const load=s.carrying?(s.free?s.lifts[0].weight:platform()?6:2):1;
+  const load=s.carrying?(s.free?s.lifts[0].weight:s.weight):1;
   s.pressure=Math.min(load,8/s.area);
   if(s.broken || s.drain || !s.oil || s.bubble) return false;
   if(s.pressure>s.spring) { bypass(); return false; }
@@ -386,29 +394,27 @@ function moveArm(x,y) {
   // Without a holding valve, a loaded boom settles as soon as the pump changes direction.
   if(s.carrying && !s.check && Math.abs(x-s.x)>.1) y=Math.max(y,212);
   x=clamp(x,192,418); y=clamp(y,92,286);
-  if(wall()) {
+  if(s.wall) {
     // Clip the whole movement, including a fast diagonal swipe across the wall.
     if(s.x<=260 && x>260 && (s.y>139 || (s.carrying && !s.check))) x=260;
     if(s.x>=348 && x<348 && s.y>139) x=348;
     if(x>260 && x<348) y=Math.min(y,139);
   }
-  if(x>330) y=Math.min(y,platform()?208:198);
-  if(s.n===11 && x<262 && y>260) {
+  if(x>330) y=Math.min(y,s.platform?208:198);
+  if(s.water && x<262 && y>260) {
     effect("water",x,308+(height-475)*.6); sound("splash");
     s.carrying=false; s.curl=0; s.x=222; s.y=205; s.hit=true; return;
   }
   s.flow=y<s.y?1:-1; s.flap=s.flow>0?1:0; s.x=x; s.y=y;
 }
 function bucket(curl) {
-  if(!s.hose || s.broken || !s.oil || s.bubble || s.drain) { s.resist=1; return; }
-  s.flow=curl>s.curl?1:-1; s.curl=curl;
-  if(curl>.78 && s.x<264 && s.y>=210 && !s.drop && !s.carrying) {
-    s.carrying=true; sound("clack");
-  }
+  if(!s.hose || s.broken || !s.oil || s.bubble || s.drain) { s.resist=1; sound("groan"); return; }
+  s.flow=curl>s.curl?1:-1; s.curl=curl; sound("clack");
+  if(curl>.78 && s.x<264 && s.y>=210 && !s.drop && !s.carrying) s.carrying=true;
   if(curl<.28 && s.carrying) {
     s.carrying=false;
-    const target=s.x>=349 && s.x<=416 && (!platform() || s.y>=178);
-    s.drop={x:s.x,y:s.y+34,end:target?platform()?246:251:302,target};
+    const target=s.x>=349 && s.x<=416 && (!s.platform || s.y>=178);
+    s.drop={x:s.x,y:s.y+34,end:target?s.platform?246:251:302,target};
   }
 }
 function tick(dt) {
@@ -422,7 +428,7 @@ function tick(dt) {
   }
   if(s.arm && (s.drain || (s.carrying && !s.check))) {
     s.y=Math.min(s.x>330?198:258,s.y+dt*128);
-    if(wall() && s.x>260 && s.x<348) s.y=Math.min(139,s.y);
+    if(s.wall && s.x>260 && s.x<348) s.y=Math.min(139,s.y);
   }
   if(s.drop && !drag) {
     const d=s.drop;
@@ -615,21 +621,39 @@ function resize() {
 function target(id,x,y,part=false,i=0) {
   targets.push({id,x:part?x:view.x+k*x,y:part?y:view.y+k*y,part,i});
 }
-// Dotknięty ładunek albo pusty wlew pokazuje, czego brakuje. Stałe zaproszenia wtedy gasną, żeby
-// było widać jedno miejsce. Korek na 9 i części z półki od 4. planszy to już zagadka, więc świeci uchwyt.
+// Dotknięty ładunek pokazuje, czego brakuje, a gniazdo, co do niego pasuje. Stałe zaproszenia wtedy gasną, żeby
+// było widać jedno miejsce. Poza prasą i planszami „zobacz” brakująca część to już zagadka, więc świeci uchwyt.
 const cueTime=3;
-function showMissing(x,y,slot=s.oil?"pump":s.bubble?"vent":s.hose || s.free?"inlet":"coupler") {
+const dry=()=>s.bubble?"vent":!s.hose && !s.free?"coupler":s.oil?"pump":"inlet";
+const missing=()=>s.simple || s.free?dry():slotOf(s.calls.find(id=>!s.used.includes(id)) ?? "pump");
+function showMissing(x,y,slot=missing()) {
   s.cue=now+cueTime; s.cueFrom={x,y}; s.selected=""; s.cueSlot=slot;
 }
 const cued=()=>now<s.cue && !s.won && !s.selected && !ghost;
 function invite(x,y,r=31) { if(!cued()) dot(x,y,r+3*Math.sin(now*4),"#fff5b429","#fcb526",3); }
+const reachOf=t=>t.part?32:k*(t.id==="pump"?40:31);
 function cues() {
   if(!cued()) return;
   const {x,y}=s.cueFrom, fly=1-(1-clamp((now-s.cue+cueTime)/.45))**3;
   for(const t of targets) {
     if(t.part?s.cueSlot==="pump" || !fits(t.id,s.cueSlot):t.id!==s.cueSlot) continue;
-    const r=(t.part?32:k*(t.id==="pump"?40:31))+3*Math.sin(now*4);
+    const r=reachOf(t)+3*Math.sin(now*4);
     for(const [color,w] of [[white,7],["#fcb526",4]]) dot(x+(t.x-x)*fly,y+(t.y-y)*fly,r,null,color,w);
+  }
+}
+// Na planszy „zobacz” nowość woła, dopóki dziecko jej nie użyje. Część w ręce woła do gniazda, a uchwyt
+// pokazuje też, w którą stronę da się go pociągnąć, także wtedy, gdy ktoś go tylko dotknie.
+function calls() {
+  if(s.won) return;
+  const held=s.selected || ghost?.id;
+  for(const t of targets) {
+    const mine=held?!t.part && s.calls.includes(held) && fits(held,t.id):s.calls.includes(t.id) && !s.used.includes(t.id);
+    const pump=t.id==="pump" && !held && (mine || now<s.invite);
+    if(mine || pump) invite(t.x,t.y,reachOf(t));
+    if(pump && !cued()) for(let i=0;i<3;i++) {
+      const q=(now*.6+i/3)%1, way=s.stroke>62?-1:1;
+      c.globalAlpha=Math.sin(q*Math.PI); arrow(t.x,t.y+way*k*(34+q*78),way*Math.PI/2,ink,10); c.globalAlpha=1;
+    }
   }
 }
 function bubble(x,y,r,squash=1) {
@@ -706,8 +730,6 @@ function rack() {
     const size=Math.min(step-5,rise-5,65);
     rect(u-size/2,v-size/2+3,size,size,12,"#112f37");
     rect(u-size/2,v-size/2,size,size,12,active?"#ffdb75":"#fff7dd",active?"#ffb325":"#b9ccbf",2);
-    // L1–L2: olejarka zaprasza, dopóki dziecko jej nie weźmie.
-    if(s.n<=2 && id==="oil" && !s.oil && !s.bubble && !s.selected && !ghost) invite(u,v,size/2);
     part(id,u,v); target(id,u,v,true);
   });
 }
@@ -730,8 +752,11 @@ function pipe(points,flow=0,fluid=s.oil || s.bubble,glass=false) {
 }
 function tap(x,y,red) {
   target(red?"drain":"route",x,y);
+  knob(x,y,red,red?(s.drain?Math.PI/2:0):(s.route?0:Math.PI));
+}
+function knob(x,y,red,turn) {
   dot(x,y,29,metal(x-28,56),ink,3); dot(x,y,22,red?"#d44331":teal,ink);
-  c.save(); c.translate(x,y); c.rotate(red?(s.drain?Math.PI/2:0):(s.route?0:Math.PI));
+  c.save(); c.translate(x,y); c.rotate(turn);
   rect(-22,-7,44,14,6,red?"#ff7660":"#4fb9a2",ink,2);
   if(!red) arrow(18,0,0,white,7);
   pin({x:0,y:0},7); c.restore();
@@ -745,7 +770,6 @@ function ventX() { return s.arm?126:147; }
 function ventY() { return s.arm?height-53:base+20; }
 function inlet(x,y) {
   target("inlet",x,y);
-  if(s.n<=2 && !s.oil && !s.bubble && (s.selected==="oil" || ghost?.id==="oil")) invite(x,y,31);
   dot(x,y,25,"#fff2c5",ink,3);
   c.save(); c.translate(x,y); path("M0 -17 Q-23 13 0 15 Q23 13 0 -17",gold,"#9a570c",2);
   line(-5,3,-3,-2,white,3); c.restore();
@@ -753,7 +777,6 @@ function inlet(x,y) {
 function bleed() {
   const x=ventX(),y=ventY();
   if(s.bubble) {
-    if(s.n===2) invite(x,y-12,32);
     bubble(x,y,20,1-.76*s.stroke/124);
     rect(x-8,y-32,16,14,2,steel,ink);
     rect(x-19,y-40,38,12,5,"#68c4ec",ink,3);
@@ -792,11 +815,6 @@ function actuator(l,x,i) {
   line(x-23,goal+17,x-23,base+65,"#ffffff90",4);
   for(let j=base;j>goal;j-=10) line(x+34,j,x+40,j,steel,2);
   if(l.peak>l.h+4) line(x-45,base-l.peak,x+45,base-l.peak,"#c37943aa",2);
-  if(!s.free) {
-    c.save(); c.setLineDash([8,6]); line(x-71,goal,x+71,goal,"#178e61",4); c.restore();
-    dot(x+57,goal,10,aligned(l)?teal:white,teal,2);
-    if(aligned(l)) text("✓",x+57,goal,13,white);
-  }
   rect(x-54,y-5,108,14,5,metal(x-54,108),ink,3);
   const size=s.lifts.length===2?.81:1;
   const shake=s.strain?.i===i?3*Math.sin(now*64)*clamp(1-(now-s.strain.at)):0;
@@ -805,16 +823,23 @@ function actuator(l,x,i) {
   if(l.kind==="truck") { c.translate(-407,-315); truck(); }
   else cargo(0,0,l.kind);
   c.restore();
+  // Kreska idzie po wierzchu, bo wysoki ładunek stoi przed nią, zanim ruszy.
+  if(!s.free) {
+    c.save(); c.setLineDash([8,6]); line(x-71,goal,x+71,goal,"#178e61",4); c.restore();
+    dot(x+57,goal,10,aligned(l)?teal:white,teal,2);
+    if(aligned(l)) text("✓",x+57,goal,13,white);
+  }
   tag("⚖️ "+l.weight,x+shake,y-(l.kind==="flag"?19:42),55);
-  if(s.n===5 && !i && !aligned(l)) tag(s.stroke && !s.route?"○ 1":"● 1",x-41,goal-28,44,teal);
-  if(s.n===8 && !i) {
+  if(l.once && !aligned(l)) tag(s.stroke && s.route===i?"○ 1":"● 1",x-41,goal-28,44,teal);
+  if(s.latch && !i) {
     const z=locked()?x:x-59;
     rect(z-44,base-6,88,11,3,"#9c5330",ink);
     text(locked()?"🔒":"🔓",z,base-16,24);
   }
 }
 function plunger() {
-  const x=60,y=base-154+s.stroke+4*s.resist, w=32*Math.sqrt(s.area);
+  // Stuknięty uchwyt ugina się i odskakuje.
+  const x=60,y=base-154+s.stroke+4*s.resist+7*clamp(1-4*(now-s.nudge)), w=32*Math.sqrt(s.area);
   const start=base-110;
   rect(x-w/2-5,start,w+10,163,9,"#cae6e9a6",ink,3);
   rect(x-w/2,y+52,w,base+49-y-52,3,s.oil||s.bubble?gold:"#c8f3ff");
@@ -826,29 +851,29 @@ function plunger() {
   rect(x-w/2,y+42,w,12,4,ink); line(x-w/2+4,y+47,x+w/2-4,y+47,"#90a4ae",3);
   for(let i=0;i<13;i++) line(x+w/2+6,start+9+i*10,x+w/2+12+(i%3?0:5),start+9+i*10,steel,2);
   line(x-w/2+4,start+5,x-w/2+4,base+42,"#ffffffb0",4);
-  if(s.n<=2 || now<s.invite) invite(x,y,40);
   rect(x-42,y-16,84,32,12,s.resist?"#d84b39":teal,ink,3);
   for(let i=-1;i<2;i++) line(x-13,y+i*6,x+13,y+i*6,"#daf8df",2.5);
   target("pump",x,y); target("cylinder",x,base+12);
   tag("×"+s.area,x,base+31,45);
-  tag("💪 "+(s.pressure || pumpCapacity())+"×",x,base-199,80,s.resist?"#b73c29":ink);
+  tag("💪 "+(s.pressure || pumpCapacity())+"×",x,base-207,80,s.resist?"#b73c29":ink);
 }
 function workshop() {
-  const dual=s.lifts.length===2, xs=dual?[232,402]:[365], y=base+100;
-  const hasSafety=[7,8,9,13].includes(s.n);
-  if(s.n===3) wallAt(210,base-199,46,242);
-  if(s.n===9) {
-    for(const x of [120,296]) rect(x,base-106,52,15,2,steel,ink);
-  }
+  const dual=s.lifts.length===2, xs=dual?[232,402]:[365], y=base+100, size=dual?.81:1;
+  const job=MISSIONS[s.n], gap=job.hose===false, hasSafety=shelfHas(springs);
+  if(gap) wallAt(210,base-199,46,242);
+  // Droga po obu stronach mostu pokazuje, jak wysoko ma stanąć.
+  s.lifts.forEach((l,i)=>{
+    if(l.level) for(const x of [xs[i]-79*size-52,xs[i]+79*size]) rect(x,base-l.goal-5-30*size,52,15,2,steel,ink);
+  });
   const flow=outletFlow();
   pipe([[60,base+44],[60,y]],s.drain?0:s.flow||s.relief);
   pipe([[60,y],[147,y]],flow||s.relief);
   pipe([[147,y],[147,base+20],[190,base+20],[190,y]],flow);
-  if(s.n===3) {
+  if(gap) {
     if(s.hose) pipe([[190,y],[202,y+45],[264,y+45],[278,y]],s.flow);
     else { socket("coupler",190,y); socket("coupler",278,y); }
   }
-  pipe([[s.n===3?278:190,y],[dual?317:365,y]],flow,s.oil||s.bubble,s.glass);
+  pipe([[gap?278:190,y],[dual?317:365,y]],flow,s.oil||s.bubble,s.glass);
   xs.forEach((x,i)=>{
     const u=dual?317:x;
     pipe([[u,y],[u,y-39],[x,y-39],[x,base+45]],s.route===i?(s.drain?-1:flow):0);
@@ -858,23 +883,23 @@ function workshop() {
     pipe([[147,y],[147,y+24]],s.relief);
     pipe([[147,y+52],[60,y+52]],s.relief,s.relief>0);
   }
-  if(s.n>=4) {
+  if(!s.simple) {
     const refill=holdsLoad() && !s.drain && s.flow<0;
     pipe([[60,y+54],[60,y]],refill?1:0,true);
     rect(24,y+31,72,48,7,"#c9e6e6",ink,3);
     rect(28,y+47,64,28,4,gold);
     if(refill) arrow(60,y+19,-Math.PI/2,ink,8);
   }
-  if([1,2,3,13].includes(s.n)) inlet(60,y);
-  if([2,9,13].includes(s.n)) bleed();
-  if(s.n===5 && !holdsLoad()) pin({x:228,y},9);
-  else if(s.n>=4) checkValve(228,y);
+  if(s.simple || s.free) inlet(60,y);
+  if(job.bubble || s.free) bleed();
+  if(slips()) pin({x:228,y},9);
+  else if(!s.simple) checkValve(gap?104:228,y);
   if(s.free) {
     if(s.hose) { pin({x:309,y},13); target("coupler",309,y); }
     else socket("coupler",309,y);
   }
   if(dual) tap(317,y,false);
-  if(s.n===9 || s.free) {
+  if(s.red || s.free) {
     pipe([[dual?317:365,y-39],[435,y-39],[435,y+62],[92,y+62]],s.drain?1:0,s.drain);
     tap(435,y+9,true);
   }
@@ -886,6 +911,9 @@ function workshop() {
   if(s.broken) fracture(265,y);
   plunger();
 }
+const shelfHas=kind=>s.shelf.some(id=>kind.includes(id));
+// Soczewka powiększa to, o co na planszy chodzi: brakującą klapkę, sprężynę zaworu, cylinder tłoka albo pracę klapki.
+const lens=()=>!s.check && !s.simple && !s.free?"valve":shelfHas(springs)?"spring":s.simple || shelfHas(cylinders) || s.lifts[1]?"cylinder":"valve";
 // A second view of the same mechanism, large enough to see the moving seal.
 function inspection() {
   const horizontal=shelf.wide;
@@ -893,7 +921,7 @@ function inspection() {
   if(radius<43) return;
   const y=horizontal?height*.47:(base-221)/2;
   const x=horizontal?-view.x/(2*k):132;
-  const gauge=horizontal?480-x:350;
+  const gauge=horizontal?480-x:350, shown=lens();
   function bezel(u) {
     c.save(); c.translate(u,y); c.scale(radius/100,radius/100);
     dot(0,5,99,"#17354024");
@@ -905,7 +933,7 @@ function inspection() {
     c.beginPath(); c.arc(0,0,87,0,Math.PI*2); c.clip();
   }
   bezel(x);
-  if(s.n<=5) {
+  if(shown==="cylinder") {
     const q=s.stroke/124, p=-51+q*95,w=48*Math.sqrt(s.area);
     rect(-w/2-9,-95,w+18,200,6,"#b2d8e2",ink,4);
     rect(-w/2,-95,w,200,0,"#f7f4e5",ink,2);
@@ -918,7 +946,7 @@ function inspection() {
     rect(-13,-100,26,100+p,0,metal(-13,26),ink,3);
     rect(-w/2,p-9,w,17,4,ink); line(-w/2+5,p,w/2-5,p,"#97b2bc",5);
     line(-w/2+6,-84,-w/2+6,84,"#ffffff88",4);
-  } else if(s.n===6 || (s.n===9 && !s.check)) {
+  } else if(shown==="valve") {
     c.scale(2.6,2.6); pipe([[-40,0],[40,0]],outletFlow());
     if(s.check) flap(0,0,s.flap);
     else dot(0,0,18,"#19384966",ink,2);
@@ -929,9 +957,7 @@ function inspection() {
     safety(0,0,true);
   }
   c.restore();
-  if(s.n>=7 && (s.n!==9 || s.check)) target("spring",x,y);
-  else if(s.n===6 || s.n===9) target("valve",x,y);
-  else if(s.n===4 || s.n===5) target("cylinder",x,y);
+  if(!s.simple) target(shown,x,y);
   bezel(gauge);
   const max=s.free || s.glass?8:4;
   for(let i=0;i<=max;i++) {
@@ -997,9 +1023,9 @@ function ram(a,b,length) {
   c.restore(); pin(a,6); pin(b,6);
 }
 function payload(x,y) {
-  if(s.n===10) {
+  if(s.cargo==="soil") {
     for(let i=0;i<9;i++) dot(x+Math.sin(i*2)*16,y-i%4*4,7,i%2?"#92542c":"#c88746");
-  } else if(s.n===11) {
+  } else if(s.cargo==="stones") {
     stone(x-10,y,10); stone(x+9,y-4,12);
   } else stone(x,y,22);
 }
@@ -1040,21 +1066,23 @@ function site() {
   const pad=height-53, top=(height-475)*.6;
   c.save(); c.translate(0,top);
   backdrop();
-  if(platform()) {
+  if(s.platform) {
     rect(340,268,94,47,3,"#596e78",ink,3);
     rect(334,261,106,13,3,"#9ab5bd",ink);
     for(let x=350;x<431;x+=19) line(x,265,x+6,5+265,"#ffbf2f",5);
   } else truck();
-  if(s.delivered) payload(382,platform()?242:250);
-  if(wall()) wallAt(288,198,32,117);
+  if(s.delivered) payload(382,s.platform?242:250);
+  if(s.wall) wallAt(288,198,32,117);
   path("M159 315 Q164 302 194 289 Q217 264 244 283 Q268 289 281 315Z","#aa7040","#71482e",2);
   for(let i=0;i<17;i++) dot(183+(i*47)%78,293+(i*7)%23,3+i%4,i%2?"#da9e5e":"#895330");
-  if(s.n===11) {
+  if(s.water) {
     rect(153,304,137,19,7,gradient(0,304,0,19,"#9fefff","#159fe7","#076ac4"),ink);
     for(const x of [165,268]) rect(x,302,9,23,3,"#238aca",ink);
   }
   if(!s.carrying && !s.drop && !s.delivered) payload(224,267);
-  if(platform() || s.free) tag("⚖️ "+(s.free?s.lifts[0].weight:6),227,308,54);
+  if(s.platform || s.free) tag("⚖️ "+(s.free?s.lifts[0].weight:s.weight),227,308,54);
+  // Bez oleju w ramieniu maszyna tylko zadrży.
+  c.save(); c.translate(3*s.resist*Math.sin(now*64),0);
   diggerBase();
   boom({x:s.x,y:s.y},()=>{
     c.rotate((1-s.curl)*-.94);
@@ -1064,10 +1092,11 @@ function site() {
   },top);
   if(s.carrying) payload(s.x-6,s.y+18);
   pin(s,10); target("bucket",s.x,s.y+top+23); target("bucket",s.x,s.y+top);
+  c.restore();
   if(s.drop) payload(s.drop.x,s.drop.y);
   c.restore();
-  const service=s.n===12 || s.free;
-  if(service) {
+  // Gdy klapka jest na półce, pod ziemią widać miejsca na części.
+  if(s.shelf.includes("check")) {
     rect(-600,pad-55,1680,340,0,"#f6edd6",ink);
     pipe([[38,pad],[434,pad]],s.flow,s.oil||s.bubble,s.glass);
     if(s.relief) {
@@ -1101,17 +1130,15 @@ function draw() {
   else site();
   particles(); c.restore();
   if(s.dig) { drawGauge(); drawCargo(); drawRack(); } else rack();
-  cues();
+  calls(); cues();
   if(ghost) {
     c.save(); c.translate(ghost.x,ghost.y); c.scale(1.2,1.2);
     dot(0,0,32,"#fff4dbee",teal,2); part(ghost.id,0,0); c.restore();
   }
 }
-function fits(id,slot) {
-  if(cylinders.includes(id)) return slot==="cylinder" || slot==="pump";
-  if(springs.includes(id)) return slot==="spring";
-  return {oil:"inlet",air:"inlet",check:"valve",hose:"coupler"}[id]===slot;
-}
+// Gniazdo części. Kurki, korek i uchwyt tłoka są same dla siebie miejscem.
+const slotOf=id=>cylinders.includes(id)?"cylinder":springs.includes(id)?"spring":{oil:"inlet",air:"inlet",check:"valve",hose:"coupler"}[id] ?? id;
+const fits=(id,slot)=>slotOf(id)===slot || cylinders.includes(id) && slot==="pump";
 function fit(id) {
   s.cue=0;
   if(id==="oil") {
@@ -1125,17 +1152,18 @@ function fit(id) {
   } else if(id==="hose") s.hose=true;
   else if(id==="check") s.check=true;
   else if(cylinders.includes(id)) {
-    if(s.n===5 && !aligned(s.lifts[0])) s.lifts[0].h=0;
+    // Rozkręcony cylinder nie trzyma oleju, więc bez klapki ładunek opada.
+    if(!holdsLoad()) s.lifts[s.route].h=0;
     s.area=+id[1]; s.stroke=0; s.pressure=0; s.resist=0;
   } else if(springs.includes(id)) {
     s.spring=+id[1]; s.relief=0; s.broken=false; s.resist=0; s.pressure=0;
   } else return false;
-  sound("clack"); return true;
+  s.used.push(id); sound("clack"); return true;
 }
 function control(id) {
   if(id==="vent") vent();
   else if(id==="route") {
-    if(s.n===5 && !holdsLoad()) s.lifts[0].h=0;
+    if(slips()) s.lifts[s.route].h=0;
     s.route=1-s.route; s.pressure=0; s.drain=false; s.flow=0; s.flap=0;
   }
   else if(id==="drain") { s.drain=!s.drain; s.pressure=0; }
@@ -1145,11 +1173,11 @@ function control(id) {
   } else if(id==="glass") { s.glass=!s.glass; s.broken=false; }
   else if(id==="mode") {
     s.arm=!s.arm; s.carrying=false; s.curl=0; s.selected=""; s.drain=false;
-    s.x=224; s.y=218; s.fx=null; resize(); return;
+    s.x=224; s.y=218; s.fx=null; resize();
   }
   else if(id==="coupler" && s.free) { s.hose=!s.hose; s.carrying=false; s.curl=0; }
-  else return;
-  sound("clack");
+  else return false;
+  s.used.push(id); sound("clack"); return true;
 }
 function nearest(x,y,filter=()=>true,r=34) {
   let best;
@@ -1200,13 +1228,13 @@ canvas.addEventListener("pointerdown",e=>{
           const slot=nearest(x+g.dx,y+g.dy,u=>!u.part && fits(item,u.id),45);
           if(slot) fit(item);
           s.selected="";
-        } else s.selected=s.selected===item?"":item;
+        } else { s.selected=s.selected===item?"":item; sound("clack"); }
       } else if(!g.moved) {
         if(s.selected && fits(s.selected,id)) { fit(s.selected); s.selected=""; }
         else if(id==="bucket") bucket(s.curl>.5?0:1);
-        else if(id==="inlet" && !s.oil) { showMissing(x,y); sound("blub"); }
-        else if(id==="inlet" && s.n===1 && s.oil) { control(id); showMissing(x,y,"pump"); }
-        else control(id);
+        else if(id==="pump") { s.invite=now+cueTime; s.nudge=now; sound("clack"); }
+        // Wlew bez oleju pokazuje też to, czego brakuje przed olejem.
+        else if(id!=="load" && !control(id)) { showMissing(x,y,id==="inlet" && (s.simple || !s.oil)?dry():id); sound("blub"); }
       }
       if(s.hit || (s.broken && !start.broken) || (moving && (s.resist || s.relief))) miss(s.hit?"water":id);
       s.hit=false; s.moves++;

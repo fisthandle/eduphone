@@ -19,7 +19,7 @@ export async function balanceProgression(browser, {attachKidsEnv,startGame,asser
       await startGame(page);
       return {page,events,persistedState};
     }
-    const {page,events}=await open();
+    const main=await open(), {page,events}=main;
     const tasks=await page.evaluate(()=>levels);
     assert(tasks.length===20,"Brakuje poziomów wagi");
     for (const [i,variants] of tasks.entries()) {
@@ -36,7 +36,7 @@ export async function balanceProgression(browser, {attachKidsEnv,startGame,asser
       }
     }
 
-    async function touchWeight(side,pos) {
+    async function touchWeight(page,side,pos) {
       await page.waitForFunction(()=>hits.length>0);
       const p=await page.evaluate(([side,pos])=>{
         const hit=hits.find(h=>h.side===side && h.pos===pos);
@@ -47,7 +47,7 @@ export async function balanceProgression(browser, {attachKidsEnv,startGame,asser
       await page.touchscreen.tap(p.x,p.y);
     }
 
-    async function play(n) {
+    async function play(n,{page,events}=main,clean=false) {
       const t=await page.evaluate(()=>task);
       const before=events.levels.length;
       const start=events.actions.findLast(e=>e.action==="level_start");
@@ -55,7 +55,7 @@ export async function balanceProgression(browser, {attachKidsEnv,startGame,asser
       if (!t.boxes) {
         const tray=await page.locator("#tray canvas").evaluateAll(els=>els.map(e=>Number(e.dataset.value)));
         const tiles=page.locator("#tray .tile");
-        if (n>=5) {
+        if (n>=5 && !clean) {
           for (let j=0;j<tray.length;j++) await tiles.nth(j).tap();
           assert(!await page.evaluate(()=>checked || targetAngle || mistakes || solved),"Ocena przed Sprawdź");
           await page.tap("#weighBtn");
@@ -66,13 +66,13 @@ export async function balanceProgression(browser, {attachKidsEnv,startGame,asser
         if (n>=4) assert(!await page.evaluate(()=>checked || targetAngle || solved),"Przedwczesne zaliczenie L"+n);
       } else {
         for (const count of t.extras) {
-          await touchWeight(-1,0);
-          for (let j=0;j<count;j++) await touchWeight(1,undefined);
+          await touchWeight(page,-1,0);
+          for (let j=0;j<count;j++) await touchWeight(page,1,undefined);
         }
         const units=t.total-t.extras.reduce((a,b)=>a+b,0);
         if (t.boxes>1) {
           if (t.extras.length) await page.tap("#weighBtn");
-          for (let j=0;j<units;j++) await touchWeight(undefined,j%t.boxes);
+          for (let j=0;j<units;j++) await touchWeight(page,undefined,j%t.boxes);
         }
         await page.getByLabel("Skrzynka waży "+units/t.boxes,{exact:true}).tap();
       }
@@ -109,6 +109,29 @@ export async function balanceProgression(browser, {attachKidsEnv,startGame,asser
       await page.locator("#levels button").nth(n-1).tap();
       await play(n);
     }
+    // Poziom, który uczy nowej rzeczy, wraca z innymi liczbami aż do trzech wygranych. Zwykły po jednej puszcza dalej.
+    for (const [n,wins] of [[10,1],[11,3],[16,3],[18,3],[19,1]]) {
+      const lesson=await open({manualLevel:n,skill:n,practiceWins:{}}), met=[];
+      for (let i=0;i<wins;i++) {
+        const now=await lesson.page.evaluate(()=>[level,JSON.stringify(task)]);
+        assert(now[0]===n && !met.includes(now[1]),"L"+n+", wygrana "+(i+1)+" z "+wins+": poziom "+now[0]+" albo to samo zadanie");
+        met.push(now[1]);
+        await lesson.page.clock.fastForward(60000);
+        await play(n,lesson);
+      }
+      assert(await lesson.page.evaluate(()=>level)===n+1,"Po "+wins+" wygranych na L"+n+" gra otwiera L"+await lesson.page.evaluate(()=>level));
+      assert(!lesson.events.pageErrors.length,"Błąd JS na L"+n);
+      await lesson.page.close();
+    }
+    // Zaczyna się od rozgrzewki. Szybkie wygrane na znanych poziomach nie skracają nowej rzeczy i nie omijają pierwszego poziomu po niej.
+    const quick=await open({skill:9,frame:{next:[15,35,60]}}), way=[];
+    await quick.page.evaluate(()=>{ Math.random=()=>.5; }); // bez losowych powtórek
+    for (let i=0;i<6;i++) {
+      way.push(await quick.page.evaluate(()=>level));
+      await play(way.at(-1),quick,true);
+    }
+    assert(way.join()==="8,9,10,11,11,12" && quick.events.levels.every(l=>l.success && !l.mistakes),"Po szybkich wygranych Auto prowadzi przez "+way);
+    await quick.page.close();
     const previous=await open({skill:5,curLevel:5,maxUnlocked:4,manualLevel:0});
     assert(await previous.page.evaluate(()=>level===1 && skill===5 && !auto && Math.max(...choices)<=3),
       "Stary zapis od razu wrócił do trudnych zadań");

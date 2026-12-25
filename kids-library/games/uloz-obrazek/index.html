@@ -44,7 +44,7 @@ main > * { min-width:0; min-height:0 }
 .piece-btn svg { width:100%; height:100%; display:block; pointer-events:none; overflow:visible }
 #ghost { position:fixed; top:0; left:0; pointer-events:none; opacity:.87; will-change:transform; filter:drop-shadow(0 5px 3px #14263e50) }
 @keyframes invite { 50% { box-shadow:inset 0 0 0 3px #f4a31c,0 3px #0002 } }
-.invite .piece-btn { animation:invite 1.6s ease-in-out infinite }
+.invite .piece-btn,#rotateBtn.call { animation:invite 1.6s ease-in-out infinite }
 .brick { transform-box:fill-box; transform-origin:center }
 @keyframes hop { 40% { transform:translateY(-9px) } 75% { transform:translateY(3px) } }
 .hop .piece-btn svg { animation:hop .42s }
@@ -65,9 +65,11 @@ main > * { min-width:0; min-height:0 }
   border-radius:24px; text-align:center; box-shadow:0 5px #dbc494; font-size:22px }
 #legend,#levels { display:grid; grid-template-columns:repeat(3,1fr); gap:8px }
 #legend button,#levels button,#closeBtn { background:#fff1d6; padding:5px; font-size:22px }
+#levels button { display:grid; justify-items:center; font-size:17px }
+#levels svg { width:100%; height:32px }
 #legend span { display:block; font-size:13px }
 #legend button.speaking { background:#cce9ff }
-#levels { grid-template-columns:repeat(4,1fr) }
+#levels { grid-template-columns:repeat(5,1fr) }
 #levels .done { background:#b8f1cc }
 #levels .current { outline:3px solid #e6a51a }
 .actions { display:flex; gap:12px }
@@ -86,9 +88,9 @@ main > * { min-width:0; min-height:0 }
   .overlay { padding:8px 12px 8px 72px }
   .cardbox { width:min(100%,600px); gap:10px; padding:12px }
   #legend { grid-template-columns:repeat(4,1fr) }
-  #levels { grid-template-columns:repeat(8,1fr) }
+  #levels { grid-template-columns:repeat(9,1fr) }
 }
-@media (prefers-reduced-motion:reduce) { .invite .piece-btn,.focus,.compare,.hop .piece-btn svg,.shake .brick,.sway .brick,.sway::before { animation:none } }
+@media (prefers-reduced-motion:reduce) { .invite .piece-btn,#rotateBtn.call,.focus,.compare,.hop .piece-btn svg,.shake .brick,.sway .brick,.sway::before { animation:none } }
 </style>
 </head>
 <body>
@@ -168,6 +170,7 @@ const LINES = {
 };
 
 // Litera oznacza jeden klocek. Kolory podano w kolejności A, B, C… (wysoki kontrast, bez bieli).
+// Dalej klocki spoza wzoru i litery tych, które leżą w pudełku obrócone (bez liter gra losuje obroty).
 const PAINT = { r:"#e52d27", b:"#1d72e0", y:"#ffd41d", g:"#28a745", v:"#8a42d9",
   t:"#00aeb8", o:"#f56817", k:"#273754", n:"#8d4e24", p:"#e63e8c" };
 const LEVELS = [
@@ -191,19 +194,34 @@ const LEVELS = [
   ["Żółw", ["..AAA..",".BBCKK.","DDEEFFG","DDHHFFG",".I...J."], "gpytgkrgkko", ["g2","y1"]],
   ["Latarnia", ["...A...","..BBB..","..CCC..","..DDD..",".EEFFF.",".GGHHH.","IIIIJJJ"], "ryrbyrbkbb", ["r2","y2"]],
   ["Krab", ["A.....B","AA.C.BB",".DDEFFG",".HHIIJJ","K..L..M"], "rryrkprooorrk", ["o2","k1"]],
-  ["Wiatrak", ["AA...BB",".AA.BB.","..CCC..",".DD.EE.","F..G..H","FF.G.HH"], "yyvnnrbr", ["y2","b1"]],
-  ["Ciężarówka", ["AAAA...","A..BB..","AAACCCD","EEEFGGD",".H...I."], "oottbrvyk", ["b2","o1"]],
+  ["Wiatrak", ["AA...BB",".AA.BB.","..CCC..",".DD.EE.","F..G..H","FF.G.HH"], "yyvnnrbr"],
+  ["Ciężarówka", ["AAAA...","A..BB..","AAACCCD","EEEFGGD",".H...I."], "oottbrvyk"],
   ["Dinozaur", ["....AAA","....ABB","...CCDD","E.CCCDD","EEFFFGG",".H...I."], "gygggyvkk", ["g2","y1"]],
   ["Lis", ["A.....B","AA...BB",".CCDDDE",".FFGHHH","..III..","...J..."], "ooyokovork", ["y2","o1"]],
   ["Pociąg", ["..A...B","..AA.BB","CCDDDEE","FFGGGHH","I.J.K.L"], "kkrybtobbkkk", ["r2","t1"]],
   ["Ośmiornica", ["..AAA..",".BBBBB.","CCDEFGG",".HHIII.","J.K.L.M","J.K.L.M"], "pppktovpyppvv", ["p2","v1"]],
   ["Statek", ["...A...","..BBB..",".CCDEE.","FFGGGHH","IIJJJKK","..L.M.."], "rbtkbtvvooykk", ["t2","v1"]],
   ["Smok", ["A..B..C","AA.B.CC",".DDEEFF","GGHHIII",".J.K.L."], "pgpgygyrvgkk", ["p2","r1"]],
-  ["Wieloryb", ["....A..","..BBBBB",".CCDDDE","FFFFGGG",".HHHH.."], "tbbkvbtt", ["b2","t2"]],
-  ["Żyrafa", ["....AA.","....ABB","....CC.",".DDDCE.",".FFGGE.",".H...I.",".H...I."], "kyoynynkk", ["y2","n2"]],
+  ["Wieloryb", ["....A..","..BBBBB",".CCDDDE","FFFFGGG",".HHHH.."], "tbbkvbtt"],
+  ["Żyrafa", ["....AA.","....ABB","....CC.",".DDDCE.",".FFGGE.",".H...I.",".H...I."], "kyoynynkk", ["y2"]],
   ["Pałac", ["A..B..C","AD.B.EC","FGGHIIJ","FKKLLMJ","NOOPPP."], "ryryrbtbttvvbbkp", ["r2","b1"]],
-  ["Mega Robot", ["..A.B..",".CCCDD.","E.FGH.I","EJJKKLI","MMNNNOO",".MM..OO"], "yybbktrkgttrrbk", ["t2","r2"]]
+  ["Mega Robot", ["..A.B..",".CCCDD.","E.FGH.I","EJJKKLI","MMNNNOO",".MM..OO"], "yybbktrkgttrrbk", ["t2","r2"]],
+  ["Parasol", [".AAA.","AAAAA","..B..","..B.."], "rn", [], "B"],
+  ["Flaga", ["ABBB","ACCC","A...","A..."], "nry", [], "AB"],
+  ["Domek", ["..A..",".AAA.","AAAAA",".BCD.",".BCD."], "ryny"],
+  ["Rybka", ["..AA..B","CCDDDBB","..EE..B"], "yrooy", ["v2"]]
 ];
+// Trasa: numery obrazków w kolejności grania. Rozdział dokłada jedną rzecz: układanie na kratkach, obracanie,
+// sam cień bez kratek, klocek, który zostaje w pudełku, a potem coraz większe obrazki. Nowy obrazek dopisz na końcu LEVELS.
+const CHAPTERS = [
+  [0,1,2,3],
+  [32,33,4,5,6],
+  [34,28,20,21],
+  [35,29,7,18,23,8],
+  [22,16,17,9,10,12,24],
+  [27,19,25,26,13,31,30,11,14,15]
+];
+const PATH = CHAPTERS.flat(), stepOf = i => PATH.indexOf(i)+1;
 
 function shape(cells) {
   const x = Math.min(...cells.map(c => c[0])), y = Math.min(...cells.map(c => c[1]));
@@ -284,18 +302,24 @@ const LEGACY_KEY_MAP = new Map([
   ["A.B.C.D/AEBFCGD/HHHIIII/J.KKK.L/JMM.NNL/JOO.PPL:rrrryyybbbwbyyvv", LEVEL_KEYS[14]],
   ["A.....B/ACCDDDB/EEFGHII/JEKKKIL/JMMNNNL/.MMNNN./.OO.PP.:nnnnwkykwntnooyy", LEVEL_KEYS[15]]
 ]);
-const LEVEL_INDICES = LEVELS.map((_, i) => i);
-const state = KB.load();
+const state = KB.load(), reached = state.maxUnlocked || 0;
 state.solved ??= [];
 state.hintsUsedByLevel ??= {};
 if (Array.isArray(state.solvedKeys)) {
   state.solvedKeys = state.solvedKeys.map(k => LEGACY_KEY_MAP.get(k) || k);
 }
-KidsCourse.reconcilePack(state, LEVEL_KEYS);
-KidsCourse.follow(LEVEL_INDICES, () => state.solved);
+// maxUnlocked: numer obrazka, do którego otwarta jest trasa. Co było otwarte przed rozdziałami, zostaje otwarte.
+const unlock = i => { if (stepOf(i)>stepOf(state.maxUnlocked)) state.maxUnlocked = i; };
+if (KidsCourse.reconcilePack(state, LEVEL_KEYS)) {
+  state.curLevel = KidsCourse.firstUnsolved(PATH, state.solved);
+  state.maxUnlocked = state.curLevel;
+  state.solved.forEach(unlock);
+  if (state.solved.length) for (let i=0; i<=Math.min(31,reached+2); i++) unlock(i);
+}
+KidsCourse.follow(PATH, () => state.solved);
 const flow = KidsFlow.create({kind:"mission", max:LEVELS.length});
 const confidence = KidsAdaptive.createConfidenceGuard();
-let lvl, cols, rows, model, target, pieces, selected, drag, base, moves, mistakes, started, won, series, nudged;
+let lvl, stage, cols, rows, model, target, pieces, selected, drag, base, moves, mistakes, started, won, series, nudged;
 const hints = () => state.hintsUsedByLevel[lvl] || 0;
 const speak = key => KB.speak(LINES.pl[key], "pl-PL");
 function log(action,detail={}) {
@@ -315,12 +339,16 @@ function fit() {
 }
 
 const square = p => p.w===p.h && p.cells.length===p.w*p.h;
+// Leży inaczej niż wszystkie klocki tego koloru na wzorze.
+const lie = p => p.cells.map(String).sort().join();
+const askew = p => !model.some(m => m.color===p.color && lie(m)===lie(p));
 // motion: jednorazowy ruch wybranego klocka ("shake", "sway") albo całego pudełka ("hop").
 function render(motion) {
   $("rotateBtn").disabled = won || !selected || square(selected);
+  $("rotateBtn").classList.toggle("call",!won && lvl===CHAPTERS[1][0] && !!selected && askew(selected));
   $("checkBtn").disabled = won;
   $("hintBtn").textContent = "💡"+(2-hints());
-  tray.classList.toggle("invite",lvl<2 && !selected && !moves);
+  tray.classList.toggle("invite",stepOf(lvl)<3 && !selected && !moves);
   tray.classList.toggle("hop",motion==="hop");
   board.innerHTML = base;
   tray.replaceChildren();
@@ -345,7 +373,8 @@ function render(motion) {
 function loadLevel(i) {
   drag?.cancel();
   lvl = i;
-  const [name,layout,colors,extras=[]] = LEVELS[i];
+  stage = CHAPTERS.findIndex(list => list.includes(i));
+  const [name,layout,colors,extras=[],turned] = LEVELS[i];
   cols = layout[0].length;
   rows = layout.length;
   model = pattern(layout,colors);
@@ -354,7 +383,9 @@ function loadLevel(i) {
   for (const [color,length] of extras) {
     pieces.push({color:PAINT[color], ...shape(Array.from({length:Number(length)},(_,x) => [x,0]))});
   }
-  if (lvl>=4) {
+  if (turned) {
+    for (const letter of turned) { const p = pieces[letter.charCodeAt(0)-65]; Object.assign(p,turn(p)); }
+  } else if (stage) {
     // Jeden niesymetryczny klocek ma unikatowy kolor, więc jego obrotu nie zastąpi zamiana.
     const rotatable = pieces.slice(0,model.length).filter(p => !square(p));
     const first = rotatable.find(p => pieces.filter(q => q.color===p.color).length===1);
@@ -375,17 +406,17 @@ function loadLevel(i) {
   $("work").classList.remove("compare");
   $("win").hidden = true;
   $("name").textContent = name;
-  $("lvlLabel").textContent = (lvl+1)+" / "+LEVELS.length;
-  $("rotateBtn").hidden = lvl<4;
+  $("lvlLabel").textContent = stepOf(lvl)+" / "+PATH.length;
+  $("rotateBtn").hidden = !stage;
   preview.setAttribute("viewBox",`-.12 -.12 ${cols+.24} ${rows+.24}`);
   preview.innerHTML = model.map(p => at(p)).join("");
   board.setAttribute("viewBox",`0 0 ${cols} ${rows}`);
-  base = lvl<4
+  base = stage<2
     ? Array.from({length:cols*rows},(_,j) => `<rect x="${j%cols}" y="${Math.floor(j/cols)}" width="1" height="1" fill="#eaf3fa" stroke="#a3bfd5" stroke-width=".03"/>`).join("")
     : `<path d="${outline(model.flatMap(positions))}" fill="#cee0ee" stroke="#6086a5" stroke-width=".064" stroke-linejoin="round"/>`;
   state.curLevel = lvl;
   KB.save(state);
-  log("level_start");
+  log("level_start",{step:stepOf(lvl)});
   fit();
   render();
 }
@@ -475,15 +506,15 @@ function begin(e,p,source) {
       clear();
       if (!moved && p===selected) {
         if (placed) return tapBoard(e);
-        if (lvl>=4 && !square(p)) return rotate();
+        if (stage && !square(p)) return rotate();
       }
       selected = p;
       let motion;
       if (!moved) {
         log("select");
         KidsLab.sfx("tap");
-        // Na pierwszej planszy z obracaniem wybrany klocek raz sam pokazuje, że się kręci.
-        if (lvl===4 && !placed && !square(p) && !nudged) {
+        // Na pierwszej planszy z obracaniem klocek, który leży krzywo, raz sam pokazuje, że się kręci.
+        if (lvl===CHAPTERS[1][0] && !placed && askew(p) && !nudged) {
           nudged = true;
           motion = "sway";
         }
@@ -503,7 +534,7 @@ function begin(e,p,source) {
 $("work").onpointerdown = e => begin(e);
 
 const rotate = $("rotateBtn").onclick = () => {
-  if (won || !selected || drag || lvl<4) return;
+  if (won || !selected || drag || !stage) return;
   const rotated = turn(selected);
   if (selected.x!=null) {
     rotated.x = Math.min(selected.x,cols-rotated.w);
@@ -543,14 +574,14 @@ $("checkBtn").onclick = () => {
   const sec = Math.max(1,(Date.now()-started)/1000);
   if (!success) mistakes++;
   const attemptHints = KidsHints.finish(state,lvl,hints(),success);
-  const result = flow.record({level:lvl+1,success,mistakes,hints:attemptHints,timeSec:sec});
+  const result = flow.record({level:stepOf(lvl),success,mistakes,hints:attemptHints,timeSec:sec});
   KB.logLevel(lvl+1,success,mistakes,attemptHints,moves,sec);
   if (!success) {
     log("mistake",{mistakes});
     $("work").classList.remove("compare");
     void $("work").offsetWidth;
     $("work").classList.add("compare");
-    const easier = confidence.recordMiss().bounceBack && lvl>0;
+    const easier = confidence.recordMiss().bounceBack && stepOf(lvl)>1;
     if (easier || KidsVoice.remind("retry")) speak(easier ? "easier" : "retry");
     if (easier) $("lvlLabel").animate([{opacity:1},{opacity:.4},{opacity:1}],{duration:900,iterations:2});
     return;
@@ -562,17 +593,17 @@ $("checkBtn").onclick = () => {
   if (!state.solved.includes(lvl)) state.solved.push(lvl);
   KidsCourse.markSolvedKey(state, LEVEL_KEYS, lvl);
   const allSolved = state.solved.length >= LEVELS.length;
-  state.curLevel = KidsCourse.nextUnsolved(LEVEL_INDICES, lvl, state.solved);
-  state.maxUnlocked = Math.max(state.maxUnlocked || 0,state.curLevel);
+  state.curLevel = KidsCourse.nextUnsolved(PATH, PATH.indexOf(lvl), state.solved);
+  unlock(state.curLevel);
   KB.save(state);
   KB.report(state.solved.length,state.solved.length===LEVELS.length);
   $("trophy").setAttribute("viewBox",preview.getAttribute("viewBox"));
   $("trophy").innerHTML = pieces.filter(p => p.x!=null).map(p => at(p)).join("");
-  $("nextBtn").textContent = (allSolved && lvl===LEVELS.length-1) ? "↺" : "▶";
+  $("nextBtn").textContent = (allSolved && lvl===PATH.at(-1)) ? "↺" : "▶";
   $("win").hidden = false;
   KidsLab.sfx("win");
 };
-$("nextBtn").onclick = () => loadLevel(state.curLevel);
+$("nextBtn").onclick = () => enter(state.curLevel);
 $("resetBtn").onclick = () => {
   log("reset");
   loadLevel(lvl);
@@ -580,16 +611,18 @@ $("resetBtn").onclick = () => {
 $("lvlLabel").onclick = () => {
   drag?.cancel();
   $("levels").replaceChildren();
-  LEVELS.forEach(([name],i) => {
-    const b = document.createElement("button");
+  const open = stepOf(state.maxUnlocked)+2; // trudną planszę można ominąć
+  PATH.forEach(i => {
+    const [name,layout,colors] = LEVELS[i], b = document.createElement("button");
     const done = state.solved.includes(i);
-    b.disabled = i>(state.maxUnlocked || 0)+2; // trudną planszę można ominąć
+    b.disabled = stepOf(i)>open;
     b.className = (done ? "done " : "")+(i===lvl ? "current" : "");
-    b.textContent = (i+1)+(done ? "★" : b.disabled ? "🔒" : "");
+    b.innerHTML = `<svg viewBox="-.2 -.2 ${layout[0].length+.4} ${layout.length+.4}">${pattern(layout,colors).map(p =>
+      `<path d="${outline(positions(p))}" fill="${p.color}"/>`).join("")}</svg><span>${stepOf(i)}${done ? "★" : b.disabled ? "🔒" : ""}</span>`;
     b.setAttribute("aria-label",name);
     b.onclick = () => {
       $("picker").hidden = true;
-      if (i!==lvl) loadLevel(i);
+      if (i!==lvl) enter(i);
     };
     $("levels").append(b);
   });
@@ -598,7 +631,7 @@ $("lvlLabel").onclick = () => {
 $("closeBtn").onclick = () => $("picker").hidden = true;
 
 for (const [icon,label,key] of [
-  ["1 / 32","Poziomy","level"],["✋","Przeciągnij","drag"],["↻","Obróć","rotate"],
+  ["1 / "+PATH.length,"Poziomy","level"],["✋","Przeciągnij","drag"],["↻","Obróć","rotate"],
   ["💡","Wskazówka","hint"],["↺","Od nowa","reset"],["?","Pomoc","help"],
   ["✓","Sprawdź","check"],["▶","Dalej","next"]
 ]) {
@@ -626,7 +659,13 @@ $("vPlayBtn").onclick = () => {
   log("intro_close");
 };
 
-loadLevel(Math.max(0,Math.min(LEVELS.length-1,state.curLevel ?? state.maxUnlocked ?? 0)));
+// Nową rzecz lektor nazywa najwyżej na dwóch planszach: obracanie i klocki, które zostają w pudełku.
+function enter(i) {
+  loadLevel(i);
+  const cue = ["","rotate","","check"][stage];
+  if (cue && KidsVoice.introduce(cue,i)) speak(cue);
+}
+loadLevel(PATH.includes(state.curLevel) ? state.curLevel : PATH[0]);
 new ResizeObserver(() => {
   drag?.cancel();
   fit();

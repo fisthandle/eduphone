@@ -298,7 +298,7 @@ function draw() {
   }
 }
 let named;
-const inviting = () => board.id<3 && !round.moves && !held && !won && !document.querySelector("dialog[open]");
+const inviting = () => board.who.length<3 && !round.moves && !held && !won && !document.querySelector("dialog[open]");
 // Podskok po dotknięciu, w zaproszeniu na pierwszych planszach i z radości.
 function jump(who) {
   const c = cast[who], u = (clock-c.from)*1000/c.ms;
@@ -469,7 +469,7 @@ function finish() {
   if (!state.done.includes(id)) state.done.push(id);
   // Po dwóch szybkich, samodzielnych wygranych omijamy jedną planszę z tego samego rozdziału, ale nigdy tę z nowym słowem.
   const ahead = BOARDS[IDS.indexOf(course.next(id))];
-  if (quick && state.skipped && ahead?.chapter===board.chapter && ahead.id>id && !ahead.fresh) {
+  if (quick && state.skipped && ahead?.chapter===board.chapter && IDS.indexOf(ahead.id)>at && !ahead.fresh) {
     state.skipped.push(ahead.id);
     log("skip",{skipped:ahead.id});
   }
@@ -561,7 +561,7 @@ function start(id,{reset=false} = {}) {
   labels();
   refresh();
   KB.save(state);
-  log("level_start",{chapter:board.chapter+1,scored:!board.practice,practice:board.practice,reset});
+  log("level_start",{step:IDS.indexOf(board.id)+1,chapter:board.chapter+1,scored:!board.practice,practice:board.practice,reset});
   if (reset) return;
   const cue = goalKey(), fresh = KidsVoice.changedGoal(cue);
   if (!opening || !KidsStart.goal(LINES[lang][cue],lang,announce)) run("talk",[[fresh ? sayMs(LINES[lang][cue]) : 550,announce]]);

@@ -56,12 +56,13 @@ button canvas{cursor:pointer;pointer-events:none}
 .swatch{display:grid;place-items:center;width:52px;height:52px;border:3px solid white;border-radius:15px;background:var(--color);font-size:23px;padding:0}
 .swatch[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:0;box-shadow:inset 0 0 0 2px white}
 @keyframes invite{50%{box-shadow:0 3px 0 #b89a70,inset 0 0 0 4px #f4b734}}
-@media(prefers-reduced-motion:no-preference){#tubes.invite .tube{animation:invite 1.8s ease-in-out infinite}}
+@media(prefers-reduced-motion:no-preference){#tubes.invite .tube,#modelBtn.invite{animation:invite 1.8s ease-in-out infinite}}
 #gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;width:100%}
 #gallery button{padding:3px;height:clamp(46px,8vh,80px);display:grid;place-items:center}
 #gallery canvas{aspect-ratio:1;width:auto;height:100%}
 .free #artTools{flex-direction:column}
 #music{grid-template-rows:minmax(0,1fr) minmax(205px,.9fr)}
+#music.single{grid-template-rows:minmax(0,1fr) minmax(140px,.42fr)}
 #music.long{grid-template-rows:minmax(0,1fr) minmax(260px,1.5fr)}
 #music.orchestra{grid-template-rows:minmax(0,1fr) minmax(424px,3fr)}
 #band{background:linear-gradient(#fff9e6,#ffe6bc)}
@@ -97,11 +98,12 @@ dialog>.go{width:100%}
  #pixels.free #artTools{align-content:center;gap:18px}
  #pixels.free #gallery{max-width:300px}
  #pixels.free #gallery button{height:60px}
- #music,#music.long,#music.orchestra{grid-template-columns:minmax(0,.48fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ #music,#music.single,#music.long,#music.orchestra{grid-template-columns:minmax(0,.48fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
  dialog{padding:10px}
  #legend{grid-template-columns:repeat(5,minmax(0,1fr))}
  #legend button{font-size:13px}
- #levels{gap:6px;grid-template-columns:repeat(8,minmax(0,1fr))}
+ #levels{gap:6px;grid-template-columns:repeat(11,minmax(0,1fr))}
+ #levels button{font-size:14px;padding:2px}
 }
 </style>
 </head>
@@ -192,15 +194,23 @@ const LINES = {
     m1: "Zielona żabka", m2: "Pomarańczowa dynia", m3: "Szara muszla", m4: "Różowy kwiat", m5: "Jasny błękit", m6: "Lawendowy motyl",
     m7: "Lustro motyla", m8: "Odbicie w wodzie", m9: "Dwa lustra", m10: "Wiatraczek", m11: "Napraw robota",
     m12: "Marsz misia", m13: "Śpiew ptaków", m14: "Dokończ melodię", m15: "Fałszywa nuta", m16: "Orkiestra misia", m17: "Wolna Pracownia",
+    m18: "Limonkowe lody", m19: "Serce w lustrze", m20: "Grzybek", m21: "Żaglówka", m22: "Śnieżynka", m23: "Słoneczko", m24: "Karuzela", m25: "Mały wiatraczek",
+    m26: "Buzia robota", m27: "Bębenek", m28: "Bębenek i klaskanie", m29: "Trzy nutki", m30: "Krótka melodia", m31: "Jedna zła nutka",
+    m32: "Bębenek i ksylofon", m33: "Dwa dźwięki naraz", m34: "Pół orkiestry", m35: "Cztery instrumenty",
     paintGoal: "Zmieszaj dwie krople, żeby uzyskać kolor próbki.",
     paintIntro: "Dobierz dwie krople do próbki. Zamieszaj i pomaluj obrazek.",
     shadeIntro: "Z dwóch kropli zrób szarość jak na próbce. Jak zmienić jasność?",
     ratioIntro: "Uzyskaj ten odcień z trzech kropli dwóch farb.",
+    iceIntro: "Połącz trzy różne farby w kolor lodów.",
     trioIntro: "Połącz trzy różne farby w kolor skrzydeł motyla.",
+    magic: "Maluj po kropkach. Lustro maluje razem z tobą!",
+    spin: "Maluj po kropkach. Reszta obróci się sama!",
+    half: "Dorysuj drugą połowę jak w lustrze.",
     vertical: "Dorysuj prawe skrzydło jak w lustrze.",
     horizontal: "Odbij łódkę pod kreską, jak w spokojnej wodzie.",
     both: "Odbij wzór w obu lustrach. Uzupełnij trzy części.",
     rotate: "Każde kolejne skrzydło obróć o ćwierć obrotu w prawo.",
+    repairOne: "Jedna kratka z prawej nie pasuje. Napraw ją.",
     repair: "Na prawo od lustra trzy kratki nie pasują. Napraw je.",
     beatIntro: "Posłuchaj i ułóż taki sam rytm. Puste pole to cisza.",
     notesIntro: "Powtórz ze słuchu melodię z wysokich i niskich nut.",
@@ -245,15 +255,23 @@ const LINES = {
     m1: "Green frog", m2: "Orange pumpkin", m3: "Grey shell", m4: "Pink flower", m5: "Pale blue sky", m6: "Lavender butterfly",
     m7: "Butterfly mirror", m8: "Water reflection", m9: "Two mirrors", m10: "Pinwheel", m11: "Fix the robot",
     m12: "Bear march", m13: "Birdsong", m14: "Finish the tune", m15: "Out of tune", m16: "Bear orchestra", m17: "Free studio",
+    m18: "Lime ice cream", m19: "Heart in the mirror", m20: "Little mushroom", m21: "Sailboat", m22: "Snowflake", m23: "Little sun", m24: "Merry-go-round", m25: "Little pinwheel",
+    m26: "Robot face", m27: "Little drum", m28: "Drum and claps", m29: "Three notes", m30: "Short tune", m31: "One wrong note",
+    m32: "Drum and xylophone", m33: "Two sounds at once", m34: "Half the orchestra", m35: "Four instruments",
     paintGoal: "Match the sample by mixing two drops.",
     paintIntro: "Match the sample with two drops. Mix and paint the picture.",
     shadeIntro: "Match this grey with two drops. How can you change the shade?",
     ratioIntro: "Match the shade with three drops of two paints.",
+    iceIntro: "Blend three different paints to colour the ice cream.",
     trioIntro: "Blend three different paints to colour the wings.",
+    magic: "Paint over the dots. The mirror paints with you!",
+    spin: "Paint over the dots. The other blades turn by themselves!",
+    half: "Draw the other half as if in a mirror.",
     vertical: "Draw the right wing as if in a mirror.",
     horizontal: "Reflect the boat below the line, like a boat on calm water.",
     both: "Reflect the pattern in both mirrors. Fill in three parts.",
     rotate: "Turn each new blade a quarter turn clockwise.",
+    repairOne: "One square on the right does not match. Fix it.",
     repair: "Fix three squares on the right to match the mirror.",
     beatIntro: "Listen and make the same beat. An empty square is a rest.",
     notesIntro: "Listen and play the tune with high and low notes.",
@@ -317,68 +335,77 @@ function mix(drops) {
   return [red+.55*(red-green),green+.12*(green-blue),blue+.32*(blue-green)+.19*(green-o)]
     .map(x => Math.round(255*Math.sqrt(Math.min(1,Math.max(.018,x)))));
 }
-const recipes = [[1,2],[0,1],[3,4],[0,0,3],[2,3,3],[0,2,3]];
-// Only fixed tiles are given. Generate the missing tiles by reflecting or rotating them.
-const seeds = {
-  7:["100","120","113","023","120","100"],
-  8:["001000","001220","033330"],
-  9:["003","021","310"],
-  10:["110","021","002"],
-  11:["033","032","333","012","033","030"]
+const recipes = {1:[1,2],2:[0,1],3:[3,4],4:[0,0,3],5:[2,3,3],6:[0,2,3],18:[1,2,3]};
+// Seed is the given part. Axis: "|" mirror on the right, "-" water below, "+" both mirrors, "@" quarter turns.
+// Magic: the child paints over the dots and the mirror paints the other parts at the same time.
+const pictures = {
+  7:{axis:"|",seed:["100","120","113","023","120","100"]},
+  8:{axis:"-",seed:["001000","001220","033330"]},
+  9:{axis:"+",seed:["003","021","310"]},
+  10:{axis:"@",seed:["110","021","002"]},
+  11:{axis:"|",seed:["033","032","333","012","033","030"],wrong:{4:0,11:1,21:3}},
+  19:{axis:"|",seed:["10","11","11","01"],magic:true},
+  20:{axis:"|",seed:["01","11","02","02"]},
+  21:{axis:"-",seed:["0020","1111"]},
+  22:{axis:"+",seed:["303","033","330"],magic:true},
+  23:{axis:"+",seed:["07","72"]},
+  24:{axis:"@",seed:["66","06"],magic:true},
+  25:{axis:"@",seed:["01","02"]},
+  26:{axis:"|",seed:["33","32","33","31"],wrong:{6:1}}
 };
+// The upper left part, or the whole left or upper half.
+const given = (x,y) => (board.axis==="-" || x<n/2) && (board.axis==="|" || y<n/2);
 function locked(i) {
   const x=i%n, y=Math.floor(i/n);
-  switch (state.level) {
-    case 7: case 11: return x<n/2;
-    case 8: return y<n/2;
-    case 9: case 10: return x<n/2 && y<n/2;
-    case 14: return x<4;
-    default: return false;
-  }
+  if (!board) return false;
+  return mode==="music" ? x<(board.given||0) : !board.magic && given(x,y);
 }
-function setupPixels(level) {
-  n=6;
-  goal=Array.from({length:n*n},(_,i)=>{
-    let x=i%n,y=Math.floor(i/n);
-    if (level===10) {
-      // Undo clockwise turns until the tile belongs to the fixed upper left blade.
-      while (x>=n/2 || y>=n/2) [x,y]=[y,n-1-x];
-    } else {
-      if (level!==8) x=Math.min(x,n-1-x);
-      if (level===8 || level===9) y=Math.min(y,n-1-y);
-    }
-    return Number(seeds[level][y][x]);
-  });
-  cells=goal.map((value,i)=>locked(i) || level===11 ? value : 0);
-  if (level===11) {
-    cells[4]=0;
-    cells[11]=1;
-    cells[21]=3;
-  }
+// The same tile in every mirror, or after every quarter turn clockwise.
+function images(i) {
+  const x=i%n, y=Math.floor(i/n), a=n-1-x, b=n-1-y;
+  const places={"|":[[x,y],[a,y]],"-":[[x,y],[x,b]],"+":[[x,y],[a,y],[x,b],[a,b]],"@":[[x,y],[b,x],[a,b],[y,a]]}[board.axis];
+  return places.map(([x,y])=>y*n+x);
+}
+function setupPixels() {
+  const {seed,axis,magic,wrong}=board;
+  n=axis==="+" || axis==="@" ? 2*seed.length : Math.max(seed.length,seed[0].length);
+  goal=Array(n*n).fill(0);
+  seed.forEach((row,y)=>[...row].forEach((value,x)=>images(y*n+x).forEach(i=>{ goal[i]=Number(value); })));
+  cells=goal.map((value,i)=>locked(i) || wrong ? wrong?.[i]??value : 0);
   pen=goal.find(Boolean);
 }
-// Each column lists simultaneous instruments. Empty columns are rests.
+// Each column of a song lists simultaneous instruments. Empty columns are rests.
+// Given: how many columns are already there. Wrong: one note is out of tune. Turn: sometimes play it backwards.
 const songs = {
-  12:[[0],[],[0],[1]],
-  13:[[3],[2],[],[3]],
-  14:[[3],[2],[],[3],[2],[],[3],[3]],
-  15:[[2],[3],[2],[],[3],[3],[2],[3]],
-  16:[[0,3],[2],[1],[],[0,2],[3],[1],[2]]
+  12:{rows:[0,1],song:[[0],[],[0],[1]]},
+  13:{rows:[2,3],song:[[3],[2],[],[3]]},
+  14:{rows:[2,3],song:[[3],[2],[],[3],[2],[],[3],[3]],given:4},
+  15:{rows:[2,3],song:[[2],[3],[2],[],[3],[3],[2],[3]],wrong:true},
+  16:{rows:[0,1,2,3],song:[[0,3],[2],[1],[],[0,2],[3],[1],[2]]},
+  27:{rows:[0],song:[[0],[0],[],[0]],turn:true},
+  28:{rows:[0,1],song:[[0],[0],[1]],turn:true},
+  29:{rows:[2,3],song:[[3],[2],[3]]},
+  30:{rows:[2,3],song:[[3],[2],[3],[2],[2],[3]],given:3},
+  31:{rows:[2,3],song:[[2],[3],[2],[3]],wrong:true},
+  32:{rows:[0,2,3],song:[[0],[3],[0],[2]],turn:true},
+  33:{rows:[0,2,3],song:[[0,3],[2],[0,2],[3]]},
+  34:{rows:[0,1,2,3],song:[[0,2],[3],[1],[3],[0,3],[2],[0],[1]],given:4},
+  35:{rows:[0,1,2,3],song:[[0],[3],[1],[2]],turn:true}
 };
-function setupMusic(level) {
-  const song=songs[level];
+function setupMusic() {
+  const song=board.turn && Math.random()<.5 ? board.song.toReversed() : board.song;
   n=song.length;
-  rows=level===12?[0,1]:level===16?[0,1,2,3]:[2,3];
+  rows=board.rows;
   // Shuffle pitches without losing the rests, chords or either pitch.
   const pitches=song.flat().filter(track=>track>=2);
-  const swapPercussion=Math.random()<.5;
+  const swapPercussion=rows.includes(1) && Math.random()<.5;
   const melody=song.map(chord=>chord.map(track=>{
     if (track<2) return swapPercussion?1-track:track;
     return pitches.splice(Math.floor(Math.random()*pitches.length),1)[0];
   }));
   goal=rows.flatMap(r=>melody.map(chord=>Number(chord.includes(r))));
-  initialBeat=goal.map((value,i)=>locked(i) || level===15 ? value : 0);
-  if (level===15) {
+  initialBeat=goal.map((value,i)=>locked(i) || board.wrong ? value : 0);
+  if (board.wrong) {
     const notes=song.flatMap((chord,i)=>chord.length?[i]:[]);
     const col=notes[Math.floor(Math.random()*notes.length)];
     [initialBeat[col],initialBeat[n+col]]=[initialBeat[n+col],initialBeat[col]];
@@ -392,17 +419,34 @@ const trackColors = ["#ff8065","#ffc641","#73e4d7","#bfabff"];
 const $ = id => document.getElementById(id);
 const MAX_HINTS = 2;
 const state = Object.assign({level:1,lang:"pl",done:[],hints:{},gallery:[],studio:"pixels"},KB.load());
-const course = KidsCourse.track(state,16,state.done);
+// Droga dziecka: każdy rozdział dokłada jedną rzecz i zaczyna od małej planszy. Numer planszy w zapisie i dzienniku zostaje na zawsze,
+// 17 to wolna pracownia, a nowa plansza dostaje następny wolny numer: 36.
+const CHAPTERS = [
+  [1,2,3], [4,5], [18,6],                      // dwie krople, trzy krople, trzy farby
+  [19,20,7], [21,8], [22,23,9], [24,25,10],    // lustro, woda, dwa lustra, obrót
+  [26,11],                                     // napraw odbicie
+  [27,28,12], [29,13], [30,14], [31,15],       // rytm, melodia, dokończ, fałszywa nuta
+  [32,35], [33,34,16]                          // bębenek z melodią, dwa dźwięki naraz
+];
+const PATH = CHAPTERS.flat(), FREE = 17;
+const stepOf = level => PATH.indexOf(level)+1;
+const PRACTICE = [19,22,24,31]; // po kropkach maluje każdy, a jedną złą nutę z czterech łatwo zgadnąć
+const course = KidsCourse.track(state,PATH,state.done);
 const t = key => LINES[state.lang][key];
-const free = () => state.level===17;
-const lessons = [null,"paintIntro","paintIntro","shadeIntro","ratioIntro","ratioIntro","trioIntro",
-  "vertical","horizontal","both","rotate","repair","beatIntro","notesIntro","finishBeat","fixBeat","orchestra"];
+const free = () => state.level===FREE;
+const modeOf = level => recipes[level] ? "paint" : pictures[level] ? "pixels" : "music";
+const BEATS = CHAPTERS.find(ids => songs[ids[0]]); // tu przycisk wzoru jest nowy, więc pulsuje do pierwszego posłuchania
+const lessons = {1:"paintIntro",2:"paintIntro",3:"shadeIntro",4:"ratioIntro",5:"ratioIntro",18:"iceIntro",6:"trioIntro",
+  19:"magic",20:"half",7:"vertical",21:"horizontal",8:"horizontal",22:"magic",23:"both",9:"both",24:"spin",25:"rotate",10:"rotate",26:"repairOne",11:"repair",
+  27:"beatIntro",28:"beatIntro",12:"beatIntro",29:"notesIntro",13:"notesIntro",30:"finishBeat",14:"finishBeat",31:"fixBeat",15:"fixBeat",
+  32:"beatIntro",35:"beatIntro",33:"beatIntro",34:"finishBeat",16:"orchestra"};
 const used = () => state.hints[state.level] || 0;
 const drafts = {pixels:Array(64).fill(0),music:Array(32).fill(0)};
-let mode, moves, mistakes, started, won, message, hint, gesture, goal, cells, n, pen, rows, heard, initialBeat;
+let mode, board, moves, mistakes, started, won, message, hint, gesture, goal, cells, n, pen, rows, heard, initialBeat;
 let drops, mixed, painted, swirl, animation, audio, noise, playback, head=-1, pulse=0;
 function log(action,data={}) {
-  KB.logAction(action,{level:state.level,mode:free()?"sandbox":"puzzle",chapter:mode,scored:!free(),...data});
+  const practice=PRACTICE.includes(state.level);
+  KB.logAction(action,{level:state.level,...free()?{mode:"sandbox"}:{mode:"puzzle",step:stepOf(state.level),practice},chapter:mode,scored:!free() && !practice,...data});
 }
 function sayAll(...keys) {
   if (window.KidsBridge?.speakSeq) KidsBridge.speakSeq(JSON.stringify(keys.map(k=>({text:t(k),lang:KIDS_STUDIO_CFG.lang}))));
@@ -441,7 +485,8 @@ function start(level,reset=false) {
   guard.reset();
   clearMarks();
   state.level=level;
-  mode=free()?state.studio:level<=6?"paint":level<=11?"pixels":"music";
+  mode=free()?state.studio:modeOf(level);
+  board=pictures[level] || songs[level];
   moves=mistakes=0;
   started=performance.now();
   won=heard=false;
@@ -456,15 +501,16 @@ function start(level,reset=false) {
     rows=[0,1,2,3];
     goal=[];
   } else if (mode==="paint") {
-    goal=recipes[level-1];
-  } else if (mode==="pixels") setupPixels(level);
+    goal=recipes[level];
+  } else if (mode==="pixels") setupPixels();
   else {
-    if (!reset) setupMusic(level);
+    if (!reset) setupMusic();
     cells=initialBeat.slice();
   }
   for (const id of ["paint","pixels","music"]) $(id).hidden=mode!==id;
   $("pixels").classList.toggle("free",free());
   $("gallery").hidden=!free();
+  $("music").classList.toggle("single",rows?.length===1);
   $("music").classList.toggle("long",n===8);
   $("music").classList.toggle("orchestra",n===8 && rows?.length===4);
   message=intro();
@@ -478,7 +524,7 @@ function hud() {
   document.documentElement.lang=state.lang;
   document.title=t("title");
   KIDS_STUDIO_CFG.lang=state.lang==="pl"?"pl-PL":"en-US";
-  $("lvlLabel").textContent=(free()?"🛠️":"▦")+" "+state.level+" / 17";
+  $("lvlLabel").textContent=free()?"🛠️":"▦ "+stepOf(state.level)+" / "+PATH.length;
   $("langBtn").textContent=state.lang.toUpperCase();
   $("hintBtn").hidden=free()||won;
   $("hintBtn").textContent="💡"+(MAX_HINTS-used());
@@ -505,14 +551,14 @@ function actions() {
     return b;
   };
   if (won) {
-    add("nextBtn","next","➜",()=>start(course.next(state.level) ?? state.level+1),"go");
+    add("nextBtn","next","➜",()=>start(course.next(state.level) ?? PATH[stepOf(state.level)] ?? FREE),"go");
   } else if (mode==="paint") {
     add("washBtn","clear","💧",wash);
     add("mixBtn","mix","⟳",stir,"aqua");
     add("paintBtn","apply","🖌️",applyPaint,"go");
   } else {
     if (mode==="music") {
-      if (!free()) add("modelBtn",playback?.model?"stop":"model",playback?.model?"■":"🔊",()=>play(true),"aqua");
+      if (!free()) add("modelBtn",playback?.model?"stop":"model",playback?.model?"■":"🔊",()=>play(true),heard || playback || !BEATS.includes(state.level)?"aqua":"aqua invite");
       const looping=playback && !playback.model;
       add("loopBtn",looping?"stop":"loop",looping?"■":"▶",()=>play(false));
     }
@@ -546,18 +592,19 @@ function win(key) {
   const hints=KidsHints.finish(state,state.level,used(),true);
   KB.save(state);
   KB.logLevel(state.level,true,mistakes,hints,moves,timeSec);
-  KB.report(state.done.length,state.done.length===16);
+  KB.report(state.done.length,state.done.length===PATH.length);
   hint=null;
-  tell(key,state.level===16 || KidsVoice.praise());
+  tell(key,state.level===PATH.at(-1) || KidsVoice.praise());
   render();
 }
 function miss(key) {
   mistakes++;
   log("mistake",{mistakes});
   tell(key,KidsVoice.remind(t(key)));
-  if (guard.recordMiss().bounceBack && ![1,7,12].includes(state.level)) {
+  const easier=PATH[stepOf(state.level)-2];
+  if (guard.recordMiss().bounceBack && easier && modeOf(easier)===mode) {
     openDialog("tryAgain","stay");
-    button("legend","easier",t("m"+(state.level-1)),()=>{ closeDialog(); start(state.level-1); });
+    button("legend","easier",t("m"+easier),()=>{ closeDialog(); start(easier); });
   }
 }
 const guard=KidsAdaptive.createConfidenceGuard();
@@ -576,7 +623,7 @@ function check() {
   if (mode==="music") {
     win("winBeat");
     play(false,true);
-  } else win(state.level===10?"winPixel":"winMirror");
+  } else win(board.axis==="@"?"winPixel":"winMirror");
 }
 function getHint() {
   if (free() || won || gesture || swirl!==null) return;
@@ -601,7 +648,7 @@ function getHint() {
     if (!heard) { tell("listenFirst"); return; }
     play(true,false,.72);
   } else {
-    const different=goal.map((v,i)=>v!==cells[i]?i:-1).filter(i=>i>=0);
+    const different=goal.flatMap((v,i)=>v!==cells[i] && (!board.magic || given(i%n,Math.floor(i/n)))?[i]:[]);
     if (!different.length) { tell("check"); return; }
     hint=different.find(i=>i!==hint)??different[0];
   }
@@ -655,12 +702,12 @@ function closeDialog() {
 }
 function chooseLevel() {
   openDialog("levels","close");
-  for (let i=1;i<=17;i++) {
-    const icon=i===17?"🛠️":state.done.includes(i)?"✓":i<=6?"🎨":i<=11?"▦":"♫";
-    const b=button("levels","level"+i,icon+" "+i,()=>{ closeDialog(); start(i); });
-    b.classList.toggle("completed",state.done.includes(i));
-    b.classList.toggle("current",i===state.level);
-    b.setAttribute("aria-label",i+" "+t("m"+i));
+  for (const id of [...PATH,FREE]) {
+    const icon=state.done.includes(id)?"✓":{paint:"🎨",pixels:"▦",music:"♫"}[modeOf(id)];
+    const b=button("levels","level"+id,id===FREE?"🛠️":icon+" "+stepOf(id),()=>{ closeDialog(); start(id); });
+    b.classList.toggle("completed",state.done.includes(id));
+    b.classList.toggle("current",id===state.level);
+    b.setAttribute("aria-label",(id===FREE?"":stepOf(id)+" ")+t("m"+id));
   }
 }
 function help() {
@@ -700,7 +747,7 @@ $("resetBtn").onclick=()=>{ log("reset"); start(state.level,true); };
 for (const [id,studio] of [["artTab","pixels"],["beatTab","music"]]) $(id).onclick=()=>{
   if (mode===studio) return;
   state.studio=studio;
-  start(17);
+  start(FREE);
 };
 
 // Canvas geometry is in logical units. Refit after rotation without changing the work.
@@ -829,6 +876,17 @@ function drawScene() {
     oval(c,165,130,15,51,"#704167",ink,3);
     oval(c,165,91,23,22,"#ffcf74",ink,3);
     c.save(); c.translate(165,91); c.scale(.72,.72); face(c,0,0); c.restore();
+  } else if (state.level===18) {
+    oval(c,165,214,58,9,"#30654466");
+    path(c,"M122 126 L165 213 L208 126Z","#f0b566",ink,4);
+    path(c,"M134 150 L177 189 M147 128 L188 168 M196 150 L153 189 M183 128 L142 168",null,"#b9773c",2.5);
+    for (const [x,y] of [[136,103],[194,103],[165,66]]) oval(c,x,y,34,33,tint,ink,4);
+    path(c,"M106 113 Q117 137 133 122 Q149 141 165 122 Q181 141 197 122 Q213 137 224 113 Q165 97 106 113Z",paint,ink,4);
+    path(c,"M112 112 Q165 100 218 112",null,paint,7);
+    for (const [x,y] of [[121,92],[150,54]]) oval(c,x,y,7,12,"#ffffffa6",null,0,.5);
+    path(c,"M166 28 Q172 12 190 9",null,"#356748",4);
+    oval(c,165,33,12,12,"#e5404b",ink,3);
+    oval(c,161,29,3,4,"#ffffffb0");
   } else {
     path(c,"M69 127 C37 123 48 88 74 89 C77 50 131 45 147 83 C178 70 200 126 155 127Z",white,"#86afc1");
     path(c,"M70 203 L70 162 L112 136 L154 162 V203Z","#fff3cd");
@@ -854,7 +912,7 @@ function renderTubes() {
   });
 }
 function drawTubes() {
-  $("tubes").classList.toggle("invite",state.level<=2 && !drops.length);
+  $("tubes").classList.toggle("invite",stepOf(state.level)<=2 && !drops.length);
   tubeNames.forEach((key,i)=>{
     const b=$("tube"+i), count=drops.filter(d=>d===i).length;
     b.lastChild.hidden=!count;
@@ -999,18 +1057,20 @@ function mosaic(canvas,data,size,edit=false) {
       rect(c,x+4,y+4,40,5,2,"#ffffff42");
       rect(c,x+4,y+40,40,4,2,"#2039482b");
     }
+    else if (edit && board?.magic && goal[i] && given(i%size,Math.floor(i/size))) oval(c,x+24,y+24,8,8,colors[goal[i]]);
     if (edit && i===hint) outline(c,x,y,48,48);
   });
-  if (edit && !free()) {
-    const level=state.level;
+  if (edit && board) {
+    const {axis}=board, mid=side/2;
     c.save();
     c.setLineDash([9,7]);
-    if (level!==8) path(c,"M144 0 V288",null,ink,4);
-    if (level>=8 && level<=10) path(c,"M0 144 H288",null,ink,4);
-    if (level===10) {
+    if (axis!=="-") path(c,`M${mid} 0 V${side}`,null,ink,4);
+    if (axis!=="|") path(c,`M0 ${mid} H${side}`,null,ink,4);
+    if (axis==="@") {
       c.setLineDash([]);
-      oval(c,144,144,16,16,ink);
-      path(c,"M150 150 A9 9 0 1 1 152 140 M146 140 L153 142 L154 135",null,white,2.5);
+      c.translate(mid,mid);
+      oval(c,0,0,16,16,ink);
+      path(c,"M6 6 A9 9 0 1 1 8 -4 M2 -4 L9 -2 L10 -9",null,white,2.5);
     }
     c.restore();
   }
@@ -1043,9 +1103,12 @@ $("board").onpointerdown=e=>{
     const steps=Math.max(1,Math.ceil(Math.hypot(x-a,y-b)*3));
     for (let i=1;i<=steps;i++) {
       const col=Math.floor(a+(x-a)*i/steps), row=Math.floor(b+(y-b)*i/steps);
-      if (locked(row*n+col)) continue;
-      cells[row*n+col]=brush;
-      if (hint===row*n+col) hint=null;
+      const at=row*n+col;
+      if (locked(at)) continue;
+      for (const tile of board?.magic?images(at):[at]) {
+        cells[tile]=brush;
+        if (hint===tile) hint=null;
+      }
     }
     previous=[x,y];
     mosaic($("board"),cells,n,true);
@@ -1294,6 +1357,8 @@ function drawGrid() {
   const c=context(canvas,width,height,true);
   const sx=canvas.clientWidth/width,sy=canvas.clientHeight/height;
   const scale=Math.min(sx,sy);
+  // Pola się rozciągają, a obrazki, cyfry i kropki zachowują proporcje.
+  const upright=(x,y,paint)=>{ c.save(); c.translate(x,y); c.scale(scale/sx,scale/sy); paint(); c.restore(); };
   for (let col=0;col<n;col++) {
     const x=50+(col%columns)*50, top=Math.floor(col/columns)*block;
     const active=head===col && !playback?.model;
@@ -1301,22 +1366,19 @@ function drawGrid() {
     c.font="bold 19px system-ui";
     c.fillStyle=active?ink:white;
     c.textAlign="center";
-    c.fillText(String(col+1),x+25,top+19);
+    upright(x+25,top+13,()=>c.fillText(String(col+1),0,7));
     rows.forEach((track,row)=>{
       const i=row*n+col,y=top+24+row*50;
-      if (col%columns===0) {
-        c.save(); c.translate(25,y+25); c.scale(scale/sx,scale/sy);
-        instrument(c,track); c.restore();
-      }
+      if (col%columns===0) upright(25,y+25,()=>instrument(c,track));
       const bg=col%2?"#416070":"#537480";
       rect(c,x+3,y+3,44,44,9,cells[i]?trackColors[track]:bg);
       if (cells[i]) rect(c,x+6,y+6,38,5,3,"#ffffff66");
       const radius=cells[i]?9:3;
-      oval(c,x+25,y+25,radius*scale/sx,radius*scale/sy,cells[i]?ink:"#ffffff68");
-      if (locked(i)) {
-        rect(c,x+34,y+33,8,7,2,ink);
-        path(c,`M${x+36} ${y+34} v-2 a2 2 0 0 1 4 0 v2`,null,ink,1.7);
-      }
+      upright(x+25,y+25,()=>oval(c,0,0,radius,radius,cells[i]?ink:"#ffffff68"));
+      if (locked(i)) upright(x+38,y+36,()=>{
+        rect(c,-4,-3,8,7,2,ink);
+        path(c,"M-2 -2 v-2 a2 2 0 0 1 4 0 v2",null,ink,1.7);
+      });
     });
   }
 }

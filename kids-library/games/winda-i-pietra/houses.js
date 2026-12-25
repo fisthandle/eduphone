@@ -115,8 +115,8 @@ const HOUSE = (() => {
     {wall:"#eab765",joint:"#c48a3f",art:"blocks",slab:"#fff1d2",shaft:"#9a663e",web:"#b37c4e",hall:"#fdeed2",cab:"#3f9fc4",roof:"#e2574c",top:"terrace",sky:["#74c4ed","#dcf4fb"],far:["#8fd4e4","#5fb7cf"],ground:"#ecd391",soil:"#c99a5b"},
     {wall:"#e6eef5",joint:"#9db8d1",art:"panes",slab:"#8fb4d6",shaft:"#4d749b",web:"#6990b6",hall:"#eef5fb",cab:"#ff9a3c",roof:"#8fb4d6",top:"technic",sky:["#4f9fe0","#cbe8fb"],far:["#a5c9e6","#83afd3"],ground:"#93a0ad",soil:"#6f6a75"},
     {wall:"#fbf6ee",joint:"#d9473f",art:"planks",slab:"#e2574c",shaft:"#7c4351",web:"#945868",hall:"#fff5e4",cab:"#3f7fc4",roof:"#d9473f",top:"lantern",sky:["#5fb0d9","#e4f4f3"],far:["#7cc3dc","#4a9dc4"],ground:"#8d8791",soil:"#6b6577"},
-    {wall:"#d3bd8c",joint:"#a48a52",art:"blocks",slab:"#f4e3b4",shaft:"#4f4a6b",web:"#676186",hall:"#fbf0d3",cab:"#d8a637",roof:"#c9ad74",top:"spire",sky:["#3f6fc0","#bfe0f5"],far:["#93a9cf","#7389b8"],ground:"#8b8f9c",soil:"#63606f"},
     {wall:"#79b36a",joint:"#4f8a4c",art:"planks",slab:"#f0dcae",shaft:"#5b5a63",web:"#74737d",hall:"#f8efd4",cab:"#ef6f4d",roof:"#c9604b",top:"garden",sky:["#93d5e6","#f4f8dd"],far:["#bfe0b0","#94cc8b"],ground:"#68b04c",soil:"#a06a45"},
+    {wall:"#d3bd8c",joint:"#a48a52",art:"blocks",slab:"#f4e3b4",shaft:"#4f4a6b",web:"#676186",hall:"#fbf0d3",cab:"#d8a637",roof:"#c9ad74",top:"spire",sky:["#3f6fc0","#bfe0f5"],far:["#93a9cf","#7389b8"],ground:"#8b8f9c",soil:"#63606f"},
     {wall:"#b9733f",joint:"#7d4526",art:"rivets",slab:"#e5b563",shaft:"#51324f",web:"#6c4767",hall:"#f8e3bb",cab:"#5fb3a3",roof:"#d08a4c",top:"dome",sky:["#6a5aa3","#f4b8a4"],far:["#a07bb0","#7c5d9b"],ground:"#7d6a86",soil:"#5a4762"}
   ];
 

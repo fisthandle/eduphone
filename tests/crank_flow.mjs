@@ -181,7 +181,7 @@ export async function crankFlow(browser,{attachKidsEnv,startGame,goNext,assert})
 
   // Deska pociągnięta palcem i obrócona strzałką. Rozwiązania podaje niezależne przeszukanie ustawień.
   async function bear() {
-    const g = await workshop({level:2,done:[1]});
+    const g = await workshop({level:2,done:[18,19,1]});
     assert(!await g.play(),"Sam START wygrywa planszę 2");
     await g.tap("#reset");
     const {rate,good} = await g.page.evaluate(() => {
@@ -241,8 +241,8 @@ export async function crankFlow(browser,{attachKidsEnv,startGame,goNext,assert})
   async function saves() {
     const sig = "16:lq4y9c";
     const old = {lang:"pl",level:2,done:[1,4],hints:{1:1,2:2},hintsAtWin:{1:1},courseSig:sig};
-    const a = await mill(old);
-    assert(await a.page.textContent("#levels")==="2/17" && await a.page.textContent("#hint")==="💡0","Stary zapis wiatraka otwiera inną planszę albo odnawia podpowiedzi");
+    const a = await mill(old), all = "/"+await a.page.evaluate(() => PATH.length);
+    assert(await a.page.textContent("#levels")==="2"+all && await a.page.textContent("#hint")==="💡0","Stary zapis wiatraka otwiera inną planszę albo odnawia podpowiedzi");
     await a.spin(.5,1000);
     await a.press(await a.spot(.58,0));
     await a.spin(3,1000);
@@ -250,18 +250,18 @@ export async function crankFlow(browser,{attachKidsEnv,startGame,goNext,assert})
     const now = JSON.parse(a.stateBox.raw);
     assert(now.done.join()==="1,4,2" && JSON.stringify(now.hints)===JSON.stringify(old.hints),"Zapis wiatraka zgubił zaliczenia albo podpowiedzi: "+a.stateBox.raw);
     await goNext(a.page,"#next");
-    assert(await a.page.textContent("#levels")==="3/17","Po planszy 2 nie otwiera się następna niezaliczona");
+    assert(await a.page.textContent("#levels")==="3"+all,"Po planszy 2 nie otwiera się następna niezaliczona");
     await a.close();
 
-    const bearOld = {lang:"pl",courseSig:sig,done:[1,3],stars:[2,3],used:{1:1,2:2,3:0},hintsAtWin:{1:1},level:2};
+    const bearOld = {lang:"pl",done:[18,19,1,3],stars:[2,3],used:{1:1,2:2,3:0},hintsAtWin:{1:1},level:2};
     const b = await workshop(bearOld);
-    assert(await b.page.textContent("#levels")==="2/17" && await b.page.textContent("#hint")==="💡0","Stary zapis Wynalazków otwiera inną planszę albo odnawia podpowiedzi");
+    assert(await b.page.textContent("#levels")==="4/31" && await b.page.textContent("#hint")==="💡0","Stary zapis Wynalazków otwiera inną planszę albo odnawia podpowiedzi");
     await b.place(155,134,25);
     assert(await b.play() && b.events.levels.at(-1).hints===2,"Stary zapis Wynalazków: plansza 2 nie daje się dokończyć");
     const after = JSON.parse(b.stateBox.raw);
-    assert(after.done.join()==="1,3,2" && after.stars.join()==="2,3" && after.used[2]===2,"Zapis Wynalazków zgubił zaliczenia albo podpowiedzi: "+b.stateBox.raw);
+    assert(after.done.join()==="18,19,1,3,2" && after.stars.join()==="2,3" && after.used[2]===2,"Zapis Wynalazków zgubił zaliczenia albo podpowiedzi: "+b.stateBox.raw);
     await goNext(b.page,"#next");
-    assert(await b.page.textContent("#levels")==="4/17","Po planszy 2 Wynalazków nie otwiera się następna niezaliczona");
+    assert(await b.page.textContent("#levels")==="5/31","Po planszy 2 Wynalazków nie otwiera się następna niezaliczona");
     await b.close();
   }
 

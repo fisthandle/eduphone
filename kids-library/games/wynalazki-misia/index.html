@@ -21,48 +21,81 @@ const ramp = (x,y,a,len) => part("ramp",x,y,a,len);
 const wall = (x,y,len) => part("wall",x,y,90,len);
 const row = (x,y,n) => Array.from({length:n},(_,i)=>part("domino",x+i*39,y));
 const bell = (x,y) => part("bell",x,y);
+const bigBell = (x,y) => ({...bell(x,y),wide:true});
+// Część do samego przesuwania: stoi już pod dobrym kątem i nie ma strzałki.
+const still = (kind,x,y,a,len,tx,ty) => ({...tool(kind,x,y,len,tx,ty,a),a,still:true});
 const gate = (x,y) => part("gate",x,y,0,96);
 const pad = (x,y) => part("pad",x,y);
 const WORKSHOP=17;
+// Kolejność na trasie. Rozdział pokazuje jedną nową rzecz i zaczyna się łatwiej, niż skończył się poprzedni.
+const CHAPTERS = [
+  [18], [19,1,2],        // samo przesuwanie, potem obracanie
+  [20,21,3], [22,4],     // trampolina, domino
+  [23,5], [32,6],        // wiatrak, dwa dzwonki
+  [24,25,7], [26,30],    // dźwignia, rura
+  [27,9], [28,10,8,13],  // przycisk z zapadnią, dwie części naraz
+  [31,11], [29,15],      // część, która się nie przyda, i czarna dziura
+  [12,14,16]             // to, co już znane, razem
+];
+const PATH = CHAPTERS.flat(), EARLY = CHAPTERS.slice(0,2).flat();
+const PRACTICE = [19]; // przypiętą deskę dobrze przechyla prawie każdy ruch
+const stepOf = n => PATH.indexOf(n)+1;
 function layout(n) {
   switch(n) {
     case 1:return [part("wood",108,62),tool("ramp",360,190,292,200,210,20),{...bell(470,373),wide:true}];
     case 2:return [part("wood",90,42),part("wall",162,202,0,124),{...bell(76,412),wide:true},
       tool("ramp",425,86,230,155,134,25),ramp(325,301,-30,260)];
-    case 3:return [part("rubber",102,65),wall(265,374,204),bell(534,185),
-      tool("spring",413,412,130,110,340,15)];
+    case 3:return [part("rubber",102,65),wall(265,370,190),bigBell(500,170),
+      tool("spring",413,412,160,100,330,25)];
     case 4:return [part("wood",50,90),ramp(106,276,25,167),ramp(330,350,0,378),wall(235,318,41),
       ...row(212,342,6).map((p,i)=>i===4?tool("domino",397,155,0,p.x,p.y):p),
       part("wood",454,324),bell(553,368)];
     case 5:return [part("wood",112,287),ramp(286,263,-20,470),bell(485,153),
       tool("fan",417,395,0,52,338,-25)];
     case 6:return [part("wood",124,139),part("steel",124,60),ramp(230,260,17,350),
-      bell(486,364),bell(369,78),tool("fan",504,185,0,80,219,-45)];
-    case 7:return [part("steel",412,42),part("wood",225,357),bell(224,106),
-      tool("lever",175,212,230,313,383)];
-    case 8:return [part("wood",82,38),wall(170,94,163),bell(480,118),
-      tool("pipe",258,105,0,82,179),tool("spring",425,395,136,286,317,-15)];
+      bigBell(486,364),bigBell(369,78),tool("fan",504,185,0,80,219,-45)];
+    case 7:return [part("steel",410,42),part("wood",210,357),bigBell(240,130),
+      tool("lever",200,270,310,310,385)];
+    case 8:return [part("wood",82,38),wall(170,94,163),bigBell(440,220),
+      tool("pipe",258,105,0,82,170),{...tool("spring",425,395,180,320,340,-10),a:-10}];
     case 9:return [part("wood",89,48),part("steel",480,103),gate(480,129),bell(480,415),
       pad(341,310),tool("ramp",404,238,222,141,203,25)];
     case 10:return [part("wood",50,65),ramp(358,350,0,320),wall(312,318,41),
       ...row(289,342,4),part("wood",454,324),bell(553,339),
       tool("spring",402,137,125,83,268,20),tool("ramp",250,424,245,143,249,25)];
-    case 11:return [part("steel",510,52),wall(345,340,248),bell(202,342),
-      tool("spring",148,197,136,490,341,-20),tool("ramp",167,83,181,221,93,-20),
+    case 11:return [part("steel",480,52),wall(345,360,160),bigBell(220,330),
+      tool("spring",148,197,180,490,320,-15),tool("ramp",167,83,181,221,93,-20),
       {...part("fan",267,429,0),free:true}];
     case 12:return [part("wood",540,56),ramp(345,344,0,262),wall(390,309,42),
       ...row(218,336,6).map((p,i)=>i===2?tool("domino",177,199,0,p.x,p.y):p),
       pad(162,299),gate(69,96),part("rubber",69,70),bell(69,411),
       tool("ramp",320,100,176,488,267,-25)];
-    case 13:return [part("rubber",290,45),part("wood",363,94),bell(70,62),bell(533,353),
-      tool("spring",117,372,114,264,282,-20),tool("ramp",489,191,154,399,284,30)];
-    case 14:return [part("steel",249,48),part("wood",67,388),bell(473,117),
-      part("pit",365,377,0,74),tool("lever",151,182,220,157,414),tool("fan",475,245,0,43,261,0)];
-    case 15:return [part("rubber",82,74),part("pit",289,278,0,111),part("wall",293,43,0,185),
-      bell(536,170),tool("spring",498,405,148,91,352,20)];
+    case 13:return [part("rubber",280,45),part("wood",370,94),bigBell(60,100),bigBell(530,360),
+      tool("spring",117,372,150,260,300,-20),tool("ramp",489,191,190,410,280,35)];
+    case 14:return [part("steel",240,48),part("wood",67,372),bigBell(480,110),
+      part("pit",360,377,0,60),tool("lever",190,182,300,160,406),tool("fan",475,245,0,43,250,0)];
+    case 15:return [part("rubber",82,74),part("pit",290,300,0,90),part("wall",293,43,0,185),
+      bigBell(536,190),tool("spring",498,405,150,90,360,20)];
     case 16:return [part("wood",47,43),ramp(206,252,0,210),wall(173,209,71),...row(149,244,4),pad(321,207),
-      gate(550,101),part("steel",550,75),part("wood",370,404),bell(370,117),
-      tool("ramp",196,370,147,95,170,25),tool("lever",431,298,222,461,430)];
+      gate(550,101),part("steel",550,75),part("wood",350,404),bigBell(370,140),
+      tool("ramp",196,370,180,110,180,25),tool("lever",440,300,260,460,430)];
+    case 18:return [part("wood",140,60),bigBell(440,340),still("ramp",430,130,20,270,180,210)];
+    case 19:return [part("wood",170,60),bigBell(430,410),{...tool("ramp",220,230,260,220,230,20),pin:true}];
+    case 20:return [part("wood",280,190),bigBell(280,80),still("spring",110,270,0,160,280,400)];
+    case 21:return [part("rubber",150,70),wall(330,380,140),bigBell(480,180),still("spring",470,410,25,160,150,390)];
+    case 22:return [part("wood",40,90),ramp(100,260,25,170),ramp(300,338,0,236),
+      ...row(220,330,4).map((p,i)=>i===1?still("domino",410,130,0,0,p.x,p.y):p),bigBell(424,282)];
+    case 23:return [part("wood",280,60),bigBell(420,380),still("fan",490,150,0,0,180,210)];
+    case 24:return [part("lever",290,370,0,250),part("wood",185,344),bigBell(230,130),tool("steel",500,350,0,365,70)];
+    case 25:return [part("steel",460,50),part("wood",220,354),bigBell(240,130),still("lever",240,240,0,320,330,380)];
+    case 26:return [part("wood",160,50),bigBell(450,330),still("pipe",380,140,0,0,160,190)];
+    case 27:return [part("wood",140,50),pad(340,300),gate(470,130),part("steel",470,104),bigBell(470,410),
+      still("ramp",160,400,20,230,170,180)];
+    case 28:return [part("wood",110,50),bigBell(170,410),still("ramp",450,100,20,230,150,160),still("ramp",480,210,-20,230,390,310)];
+    case 29:return [part("wood",150,50),part("pit",320,430,0,70),bigBell(470,360),still("ramp",440,140,20,260,200,200)];
+    case 30:return [part("wood",160,50),wall(240,80,160),ramp(350,360,10,260),bigBell(530,400),still("pipe",440,150,0,0,160,220)];
+    case 31:return [part("steel",170,50),bigBell(470,400),still("ramp",180,400,20,250,210,250),{...part("fan",430,170),free:true}];
+    case 32:return [part("wood",120,50),part("steel",500,60),bigBell(390,380),bigBell(490,240),still("ramp",170,400,20,230,160,230)];
     default:return [part("wood",98,64),ramp(163,191,20,234),bell(478,366)].map(p=>({...p,free:true}));
   }
 }
@@ -100,7 +133,7 @@ function contact(b,p) {
   b.vx-=ny*dv; b.vy+=nx*dv; b.spin-=2.5*dv/b.r;
   if(ny<-.55 && !spring) b.roll=Math.abs(b.spin);
   if(spring && vn< -50) p.flash=1;
-  p.touched=true;
+  p.touched=b.touched=true;
   return -vn;
 }
 function collide(a,b) {
@@ -137,7 +170,7 @@ function throughPipe(m,b) {
     for(const p of m.pipes) {
       const c=Math.cos(p.theta),s=Math.sin(p.theta),dx=b.x-p.x,dy=b.y-p.y;
       const depth=dy*c-dx*s,v=b.vy*c-b.vx*s;
-      if(v<=0 || depth<0 || depth>v*dt+0.01 || Math.abs(dx*c+dy*s)>24)continue;
+      if(v<=0 || depth<0 || depth>v*dt+0.01 || Math.abs(dx*c+dy*s)>30)continue;
       b.pipe=p;b.arc=0;b.speed=v;p.touched=true;m.events.push("pipe");break;
     }
   }
@@ -278,7 +311,7 @@ h2 {font-size:20px;margin:0 0 10px}
 .grid canvas {display:block;width:52px;max-width:100%;height:37px;margin:auto}
 .grid b {display:block;font-size:20px;margin-bottom:4px}
 .grid .current {outline:3px solid #f1a42b}
-#picker .grid {grid-template-columns:repeat(4,minmax(0,1fr))}
+#picker .grid {grid-template-columns:repeat(5,minmax(0,1fr))}
 #picker button {font-size:17px}
 #picker .grid:not(.parts) button:last-child {grid-column:1/-1}
 #picker .grid.parts {grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -304,7 +337,9 @@ h2 {font-size:20px;margin:0 0 10px}
   header button {width:55px;padding:3px}
   .app {padding-left:73px;grid-template-rows:minmax(0,1fr)}
   .grid {grid-template-columns:repeat(6,minmax(0,1fr))}
-  #picker .grid {grid-template-columns:repeat(8,minmax(0,1fr))}
+  #picker .grid {grid-template-columns:repeat(11,minmax(0,1fr))}
+  #picker .grid:not(.parts) button {min-height:48px}
+  #picker .grid:not(.parts) button:last-child {grid-column:span 2;font-size:12px}
   .actions button {font-size:15px}
 }
 </style>
@@ -312,7 +347,7 @@ h2 {font-size:20px;margin:0 0 10px}
 <body>
 <div class="app">
   <header>
-    <button id="levels">1/17</button>
+    <button id="levels"></button>
     <button id="lang">PL</button>
     <button id="hint">💡2</button>
     <button id="reset">↺</button>
@@ -705,12 +740,12 @@ function paint(c,p,t=0,age=0,icon=false) {
     box(c,-l,-8,l*2,18,8,grad(c,0,-8,0,10,"#ffdd87","#e49444","#ac592a"),"#783818",2.5);
     line(c,-l+8,-4,l-8,-4,"#fff0b0",2);
     for(const x of [-l+10,l-10]) brass(c,x,1,4);
-    if(k==="lever") brass(c,0,0,12);
+    if(k==="lever"||p.pin) brass(c,0,0,12);
   }
   c.restore();
 }
 const labels={
-  levels:["1/17","Poziomy","Levels"],lang:["PL/EN","Język","Language"],hint:["💡","Podpowiedź","Hint"],
+  levels:["1/"+PATH.length,"Poziomy","Levels"],lang:["PL/EN","Język","Language"],hint:["💡","Podpowiedź","Hint"],
   reset:["↺","Od nowa","Restart"],help:["?","Pomoc","Help"],replay:["🐻","Zadanie","Task"],
   rotate:["↻","Obróć","Turn"],run:["▶","Uruchom","Run"],edit:["↺","Popraw","Edit"],
   next:["➜","Dalej","Next"],add:["＋","Dodaj","Add"],remove:["🗑","Usuń","Remove"],
@@ -726,19 +761,26 @@ const names=[
   ["Katapulta","Catapult"],["Za zakrętem","Around the bend"],["Tajna zapadnia","Secret trapdoor"],
   ["Dwie drogi","Two paths"],["Co tu nie pasuje?","Odd one out"],["Sztafeta domina","Domino relay"],
   ["Dwa dzwonki","Twin bells"],["Nad przepaścią","Across the chasm"],["Czarna dziura","Black hole"],
-  ["Wielka Maszyna Misia","Bear’s big machine"],["🛠️ Warsztat Wynalazcy","🛠️ Inventor’s workshop"]
+  ["Wielka Maszyna Misia","Bear’s big machine"],["🛠️ Warsztat Wynalazcy","🛠️ Inventor’s workshop"],
+  ["Podsuń deskę","Slide the plank"],["Przechyl deskę","Tilt the plank"],["Hop do góry","Bounce up"],
+  ["Hop przez mur","Bounce over"],["Brakujący klocek","The missing tile"],["Podmuch","A puff of wind"],
+  ["Ciężka kula","The heavy ball"],["Huśtawka","The seesaw"],["Wpadnij do rury","Into the pipe"],
+  ["Czerwony przycisk","The red button"],["Dwie deski","Two planks"],["Nad dziurą","Over the hole"],
+  ["Z rury na deskę","From pipe to plank"],["Jedna wystarczy","One is enough"],["Druga kulka","The other ball"]
 ];
 const lengths={ramp:208,lever:210,spring:125,wall:160,gate:96,pit:56};
 const items=Object.keys(labels).filter(k=>!labels[k][0]);
 const saved=KB.load()||{};
-const done=new Set(saved.done||[]),stars=new Set(saved.stars||[]);
-const course=KidsCourse.track(saved,WORKSHOP-1,done);
+const done=new Set((saved.done||[]).filter(n=>PATH.includes(n))),stars=new Set(saved.stars||[]);
+const course=KidsCourse.track(saved,PATH,done);
 let lang=saved.lang==="en"?"en":"pl",level=1,design=[],machine,selected,drag,hint,ghost=[];
 let state="build",moves=0,mistakes=0,started=0,helped=false,message="",carry=0,age=0;
 const used=saved.used||{},guard=KidsAdaptive.createConfidenceGuard({onBounceBack(){helped=true;}});
 const text=(pl,en)=>lang==="pl"?pl:en;
 const label=k=>text(labels[k][1],labels[k][2]);
-const intro=()=>"m"+level+"_intro";
+// Nowe plansze mówią zdaniem starszej z tym samym celem.
+const SAME={18:1,19:1,20:1,21:3,22:1,23:1,24:7,25:7,26:1,27:9,28:1,29:14,30:1,31:11,32:6};
+const intro=()=>"m"+(SAME[level]||level)+"_intro";
 function persist() { KB.save({lang,courseSig:saved.courseSig,done:[...done],stars:[...stars],used,hintsAtWin:saved.hintsAtWin,level}); }
 function talk(key) {KB.speak(LINES[lang][key],window.KIDS_STUDIO_CFG.lang);}
 function say(key,read=true) {
@@ -767,7 +809,7 @@ function button(parent,content,action,key) {
   if(key)b.setAttribute("aria-label",label(key));
   parent.append(b);return b;
 }
-function isRound(p) {return materials[p.kind] || ["bell","pit","pad"].includes(p.kind);}
+const turns=p=>!p.still && !materials[p.kind] && !["bell","pit","pad"].includes(p.kind);
 function updateTools() {
   const bar=$("tools");bar.replaceChildren();
   if(state!=="build") {
@@ -788,7 +830,7 @@ function updateTools() {
       b.classList.toggle("active",selected===p);
     }
   }
-  if(selected && !isRound(selected)) button(bar,"↻",()=>{
+  if(selected && turns(selected)) button(bar,"↻",()=>{
     if(drag)return;
     turn(selected,selected.a+5);changed("rotate");
   },"rotate").id="rotate";
@@ -799,7 +841,7 @@ function showContacts() {
 function sync() {
   document.documentElement.lang=lang;
   window.KIDS_STUDIO_CFG.lang=text("pl-PL","en-US");
-  $("levels").textContent=level+"/17";$("lang").textContent=lang.toUpperCase();
+  $("levels").textContent=level===WORKSHOP?"🛠️":stepOf(level)+"/"+PATH.length;$("lang").textContent=lang.toUpperCase();
   $("levels").classList.toggle("done",done.has(level));
   $("hint").hidden=level===WORKSHOP;
   $("hint").textContent="💡"+(MAX_HINTS-used[level]);
@@ -828,8 +870,9 @@ function openLevel(n,fresh=true) {
   if(fresh){moves=mistakes=0;started=performance.now();guard.reset();helped=false;}
   design=layout(n);selected=design.find(p=>p.free);
   machine=hint=null;ghost=[];state="build";age=0;
-  message=intro();sync();persist();log("level_start",{scored:level!==WORKSHOP});
-  if(fresh) talk(message);
+  message=intro();sync();persist();const practice=PRACTICE.includes(level);
+  log("level_start",level===WORKSHOP?{scored:false}:{step:stepOf(level),scored:!practice,practice});
+  if(fresh && KidsVoice.changedGoal(message)) talk(message);
 }
 function choose(add) {
   drag?.cancel();mute();
@@ -849,11 +892,11 @@ function choose(add) {
       b.append(label(k));
     }
   } else {
-    names.forEach((name,i)=>{
-      const b=button(grid,i+1===WORKSHOP?text(...name):String(i+1)+(stars.has(i+1)?"★":""),()=>openLevel(i+1));
-      b.classList.toggle("done",done.has(i+1));b.classList.toggle("current",level===i+1);
-      b.setAttribute("aria-label",(i+1)+" "+text(...name));
-    });
+    for(const n of [...PATH,WORKSHOP]) {
+      const name=text(...names[n-1]),b=button(grid,n===WORKSHOP?name:stepOf(n)+(stars.has(n)?"★":""),()=>openLevel(n));
+      b.classList.toggle("done",done.has(n));b.classList.toggle("current",level===n);
+      b.setAttribute("aria-label",n===WORKSHOP?name:stepOf(n)+" "+name);
+    }
   }
   $("picker").hidden=false;
 }
@@ -879,7 +922,7 @@ $("play").onclick=()=>{
   closePanels();log("help_close");
 };
 $("replay").onclick=()=>talk(intro());
-$("next").onclick=()=>openLevel(course.next(level) ?? Math.min(level+1,WORKSHOP));
+$("next").onclick=()=>openLevel(course.next(level) ?? PATH[stepOf(level)] ?? WORKSHOP);
 $("lang").onclick=()=>{
   lang=text("en","pl");sync();persist();talk(message);log("lang_toggle",{lang});
 };
@@ -936,7 +979,7 @@ function rotationRing(p,t) {
   dot(ctx,h.x,h.y,g.r,null,"#fffdebb0",4/scale);
   dot(ctx,h.x,h.y,g.r,null,"#00796aa0",2/scale);
   ctx.translate(g.x,g.y);ctx.scale(1/scale,1/scale);
-  if(level<=2)dot(ctx,0,0,29+3*Math.sin(t*4),"#fff5b480");
+  if(EARLY.includes(level))dot(ctx,0,0,29+3*Math.sin(t*4),"#fff5b480");
   dot(ctx,0,0,26,"#087769","#fffde9",3);
   ctx.beginPath();ctx.arc(0,0,12,-.1,1.6*Math.PI);shape(ctx,null,"white",4);
   ctx.beginPath();ctx.moveTo(-1,-18);ctx.lineTo(12,-10);ctx.lineTo(-1,-5);shape(ctx,"white");
@@ -945,14 +988,15 @@ function rotationRing(p,t) {
 canvas.onpointerdown=e=>{
   if(state!=="build"||drag||!e.isPrimary||e.button!==0)return;
   const q=point(e);
-  const g=selected&&!isRound(selected)&&grip(selected);
-  const rotate=g&&Math.hypot(q.x-g.x,q.y-g.y)<=27/scale;
+  const g=selected&&turns(selected)&&grip(selected);
+  let rotate=g&&Math.hypot(q.x-g.x,q.y-g.y)<=27/scale;
   const p=rotate?selected:design.filter(v=>v.free&&distance(v,q)<=Math.max(28/scale,24))
     .sort((a,b)=>distance(a,q)-distance(b,q))[0];
   if(!p)return;
   document.activeElement?.blur();
   selected=p;updateTools();
   const {x,y,a}=p,h={...center(p)};
+  if(p.pin)rotate ||= Math.hypot(q.x-h.x,q.y-h.y)>40/scale; // przypięta deska kręci się na śrubie
   const start=Math.atan2(q.y-h.y,q.x-h.x);
   function move(ev,d) {
     if(!d.moved)return;
@@ -961,14 +1005,14 @@ canvas.onpointerdown=e=>{
       const delta=Math.atan2(cursor.y-h.y,cursor.x-h.x)-start;
       turning={angle:start+delta};
       turn(p,a+Math.round(delta/rad));
-    } else place(p,x+d.dx/scale,y+d.dy/scale);
+    } else if(!p.pin) place(p,x+d.dx/scale,y+d.dy/scale);
   }
   drag=KidsSafeDrag.begin(e,{
     slop:rotate?3:12,onMove:move, // stuknięcie nazywa część i nie może jej przestawić
     onEnd(ev,d){
       move(ev,d);drag=turning=null;
       if(rotate&&!d.moved)turn(p,a+5);
-      if(d.moved||rotate)changed(rotate?"rotate":"move");
+      if(rotate||d.moved&&!p.pin)changed(rotate?"rotate":"move");
       else talk(p.kind);
     },
     onCancel(){Object.assign(p,{x,y,a});drag=turning=null;}
@@ -1035,7 +1079,7 @@ function finish(success) {
   if(success){
     guard.recordWin();done.add(level);
     if(spare){stars.add(level);log("clever",{spare});}
-    persist();KB.report(done.size,done.size===WORKSHOP-1);
+    persist();KB.report(done.size,done.size===PATH.length);
   } else {
     ghost=machine.balls.map(b=>b.trail);
     mistakes++;guard.recordMiss();
@@ -1085,7 +1129,7 @@ function draw(now) {
   }
   for(const p of objects) {
     if(materials[p.kind])continue;
-    if(build && p.free && (level!==WORKSHOP||selected===p))outline(p,p===selected?"#00746a":"#328c7e");
+    if(build && p.free && !p.pin && (level!==WORKSHOP||selected===p))outline(p,p===selected?"#00746a":"#328c7e");
     if(p.kind==="bell")dot(ctx,p.x,p.y,p.wide?60:44,"#fff9b04a","#fff8bc",3);
     paint(ctx,p,build?now*.23:elapsed,p.hit?elapsed-p.hit*dt:0);
   }
@@ -1097,7 +1141,7 @@ function draw(now) {
     }
     paint(ctx,b);
   }
-  if(build&&selected&&!isRound(selected))rotationRing(selected,now);
+  if(build&&selected&&turns(selected))rotationRing(selected,now);
   if(state==="won") {
     const g=machine.goals.find(p=>p.hit);
     const x=clamp(g.x,70,W-70),y=Math.max(33,g.y-66);
@@ -1127,7 +1171,7 @@ document.addEventListener("visibilitychange",()=>{
   else if(state==="run")startAudio();
 });
 mascot();resize();new ResizeObserver(resize).observe(canvas);
-openLevel(course.gap ?? (Number.isInteger(saved.level)&&saved.level>=1&&saved.level<=WORKSHOP?saved.level:1));
+openLevel(course.gap ?? (names[saved.level-1]?saved.level:PATH[0]));
 requestAnimationFrame(frame);
 </script>
 </body>

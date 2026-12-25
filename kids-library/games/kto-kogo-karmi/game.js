@@ -37,11 +37,12 @@ const BOARDS = CHAPTERS.flatMap(({rows,scene,cue="goal"},chapter)=>rows.map(row=
   const [head,free,deck,start=""] = row.split("|"), [id,hosts] = head.split(" ");
   const cards = [...deck.matchAll(/(-?)(\w)(!?)/g)].map(([,gone,kind,spare])=>({kind,gone:!!gone,spare:!!spare}));
   return {
-    id:+id, chapter, cue, hosts:[...hosts], size:hosts.length+ +free, cards, start:[...start],
-    scene:scene ?? (/[TJULW]/.test(hosts) ? "las" : "laka"), practice:+id<5
+    id:parseInt(id), chapter, cue, hosts:[...hosts], size:hosts.length+ +free, cards, start:[...start],
+    scene:scene ?? (/[TJULW]/.test(hosts) ? "las" : "laka"), practice:id.endsWith("*")
   };
 }));
 const IDS = BOARDS.map(board=>board.id);
+const stepOf = id => IDS.indexOf(id)+1;
 
 const state = KB.load();
 state.done ??= [];
@@ -188,7 +189,7 @@ function dish(kind) {
   return el;
 }
 function draw(fresh) {
-  $("scene").className=board.scene+(round.at.every(Boolean) && !won ? " ready" : "");
+  $("scene").className=board.scene+(round.moves && round.at.every(Boolean) && !won ? " ready" : "");
   $("meadow").replaceChildren(...spots.map(({x,y,s,row},i)=>{
     const kind=round.at[i], el=make("button","spot "+(kind ? "taken" : "free"),{s:s+"px"});
     el.style.translate=(x-s/2)+"px "+(y-s)+"px";
@@ -230,7 +231,7 @@ function labels() {
   window.KIDS_STUDIO_CFG.lang=txt("pl-PL","en-US");
   document.documentElement.lang=lang;
   $("btnLang").textContent=lang.toUpperCase();
-  $("lvlLabel").textContent=IDS.indexOf(board.id)+1;
+  $("lvlLabel").textContent=stepOf(board.id);
   $("intro").textContent=LINES[lang].intro;
   $("vPlayBtn").textContent=txt("▶ GRAJ!","▶ PLAY!");
   for (const [id,key] of Object.entries({
@@ -318,9 +319,9 @@ function start(id,{reset=false}={}) {
   draw();
   labels();
   sunrise();
-  document.body.classList.toggle("invite",board.id<3);
+  document.body.classList.toggle("invite",stepOf(board.id)<3);
   KB.save(state);
-  log("level_start",{chapter:board.chapter+1,scored:!board.practice,practice:board.practice,reset});
+  log("level_start",{step:stepOf(board.id),chapter:board.chapter+1,scored:!board.practice,practice:board.practice,reset});
   if (reset) return;
   if (!opening || !KidsStart.goal(LINES[lang][board.cue],lang,wish)) {
     clearTimeout(bubbleTimer);
@@ -362,7 +363,7 @@ function put(kind,to,from) {
     met.add(kind);
     showBubble($("meadow").children[to],kind);
   }
-  if (board.id<3 && round.at.every(Boolean) && KidsVoice.introduce("sun",board.id)) speak("sun");
+  if (stepOf(board.id)<3 && round.at.every(Boolean) && KidsVoice.introduce("sun",board.id)) speak("sun");
 }
 function remove(from) {
   const kind=round.at[from];
@@ -764,7 +765,7 @@ function showPage(n) {
   $("more").disabled=page===CHAPTERS.length-1;
   $("levels").replaceChildren(...BOARDS.filter(b=>b.chapter===page).map(({id})=>{
     const button=document.createElement("button"), done=state.done.includes(id);
-    button.textContent=(done ? "★ " : "")+(IDS.indexOf(id)+1);
+    button.textContent=(done ? "★ " : "")+stepOf(id);
     button.classList.toggle("won",done);
     button.classList.toggle("here",id===board.id);
     button.onclick=()=>{

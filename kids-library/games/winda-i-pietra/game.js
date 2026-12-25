@@ -4,6 +4,8 @@ const $ = id => document.getElementById(id);
 const MAX_HINTS = 2, WAKE_MS = 20000;
 const BOARDS = HOUSES.flatMap((house,n)=>house.rows.map(row=>({...LIFT.board(row,house),house:n})));
 const route = BOARDS.map(({id})=>id), boardOf = new Map(BOARDS.map(b=>[b.id,b]));
+// Dziecko i rodzic widzą miejsce na trasie. Numer planszy służy tylko zapisowi.
+const stepOf = id => route.indexOf(id)+1;
 const KINDS = Object.keys(ART.ANIMALS);
 const clamp = (low,x,high) => Math.max(low,Math.min(high,x));
 
@@ -27,7 +29,7 @@ const log = (action,info={}) => KB.logAction(action,{level:board.id,...info});
 const seconds = () => Math.max(1,(Date.now()-started)/1000);
 const slips = () => round.slips+round.falls;
 const known = f => board.see.includes(f) || round.seen.includes(f);
-const intro = () => board.pull ? "pull" : "intro";
+const intro = () => !board.pull ? "intro" : board.power ? "pull" : "levers";
 
 /* ---------- słowa: numery i karty ---------- */
 const numeral = n => (n<0 ? "m" : "n")+Math.abs(n);
@@ -279,7 +281,7 @@ function addGuest(guest,i) {
   // Piętro czekającego bywa poza ekranem, więc jego karta stoi też przy miniaturze domu.
   guest.tag=undefined;
   if (!q.follow || guest.from===undefined) return;
-  const tag=guest.tag=put(scene,"tag",{left:q.bar+q.bank+q.mini-5,top:clamp(q.top+2,q.bottom-8-(guest.from-board.lo+.5)*q.mf-14,q.bottom-32)});
+  const tag=guest.tag=put(scene,"tag",{top:clamp(q.top+2,q.bottom-8-(guest.from-board.lo+.5)*q.mf-14,q.bottom-32)});
   tag.append(ART.sheet(25,23,60,p=>ART.head(p,kind,"calm")));
   tag.insertAdjacentHTML("beforeend",face(guest));
 }
@@ -373,8 +375,12 @@ function render() {
   place(round.at);
   if (!q.follow) needFloors();
   for (const f of floors.keys()) dress(f);
-  board.guests.forEach(({tag},i)=>{
-    if (tag) tag.hidden=!round.out.includes(i);
+  board.guests.forEach(({tag,from},i)=>{
+    if (tag) {
+      tag.hidden=!round.out.includes(i);
+      // Karty gości z tego samego piętra stoją obok siebie.
+      tag.style.left=q.bar+q.bank+q.mini-5+62*round.out.filter(j=>board.guests[j].from===from).indexOf(i)+"px";
+    }
     sit(i);
     mood(i,round.home.includes(i) ? "glad" : "calm");
   });
@@ -461,7 +467,7 @@ function addLevers() {
   lamps=Array.from({length:board.power},()=>put(row,"lamp"));
   for (const size of board.pull) {
     const lever=put(panel,"lever");
-    if (board.id===96 && size===10 && !round.rides) lead(lever,34,20,-14);
+    if (board.tell==="levers" && size===10 && !round.rides) lead(lever,34,20,-14);
     lever.dataset.size=size;
     lever.classList.toggle("small",size===Math.min(...board.pull));
     const up=put(lever,"pull up",{},"button"), down=put(lever,"pull down",{},"button");
@@ -697,7 +703,7 @@ function start(id,{again=false}={}) {
     build();
   } else render();
   KB.save(state);
-  log("level_start",{house:board.house+1,scored:!board.practice,practice:!!board.practice,reset:again});
+  log("level_start",{step:stepOf(board.id),house:board.house+1,scored:!board.practice,practice:!!board.practice,reset:again});
   if (again) return;
   if (board.tell && KidsVoice.changedGoal(board.tell)) speak(board.tell);
   else if (KidsVoice.introduce("goal",board.id) || opening) speak("goal");
@@ -710,7 +716,7 @@ function labels() {
   window.KIDS_STUDIO_CFG.lang=txt("pl-PL","en-US");
   document.documentElement.lang=lang;
   $("btnLang").textContent=lang.toUpperCase();
-  $("lvlLabel").textContent=board.id;
+  $("lvlLabel").textContent=stepOf(board.id);
   $("intro").textContent=LINES[lang][intro()];
   $("vPlayBtn").textContent=txt("▶ GRAJ!","▶ PLAY!");
   $("hintBtn").textContent="💡"+(MAX_HINTS-spent());
@@ -914,7 +920,7 @@ function showHouse(n) {
   put(body,"brick",{},ART.sheet(w,deep,deep,p=>HOUSE.PATTERN[s.art](p,0,0,w,deep,s.joint)));
   for (const [id] of rows) {
     const button=put(body,"window",{},"button");
-    button.textContent=id;
+    button.textContent=stepOf(id);
     button.classList.toggle("won",state.solved.includes(id));
     button.classList.toggle("here",id===board.id);
     button.onclick=()=>{
@@ -954,7 +960,7 @@ $("helpBtn").onclick=()=>{
   const weight=icon(p=>{ p(ART.O(26,12,9),"#e2574c"); p.line("M17 12V40M35 12V24",ART.INK,2); p(ART.R(9,28,16,14,3),style.cab); p(ART.R(31,22,8,20,2),"#6f7a90"); });
   $("legend").replaceChildren(...[
     [face,"card"],[cell,"power"],[guest(ARROW["^"]+"3"),"steps"],[guest("4<i>•</i>8"),"middle"],[levers,"pull"],[weight,"weight"],
-    [String(board.id),"level"],[lang.toUpperCase(),"lang"],["💡","hint"],["↺","reset"],["?","help"],["▶","next"]
+    [String(stepOf(board.id)),"level"],[lang.toUpperCase(),"lang"],["💡","hint"],["↺","reset"],["?","help"],["▶","next"]
   ].map(([picture,key])=>{
     const button=document.createElement("button");
     button.append(picture);

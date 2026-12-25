@@ -4,8 +4,8 @@ export async function lockFlow(browser, {attachKidsEnv, startGame, assert}) {
   const ctx = await browser.newContext({viewport:{width:360,height:740}, hasTouch:true});
   try {
     const page = await ctx.newPage();
-    // Plansze 17–40, czyli kolejkę, przechodzi queue_flow.mjs.
-    const done = Array.from({length:24},(_,i) => i+17);
+    // Kolejkę i plansze od 41 przechodzi queue_flow.mjs. Dawne misje 1–15 idą tu w kolejności trasy.
+    const done = Array.from({length:36},(_,i) => i+17);
     const {events} = await attachKidsEnv(page,{stateBox:{raw:JSON.stringify({done})}});
     await page.clock.install({time:new Date("2026-12-19T10:00:00Z")});
     await page.clock.pauseAt(new Date("2026-12-19T10:00:01Z"));
@@ -53,7 +53,7 @@ export async function lockFlow(browser, {attachKidsEnv, startGame, assert}) {
       if (!await page.evaluate(() => won)) await tap("gate",i);
     }
 
-    for (let l=1; l<=15; l++) {
+    for (const l of await page.evaluate(() => PATH.filter(n => n<16))) {
       await advance(50);
       assert(await page.evaluate(n => level === n && !won, l), "Błędny start zadania " + l);
       if (l === 2) {
@@ -95,7 +95,8 @@ export async function lockFlow(browser, {attachKidsEnv, startGame, assert}) {
           await advance(1600);
           assert(await page.evaluate(() => !river.rocks.length), "Bystrze nie porwało luźnego kamienia");
         }
-        if ([12,13,15].includes(l)) await tap("shutter");
+        // Do połowy: na 12 zastawka jest na starcie zamknięta, a na 13 i 15 otwarta.
+        for (let i=0; i<({12:2,13:1,15:1}[l] || 0); i++) await tap("shutter");
         await rock(1,2);
         await rock(1,1);
         // Po ustaleniu przepływu trzeba jeszcze napełnić staw albo zbiornik śluzy.

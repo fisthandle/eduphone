@@ -1,5 +1,7 @@
-// Liczby od 11 do 100: nazwy w „Policz zwierzątka”, pakowanie dziesiątki i dziesięć nowych plansz w „Sadzie”.
+// Liczby od 11 do 100: nazwy w „Policz zwierzątka”, a w „Sadzie” łagodna krzywa, pakowanie, zamówienia i rachunki.
 // Test patrzy na ekran jak dziecko: czyta napisy i liczy obrazki rysowane na płótnie, a dziesiątki i jedności rozkłada sam.
+import {gentleCurve} from "./curve.mjs";
+
 const PL = ["jeden","dwa","trzy","cztery","pięć","sześć","siedem","osiem","dziewięć","dziesięć","jedenaście","dwanaście",
   "trzynaście","czternaście","piętnaście","szesnaście","siedemnaście","osiemnaście","dziewiętnaście"];
 const PL_TENS = ["dwadzieścia","trzydzieści","czterdzieści","pięćdziesiąt","sześćdziesiąt","siedemdziesiąt","osiemdziesiąt","dziewięćdziesiąt"];
@@ -12,12 +14,57 @@ const words = (small,tens,hundred) => n => n===100 ? hundred : n<20 ? small[n-1]
 const pl = words(PL,PL_TENS,"sto"), en = words(EN,EN_TENS,"one hundred");
 const NAMES = new Set(range(1,100).flatMap(n => [pl(n),en(n)]));
 
-const ROUTE = [1,2,3,4,18,19,20,21,22,23,5,6,7,24,25,26,27,8,9,10,11,12,13,14,15,16,17];
-const SCREENS = [[411,840],[360,740],[840,385]]; // nowe plansze na zmianę: pion, wąski, poziom
-const PRACTICE = [18,19,23];                 // głos liczy razem z dzieckiem, więc bez oceny
+const ROUTE = [1,2,3,4,18,19,20,21,22,23,5,6,7,24,25,26,27,8,9,10,28,29,30,31,32,33,11,12,13,14,15,34,35,16,17];
+const DRAWN = range(18,27);                  // plansza to trzy losowane zamówienia
+const SCREENS = [[411,840],[360,740],[840,385]]; // plansze na zmianę: pion, wąski, poziom
+const PRACTICE = [18,19,23,28,31,34];        // bez oceny: głos liczy razem z dzieckiem albo gra pokazuje nowy gest
 const BLUE = "#17658d", RED = "#bc2d2e";     // kolory dziesiątek i jedności na stole
 const GROUP = "Wybierz Spakuj. Dziesięć jabłek zmieni się w jedną skrzynkę.";
 const STACK = "Spakuj dziesięć skrzynek na paletę. To cała setka!";
+
+/* ---------- solver i krzywa ---------- */
+// Plansza jako liczby: s to jabłka, skrzynki i palety na stole, t ile jeszcze chce każde auto, i wybrane auto, b kosze.
+const digits = n => [n%10,Math.floor(n/10)%10,Math.floor(n/100)], total = s => s[0]+10*s[1]+100*s[2];
+function moves(m,{s,t,i,b}) {
+  const out = [], wide = m.columns ?? 2;
+  const go = (name,change) => { const next = structuredClone({s,t,i,b}); change(next); out.push([name,next]); };
+  b.forEach((n,k) => n && go("kosz",x => { x.b[k] = 0; x.s = x.s.map((v,j) => v+digits(n)[j]); }));
+  if (!m.add && !m.take) for (const n of m.picks ?? [1,10]) if (total(s)+n<=[10,99,999][wide-1]) go("+"+n,x => { x.s[0] += n; });
+  for (const [k,pack,open] of [[0,"spakuj","otwórz skrzynkę"],[1,"na paletę","otwórz paletę"]].slice(0,wide-1)) {
+    if (s[k]>=10) go(pack,x => { x.s[k] -= 10; x.s[k+1]++; });
+    if (s[k+1]) go(open,x => { x.s[k+1]--; x.s[k] += 10; });
+  }
+  // Trzech pełnych palet nie da się odłożyć: tam trzeba najpierw jedną otworzyć.
+  if (!m.add) s.forEach((n,k) => n && !(k===2 && n===3) && !(m.take && t[i]<10**k) && go("−"+10**k,x => { x.s[k]--; if (m.take) x.t[i] -= 10**k; }));
+  if (t.length===2) go("drugie auto",x => { x.i = 1-i; });
+  return out;
+}
+// Najmniej dotknięć, a ze steps najmniej kroków: powtarzany ten sam gest to jeden krok. ban wyklucza gesty.
+function solve(m,{steps, ban = []} = {}) {
+  const ranks = [[{x:{s:digits(m.stock || 0),t:m.take || [],i:0,b:m.add || []},path:[]}]], done = new Set();
+  const goal = m.add ? m.add[0]+m.add[1] : m.goal;
+  for (let cost=0; cost<ranks.length; cost++) for (const {x,path} of ranks[cost] || []) {
+    const last = path.at(-1), key = JSON.stringify(x)+(steps ? last : "");
+    if (done.has(key) || x.s[0]>39 || x.s[1]>19) continue;
+    done.add(key);
+    if (!x.b.some(Boolean) && x.s[0]<10 && x.s[1]<10 && (m.take ? !x.t.some(Boolean) : total(x.s)===goal)) return {cost,path};
+    for (const [name,next] of moves(m,x)) if (!ban.includes(name))
+      (ranks[cost+(steps ? +(name!==last) : name.startsWith("otwórz") ? 2 : 1)] ??= []).push({x:next,path:[...path,name]});
+  }
+}
+// Czego trzeba na planszy: z jej danych albo z solvera, gdy bez danego gestu nie ma rozwiązania.
+function uses(m) {
+  const inside = ["read","compare"].includes(m.task), hard = m.cases ? {...m,goal:m.cases.at(-1).at(-1)} : m;
+  const needs = (...ban) => !inside && !solve(hard,{ban}), picking = needs("+1","+10");
+  return [
+    picking && "zbieranie", needs("spakuj") && "pakowanie", picking && !m.picks && "+10", !m.take && needs("−1","−10","−100") && "odkładanie",
+    {count:"liczenie na głos",read:"odczytanie ładunku",pair:"liczba bez głosu",compare:"porównanie aut"}[m.task],
+    m.add && "dodawanie", m.take?.length===1 && "odejmowanie", needs("otwórz skrzynkę") && "rozpakowanie", m.predict && "najpierw wynik",
+    (needs("na paletę") || needs("otwórz paletę")) && "paleta", m.take?.length===2 && "dwa auta"
+  ];
+}
+// Kroki liczymy w rachunkach, na palecie i przy dwóch autach. Wcześniej plansze różnią się rodzajem pytania.
+const effort = m => m.add || m.take || m.columns===3 ? solve(m,{steps:true}).cost+(m.add || m.take?.length===1 ? 1 : 0) : undefined;
 
 export async function tensFlow(browser,{attachKidsEnv,assert}) {
   // Czas prowadzi zatrzymany zegar, los ma stałe ziarno, a palec, trafianie i rysowanie są prawdziwe.
@@ -96,8 +143,7 @@ export async function tensFlow(browser,{attachKidsEnv,assert}) {
     };
     return game;
   }
-  const all = range(1,27);
-  const orchard = (level,extra = {},screen) => open("sad-i-skrzynki",{done:all.filter(n => n!==level),...extra},screen);
+  const orchard = (level,extra = {},screen) => open("sad-i-skrzynki",{done:ROUTE.filter(n => n!==level),...extra},screen);
   // Liczba z auta: osobno narysowane cyfry w polu sadu, z lewej albo z prawej połowy.
   const sign = ({ink,field,deck},half) => ink.filter(t => /^\d$/.test(t.text) && !(t.x>=deck.x && t.y>=deck.y) &&
     (half===undefined || (t.x>field.w/2)===!!half)).sort((a,b) => a.x-b.x);
@@ -109,7 +155,7 @@ export async function tensFlow(browser,{attachKidsEnv,assert}) {
   };
 
   async function farm() {
-    const game = await open("policz-zwierzatka",{farm:{level:5}}), {page} = game;
+    const game = await open("policz-zwierzatka",{farm:{level:5},solved:range(1,33).filter(n => n!==5)}), {page} = game;
     await game.wait(1700);
     const facts = () => page.evaluate(() => ({kind,a,b,right:expected.at(-1),tray:options[active]}));
     const tap = async n => { await page.locator(".choice").getByText(String(n),{exact:true}).tap(); await game.wait(30); };
@@ -138,12 +184,12 @@ export async function tensFlow(browser,{attachKidsEnv,assert}) {
     heard = await game.heard();
     assert(heard.length===2 && heard.every(line => line===pl(right)),"Po dobrej odpowiedzi lektor nie czyta liczby: "+heard);
 
-    // Wszystkie 64 przykłady: wynik i kafelki 1–20 mają nazwę w obu językach, a gdy jest paczka głosowa, także nagranie.
+    // Wszystkie przykłady: wynik i kafelki 1–20 mają nazwę w obu językach, a gdy jest paczka głosowa, także nagranie.
     const {tasks,lines,clips} = await page.evaluate(() => ({tasks:missions.flatMap(([kind,,,list]) => list.map(row => [kind,...row])),lines:LINES,
       clips:said && Object.values(LINES.pl).some(text => KidsBridge.hasVoiceClip(text,"pl-PL"))}));
-    const solve = {dice:a=>[a],five:a=>[a],more:(a,b)=>[Math.abs(a-b)],add:(a,b)=>[a+b],sub:(a,b)=>[a-b],ten:a=>[10-a],fill:a=>[10-a],
+    const solve = {dice:a=>[a],five:a=>[a],more:(a,b)=>[Math.abs(a-b)],add:(a,b)=>[a+b],sub:(a,b)=>[a-b],ten:a=>[10-a],fill:a=>[10-a],leave:a=>[a-10],
       reed:(a,b)=>[b-a],plus:(a,b)=>[10-a,a+b],minus:(a,b)=>[a-10,a-b],times:(a,b)=>[a*b],divide:(a,b)=>[a/b],story:(a,b,c)=>[a+b,a+b-c]};
-    assert(tasks.length===64 && tasks.every(([kind,...row]) => solve[kind](...row).every(n => n>=1 && n<=20)),"Wynik poza nazwanymi liczbami");
+    assert(tasks.length>64 && tasks.every(([kind,...row]) => solve[kind](...row).every(n => n>=1 && n<=20)),"Wynik poza nazwanymi liczbami");
     for (const n of range(1,20)) {
       assert(lines.pl["n"+n]===pl(n) && lines.en["n"+n]===en(n),"Zła nazwa liczby "+n);
       assert(!clips || await page.evaluate(text => KidsBridge.hasVoiceClip(text,"pl-PL"),pl(n)),"Brakuje nagrania „"+pl(n)+"”");
@@ -177,28 +223,148 @@ export async function tensFlow(browser,{attachKidsEnv,assert}) {
     await game.close();
   }
 
-  // Rachunki: dodawanie z dwóch koszy i odejmowanie do auta, aż do zaliczenia. „Wyślij” rzucało tu wyjątek.
-  async function sum(level,answer,take = 0) {
-    const game = await orchard(level), {page} = game;
-    const choose = async () => game.press("#answers button >> nth="+(await page.locator("#answers button").allTextContents()).indexOf(String(answer)));
-    if (level>=10) await choose();
-    if (!take) {
-      for (const i of [0,1]) await game.touch(await page.evaluate(i => source(i),i),900);
-      await game.pack();
+  // Krzywa z danych gry. Zbieranie, pakowanie i paleta mają po dwie długie plansze, a jedna losowana to trzy zamówienia.
+  async function curve() {
+    const game = await orchard(28), {list,chapters} = await game.page.evaluate(() => ({list:missions,chapters:CHAPTERS}));
+    await game.close();
+    const jumps = [], fewer = {zbieranie:2, pakowanie:2, paleta:2};
+    for (const id of DRAWN) for (const thing of uses(list[id])) fewer[thing] ??= 1;
+    gentleCurve((ok,text) => ok || jumps.push(text),"Sad",chapters.map(ids => ids.map(id => list[id]).filter(m => !m.free)),{uses,effort,fewer});
+    assert(!jumps.length,jumps.join("; "));
+  }
+
+  // Jeden ruch z solvera wykonany palcem na tym, co widać.
+  async function act(game,move) {
+    const shown = await game.look(), {pics,deck,ink,field} = shown;
+    const lying = kind => pics.findLast(p => p.kind===kind && p.x>=deck.x && p.y>=deck.y+52 && p.alpha===1);
+    if (move==="kosz") await game.touch(await game.page.evaluate(() => source(baskets.findIndex(Boolean))),900);
+    else if (move==="spakuj") await game.pack();
+    else if (move==="−1") await game.touch(lying("apple"));
+    else if (move.startsWith("−")) await game.pick(move);
+    else if (move==="drugie auto") await game.touch(sign(shown,ink.find(t => t.text==="↶").x<field.w/2).at(-1));
+    else {
+      await game.touch(lying(move==="otwórz paletę" ? "pallet" : "crate"));
+      await game.press("#unpack",1000);
     }
-    while (take) {
-      const {pics,deck} = await game.look(), lying = kind => pics.findLast(p => p.kind===kind && p.x>=deck.x && p.y>=deck.y+97 && p.alpha===1);
-      if (take>=10) { await game.pick("−10"); take -= 10; }
-      else if (lying("apple")) { await game.touch(lying("apple")); take--; }
-      else { await game.touch(lying("crate")); await game.press("#unpack",1000); }
-    }
-    if (level<10) await choose();
+  }
+  const choose = async ({page,press},number) => press("#answers button >> nth="+(await page.locator("#answers button").allTextContents()).indexOf(String(number)));
+
+  // Dodawanie z dwóch koszy, odejmowanie do auta i dwa auta: droga z solvera, ruchy palcem, aż do zaliczenia.
+  async function sum(level) {
+    const game = await orchard(level,{},SCREENS[level%3]), {page} = game, start = game.logs("level_start").at(-1);
+    const m = await page.evaluate(id => missions[id],level), one = m.take?.length!==2;
+    const left = m.add ? m.add[0]+m.add[1] : m.take.reduce((n,k) => n-k,m.stock);
+    assert(start.level===level && start.step===ROUTE.indexOf(level)+1 && start.practice===PRACTICE.includes(level) && start.scored!==start.practice,
+      "Zły opis planszy: "+JSON.stringify(start));
+    assert(await page.isVisible("#answers")===!!m.predict,"Zła chwila wyboru wyniku na planszy "+level);
+    if (m.predict) await choose(game,left);
+    for (const move of solve(m).path) await act(game,move);
+    if (one && !m.predict) await choose(game,left);
+    const ready = await game.look();
+    assert(cargo(ready,52)===left && (m.take || []).every(n => ready.ink.some(t => t.text===n+" / "+n)),`Plansza ${level}: na stole ${cargo(ready,52)} zamiast ${left}`);
     await game.send();
     const last = game.events.levels.at(-1);
-    assert(last?.success && last.level===level && !last.mistakes && (await game.look()).below.some(t => t.endsWith("= "+answer)),
+    assert(last?.success && last.level===level && !last.mistakes && (!one || (await game.look()).below.some(t => t.endsWith("= "+left))),
       "Plansza "+level+" z dobrym wynikiem: "+JSON.stringify(last));
     await game.press("#send");
     assert(game.logs("level_start").at(-1).level!==level,"„Dalej” nie wychodzi z planszy "+level);
+    await game.close();
+  }
+
+  // Dawny komplet 26 plansz: gra otwiera pierwsze odejmowanie, a zdania i świecenie przychodzą wtedy, gdy nowy gest jest potrzebny.
+  async function gestures() {
+    const usedHints = Array(28).fill(0), old = ROUTE.filter(n => n<28 && n!==17);
+    usedHints[12] = 2;
+    const game = await open("sad-i-skrzynki",{lang:"pl",level:17,courseSig:"27:dawna",done:old,usedHints}), {page} = game;
+    const {shop,deliver,undo,answer,openBox,otherTruck,predict} = await page.evaluate(() => LINES.pl);
+    const heard = async (lines,why) => { const now = (await game.heard()).slice(-lines.length); assert(now.join()===lines.join(),why+": "+now); };
+    const cue = async (line,why) => assert(await page.textContent("#say")===line,why+": "+await page.textContent("#say"));
+    const pick = async id => {
+      await page.locator("#btnLevels").tap();
+      await page.locator("#pickerGrid button").nth(ROUTE.indexOf(id)).tap();
+      assert(game.logs("level_start").at(-1).level===id,"Lista plansz nie otwiera "+id);
+    };
+    assert(game.logs("level_start")[0].level===28 && await page.textContent("#btnLevels")==="21/35","Dawny komplet otwiera "+await page.textContent("#btnLevels"));
+    await heard([pl(3),deliver],"Pierwsze odejmowanie");
+    await game.touch({x:30,y:30});
+    await heard([shop,pl(3),deliver],"Puste miejsce nie powtarza zamówienia");
+    for (let n=0;n<3;n++) await act(game,"−1");
+    await heard([answer],"Po załadowaniu auta");
+    await act(game,"−1");
+    await heard([undo],"Jabłko za dużo");
+    assert(!await page.isVisible("#answers"),"Wynik można wybrać przy złym ładunku");
+    await game.touch(sign(await game.look()).at(-1));
+    await cue(answer,"Po cofnięciu");
+    await choose(game,13);
+    await game.send();
+    assert(!game.events.levels.length,"Zły wynik zalicza odejmowanie");
+    await choose(game,12);
+    await game.send();
+    assert(game.events.levels.at(-1)?.success,"Poprawiony wynik nie zalicza planszy");
+    await game.press("#send");
+    assert(game.logs("level_start").at(-1).level===29,"Po pierwszym odejmowaniu gra otwiera "+game.logs("level_start").at(-1).level);
+
+    await pick(31);
+    await heard([pl(3),openBox],"Pierwsze rozpakowanie");
+    await game.press("#btnReset");
+    await heard([pl(3)],"„Od nowa” powtarza objaśnienie");
+    let shown = await game.look();
+    assert(!shown.ink.some(t => t.text==="−10"),"Przy pierwszym rozpakowaniu obok leży zła droga");
+    await game.touch(shown.pics.find(p => p.kind==="crate" && p.y>=shown.deck.y+97));
+    assert(await page.locator("#unpack.guide").isEnabled(),"Po wyborze skrzynki nożyczki nie świecą");
+    await game.press("#unpack",1000);
+    assert(cargo(await game.look())===10,"Ze skrzynki nie wysypało się dziesięć jabłek");
+    for (let n=0;n<3;n++) await act(game,"−1");
+    await choose(game,7);
+    await game.send();
+
+    await pick(34);
+    await game.heard();
+    for (let n=0;n<2;n++) await act(game,"−1");
+    await heard([otherTruck],"Po pierwszym aucie");
+    await act(game,"drugie auto");
+    await heard([pl(3)],"Drugie auto nie mówi swojej liczby");
+    for (let n=0;n<3;n++) await act(game,"−1");
+    await game.send();
+    assert(old.concat(28,31,34).every(n => game.saved().done.includes(n)) && game.saved().done.length===29,"Zapis: "+game.saved().done);
+
+    await pick(11);
+    shown = await game.look();
+    await game.heard();
+    await act(game,"−1");
+    await heard([predict],"Cisza po dotknięciu jabłka przed wyborem wyniku");
+    assert(cargo(await game.look())===cargo(shown),"Przed wyborem wyniku jabłko odjechało");
+    await pick(12);
+    assert(await page.textContent("#btnHint")==="💡0","Zużyte podpowiedzi wróciły");
+    await game.close();
+  }
+
+  // Kto na nowych ocenianych planszach dotyka czegokolwiek i w końcu wysyła, przegrywa. To kod gry, tylko bez animacji i głosu.
+  async function luck() {
+    const game = await orchard(29);
+    const shares = await game.page.evaluate(ids => {
+      sync = say = speak = log = save = tone = () => {};
+      KB.logLevel = KB.report = () => {};
+      return ids.map(id => {
+        let won = 0;
+        for (let play=0;play<400;play++) {
+          start(id);
+          for (let sent=false;!sent;anim = null) {
+            const open = [0,1].filter(k => stock[k] && (!k || minusVisible(k))).map(k => () => remove(k));
+            if (stock[1]) open.push(() => regroup(1,0));
+            if (packType()===0) open.push(() => regroup(0,1));
+            if (shipped[activeTruck].length) open.push(undo);
+            if (shipped.length===2) open.push(() => { activeTruck = 1-activeTruck; });
+            if (arithmetic() && cargo()===order()) for (const button of $("answers").children) open.push(() => respond(Number(button.textContent)));
+            if (!arithmetic() || answer!==null) open.push(() => { send(); sent = true; });
+            any(open)();
+          }
+          won += closed==="won";
+        }
+        return won/400;
+      });
+    },[29,30,32,33,35]);
+    assert(Math.max(...shares)<=.05,"Losowe dotykanie zalicza nowe plansze: "+shares);
     await game.close();
   }
 
@@ -342,7 +508,7 @@ export async function tensFlow(browser,{attachKidsEnv,assert}) {
         start(id);
         return Array.from({length:2000},() => { serve(); return {goal:mission.goal,numbers:mission.numbers,start:total(stock)}; });
       });
-    },range(18,27));
+    },DRAWN);
     const share = (rows,hit) => rows.filter(hit).length/rows.length;
     for (const [i,rows] of samples.entries()) {
       const level = 18+i, used = rows.map(r => level>=26 ? r.numbers : [r.goal]);
@@ -394,10 +560,10 @@ export async function tensFlow(browser,{attachKidsEnv,assert}) {
     assert(game.logs("level_start")[0].level===18,"Stary zapis powinien otworzyć pierwszą nową planszę, jest "+game.logs("level_start")[0].level);
     let {done,usedHints:kept,hintsAtWin} = game.saved();
     assert(range(1,16).every(n => done.includes(n)) && kept[2]===1 && kept[5]===2 && hintsAtWin[5]===2,"Stary zapis stracił postęp: "+game.stateBox.raw);
-    assert(await page.textContent("#btnLevels")==="5/27","Zły numer na trasie: "+await page.textContent("#btnLevels"));
+    assert(await page.textContent("#btnLevels")==="5/35","Zły numer na trasie: "+await page.textContent("#btnLevels"));
     await page.locator("#btnLevels").tap();
     const tiles = page.locator("#pickerGrid button");
-    assert(await tiles.count()===27 && await page.locator("#pickerGrid .done").count()===16,"Lista plansz nie zgadza się z zapisem");
+    assert(await tiles.count()===ROUTE.length && await page.locator("#pickerGrid .done").count()===16,"Lista plansz nie zgadza się z zapisem");
     await tiles.nth(ROUTE.indexOf(5)).tap();
     await game.press("#btnHint");
     assert(await page.textContent("#btnHint")==="💡0" && game.logs("hint_blocked").length===1,"Zużyte podpowiedzi wróciły");
@@ -407,14 +573,14 @@ export async function tensFlow(browser,{attachKidsEnv,assert}) {
   // Cała trasa: wygraną wywołuje stan gry, a „Dalej” i kolejne zamówienia prawdziwy przycisk.
   async function route() {
     const game = await open("sad-i-skrzynki",{});
-    for (const id of ROUTE.slice(0,-1)) for (let turn=0;turn<(id>=18 ? 3 : 1);turn++) {
+    for (const id of ROUTE.slice(0,-1)) for (let turn=0;turn<(DRAWN.includes(id) ? 3 : 1);turn++) {
       await game.page.evaluate(() => { ready = () => true; answer = arithmetic() ? result() : 0; send(); });
       await game.page.clock.fastForward(1400);
       await game.press("#send");
     }
     const steps = game.logs("level_start").map(d => d.level);
     assert(steps.join()===ROUTE.join(),"Trasa: "+steps);
-    assert(await game.page.textContent("#btnLevels")==="27/27" && game.events.progress.at(-1).done,"Koniec trasy bez wolnego sadu");
+    assert(await game.page.textContent("#btnLevels")==="35/35" && game.events.progress.at(-1).done,"Koniec trasy bez wolnego sadu");
     await game.close();
   }
 
@@ -430,13 +596,13 @@ export async function tensFlow(browser,{attachKidsEnv,assert}) {
   }
 
   const jobs = [["Policz",farm],...[[3,10],[4,13],[5,24],[6,37],[7,52],[14,124]].map(([level,goal]) => ["Sad "+level,() => loose(level,goal)]),
-    ...[[8,13],[9,23],[10,43],[11,5,7],[12,24,8],[13,26,15]].map(task => ["Sad "+task[0],() => sum(...task)]),
-    ...range(18,27).map(level => ["Sad "+level,() => board(level)]),["Pomyłki",mistakes],["Ostrzeżenia",warnings],["Losowanie",draws],["Żarówka",hints],
+    ["Krzywa",curve],...[8,9,10,11,12,13,16,...range(28,35)].map(level => ["Sad "+level,() => sum(level)]),
+    ...DRAWN.map(level => ["Sad "+level,() => board(level)]),["Nowe gesty",gestures],["Na ślepo",luck],["Pomyłki",mistakes],["Ostrzeżenia",warnings],["Losowanie",draws],["Żarówka",hints],
     ["Stary zapis",oldSave],["Trasa",route],["Po angielsku",english]];
   const problems = [], queue = [...jobs];
   await Promise.all(range(1,5).map(async () => {
     for (let job; (job = queue.shift());) await job[1]().catch(e => problems.push(job[0]+": "+String(e.message).split("\n")[0]));
   }));
   assert(!problems.length,problems.length+" z "+jobs.length+"\n    "+problems.join("\n    "));
-  return "nazwy liczb, pakowanie, 30 zamówień dotykiem, 20 tys. losowań, strategie na ślepo, stary zapis";
+  return "łagodna krzywa, nazwy liczb, pakowanie, 15 rachunków i 30 zamówień dotykiem, 20 tys. losowań, gracze na ślepo, dwa stare zapisy";
 }

@@ -1,6 +1,7 @@
 "use strict";
 // Plansza: numer | historia | co już się stało | kadry w jednej z dobrych kolejności | kadr z innego filmu | ułożenie na półce.
-// Średnik rozdziela dwa filmy. Kropka oznacza kadr przyklejony do taśmy. Numer planszy nigdy się nie zmienia.
+// Średnik rozdziela dwa filmy. Kropka oznacza kadr przyklejony do taśmy. Numer planszy nigdy się nie zmienia,
+// a kolejność trasy podają rozdziały, więc nowa plansza dostaje numer większy od wszystkich użytych.
 const CHAPTERS = [[
   "1|snowman||roll mid head||1 2 0",
   "2|cake|flour eggs|mix tin bake||0 2 1",
@@ -15,6 +16,9 @@ const CHAPTERS = [[
   "11|band||donkey dog cat||2 0 1",
   "12|snow|trousers socks boots|sweater jacket mittens||0 2 1"
 ],[
+  "77|seed||pot soil seed|snowman:hat|1 3 0 2",
+  "78|butterfly|egg hatch|eat pupa emerge|snow:hat|2 0 1 3",
+  "79|cake|flour eggs mix|tin bake cream|band:rooster|3 1 2 0",
   "13|snowman|roll mid head|face hat sun hare|kite:tree|2 1 3 4 0",
   "14|night|paste brush|rinse pyjamas bed book|snow:sweater|2 0 4 1 3",
   "15|snow|trousers socks sweater boots|jacket hat mittens out|night:pyjamas|4 2 0 3 1",

@@ -1,6 +1,7 @@
 // „Film Misia”: plansze sprawdzone osobnym opisem świata, cała trasa dotykiem, pomyłki, gesty, żarówka i lektor.
 import fs from "node:fs";
 import vm from "node:vm";
+import {gentleCurve} from "./curve.mjs";
 
 const GAME = new URL("../kids-library/games/film-misia/", import.meta.url);
 const read = file => fs.readFileSync(new URL(file,GAME),"utf8");
@@ -47,6 +48,7 @@ function judge(board,tape) {
     }).join("");
   }).join("");
 }
+const byId = id => BOARDS.find(b => b.id===id);
 for (const board of BOARDS) {
   board.all = tapes(board.cards.map((_,i) => i),board.slots);
   board.good = board.all.filter(tape => !judge(board,tape).includes("0"));
@@ -54,8 +56,12 @@ for (const board of BOARDS) {
 }
 
 function boardsAreSound(assert) {
-  assert(BOARDS.length===76 && BOARDS.every((b,i) => b.id===i+1),"Trasa powinna mieć 76 plansz o kolejnych numerach");
-  assert(new Set(BOARDS.map(b => JSON.stringify(b.films)+b.cards.map(c => c.story+c.id).sort())).size===76,"Dwie plansze są takie same");
+  assert(BOARDS.map(b => b.id).sort((a,b) => a-b).every((id,i) => id===i+1) && BOARDS.length===79,"Trasa powinna mieć 79 plansz, każdy numer raz");
+  assert(new Set(BOARDS.map(b => JSON.stringify(b.films)+b.cards.map(c => c.story+c.id).sort())).size===BOARDS.length,"Dwie plansze są takie same");
+  // Najpierw sam obcy kadr przy trzech klatkach, dopiero potem czwarta klatka: traf nie robi się nagle dużo rzadszy.
+  BOARDS.forEach((b,i) => assert(!i || b.lucky*6>BOARDS[i-1].lucky,"Plansza "+b.id+" jest nagle dużo trudniejsza niż "+BOARDS[i-1]?.id));
+  const cast = b => [b.films.length>1 && "dwa filmy",b.cards.length>b.slots && "obcy kadr",b.films.some(f => f.frames.some(x => x.fixed)) && "kadr przyklejony"];
+  gentleCurve(assert,"film",[0,1,2,3,4].map(chapter => BOARDS.filter(b => b.chapter===chapter)),{uses:cast});
   for (const {id,all,good,lucky,cards,slots,films} of BOARDS) {
     assert(good.length && lucky<=.2,"Plansza "+id+": dobrych ułożeń "+good.length+" z "+all.length);
     const row = cards.map((_,i) => i), blind = [row.slice(0,slots),row.slice(0,slots).reverse(),row.toReversed().slice(0,slots)];
@@ -163,9 +169,9 @@ export async function filmFlow(browser,{attachKidsEnv,startGame,goNext,assert}) 
       const order = [], cues = {};
       let heard = 0;
       while (order.length<stage.length) {
-        const info = g.actions("level_start").at(-1), board = BOARDS[info.level-1], {id,chapter,good,films} = board;
+        const info = g.actions("level_start").at(-1), board = byId(info.level), {id,chapter,good,films} = board;
         assert(!order.includes(id),"Plansza "+id+" wróciła mimo zaliczenia");
-        assert(info.chapter===chapter+1 && info.scored===(id===1 || board.lucky<=.1) && info.practice===!info.scored,"Zły opis planszy "+id+": "+JSON.stringify(info));
+        assert(info.step===BOARDS.indexOf(board)+1 && info.chapter===chapter+1 && info.scored===(id===1 || board.lucky<=.1) && info.practice===!info.scored,"Zły opis planszy "+id+": "+JSON.stringify(info));
         // Zasadę rozdziału słychać najwyżej na dwóch planszach.
         const cue = text[["goal","alien","goal","two","gap"][chapter]], intro = g.said(heard);
         cues[cue] = (cues[cue] || 0)+1;
@@ -186,10 +192,10 @@ export async function filmFlow(browser,{attachKidsEnv,startGame,goNext,assert}) 
         if (order.length<stage.length) await goNext(page,"#nextBtn");
       }
       // Szybkie wygrane omijają pojedyncze plansze, które wracają na końcu. Powolne niczego nie omijają.
-      const turn = order.indexOf(Math.max(...order)), passed = order.slice(turn+1);
-      const rising = list => list.every((id,i) => !i || id>list[i-1]);
-      assert(rising(order.slice(0,turn+1)) && rising(passed) && (slow ? !passed.length : passed.length>=2),"Zła kolejność plansz: "+order);
-      assert(passed.every(id => id===1 || BOARDS[id-2].chapter===BOARDS[id-1].chapter),"Przeskok ominął pierwszą planszę rozdziału: "+passed);
+      const steps = order.map(id => BOARDS.indexOf(byId(id))), turn = steps.indexOf(Math.max(...steps)), passed = steps.slice(turn+1);
+      const rising = list => list.every((at,i) => !i || at>list[i-1]);
+      assert(rising(steps.slice(0,turn+1)) && rising(passed) && (slow ? !passed.length : passed.length>=2),"Zła kolejność plansz: "+order);
+      assert(passed.every(at => !at || BOARDS[at-1].chapter===BOARDS[at].chapter),"Przeskok ominął pierwszą planszę rozdziału: "+order.slice(turn+1));
       const {score,done:over} = events.progress.at(-1);
       assert(score===BOARDS.length && over,"Koniec trasy nie jest końcem");
       const drags = await page.evaluate(() => touches.filter(kind => kind==="drag").length), placed = g.actions("place").length;
@@ -236,7 +242,7 @@ export async function filmFlow(browser,{attachKidsEnv,startGame,goNext,assert}) 
       assert(events.levels.length===2 && events.levels[1].success && events.levels[1].mistakes===1 && (await g.look()).fell==="111","Poprawka po błędzie: "+JSON.stringify(events.levels));
 
       // Kadr z innego filmu przeskakuje na obcą scenę i nie przeszkadza następnym.
-      const odd = BOARDS.find(b => b.chapter===1), stranger = odd.cards.findIndex(c => c.story!==odd.films[0].story);
+      const odd = byId(13), stranger = odd.cards.findIndex(c => c.story!==odd.films[0].story);
       await g.go(odd.id);
       const mixed = [stranger,...odd.good[0].slice(0,3)];
       await g.lay(mixed);
@@ -295,7 +301,7 @@ export async function filmFlow(browser,{attachKidsEnv,startGame,goNext,assert}) 
   async function fingers() {
     const ctx = await phone(360,740);
     try {
-      let g = await open(ctx,{raw:JSON.stringify({level:13,done:BOARDS.slice(0,12).map(b => b.id)})});
+      let g = await open(ctx,{raw:JSON.stringify({level:13,done:BOARDS.slice(0,15).map(b => b.id)})});
       const {page} = g, quiet = g.events.speaks.length;
       const picture = i => g.page.evaluate(n => document.querySelector('.frame[data-i="'+n+'"] canvas').toDataURL(),i);
       await page.clock.runFor(500);
@@ -466,17 +472,20 @@ export async function filmFlow(browser,{attachKidsEnv,startGame,goNext,assert}) 
       const old = {level:20,done:[1,2,3,4,5,6,7,8,9,10,11,12,14,15],hintsUsedByLevel:{13:1,20:2},round:{id:99,tape:[7],tries:"x"}};
       let g = await open(ctx,{raw:JSON.stringify(old)});
       const {page,events} = g;
-      assert(await g.level()===13 && await page.textContent("#hintBtn")==="💡1" && await page.evaluate(() => state.done.length)===14,"Dawny zapis zgubił zaliczenia albo podpowiedzi");
+      assert(await g.level()===77 && await page.textContent("#hintBtn")==="💡2" && await page.evaluate(() => state.done.length)===14,"Dawny zapis zgubił zaliczenia albo omija dołożone plansze");
       await g.tap("#lvlLabel");
       assert(await page.locator("#levels .won").count()===2,"Wybór nie pokazuje zaliczonych plansz");
       const starts = g.actions("level_start").length;
       await g.tap("#levels .here");
       assert(await page.isHidden("#picker") && g.actions("level_start").length===starts,"Wybór bieżącej planszy zaczyna ją od nowa");
       await g.tap("#lvlLabel");
+      await g.tap("#levels button:nth-child(4)");
+      assert(await g.level()===13 && await page.textContent("#hintBtn")==="💡1","Plansza 13 zapomniała zużytą podpowiedź");
+      await g.tap("#lvlLabel");
       for (let n=0;n<2;n++) await g.tap("#more");
       const heard = events.speaks.length;
       await g.tap("#levels button:last-child");
-      const two = BOARDS[await g.level()-1];
+      const two = byId(await g.level());
       assert(two.chapter===3 && g.said(heard).join()===g.lines.pl.two,"Wybór otworzył "+two.id+" i powiedział "+g.said(heard));
       await g.tap("#btnLang");
       assert(events.speaks.at(-1).lang==="en-US" && events.speaks.at(-1).text===g.lines.en.two,"Zmiana języka nie objęła celu");
@@ -537,7 +546,7 @@ export async function filmFlow(browser,{attachKidsEnv,startGame,goNext,assert}) 
     }
   }
 
-  const routes = [[0,12],[12,23],[23,34],[34,43],[43,52],[52,64],[64,76]].map(part => route(...part));
+  const routes = [[0,12],[12,25],[25,37],[37,46],[46,55],[55,67],[67,79]].map(part => route(...part));
   const parts = await Promise.allSettled([fingers(),bulb(),detours(),blunders(),welcome(),...routes]);
   const broken = parts.filter(part => part.status==="rejected").map(part => part.reason.message);
   assert(!broken.length,broken.join(" | "));

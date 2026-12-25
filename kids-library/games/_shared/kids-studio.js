@@ -724,6 +724,8 @@
   // Nic nie przełącza się samo.
   const EXIT_BUTTONS = ["#easier, #easierBtn, #easyBtn", "button:is(#lvlLabel, #btnLevels, #levels, #level, #levelBtn, #lvlBadge)"];
   const [EXIT_PL, EXIT_EN] = [window.KidsStudioPools.FIXED_PL, window.KidsStudioPools.FIXED_EN].map((pool) => pool[pool.length - 1]);
+  // Gra, która uczy angielskiego, chwali po angielsku, ale radzi w języku dziecka (`helpLang`).
+  const adviceInEnglish = () => (CFG.helpLang || CFG.lang) === "en-US";
   const stuck = {sandbox: false, touched: false, failed: 0, blocked: 0, told: false, btn: null, timer: 0};
 
   function closeExit() {
@@ -746,7 +748,7 @@
     }
     if (!stuck.btn || !say || stuck.told) return;
     stuck.told = true;
-    const en = CFG.lang === "en-US";
+    const en = adviceInEnglish();
     stuck.timer = setTimeout(() => cheerSay(en ? EXIT_EN : EXIT_PL, en ? "en-US" : "pl-PL", true), 600);
   }
 
@@ -835,7 +837,7 @@
         const told = stuck.told;
         offerExit(++stuck.blocked > 1);
         if (stuck.told !== told || CFG.ownHintLimitVoice || !KidsVoice.remind("hint_blocked:" + CFG.lang)) return res;
-        if (CFG.lang === "en-US") {
+        if (adviceInEnglish()) {
           cheerSay("No more hints for this level — now it is your turn!", "en-US", false);
         } else {
           const msg = CFG.gameId === "wyjedz-autkiem"

@@ -1,5 +1,6 @@
 // Szachy, Popraw Misia i Akademia Detektywa bez czytania: nowa zasada brzmi od razu, dotknięcie obok
 // dostaje odpowiedź, a po ostatnim skreśleniu widać następny krok. Prawdziwy dotyk, także stare zapisy.
+import {gentleCurve} from "./curve.mjs";
 
 // Co dziecko słyszy i widzi: zdania z podświetloną wtedy poszlaką i pulsującymi portretami, dźwięki, znaki na tablicy Misia.
 function senses() {
@@ -92,7 +93,7 @@ export async function cluesFlow(browser,{attachKidsEnv,startGame,goNext,assert})
   const OLD_CHESS = {curLevel:7, maxUnlocked:7, solved:[0,1,2,3,4,5,6], hintsUsedByLevel:{7:2}, best:{0:3,1:2}, courseSig:"36:130chjm"};
 
   // Nowa figura mówi, jak chodzi. Kropki i kołysanie przypominają to bez słów.
-  // Po planszy 4 idzie dziś kurs figur, więc dawne 5–8 otwiera z listy stary zapis.
+  // Każda figura zaczyna dziś własny rozdział, więc dawne plansze 2–8 otwiera z listy stary zapis.
   async function chess(state) {
     const g = await open("szachy-mario",{state}), {page,events,touch,wait} = g, lines = await page.evaluate(() => LINES.pl);
     const square = sq => '[data-sq="'+sq+'"]';
@@ -120,13 +121,14 @@ export async function cluesFlow(browser,{attachKidsEnv,startGame,goNext,assert})
     };
     await startGame(page);
     const ROUTES = [["rookGoal","a4 e4"],["bishop","c3 e1"],["queen","d4 d2 b2"],["knight","b3 d4 e2"],["pair","d2 e3 e3 e4 d3 c2 c2 b1"]];
-    if (state) await pick(5);
     for (const [i,[rule,route]] of ROUTES.entries()) {
-      if (i<4===!!state) continue;
-      const voice = texts(await g.heard()), nr = i+1;
+      const nr = i+1;
+      if (!i===!!state) continue;
+      if (state) await pick(nr);
+      const voice = texts(await g.heard());
       assert(voice.at(-1)===lines[rule] && voice.filter(text => text===lines[rule]).length===1,
         "Szachy "+nr+": zamiast zasady nowej figury lektor mówi "+JSON.stringify(voice.at(-1)));
-      assert(await page.locator("#grid .legal").count(),"Szachy "+nr+": nie widać, dokąd idzie nowa figura");
+      assert(rule==="pair" || await page.locator("#grid .legal").count(),"Szachy "+nr+": nie widać, dokąd idzie nowa figura");
       if (rule==="knight") {
         await touch(square("d4"));
         const wrong = await look("a1");
@@ -173,35 +175,70 @@ export async function cluesFlow(browser,{attachKidsEnv,startGame,goNext,assert})
     await g.page.locator('.p-btn[data-level="8"]').scrollIntoViewIfNeeded();
     await g.touch('.p-btn[data-level="8"]');
     await g.touch("#hintBtn");
-    const saved = JSON.parse(g.stateBox.raw);
-    assert(first==="5/108" && await g.page.textContent("#lvlLabel")==="80/108" && await g.page.textContent("#hintBtn")==="💡0" && g.actions("hint_blocked").length===1
+    const saved = JSON.parse(g.stateBox.raw), [gap,place] = await g.page.evaluate(() => [PATH.findIndex(id => id>6)+1+"/"+PATH.length,stepOf(7)+1+"/"+PATH.length]);
+    assert(first===gap && await g.page.textContent("#lvlLabel")===place && await g.page.textContent("#hintBtn")==="💡0" && g.actions("hint_blocked").length===1
       && saved.solved.join()==="0,1,2,3,4,5,6" && saved.best[1]===2,"Szachy: stary zapis zgubił postęp albo podpowiedzi "+g.stateBox.raw);
     await g.close();
   }
 
-  // Rozwiązanie lekcji z samego opisu, bez sprawdzania z gry.
-  function lessonAnswer({type,start,total,unit,goal,first,jump,driver,direction,star,walls}) {
-    if (type==="scale") return [1,2,3,4,5].filter(a => total-a>0 && total-a<6).map(a => [a,total-a])[0];
-    if (type==="pattern") return start.map((_,i) => unit[i%unit.length]);
-    if (type==="word") return goal;
-    if (type==="clock") return start.map((_,i) => (first+jump*(i+1)-1)%12+1);
-    // Sąsiednie koła kręcą się przeciwnie, licząc od napędzanego.
-    if (type==="gear") return start.map((_,i) => (Math.abs((i<driver ? i : i+1)-driver)%2 ? -1 : 1)*direction);
-    for (let code=0; code<4**start.length; code++) {
-      const program = start.map((_,i) => Math.floor(code/4**i)%4);
+  // Czy układ rozwiązuje lekcję: z samego opisu, bez sprawdzania z gry.
+  function solves({type,start,total,unit,goal,first,jump,driver,direction,star,walls},values) {
+    if (type==="scale") return values[0]+values[1]===total;
+    if (type==="robot") {
       let x = 0, y = 2;
-      const safe = program.every(way => {
+      return values.every(way => {
         x += [0,1,0,-1][way];
         y += [-1,0,1,0][way];
         return x>=0 && x<4 && y>=0 && y<3 && !walls.some(([a,b]) => a===x && b===y);
-      });
-      if (safe && x===star[0] && y===star[1]) return program;
+      }) && x===star[0] && y===star[1];
+    }
+    const only = {pattern:i => unit[i%unit.length], word:i => goal[i], clock:i => (first+jump*(i+1)-1)%12+1,
+      // Sąsiednie koła kręcą się przeciwnie, licząc od napędzanego.
+      gear:i => (Math.abs((i<driver ? i : i+1)-driver)%2 ? -1 : 1)*direction}[type];
+    return values.every((v,i) => v===only(i));
+  }
+  const changes = ({start},values) => values.filter((v,i) => v!==start[i]).length;
+  // Wszystkie rozwiązania, od najbliższego temu, co ułożył Miś. Zero zmian znaczy, że Miś ma rację.
+  const answers = lesson => Array.from({length:lesson.choices.length**lesson.start.length},(_,code) =>
+    lesson.start.map((_,i) => lesson.choices[Math.floor(code/lesson.choices.length**i)%lesson.choices.length]))
+    .filter(values => solves(lesson,values)).sort((a,b) => changes(lesson,a)-changes(lesson,b));
+  // Trasa Misia i jego lekcje, prosto z gry.
+  const teddy = (async () => {
+    const g = await open("popraw-misia");
+    const data = await g.page.evaluate(() => ({chapters:CHAPTERS.map(([,ids]) => ids), lessons:Object.fromEntries(CHAPTERS.flatMap(([,ids]) => ids).map(id => [id,lesson(id,"pl")]))}));
+    await g.close();
+    return data;
+  })();
+  // „Dlaczego?” dochodzi po pierwszym rozdziale, a przy nowym rodzaju zadania od jego drugiej lekcji.
+  const asksWhy = (chapters,lessons,id) => {
+    const route = chapters.flat(), step = route.indexOf(id);
+    return step>=chapters[0].length && route.slice(0,step).some(n => lessons[n].type===lessons[id].type);
+  };
+  async function bearCurve() {
+    const {chapters,lessons} = await teddy, route = chapters.flat(), errors = id => changes(lessons[id],answers(lessons[id])[0]);
+    // „Dlaczego?” i zegary wracają w następnych rozdziałach, więc na początek wystarczają im dwie plansze.
+    // Kciuk „Miś ma rację” jest czynny od pierwszej lekcji, więc nie liczy się jako nowość.
+    gentleCurve(assert,"miś",chapters,{uses:id => {
+      const p = lessons[id];
+      return [p.type, asksWhy(chapters,lessons,id) && "dlaczego", p.type==="clock" && p.first+p.jump*p.start.length>12 && "przez dwunastą"];
+    }, fewer:{"dlaczego":2,"clock":2}});
+    assert(route.length===24 && new Set(route).size===24,"Trasa Misia: "+route);
+    for (const type of new Set(route.map(id => lessons[id].type))) {
+      const [first,...rest] = route.filter(id => lessons[id].type===type);
+      assert(errors(first)===1 && rest.every(id => lessons[id].start.length>=lessons[first].start.length),"Miś, pierwsza lekcja rodzaju "+type+" ("+first+") nie jest najprostsza");
+    }
+    // Od 5. kroku ocenianej lekcji nie wygra ani sam kciuk, ani losowy układ. Jednej strzałki z trzech gra nie ocenia.
+    for (const id of route.slice(4)) {
+      const {start,choices,practice} = lessons[id], luck = answers(lessons[id]).length/choices.length**start.length;
+      assert(errors(id) || asksWhy(chapters,lessons,id),"Miś, lekcja "+id+": wystarcza kciuk");
+      assert(luck<.3===!practice,"Miś, lekcja "+id+": losowy układ trafia raz na "+Math.round(1/luck)+", a ocena jest "+(practice ? "wyłączona" : "włączona"));
     }
   }
   // Popraw Misia: z liczbą w ręku świeci to, co da się zmienić, a tablica zawsze odpowiada.
+  // `from` i `to` to kroki trasy.
   async function bear(from,to) {
-    const done = Array.from({length:from-1},(_,i) => i+1);
-    const g = await open("popraw-misia",{state:from>1 ? {level:from, done} : undefined}), {page,events,touch,wait,skip} = g;
+    const {chapters,lessons} = await teddy, route = chapters.flat();
+    const g = await open("popraw-misia",{state:from>1 ? {level:route[from-1], done:route.slice(0,from-1)} : undefined}), {page,events,touch,wait,skip} = g;
     await startGame(page);
     const glowing = () => page.evaluate(() => [...document.querySelectorAll("#targets button")].filter(b => getComputedStyle(b).animationName!=="none").length);
     const look = () => page.evaluate(() => ({values:values.join(), moves, sounds, marks:marks.length, scene:document.querySelector("#scene").toDataURL()}));
@@ -244,12 +281,17 @@ export async function cluesFlow(browser,{attachKidsEnv,startGame,goNext,assert})
       await skip(3000);
       const [win] = events.levels;
       assert(win?.success && !win.mistakes && win.moves===2,"Miś 1: 2 i 3 mają zrównoważyć piątkę "+JSON.stringify(events.levels));
+      await g.heard();
       await goNext(page,"#actions .forward");
     }
 
     for (let n=Math.max(from,2); n<=to; n++) {
-      const lesson = await page.evaluate(() => ({...p, level})), goal = lessonAnswer(lesson), count = lesson.start.length;
-      assert(lesson.level===n && goal?.length===count,"Miś "+n+": otwarta lekcja "+lesson.level+", rozwiązanie "+goal);
+      const lesson = await page.evaluate(() => ({...p, level})), [goal] = answers(lesson), count = lesson.start.length;
+      const opens = chapters.some(ids => ids[0]===lesson.level), begun = g.actions("level_start").at(-1);
+      assert(lesson.level===route[n-1] && goal?.length===count,"Miś "+n+": otwarta lekcja "+lesson.level+", rozwiązanie "+goal);
+      assert(begun.level===lesson.level && begun.step===n && await page.textContent("#levels")==="▦ "+n+"/"+route.length,"Miś "+n+": krok w dzienniku i na ekranie "+JSON.stringify(begun));
+      const voice = texts(await g.heard());
+      assert(voice.length===1 && voice[0]===await page.textContent("#say"),"Miś "+n+": na początku lektor mówi "+JSON.stringify(voice));
       await wait(50);
       await page.locator("#tray [data-value]").first().tap();
       assert(await glowing()===count,"Miś "+n+": świeci "+await glowing()+" z "+count);
@@ -262,7 +304,7 @@ export async function cluesFlow(browser,{attachKidsEnv,startGame,goNext,assert})
       });
       await beside("obok w lekcji "+n,() => touch(free));
       await page.locator("#tray .chosen").tap();
-      assert(await glowing()===(n<=2 ? count : 0),"Miś "+n+": poświata bez liczby w ręku");
+      assert(await glowing()===(opens ? count : 0),"Miś "+n+": poświata bez liczby w ręku");
       const put = async values => {
         const now = await page.evaluate(() => [...values]);
         for (const [i,v] of values.entries()) if (v!==now[i]) {
@@ -271,34 +313,59 @@ export async function cluesFlow(browser,{attachKidsEnv,startGame,goNext,assert})
           await touch("#targets button:nth-child("+(i+1)+")");
         }
       };
-      const wrongFirst = lesson.type==="scale";
-      if (wrongFirst) {
+      // Zły układ najpierw: waga pokazuje, która strona jest cięższa, a kciuk pod błędną lekcją nie wygrywa.
+      const wrongFirst = lesson.type==="scale" || changes(lesson,goal)>0;
+      if (lesson.type==="scale") {
         // Po sprawdzeniu zostaje znak, która strona jest cięższa. Znak zapytania nie wraca po zmianie.
         await put([5,5]);
         await touch("#check");
         await skip(3000);
         assert((await page.evaluate(() => marks)).at(-4).text==="<","Miś "+n+": po sprawdzeniu brak znaku na wadze");
+      } else if (wrongFirst) {
+        await touch("#right");
+        await skip(4000);
+        assert(g.actions("mistake").at(-1)?.level===lesson.level && !events.levels.some(l => l.level===lesson.level),"Miś "+n+": kciuk wygrywa lekcję z błędem");
       }
       await put(goal);
       await wait(50);
       assert(!await page.evaluate(() => marks.some(mark => mark.text==="?")),"Miś "+n+": wrócił znak zapytania");
-      await touch(goal.join()===lesson.start.join() ? "#right" : "#check");
+      await touch(changes(lesson,goal) ? "#check" : "#right");
       await skip(4000);
-      if (n>=6) await touch("#tray .bubble:nth-child("+(1+await page.evaluate(() => why.order.indexOf(0)))+")");
+      const bubbles = await page.locator("#tray .bubble").count();
+      assert(bubbles===(asksWhy(chapters,lessons,lesson.level) ? 3 : 0),"Miś "+n+": po rozwiązaniu jest "+bubbles+" dymków „Dlaczego?”");
+      if (bubbles) {
+        const pictures = await page.evaluate(() => [...document.querySelectorAll("#tray canvas")].map(c => c.toDataURL()));
+        assert(new Set(pictures).size===3,"Miś "+n+": dwa dymki „Dlaczego?” wyglądają tak samo");
+        await touch("#tray .bubble:nth-child("+(1+await page.evaluate(() => why.order.indexOf(0)))+")");
+      }
       const win = events.levels.at(-1);
-      assert(win?.success && win.level===n && win.mistakes===Number(wrongFirst),"Miś "+n+": lekcja nie kończy się poprawnym rozwiązaniem "+JSON.stringify(win));
+      assert(win?.success && win.level===lesson.level && win.mistakes===Number(wrongFirst),"Miś "+n+": lekcja nie kończy się poprawnym rozwiązaniem "+JSON.stringify(win));
+      await g.heard();
       if (n<to) await goNext(page,"#actions .forward");
     }
     await g.close();
   }
+  // Zapis sprzed ułożenia lekcji rozdziałami: zaliczenia i podpowiedzi zostają przy swoich lekcjach, a gra zaczyna od pierwszej niezaliczonej na trasie.
   async function oldBear() {
-    const g = await open("popraw-misia",{width:840, height:385, state:{lang:"pl", level:4, done:[1,2,3], used:{2:1,4:2}, courseSig:"18:16bkqnx"}});
-    await startGame(g.page);
-    await g.touch("#hintBtn");
-    const saved = JSON.parse(g.stateBox.raw);
-    assert(await g.page.textContent("#levels")==="▦ 4/18" && await g.page.textContent("#count")==="★ 3/18" && await g.page.textContent("#hintBtn")==="💡0"
-      && g.actions("hint_blocked").length===1 && saved.done.join()==="1,2,3" && saved.used[4]===2,"Miś: stary zapis zgubił postęp albo podpowiedzi "+g.stateBox.raw);
-    await g.close();
+    const route = (await teddy).chapters.flat(), old = {lang:"pl", level:7, done:[1,2,3,4,5,6], used:{2:1,4:2}, hintsAtWin:{2:1,4:2}, courseSig:"18:16bkqnx"};
+    for (const [width,height] of [[411,840],[360,740],[840,385]]) {
+      const g = await open("popraw-misia",{width, height, state:old}), {page} = g, size = width+"×"+height, start = route.find(id => !old.done.includes(id));
+      await startGame(page);
+      const at = async id => "▦ "+(route.indexOf(id)+1)+"/24★ 6/24"===await page.textContent("#levels")+await page.textContent("#count");
+      assert(await at(start) && await page.textContent("#hintBtn")==="💡2",size+", Miś: stary zapis otwiera "+await page.textContent("#levels"));
+      await g.touch("#levels");
+      const list = await page.evaluate(() => [...document.querySelectorAll("#grid button")].map(b => {
+        const r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===b;
+        return {done:b.matches(".done"), open:!b.disabled && hit && r.width>=44 && r.height>=44 && r.x>=0 && r.right<=innerWidth && r.bottom<=innerHeight && !(r.x<68 && r.y<56)};
+      }));
+      assert(list.length===24 && list.every((b,i) => b.open && b.done===old.done.includes(route[i])),size+", Miś: lista po starym zapisie "+JSON.stringify(list));
+      await g.touch("#grid button >> nth="+route.indexOf(4));
+      await g.touch("#hintBtn");
+      const saved = JSON.parse(g.stateBox.raw);
+      assert(await at(4) && await page.textContent("#hintBtn")==="💡0" && g.actions("hint_blocked").length===1 && saved.done.join()===old.done.join() && saved.used[4]===2,
+        size+", Miś: stary zapis zgubił postęp albo podpowiedzi "+g.stateBox.raw);
+      await g.close();
+    }
   }
 
   // Kto pasuje, widać na portretach: kolor szalika, czapka, okulary, gwiazdka. Słowa poszlaki mówią, czego szukać.
@@ -325,9 +392,9 @@ export async function cluesFlow(browser,{attachKidsEnv,startGame,goNext,assert})
     }
   }
   // Cała droga przez 12 spraw z postaciami: skreślenie niepasujących samo prowadzi do wskazania.
-  // Sprawy ze świadkiem (19–42) są już zaliczone, więc trasa je omija. Sprawdza je witness_flow.mjs.
+  // Dalsze sprawy, ze świadkiem i ze skarbami, sprawdza witness_flow.mjs.
   async function detective() {
-    const g = await open("akademia-detektywa",{state:{solved:Array.from({length:24},(_,i) => i+19)}}), {page,events,touch,wait} = g, lines = await page.evaluate(() => LINES.pl);
+    const g = await open("akademia-detektywa"), {page,events,touch,wait} = g, lines = await page.evaluate(() => LINES.pl);
     assert(texts(await g.heard()).join()===lines.cookie,"Akademia: na karcie ma być samo pytanie");
     await wait(9000);
     assert(!(await g.heard()).length,"Akademia: poszlaki brzmią, zanim widać planszę");
@@ -405,7 +472,7 @@ export async function cluesFlow(browser,{attachKidsEnv,startGame,goNext,assert})
     await touch("#lvlLabel");
     await wait(15_000);
     assert(!texts(await g.heard()).includes(lines.glasses),"Akademia: poszlaki brzmią pod listą spraw");
-    await touch("#levels button:first-child");
+    await touch("#levels button >> nth=0");
     await wait(15_000);
     assert(!(await g.heard()).length,"Akademia: oprowadzanie drugi raz w tej samej sprawie");
     await g.close();
@@ -413,19 +480,19 @@ export async function cluesFlow(browser,{attachKidsEnv,startGame,goNext,assert})
   async function oldCase() {
     const g = await open("akademia-detektywa",{width:840, height:385, state:{level:5, lang:"pl", solved:[1,2,3,4], hints:{3:1,5:2}, courseSig:"18:16bkqnx"}});
     await startGame(g.page);
-    // Sprawa 5 jest teraz dziesiąta na trasie.
+    const at = await g.page.evaluate(() => ROUTE.indexOf(5));
     await g.touch("#lvlLabel");
-    await g.touch("#levels button:nth-child(10)");
+    await g.touch("#levels button >> nth="+at);
     await g.touch("#hintBtn");
     const saved = JSON.parse(g.stateBox.raw);
-    assert(saved.level===5 && (await g.page.textContent("#lvlLabel")).trim()==="10" && await g.page.textContent("#hintBtn")==="💡0" && g.actions("hint_blocked").length===1
+    assert(saved.level===5 && (await g.page.textContent("#lvlLabel")).trim()===String(at+1) && await g.page.textContent("#hintBtn")==="💡0" && g.actions("hint_blocked").length===1
       && saved.solved.join()==="1,2,3,4" && saved.hints[5]===2,"Akademia: stary zapis zgubił postęp albo podpowiedzi "+g.stateBox.raw);
     await g.close();
   }
 
   const problems = [];
-  await Promise.all([chess(),chess(OLD_CHESS),oldChess(),bear(1,6),bear(7,13),bear(14,18),oldBear(),detective(),mistaken(),oldCase()]
+  await Promise.all([chess(),chess(OLD_CHESS),oldChess(),bearCurve(),bear(1,8),bear(9,16),bear(17,24),oldBear(),detective(),mistaken(),oldCase()]
     .map(part => part.catch(error => problems.push(String(error.message).split("\n")[0]))));
   assert(!problems.length,"\n    "+problems.join("\n    "));
-  return "szachy 1–5 i 8, 18 lekcji Misia, 12 spraw, 3 stare zapisy";
+  return "szachy 1–5 i 8, łagodna trasa i 24 lekcje Misia, 12 spraw, 3 stare zapisy";
 }

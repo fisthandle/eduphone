@@ -35,10 +35,13 @@ dialog{margin:60px auto auto}
 dialog::backdrop{background:#102f40a6}
 h2{font-size:19px;margin:0 0 7px}
 #safety{font-size:14px;color:#753610;background:#ffedc8;width:100%;margin-bottom:8px}
-#legend,#grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
-#legend button,#grid button{font-size:13px;padding:4px 1px;line-height:1.15;overflow-wrap:anywhere;min-width:0}
-#legend b,#grid b{display:block;font-size:19px}
-#grid button:last-child{grid-column:span 4}
+#legend{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#legend button{font-size:13px;padding:4px 1px;line-height:1.15;overflow-wrap:anywhere;min-width:0}
+#legend b{display:block;font-size:19px}
+#grid{display:flex;flex-wrap:wrap;gap:7px}
+.chapter{flex:1;display:flex;align-items:center;gap:5px;padding:4px;border-radius:15px;background:#eadfc4}
+.chapter span{font-size:20px}
+.chapter button{flex:1;font-size:15px;padding:4px;white-space:nowrap}
 footer{padding:10px 0 3px}
 footer button{flex:1}
 @media(max-width:385px){header{gap:4px}header button{padding:3px}#levels{font-size:14px}}
@@ -48,17 +51,18 @@ footer button{flex:1}
  section{gap:9px;flex-direction:column}
  #say{font-size:16px;flex-direction:column;justify-content:center;text-align:center;flex:0 1 auto}
  #next{max-width:none}
- #legend,#grid{grid-template-columns:repeat(7,minmax(0,1fr))}
- #grid button:last-child{grid-column:auto}
+ #legend{grid-template-columns:repeat(7,minmax(0,1fr))}
+ #grid{gap:5px}
+ .chapter{padding:2px 4px}
  dialog{max-width:min(94vw,700px);padding:9px;margin-left:max(70px,calc(50vw - 350px));width:calc(100vw - 82px)}
- #legend button,#grid button{font-size:12px}
+ #legend button{font-size:12px}
 }
 </style>
 </head>
 <body>
 <main>
 <header>
- <button id="levels">1/17</button>
+ <button id="levels"></button>
  <button id="lang">PL</button>
  <button id="hint">💡2</button>
  <button id="reset">↺</button>
@@ -145,6 +149,8 @@ const LINES = {
     m15_intro: "Rozdziel trzy ładunki. Puszki do zielonej skrzyni, silnik do pomarańczowej. Zostaw śruby.",
     m16_intro: "Ocal trzy ładunki z taśmy! Rozdziel puszki i silnik. Pilnuj ciepła i omijaj śruby.",
     m17_intro: "Twoje złomowisko! Dotykaj przedmiotu, żeby go zmienić. Badaj siłę i ciepło.",
+    m19_intro: "Przenieś ładunek do skrzyni!",
+    m28_intro: "Złap ładunek, gdy przejeżdża pod magnesem!",
     bolt: "Stalowa śruba. Czy podskoczy?",
     wood: "Drewniany klocek. Czy podskoczy?",
     iron: "Żelazny krążek. Czy podskoczy?",
@@ -178,8 +184,9 @@ const LINES = {
     guess: "Lewy kosz oznacza, że przedmiot podskoczy. Prawy, że zostanie na ziemi. Najpierw zgadnij.",
     poles: "Takie same bieguny się odpychają, różne się przyciągają. Spójrz na końce blisko siebie.",
     crane: "Przeciągaj magnes w górę i na boki. Dotknij go bez przesuwania, by włączyć lub wyłączyć prąd.",
-    coil: "Dotykaj plusa lub minusa na miedzianym drucie. Więcej zwojów to dłuższy drut i większy opór.",
-    cells: "Dotknij miejsca na baterię, żeby ją włożyć lub wyjąć. Większy prąd szybciej grzeje drut.",
+    coil: "Dotykaj plusa lub minusa na miedzianym drucie. Więcej zwojów to mocniejszy magnes.",
+    cells: "Dotknij miejsca na baterię, żeby ją włożyć lub wyjąć. Więcej baterii to mocniejszy magnes.",
+    warm: "Dużo baterii szybko rozgrzewa drut. Może wystarczy mniej?",
     heat: "Więcej zwojów przy mniejszej liczbie baterii może dać mocne pole i chłodniejszy drut.",
     fine: "Pole słabnie z odległością. Ustaw magnes tuż nad puszką i sprawdź, kiedy śruby zostaną na dole.",
     timing: "Ustaw magnes na drodze stali. Dotknij błyskawicy, gdy stal jest pod nim.",
@@ -207,6 +214,8 @@ const LINES = {
     m15_intro: "Cans in green, engine in orange. Leave the bolts.",
     m16_intro: "Sort the moving cans and engine. Avoid bolts and overheating!",
     m17_intro: "Your yard! Tap the object to change it. Explore strength and heat.",
+    m19_intro: "Move the load into the box!",
+    m28_intro: "Catch the load as it passes under the magnet!",
     bolt: "A steel bolt. Will it jump?",
     wood: "A wooden block. Will it jump?",
     iron: "An iron disc. Will it jump?",
@@ -240,8 +249,9 @@ const LINES = {
     guess: "The left box means it will jump. The right means it will stay down. Guess first.",
     poles: "Like poles push apart, different poles pull together. Look at the ends closest together.",
     crane: "Drag the magnet up and sideways. Tap without moving to switch the power on or off.",
-    coil: "Tap plus or minus on the copper wire. More turns mean longer wire and more resistance.",
-    cells: "Tap a battery slot to add or remove a cell. More current heats the wire faster.",
+    coil: "Tap plus or minus on the copper wire. More turns make a stronger magnet.",
+    cells: "Tap a battery slot to add or remove a battery. More batteries make a stronger magnet.",
+    warm: "Lots of batteries heat the wire fast. Maybe fewer will do?",
     heat: "More turns with fewer cells can give a strong field and a cooler wire.",
     fine: "The field fades with distance. Get close to the can and see when the bolts stay down.",
     timing: "Place the magnet in the path of the steel. Tap the bolt when the steel is under it.",
@@ -256,33 +266,74 @@ const $ = id => document.getElementById(id);
 const canvas=$('scene'), backdrop=document.createElement('canvas');
 const sceneContext=canvas.getContext('2d',{alpha:false});
 let ctx=sceneContext;
-const names = [
-  ['Co skoczy?', 'What jumps?'], ['Metale', 'Metals'], ['Wagonik','Cart'], ['Za szybą','Glass'],
-  ['Dźwig','Crane'], ['Mur','Wall'], ['Maska','Hood'], ['Gorący drut','Hot wire'],
-  ['Bez śrub','No bolts'], ['Klucze','Keys'], ['Taśma','Belt'], ['Dwa ciężary','Two sizes'],
-  ['Nad murem','High wall'], ['Dzwonek','Bell'], ['Skrzynie','Boxes'], ['Mistrz','Master'],
-  ['🛠 Wolne złomowisko','🛠 Free scrapyard']
-];
 // Minimum field for lift (relative units). For fixed pole area F ∝ B².
 // The load includes the effect of mass, shape and contact area.
 const loads = {
   bolt:['Stal','Steel',1.64], iron:['Żelazo','Iron',1], nickel:['Nikiel','Nickel',1],
   wood:['Drewno','Wood',Infinity], plastic:['Plastik','Plastic',Infinity],
   alu:['Aluminium','Aluminium',Infinity], copper:['Miedź','Copper',Infinity],
-  beam:['Belka','Beam',.72], plate:['Maska','Hood',1.44], can:['Puszka','Can',1.53],
-  car:['Wrak','Wreck',3], motor:['Silnik','Engine',3.65], key:['Klucze','Keys',1.85], block:['Blok','Block',3.65]
+  beam:['Belka','Beam',.72], plate:['Maska','Hood',1.4], can:['Puszka','Can',1.53],
+  car:['Wrak','Wreck',2.5], motor:['Silnik','Engine',3.65], key:['Klucze','Keys',1.85], block:['Blok','Block',3.65],
+  pot:['Garnek','Pot',1.5], bike:['Rower','Bike',1.5], washer:['Pralka','Washer',2.5]
 };
+// Numer planszy zostaje na zawsze, bo pod nim są zaliczenia i zużyte podpowiedzi. Kolejność ustala CHAPTERS.
+//   queue: ładunki po kolei; x i mx: gdzie leży ładunek i gdzie czeka magnes; turns i cells: zwoje i baterie na początku
+//   tools: co dziecko zmienia na pulpicie, a bez tools pulpitu nie ma; cool: drut jeszcze się nie grzeje; fast: lżejszy dźwig
+//   wall: gdzie stoi mur i jak wysoko unieść ładunek; bolts: śruby obok puszki; deep: stal pod aluminium; split: dwie skrzynie
+//   like: plansza z tym samym poleceniem; clue: obie podpowiedzi po kolei; show: nowa rzecz, która zaprasza do dotknięcia
+const both=['coil','cells'], rubbish=['alu','copper','plastic'];
 const missions = {
-  1:['bolt','wood','plastic'],2:['alu','iron','nickel','copper'],
-  5:['beam'],6:['beam'],7:['plate'],8:['motor'],9:['can'],10:['key'],
-  11:['can','can'],12:['can','motor'],13:['block'],
-  15:['can','motor','can'],16:['can','motor','can'],17:['car','can','motor','alu','copper','bolt','wood','key']
+  1:{name:['Co skoczy?','What jumps?'],sort:true,queue:['bolt','wood','plastic']},
+  2:{name:['Metale','Metals'],sort:true,queue:['alu','iron','nickel','copper']},
+  3:{name:['Wagonik','Cart'],track:[false,true,true],push:[true,false,true]},
+  4:{name:['Za szybą','Glass'],reverse:true,track:[true,false,false,true],push:[false,true,false,true]},
+  5:{name:['Dźwig','Crane'],queue:['beam'],mx:.49,fast:true},
+  6:{name:['Mur','Wall'],queue:['beam'],mx:.30,fast:true,wall:[.49,.52]},
+  7:{name:['Maska','Hood'],queue:['plate'],tools:both,fast:true,clue:['coil','cells'],practice:true},
+  8:{name:['Gorący drut','Hot wire'],queue:['motor'],tools:both,cells:4,clue:['coil','heat']},
+  9:{name:['Bez śrub','No bolts'],queue:['can'],tools:both,turns:3,cells:2,x:.26,bolts:true,clue:['fine','cells']},
+  10:{name:['Klucze','Keys'],queue:['key'],tools:both,turns:3,deep:true,clue:['coil','heat']},
+  11:{name:['Taśma','Belt'],queue:['can','can'],tools:both,turns:3,belt:{speed:.055,end:.625,other:['alu']}},
+  12:{name:['Dwa ciężary','Two sizes'],queue:['can','motor'],tools:both,turns:3,bolts:true,belt:{speed:.074,end:.625,other:rubbish}},
+  13:{name:['Nad murem','High wall'],queue:['block'],tools:both,turns:3,wall:[.54,.86],belt:{speed:.066,end:.40,other:rubbish}},
+  14:{name:['Dzwonek','Bell'],bell:true},
+  15:{name:['Skrzynie','Boxes'],queue:['can','motor','can'],tools:both,turns:3,x:[.21,.34,.255],bolts:true,split:true},
+  16:{name:['Mistrz','Master'],queue:['can','motor','can'],tools:both,turns:3,bolts:true,split:true,belt:{speed:.074,end:.505,other:rubbish}},
+  17:{name:['🛠 Wolne złomowisko','🛠 Free scrapyard'],queue:['car','can','motor','alu','copper','bolt','wood','key'],tools:both,turns:3},
+  18:{name:['Dwa magnesy','Two magnets'],like:3,track:[true,true],push:[true,false],practice:true},
+  19:{name:['Wrak w górę','Up it goes'],queue:['car'],turns:3,cells:2,fast:true,show:'magnet',practice:true},
+  20:{name:['Druga bateria','Second battery'],like:19,queue:['pot'],tools:['cells'],cool:true,fast:true,clue:['cells','crane'],show:'cells',practice:true},
+  21:{name:['Pralka','Washer'],like:6,queue:['washer'],tools:['cells'],cool:true,fast:true,wall:[.49,.52],clue:['cells','crane'],practice:true},
+  22:{name:['Ciepły drut','Warm wire'],like:19,queue:['bike'],tools:['cells'],cells:2,x:.36,mx:.36,clue:['warm','crane'],practice:true},
+  23:{name:['Za dużo baterii','Too many batteries'],like:6,queue:['pot'],tools:['cells'],cells:4,x:.27,mx:.27,wall:[.54,.70],clue:['cells','warm']},
+  24:{name:['Więcej zwojów','More turns'],like:19,queue:['car'],tools:['coil'],cells:2,fast:true,clue:['coil','crane'],show:'coil',practice:true},
+  25:{name:['Zwój za baterię','Turns for cells'],like:19,queue:['washer'],tools:both,cells:3,clue:['coil','heat']},
+  26:{name:['Śruby skaczą','Jumping bolts'],like:9,queue:['can'],tools:['cells'],cells:3,fast:true,x:.26,mx:.26,bolts:true,clue:['cells','fine'],practice:true},
+  27:{name:['Przez aluminium','Through aluminium'],like:19,queue:['key'],turns:4,cells:3,deep:true,practice:true},
+  28:{name:['Rower na taśmie','Bike on the belt'],queue:['bike'],turns:3,cells:3,mx:.17,fast:true,belt:{speed:.045,end:.625,other:[]},practice:true},
+  29:{name:['Raz słabo, raz mocno','Weak, then strong'],like:12,queue:['can','motor'],tools:both,turns:3,x:.26,mx:.26,bolts:true}
 };
+const CHAPTERS = [
+  ['🔩',[1,2]],       // co skoczy do magnesu
+  ['🚃',[18,3,4]],    // bieguny
+  ['🏗️',[19,5]],      // dźwig
+  ['🧱',[6]],         // ładunek nad murem
+  ['🔋',[20,21]],     // więcej baterii
+  ['🌡️',[22,23]],     // za dużo baterii grzeje drut
+  ['🌀',[24,7,25,8]], // zwoje zamiast baterii
+  ['📎',[26,9]],      // za mocno: skaczą też śruby
+  ['🔑',[27,10]],     // przez aluminium
+  ['⏩',[28,11,13]],  // taśma
+  ['⚖️',[29,12]],     // każdy ładunek potrzebuje innej siły
+  ['📦',[15,16]],     // dwie skrzynie
+  ['🔔',[14]]
+];
+const PATH=CHAPTERS.flatMap(([,ids])=>ids), LAB=17;
+const stepOf=n=>PATH.indexOf(n)+1;
 const saved=KB.load() || {};
-const done=new Set((Array.isArray(saved.done)?saved.done:[]).filter(n=>Number.isInteger(n)&&n>=1&&n<=16));
+const done=new Set((Array.isArray(saved.done)?saved.done:[]).filter(n=>PATH.includes(n)));
 const hints=saved.hints || {};
-const flow=KidsFlow.create({max:17,kind:'mission'});
-const course=KidsCourse.track(saved,16,done);
+const course=KidsCourse.track(saved,PATH,done);
 const guard=KidsAdaptive.createConfidenceGuard();
 const MAX_HINTS=2;
 let lang=saved.lang==='en'?'en':'pl', level, s, drag, ghost, W, H, clock=0;
@@ -290,25 +341,29 @@ const choose=(pl,en)=>lang==='pl'?pl:en;
 const nameOf=pair=>choose(...pair);
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
 const approach=(v,t,d)=>v+clamp(t-v,-d,d);
-const sort=()=>level<=2;
-const poles=()=>level===3||level===4;
-const belt=()=>[11,12,13,16].includes(level);
-const split=()=>level===15||level===16;
-const sandbox=()=>level===17;
-const selective=()=>s.item==='can' && [9,12,15,16].includes(level);
-const wall=()=>level===6||level===13;
+const board=()=>missions[level];
+const sort=()=>board().sort;
+const poles=()=>board().track;
+const bell=()=>board().bell;
+const belt=()=>board().belt;
+const split=()=>board().split;
+const wall=()=>board().wall;
+const panel=()=>board().tools;
+const heats=()=>panel()&&!board().cool;
+const sandbox=()=>level===LAB;
+const selective=()=>board().bolts&&s.item==='can';
 const paused=()=>$('helpOverlay').open||$('pickerOverlay').open||document.hidden;
-const intro=()=>'m'+level+'_intro';
-const floor=()=>H-(level>=7&&level!==14?106:28);
+const intro=()=>'m'+(board().like||level)+'_intro';
+const floor=()=>H-(panel()?106:28);
 const highY=()=>47;
 const lowY=()=>floor()-82;
 const magnetY=()=>lowY()-s.height*(lowY()-highY());
 const boxX=heavy=>split()?(heavy?.885:.645):.85;
 const goal=()=>boxX(s.item==='motor');
-const beltEnd=()=>split()?.505:level===13?.40:.625;
-const obstacle=()=>level===13?.54:.49;
-const clearance=()=>level===13?.86:.52;
-const circuit=()=>s.on && (level!==14 || (s.closed && s.parts.every(Boolean)));
+const beltEnd=()=>belt().end;
+const obstacle=()=>wall()[0];
+const clearance=()=>wall()[1];
+const circuit=()=>s.on && (!bell() || (s.closed && s.parts.every(Boolean)));
 function save(){
   KB.save({lang,level,courseSig:saved.courseSig,hints,hintsAtWin:saved.hintsAtWin,done:[...done]});
 }
@@ -334,7 +389,6 @@ function log(action,detail={}){
 function report(success){
   const helpUsed=KidsHints.finish(saved,level,s.hints,success);
   KB.logLevel(level,success,s.misses,helpUsed,s.moves,s.elapsed);
-  return helpUsed;
 }
 function remind(key){ say(key,KidsVoice.remind(LINES[lang][key])); }
 function mistake(key){
@@ -343,7 +397,7 @@ function mistake(key){
     s.assist=true;
     log('adapt',{reason:'guided_retry'});
   }
-  log('miss',{reason:key});
+  log('miss',{reason:key,failed:true});
   remind(key);
 }
 function win(){
@@ -352,17 +406,17 @@ function win(){
   s.on=false;
   guard.recordWin();
   done.add(level);
-  const helpUsed=report(true);
+  report(true);
   save();
-  KB.report(done.size,done.size===16);
-  const flowLevel=flow.record({level,success:true,mistakes:s.misses,hints:helpUsed,timeSec:s.elapsed}).level;
-  s.next=course.next(level) ?? flowLevel;
-  say(level===14?'bell':'win',level===14 || KidsVoice.praise());
+  KB.report(done.size,done.size===PATH.length);
+  s.next=course.next(level) ?? PATH[stepOf(level)] ?? LAB;
+  say(bell()?'bell':'win',bell() || KidsVoice.praise());
   sync();
 }
 function spawn(){
+  const {x=.17}=board();
   s.item=s.queue[s.index];
-  s.x=belt()?-.18:level===15?[.21,.34,.255][s.index]:level===9?.26:.17;
+  s.x=belt()?-.18:x[s.index]??x;
   s.prediction=null;
   s.test=0;
   s.on=false;
@@ -374,11 +428,10 @@ function start(n){
   drag?.cancel();
   level=n;
   guard.reset();
+  const {queue=[],turns=1,cells=1,mx=belt()?.265:.17,track=[],reverse,practice}=board();
   s={index:0,hints:clamp(hints[n]|0,0,MAX_HINTS),moves:0,misses:0,elapsed:0,won:false,assist:false,
-    queue:[...(missions[n]||[])],on:false,turns:n>=9?3:1,
-    cells:[true,n===8||n===9,n===8,n===8],heat:0,smoke:0,
-    mx:belt()?.265:n===5?.49:n===6?.30:.17,height:0,
-    cart:0,station:0,running:false,reverse:n===4,track:n===3?[false,true,true]:[true,false,false,true],
+    queue:[...queue],on:false,turns,cells:[0,1,2,3].map(i=>i<cells),heat:0,smoke:0,touched:false,mx,height:0,
+    cart:0,station:0,running:false,reverse:!!reverse,track:[...track],
     parts:[false,false,false],hammer:0,velocity:0,closed:true,strikes:0,flash:0,spark:0,scroll:0};
   if(sort()){
     for(let i=s.queue.length-1;i>0;i--){
@@ -391,7 +444,7 @@ function start(n){
   s.th=0;
   paintBackdrop();
   save();sync();
-  log('level_start',{scored:!sandbox()});
+  log('level_start',sandbox()?{scored:false}:{step:stepOf(n),scored:!practice,practice:!!practice});
   const goal=intro();
   say(goal,KidsVoice.changedGoal(goal));
 }
@@ -421,7 +474,7 @@ function stepSort(dt){
   }
 }
 // Recessed launch magnets sit behind the cart. The other stations pull from ahead.
-const behind=i=>level===3?[true,false,true][i]:[false,true,false,true][i];
+const behind=i=>board().push[i];
 function stepTrack(dt){
   if(!s.running) return;
   const i=s.station;
@@ -451,11 +504,11 @@ function fieldAt(x,depth=0){
   const r2=1+((x-s.mx)/.16)**2+(2*s.height+depth)**2;
   return electrical().field/r2;
 }
-function fail(reason){
+function fail(reason,pull=0){
   if(s.fall) return;
   drag?.cancel();
   s.on=false;
-  s.fall={reason,x:s.held?s.mx:s.x,y:s.held?magnetY()+47:floor()-24,t:0};
+  s.fall={reason,pull,x:s.held?s.mx:s.x,y:s.held?magnetY()+47:floor()-24,t:0};
   s.held=false;
   s.tx=s.mx;s.th=s.height;
   if(reason==='hot') s.smoke=1.6;
@@ -475,19 +528,21 @@ function power(){
   const dx=Math.abs(s.x-s.mx);
   if(dx>.105||s.height>.26||!Number.isFinite(loads[s.item][2])) return mistake('miss');
   s.on=true;
+  if(!panel()) s.touched=true;
   if(selective() && [-.14,.14].some(offset=>fieldAt(s.x+offset)>=loads.bolt[2])) return fail('extra');
-  if(fieldAt(s.x,level===10?1:0)<loads[s.item][2]) return fail('weak');
+  const pull=fieldAt(s.x,board().deep?1:0)/loads[s.item][2];
+  if(pull<1) return fail('weak',pull);
   s.held=true;
   s.tx=s.mx;
   s.th=s.height;
   log('pickup',{item:s.item,turns:s.turns,cells:s.cells.filter(Boolean).length});
   tone(480,.12);
-  say('carry',level<=6);
+  say('carry',!panel());
 }
 function stepCrane(dt){
   s.smoke=Math.max(0,s.smoke-dt);
   // Thermal mass of the core plus wire, in simulation units. Cooling continues after the fuse opens.
-  const heatIn=s.on?electrical().power/(7+1.6*s.turns):0;
+  const heatIn=s.on&&heats()?electrical().power/(7+1.6*s.turns):0;
   s.heat=clamp(s.heat+dt*(heatIn-s.heat*(s.on?.09:.78)),0,1);
   if(s.heat>=1&&s.on) fail('hot');
   if(s.fall){
@@ -503,7 +558,7 @@ function stepCrane(dt){
     return;
   }
   if(belt()){
-    const speed=(level===11?.055:level===13?.066:.074)*(s.assist?.74:1);
+    const speed=belt().speed*(s.assist?.74:1);
     s.scroll+=speed*W*dt;
     if(!s.held){
       s.x+=speed*dt;
@@ -512,7 +567,7 @@ function stepCrane(dt){
   }
   if(s.held) s.lift=Math.min(1,s.lift+dt*3);
   const reach=wall() && s.held;
-  const dx=s.held?(level<=7?.32:.18):.72;
+  const dx=s.held?(board().fast?.32:.18):.72;
   let x=approach(s.mx,s.tx,dx*dt);
   let h=approach(s.height,s.th,dt*1.35);
   if(reach && Math.abs(x-obstacle())<.125 && h<clearance()){
@@ -553,7 +608,7 @@ function step(dt){
   if(s.won) return;
   if(sort()) stepSort(dt);
   else if(poles()) stepTrack(dt);
-  else if(level===14){if(s.on) stepBell(dt);}
+  else if(bell()){if(s.on) stepBell(dt);}
   else stepCrane(dt);
 }
 let audio, hum, audible=false;
@@ -591,7 +646,7 @@ window.addEventListener('pointerdown',unlock,{capture:true});
 document.addEventListener('visibilitychange',()=>{drag?.cancel();updateHum();});
 
 const legend={
-  levels:['1/17','Zadania','Levels'],lang:['PL/EN','Język','Language'],hint:['💡','Wskazówka','Clue'],
+  levels:['1/'+PATH.length,'Zadania','Levels'],lang:['PL/EN','Język','Language'],hint:['💡','Wskazówka','Clue'],
   reset:['↺','Od nowa','Restart'],help:['?','Pomoc','Help'],next:['▶','Dalej','Next'],play:['▶','Graj','Play'],
   guess:['🧲','Kosze','Boxes'],poles:['N S','Bieguny','Poles'],crane:['⚡','Dźwig','Crane'],
   coil:['− ✣ +','Zwoje','Turns'],cells:['🔋','Ogniwa','Cells'],heat:['🌡','Ciepło','Heat'],
@@ -609,7 +664,7 @@ function makeButton(parent,id,text,fn,style=''){
 function sync(){
   document.documentElement.lang=lang;
   window.KIDS_STUDIO_CFG.lang=choose('pl-PL','en-US');
-  $('levels').textContent=level+'/17';
+  $('levels').textContent=sandbox()?'🛠️':stepOf(level)+'/'+PATH.length;
   $('levels').classList.toggle('chosen',sandbox());
   $('lang').textContent=lang.toUpperCase();
   $('hint').hidden=sandbox()||s.won;
@@ -618,14 +673,14 @@ function sync(){
   for(const id of ['levels','lang','hint','reset','help']) $(id).ariaLabel=nameOf(legend[id].slice(1));
   $('say').textContent=LINES[lang][s.message||intro()];
   $('next').hidden=!s.won;
-  $('next').textContent=level===16&&!course.next(level)?nameOf(names[16]):choose('Dalej ▶','Next ▶');
+  $('next').textContent=s.next===LAB?nameOf(missions[LAB].name):choose('Dalej ▶','Next ▶');
 }
 function openHelp(){
   drag?.cancel();
   $('helpTitle').textContent=choose('Jak grać?','How to play');
   $('safety').textContent=LINES[lang].safety;
   $('legend').replaceChildren();
-  const tools=sort()?['guess']:poles()?['poles']:level===14?['spring']:level<7?['crane']:['crane','coil','cells','heat'];
+  const tools=sort()?['guess']:poles()?['poles']:bell()?['spring']:['crane',...panel()||[],...heats()?['heat']:[]];
   const ids=['levels','lang',...sandbox()?[]:['hint'],'reset','help',...tools,sandbox()?'item':'next','play'];
   for(const id of ids){
     const [icon,pl,en]=legend[id];
@@ -642,14 +697,21 @@ function openPicker(){
   $('grid').replaceChildren();
   $('pickerTitle').textContent=choose('Wybierz zadanie','Choose a mission');
   $('close').textContent=choose('✕ Zamknij','✕ Close');
-  names.forEach((name,i)=>{
-    const n=i+1;
-    const b=makeButton($('grid'),'level'+n,nameOf(name),()=>{
-      $('pickerOverlay').close();start(n);
-    },level===n?'chosen':'');
-    const num=document.createElement('b');num.textContent=n+(done.has(n)?' ✓':'');b.prepend(num);
-  });
+  for(const [icon,ids] of [...CHAPTERS,['',[LAB]]]){
+    const row=document.createElement('div');
+    row.className='chapter';
+    if(icon) row.innerHTML='<span aria-hidden="true">'+icon+'</span>';
+    for(const n of ids){
+      const name=nameOf(missions[n].name);
+      const b=makeButton(row,'level'+n,n===LAB?name:stepOf(n)+(done.has(n)?' ✓':''),()=>{
+        $('pickerOverlay').close();start(n);
+      },level===n?'chosen':'');
+      if(n!==LAB) b.ariaLabel=stepOf(n)+' '+name;
+    }
+    $('grid').append(row);
+  }
   $('pickerOverlay').showModal();
+  $('grid').querySelector('.chosen').scrollIntoView({block:'center'});
 }
 $('levels').onclick=openPicker;
 $('close').onclick=()=>$('pickerOverlay').close();
@@ -674,12 +736,12 @@ $('reset').onclick=()=>{
 function clue(){
   if(sort()) return s.prediction===null?'guess':'check';
   if(poles()) return 'poles';
-  if(level===14) return 'spring';
+  if(bell()) return 'spring';
   if(s.held) return wall()&&s.height<clearance()?'wall':'carry';
+  if(board().clue) return board().clue[s.hints];
   if(selective()) return 'fine';
   if(belt()&&!s.hints) return 'timing';
-  if(level<=6) return 'crane';
-  return level===7?'coil':'heat';
+  return panel()?'heat':'crane';
 }
 $('hint').onclick=()=>{
   if(sandbox()||s.won) return;
@@ -709,7 +771,9 @@ const switchPoint=()=>[W*.86,H*.155];
 const panelW=()=>Math.min(76,W/6);
 const panelX=i=>W/2+(i-2.5)*panelW();
 function tapPanel(i){
+  if(!panel().includes(i<2?'coil':'cells')) return tone(190,.08);
   if(s.held) return remind('carry');
+  s.touched=true;
   if(i<2) s.turns=clamp(s.turns+(i?1:-1),1,4);
   else s.cells[i-2]=!s.cells[i-2];
   paintBackdrop();
@@ -732,7 +796,7 @@ function interact(p,q,moved,tool){
       s.running=true;s.speed=0;
       log('launch');
     }
-  }else if(level===14){
+  }else if(bell()){
     if(tool!==null){
       if(near(q,...socket(tool),38,38)){
         s.parts[tool]=true;
@@ -744,19 +808,19 @@ function interact(p,q,moved,tool){
     }
   }else if(!moved){
     if(tool==='magnet') power();
-    else if(level>=7&&p.y>=H-64){
+    else if(panel()&&p.y>=H-64){
       const i=Math.floor((p.x-W/2)/panelW()+3);
       if(i>=0&&i<6) tapPanel(i);
     }else if(sandbox()&&!s.held&&near(p,s.x*W,floor()-24,41,30)) nextLoad();
   }
 }
 canvas.addEventListener('pointerdown',e=>{
-  if(paused()||s.won||drag?.isActive()||s.test||s.running||s.fall||(level===14&&s.on)) return;
+  if(paused()||s.won||drag?.isActive()||s.test||s.running||s.fall||(bell()&&s.on)) return;
   const p=position(e);
   let tool=null;
   if(sort()){
     if(near(p,W/2,sampleY(),56,40)) tool='sample';
-  }else if(level===14){
+  }else if(bell()){
     const i=s.parts.findIndex((installed,j)=>!installed&&near(p,...tray(j),36,36));
     if(i>=0) tool=i;
   }else if(!poles()&&near(p,s.mx*W,magnetY(),37,35)) tool='magnet';
@@ -917,6 +981,21 @@ function item(kind,x,y,zoom=1,angle=0){
       box(5,-21,7,9,1,'#bfebee');box(45,-2,9,7,2,'#ffe7a4');
       line('#813f32',3,-8,3,4,0,0,7,12,9);
       wheel(-32,16,13);wheel(33,16,13);
+    } else if(kind==='pot'){
+      for(const j of [-1,1]) box(j*37-8,-8,16,9,4,steel,ink);
+      box(-32,-16,64,42,[3,3,14,14],silver,ink);
+      box(-35,-24,70,10,5,'#d5e2e6',ink);box(-7,-33,14,10,4,red,ink);
+    } else if(kind==='bike'){
+      for(const j of [-28,28]){dot(j,8,19,null,ink,5);dot(j,8,3,ink);}
+      line(red,5,-28,8,-12,-14,14,-14,-2,8,-28,8);
+      line(red,5,-2,8,-15,-21);line(red,5,28,8,12,-23);
+      line(ink,5,-23,-23,-8,-23);line(ink,5,12,-23,23,-26);
+    } else if(kind==='washer'){
+      box(-32,-34,64,66,6,cream,ink);
+      box(-32,-34,64,16,[6,6,0,0],'#b9d1da',ink);
+      dot(-20,-26,4,red,ink,1.5);box(2,-30,24,8,3,'#506c80');
+      dot(0,8,20,'#94afbe',ink);dot(0,8,14,'#bfe4f2',ink,2);
+      line('white',3,-8,4,-2,-2);
     } else {
       box(-34,-21,68,46,5,silver,ink);
       for(let i=-1;i<=1;i++) box(i*21-8,-30,16,19,3,'#798f9e',ink);
@@ -951,7 +1030,7 @@ function magnet(x,y,reverse,zoom=1){
     label(reverse?'N':'S',26,1,24,'white');
   },zoom);
 }
-function coil(x,y,turns,on,reverse,strength=1,zoom=1){
+function coil(x,y,turns,on,reverse,strength=1,zoom=1,heat=0){
   local(x,y,()=>{
     if(on) fieldLines(0,0,43,reverse,strength,true);
     box(-24,-40,48,80,5,metal(-24,48),ink);
@@ -966,6 +1045,7 @@ function coil(x,y,turns,on,reverse,strength=1,zoom=1){
       const top=-23+i*step;
       ctx.beginPath();ctx.moveTo(-29,top);ctx.quadraticCurveTo(-1,top+4,29,top+1);
       paint(null,'#783c22',step+.6);paint(null,copper,step*.76);
+      if(heat>.1){ctx.save();ctx.globalAlpha=heat;paint(null,'#ff3d14',step*.76);ctx.restore();}
     }
   },zoom);
 }
@@ -1041,15 +1121,17 @@ function drawPoles(){
 }
 function panelControls(){
   const w=panelW(),y=H-33,l=panelX(0)-w/2;
+  // Jak przycisk wygląda tylko to, co na tej planszy da się zmienić. Reszta jest już podłączona.
+  const [turning,slots]=both.map(tool=>panel().includes(tool));
   box(0,H-80,W,80,0,ink);
-  box(l+3,y-28,2*w-6,56,11,'#ffecbd','#a76b3e',2);
+  if(turning) box(l+3,y-28,2*w-6,56,11,'#ffecbd','#a76b3e',2);
   local(panelX(.5),y,()=>coil(0,0,s.turns*3,false,false,1,.65),1,Math.PI/2);
-  label('−',l+13,y,22);label('+',l+2*w-13,y,20);
+  if(turning){label('−',l+13,y,22);label('+',l+2*w-13,y,20);}
   for(let i=0;i<4;i++){
     const x=panelX(i+2);
-    box(x-w/2+2,y-28,w-4,56,9,s.cells[i]?'#e1f4dd':'#496374','#93aeba',2);
+    if(slots) box(x-w/2+2,y-28,w-4,56,9,s.cells[i]?'#e1f4dd':'#496374','#93aeba',2);
     if(s.cells[i]) cell(x,y,(w-8)/82);
-    else {
+    else if(slots){
       box(x-w*.34,y-12,w*.68,24,5,null,'#b9d1da',2);
       label('+',x,y,19,cream);
     }
@@ -1058,14 +1140,19 @@ function panelControls(){
 function drawPanel(){
   const w=panelW(),l=panelX(0)-w/2;
   // Thermometer and field strength share the instrument strip.
-  const hot=s.heat>.68?red:'#ffc244', tWidth=w*3.65;
-  dot(l+12,H-72,6,hot);
-  box(l+12,H-76,tWidth,8,4,'#506b7e');
-  if(s.heat>0) box(l+12,H-76,tWidth*s.heat,8,4,hot);
-  label('N·I',l+4.25*w,H-72,12,cream);
-  box(l+4.6*w,H-76,1.3*w,8,4,'#506b7e');
+  const hot=s.heat>.68?red:'#ffc244', tWidth=w*2.6;
+  if(heats()){
+    dot(l+12,H-72,6,hot);
+    box(l+12,H-76,tWidth,8,4,'#506b7e');
+    if(s.heat>0) box(l+12,H-76,tWidth*s.heat,8,4,hot);
+  }
+  // Siła magnesu w ośmiu działkach.
+  const left=l+3.35*w, unit=2.6*w/8;
+  label('🧲',left-13,H-71,13,cream);
+  box(left,H-76,8*unit,8,4,'#506b7e');
   const field=electrical().field;
-  if(field) box(l+4.6*w,H-76,1.3*w*field/8,8,4,'#61d5d9');
+  if(field) box(left,H-76,unit*field,8,4,'#61d5d9');
+  for(let i=1;i<8;i++) line(ink,2,left+i*unit,H-76,left+i*unit,H-68);
   if(s.held) box(l,H-63,w*6,63,8,'#20374455');
 }
 function drawBelt(){
@@ -1074,7 +1161,7 @@ function drawBelt(){
   for(let x=s.scroll%24-15;x<end-5;x+=24) wheel(x,y+9,7);
   for(let x=10;x<end-8;x+=37) line(cream,2,x,y+4,x+6,y+9,x,y+14);
   const other=s.x+.31;
-  if(!s.held&&other<beltEnd()) item(level===11?'alu':['alu','copper','plastic'][s.index%3],W*other,y-22,.68);
+  if(!s.held&&other<beltEnd()&&belt().other.length) item(belt().other[s.index%belt().other.length],W*other,y-22,.68);
 }
 function craneFixtures(){
   const base=floor();
@@ -1095,7 +1182,7 @@ function craneFixtures(){
   }else container(goal()*W,base-48,Math.min(114,W*.26),true,'↓');
   box(0,4,W,12,2,'#ffbe46',ink);
   for(let j=0;j<W;j+=30) line(ink,4,j,6,j-7,13);
-  if(level>=7) panelControls();
+  if(panel()) panelControls();
 }
 function drawCrane(){
   const x=s.mx*W,y=magnetY(),base=floor(),ix=s.x*W;
@@ -1112,11 +1199,12 @@ function drawCrane(){
       oy=Math.min(base-18,s.fall.y+s.fall.t**2*1250);
       if(s.fall.reason==='late') oy=base-22+s.fall.t**2*520;
       if(s.fall.reason==='extra') oy-=Math.sin(s.fall.t/.65*Math.PI)*33;
+      if(s.fall.pull) oy=base-22-Math.sin(s.fall.t/.65*Math.PI)*44*s.fall.pull;
     }else if(s.held){
       ox+=(x-ox)*s.lift;
       oy+=(y+46-oy)*s.lift;
     }
-    if(level===10){
+    if(board().deep){
       for(const d of [-1,1]) item('key',ox+6*d,oy,.63,.36*d);
       for(const d of [-1,1]) item('alu',ix+d*23,base-24,.73,.43*d);
     }else item(s.item,ox,oy,z);
@@ -1130,7 +1218,7 @@ function drawCrane(){
     ctx.setLineDash([]);
     dot(ghost.x,ghost.y,17,'#fffffea6',ink,2);
   }
-  coil(x,y,s.turns*3,s.on,false,electrical().field/8,.71);
+  coil(x,y,s.turns*3,s.on||s.fall?.pull,false,electrical().field/8,.71,s.heat);
   dot(x,y,18,s.on?'#ffcd37':cream,ink);
   label('⚡',x,y,22);
   if(s.smoke){
@@ -1139,7 +1227,12 @@ function drawCrane(){
       dot(x+10*Math.sin(i+clock*3),y-23-a*66,6+a*10,'#656b76aa');
     }
   }
-  if(level>=7) drawPanel();
+  if(panel()) drawPanel();
+  if(board().show&&!s.touched){
+    if(!panel()) pulse(x,y,58,64);
+    else if(board().show==='coil') pulse(panelX(1)+panelW()*.2,H-33,panelW()*.7,58);
+    else pulse(panelX(3),H-33,panelW(),58);
+  }
   const tag=s.queue.length>1&&!sandbox()?(s.index+1)+'/'+s.queue.length+'  ':'';
   badge(tag+nameOf(loads[s.item]),s.mx<.5?W-70:70,42,128);
   if(s.flash) spark(goal()*W,base-40);
@@ -1211,14 +1304,14 @@ function paintBackdrop(){
   ctx.setTransform(sceneContext.getTransform());
   ctx.lineCap=ctx.lineJoin='round';
   yard();
-  if(!sort()&&!poles()&&level!==14) craneFixtures();
+  if(!sort()&&!poles()&&!bell()) craneFixtures();
   ctx=sceneContext;
 }
 function draw(){
   ctx.drawImage(backdrop,0,0,W,H);
   if(sort()) drawSort();
   else if(poles()) drawPoles();
-  else if(level===14) drawBell();
+  else if(bell()) drawBell();
   else drawCrane();
 }
 function resize(){
@@ -1247,7 +1340,7 @@ function frame(ts){
   requestAnimationFrame(frame);
 }
 resize();
-start(course.gap ?? (Number.isInteger(saved.level)&&saved.level>=1&&saved.level<=17?saved.level:1));
+start(course.gap ?? (missions[saved.level]?saved.level:PATH[0]));
 new ResizeObserver(resize).observe($('stage'));
 requestAnimationFrame(frame);
 </script>

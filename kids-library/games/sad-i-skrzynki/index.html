@@ -77,7 +77,7 @@ h2 { margin:0 0 11px; font-size:20px }
 <body>
 <main>
   <header>
-    <button class="pill" id="btnLevels">1/27</button>
+    <button class="pill" id="btnLevels">1/35</button>
     <button class="pill" id="btnLang">PL</button>
     <button class="pill" id="btnHint">💡2</button>
     <button class="pill" id="btnReset">↺</button>
@@ -313,11 +313,12 @@ const single = list => list.map(n => [n]);
 const swap = n => n%10*10 + Math.floor(n/10);
 const twins = list => list.map(n => [n,swap(n)]);
 // picks: ile jabłek zrywa jeden gest, counter: licznik „ile jeszcze”, predict: najpierw przewidywanie wyniku.
-// Od 18 plansza to trzy zamówienia losowane z cases, a task mówi, co robi dziecko.
+// task mówi, co robi dziecko, a cases to zamówienia, z których plansza losuje trzy.
+// show to nowy gest: jego zdanie i ramka pojawiają się wtedy, gdy jest potrzebny, a plansza jest bez oceny.
 const missions = [
   null, {goal:5, columns:1, picks:[1], counter:true}, {goal:8, columns:1, picks:[1], counter:true},
   {goal:10, picks:[1], counter:true}, {goal:13, picks:[1], counter:true}, {goal:24}, {goal:37}, {goal:52},
-  {add:[8,5]}, {add:[17,6]}, {add:[28,15], predict:true},
+  {add:[8,5]}, {add:[17,6]}, {add:[28,15]},
   {stock:12, take:[7], predict:true}, {stock:32, take:[8], predict:true}, {stock:41, take:[15], predict:true},
   {stock:90, goal:124, columns:3}, {stock:300, goal:215, columns:3}, {stock:100, take:[36,64], columns:3}, {free:true, columns:3},
   {task:"count", tag:"11 → 15", stock:10, picks:[1], cases:single(range(11,15))},
@@ -331,11 +332,18 @@ const missions = [
   {task:"pair", tag:"23 ⇄ 32", cases:twins([12,13,14,23,24,34])},
   {task:"pair", tag:"45 ⇄ 54", cases:twins([15,16,25,26,35,45])},
   {task:"compare", tag:"38 ? 83", cases:twins(range(12,89).filter(n => n%10 > Math.floor(n/10)))},
-  {task:"compare", tag:"64 ? 67", cases:range(21,99).flatMap(n => range(n+1,Math.min(n+9,100)).map(m => [n,m]))}
+  {task:"compare", tag:"64 ? 67", cases:range(21,99).flatMap(n => range(n+1,Math.min(n+9,100)).map(m => [n,m]))},
+  {task:"load", stock:15, take:[3], show:"deliver"}, {task:"load", stock:28, take:[6]}, {task:"load", stock:27, take:[12]},
+  {task:"load", stock:10, take:[3], show:"openBox"}, {task:"load", stock:22, take:[6]}, {task:"load", stock:30, take:[12]},
+  {task:"load", stock:5, take:[2,3], show:"otherTruck"}, {task:"load", stock:20, take:[6,14]}
 ];
-// Zapis postępu trzyma numery plansz, więc nowe mają kolejne, a miejsce na trasie daje ta lista.
-const ORDER = [1,2,3,4,18,19,20,21,22,23,5,6,7,24,25,26,27,8,9,10,11,12,13,14,15,16,17];
-const GOALS = {count:"shop", build:"shop", read:"howMany", pair:"readNumber", compare:"whichTruck"};
+// Trasa rozdziałami: każdy dokłada jedną rzecz. Zapis postępu trzyma numery plansz, więc nowa dostaje następny (36), gdziekolwiek trafi.
+const CHAPTERS = [
+  [1,2], [3,4], [18], [19], [20], [21,22], [23,5,6,7], [24,25], [26,27], // zbieranie i pakowanie, potem czytanie liczb
+  [8,9,10], [28,29,30], [31,32,33], [11,12,13], [14,15], [34,35,16], [17] // dodawanie, odejmowanie, rozpakowanie, najpierw wynik, paleta, dwa auta
+];
+const ORDER = CHAPTERS.flat();
+const GOALS = {count:"shop", build:"shop", load:"shop", read:"howMany", pair:"readNumber", compare:"whichTruck"};
 const units = [1,10,100];
 function digits(n) { return [n%10, Math.floor(n/10)%10, Math.floor(n/100)]; }
 function total(a) { return a[0] + 10*a[1] + 100*a[2]; }
@@ -366,6 +374,7 @@ const arithmetic = () => !!mission.add || mission.take?.length===1;
 const predicting = () => !!mission.predict && answer===null;
 const result = () => mission.add ? mission.add[0]+mission.add[1] : mission.stock-order();
 const counting = () => mission.task==="count"; // głos liczy razem z dzieckiem, więc plansza jest bez oceny
+const loading = () => mission.task==="load";
 const comparing = () => mission.task==="compare";
 const loaded = () => mission.task==="read" || comparing();
 const bare = () => loaded() || mission.task==="pair"; // cyfry bez kolorów, dopóki nie pomoże żarówka
@@ -381,6 +390,11 @@ const columns = () => mission.columns ?? 2;
 const picks = () => mission.picks ?? [1,10];
 const canPick = () => !mission.add && !mission.take && !loaded();
 const intro = () => GOALS[mission.task] ?? "m" + level + "_intro";
+// Przy ładowaniu auta zamiast celu widać nowy gest, cofnięcie albo pytanie o wynik, gdy przyszła na nie pora.
+function advice() {
+  const cue = guidance();
+  return loading() && [mission.show,"undo","answer"].includes(cue) ? cue : intro();
+}
 function save() {
   const {courseSig, reviews, reviewDay, hintsAtWin} = saved;
   KB.save({lang, level, courseSig, reviews, reviewDay, done:[...done], usedHints, hintsAtWin});
@@ -436,7 +450,7 @@ function respond(n) {
   answer=n;
   pop();
   log(mission.predict && !moves ? "predict" : "answer",{answer});
-  say(intro(),false);
+  say(advice(),false);
   sync();
 }
 function sync() {
@@ -448,7 +462,8 @@ function sync() {
   $("btnHint").hidden = !!mission.free || !!closed;
   $("btnHint").textContent = "💡" + (MAX_HINTS-hints);
   $("btnHint").setAttribute("aria-disabled",String(hints>=MAX_HINTS));
-  $("answers").hidden = !!closed || !$("answers").children.length || (!mission.predict && (baskets.some(Boolean) || anim?.action==="merge"));
+  $("answers").hidden = !!closed || !$("answers").children.length || (!mission.predict && (baskets.some(Boolean) || anim?.action==="merge")) ||
+    (loading() && cargo()!==order()); // najpierw auto, potem pytanie, ile zostało
   $("answers").classList.toggle("colored",colored);
   for (const b of $("answers").children) {
     b.setAttribute("aria-pressed",String(Number(b.textContent)===answer));
@@ -480,7 +495,8 @@ function start(id) {
   started = performance.now();
   guard.reset();
   save();
-  log("level_start", {goal:mission.take ?? mission.goal, step:stepOf(id), scored:!mission.free && !counting(), practice:counting()});
+  const practice = counting() || !!mission.show;
+  log("level_start", {goal:mission.take ?? mission.goal, step:stepOf(id), scored:!mission.free && !practice, practice});
   serve();
 }
 const any = list => list[Math.floor(Math.random()*list.length)];
@@ -506,19 +522,21 @@ function serve() {
   closed = "";
   marks = new Set();
   setupAnswers();
-  message = intro();
+  message = advice();
   warning = false;
   sync();
   announce();
 }
-// Zdanie słychać najwyżej na dwóch planszach, a liczbę zawsze tam, gdzie dziecko poznaje jej nazwę.
+// Zdanie słychać najwyżej na dwóch planszach, a liczbę zawsze tam, gdzie dziecko poznaje jej nazwę. Po liczbie idzie nowy gest.
 function announce(again) {
-  const number = counting() || mission.task==="build" ? ["n"+order()] : [];
-  const changed = KidsVoice.changedGoal(message);
-  if (!again && !(mission.cases ? KidsVoice.introduce(message,level) : changed)) return speak(...number);
+  const goal = intro(), rest = counting() || loading() || mission.task==="build" ? ["n"+order()] : [];
+  if (![goal,mission.show].includes(message)) return speak(message); // cofnięcie albo wybór wyniku
+  if (message!==goal && (again || KidsVoice.introduce(message,level))) rest.push(message);
+  const changed = KidsVoice.changedGoal(goal);
+  if (!again && !(mission.cases ? KidsVoice.introduce(goal,level) : changed)) return speak(...rest);
   // GRAJ ucina lektora, więc na wejściu do gry liczba czeka na odsłonięcie planszy.
-  const card = number.length && KidsStart.goal(LINES[lang][message],window.KIDS_STUDIO_CFG.lang,() => speak(...number));
-  speak(message,...(card ? [] : number));
+  const card = rest.length && KidsStart.goal(LINES[lang][goal],window.KIDS_STUDIO_CFG.lang,() => speak(...rest));
+  speak(goal,...(card ? [] : rest));
 }
 let audio;
 function unlock() {
@@ -551,7 +569,8 @@ function fly(action, after, data, duration, nextMessage) {
   stock = after;
   selected = 0;
   log(action,{stock, cargo:mission.take ? cargo() : 0, activeTruck, ...data});
-  say(nextMessage || intro(),false);
+  const key = advice();
+  say(nextMessage || key, key!==intro() && key!==message && KidsVoice.introduce(key,level));
   sync();
   if (counting()) count(total(anim.before),total(stock));
 }
@@ -708,7 +727,7 @@ $("btnLang").onclick = () => {
   sync();
   save();
   log("lang_toggle",{lang});
-  if (message===intro()) announce(true);
+  if (message===advice()) announce(true);
   else speak(message);
 };
 function openPicker() {
@@ -1105,6 +1124,7 @@ function grid(k,n) {
   };
 }
 function minusVisible(k) {
+  if (mission.show && order()-cargo()<10) return false; // przy nowym geście nie ma obok złej drogi
   return k && !mission.add && stock[k] && !(level===15 && k===2 && stock[2]===3);
 }
 const showEquation = () => mission.counter || arithmetic() || mission.free || mission.cases;
@@ -1290,7 +1310,7 @@ function guide(time) {
   } else {
     const k=key==="openPallet" ? 2 : ["takeBack","openBox","deliverBox"].includes(key) ? 1 :
       ["deliver","high"].includes(key) ? 0 : -1;
-    if (k<0) return;
+    if (k<0 || selected) return; // po wyborze skrzynki pora na nożyczki, więc świeci już tylko przycisk
     const b=column(k);
     x=b.x; y=b.y+b.h/2; w=b.w; h=b.h;
     if (key==="deliverBox" || key==="takeBack") { y=b.y+b.h-26; h=42; w=b.w-12; }
@@ -1315,7 +1335,7 @@ function frame(time) {
 
 function hit(x,y) {
   const below=x>=deck.x && y>=deck.y;
-  const empty=mission.cases ? {action:"truck"} : null; // puste miejsce powtarza nowe zamówienie
+  const empty=mission.task ? {action:"truck"} : null; // puste miejsce powtarza zamówienie
   if (comparing()) return {action:"side",i:below ? +(x>deck.x+deck.w/2) : +(x>field.w/2)};
   if (below && loaded()) {
     const near=stacks(trailer(0)).map((p,i)=>[Math.hypot(x-p.x,y-p.y),i]).sort((a,b)=>a[0]-b[0])[0];
@@ -1334,7 +1354,7 @@ function hit(x,y) {
   for (let i=0;i<shipped.length;i++) {
     const p=truckAt(i);
     if (Math.abs(x-p.x)<p.w*.52 && y>=p.y-p.w*.55 && y<=p.y+p.w*.36)
-      return {action:i===activeTruck ? "undo" : "switch",i};
+      return {action:i!==activeTruck ? "switch" : loading() && !shipped[i].length ? "truck" : "undo",i};
   }
   if (mission.add) {
     for (let i=0;i<2;i++) {
@@ -1364,7 +1384,10 @@ function coords(e) {
 function cancelGesture() { drag=null; held=null; }
 canvas.addEventListener("pointerdown",e=>{
   if (drag || anim || closed || !e.isPrimary || e.button!==0) return;
-  if (predicting()) return;
+  if (predicting()) {
+    pop();
+    return say("predict",KidsVoice.remind("predict"));
+  }
   const start=coords(e), item=hit(start.x,start.y);
   if (!item) return;
   const {action,k,i,n}=item;
@@ -1391,7 +1414,7 @@ canvas.addEventListener("pointerdown",e=>{
       }
       if (action==="truck") {
         hop=performance.now();
-        say(intro(),false);
+        say(advice(),false);
         announce(true);
         log("order_repeat");
       }
@@ -1399,7 +1422,8 @@ canvas.addEventListener("pointerdown",e=>{
         activeTruck=i;
         selected=0;
         log("truck",{activeTruck});
-        say(intro(),false);
+        say(advice(),false);
+        if (loading()) speak("n"+order());
         sync();
       }
     }

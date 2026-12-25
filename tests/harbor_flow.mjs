@@ -1,15 +1,19 @@
-// Port i Dźwig: 30 krótkich kursów między misjami. Statek po czerwoną linię, przeciwwaga na cały kurs i równa barka.
+// Port i Dźwig: misje dźwigu i 31 krótkich kursów między nimi. Statek po czerwoną linię, przeciwwaga na cały kurs i równa barka.
 // Dotyk jest prawdziwy, a czas gry przesuwa test. Plansze rozwiązuje osobny model, a nie planer podpowiedzi z gry.
+import fs from "node:fs";
+import {gentleCurve} from "./curve.mjs";
 import {eyes} from "./machines_flow.mjs";
 
 const SHAKE = +process.env.PALEC_RUCH || 7; // palec małego dziecka drży: o tyle zjeżdża w trakcie stuknięcia
 const TALL = {width:411,height:840}, NARROW = {width:360,height:740}, WIDE = {width:840,height:385};
 const ids = (from,to) => Array.from({length:to-from+1},(_,i) => from+i);
-const SHIP = ids(18,27), IRON = ids(28,37), RAFT = ids(38,47), BOARDS = [...SHIP,...IRON,...RAFT], EASY = SHIP.slice(0,4);
-const ROUTE = [1,2,18,19,21,20,3,4,22,23,5,28,29,24,6,30,31,7,25,32,8,38,39,26,9,33,40,10,34,42,11,35,44,27,12,36,41,13,37,43,14,46,15,45,16,47];
-const NEW = ROUTE.filter(n => n>17), without = (...left) => ROUTE.filter(n => !left.includes(n));
+const SHIP = ids(18,27), IRON = ids(28,37), RAFT = [...ids(38,47),56], BOARDS = [...SHIP,...IRON,...RAFT], EASY = [18,19,21];
+const {YARD, CHAPTERS, PATH:ROUTE} = new Function(fs.readFileSync(new URL("../kids-library/games/port-i-dzwig/yard.js",import.meta.url),"utf8")+";return {YARD,CHAPTERS,PATH};")();
+const NEW = ROUTE.filter(n => BOARDS.includes(n)), MISSION = ROUTE.filter(n => !BOARDS.includes(n)), without = (...left) => ROUTE.filter(n => !left.includes(n));
 const GOAL = {line:"Załaduj statek po czerwoną linię!",course:"Ustaw przeciwwagę na cały kurs!",even:"Załaduj barkę tak, żeby stała równo!"};
 const SAY = {marks:"Każdy klocek zanurza statek o jedną kreskę.",crooked:"Barka stoi krzywo. Przestaw skrzynie!",
+  cw:"Ciężarki z tyłu równoważą skrzynię jak na huśtawce. Dotknij plus, żeby dołożyć, lub minus, żeby zdjąć.",
+  release:"Skrzynia dotyka pokładu. Lina jest jeszcze napięta. Dotknij haka, żeby go odczepić.",
   again:"Spróbuj jeszcze raz. Obserwuj, która stopa się unosi.",trim:"Barka za mocno się przechyla! Spróbuj zamienić skrzynie miejscami."};
 const chapter = id => SHIP.includes(id) ? "line" : IRON.includes(id) ? "course" : "even";
 
@@ -102,6 +106,24 @@ export function model({at, legs, wind = 0, line, mast, free, iron, irons = [], c
     set:row.length ? sets.filter(set => heft(set)===good[0]).sort((a,b) => a.length-b.length)[0] : []};
 }
 
+// Misja dźwigu: ustawienia [nogi, przeciwwaga], które stoją przez cały kurs, z pustym hakiem i z każdą skrzynią od wieży do jej pola.
+// Dwie skrzynie stoją tak, żeby barka się nie przechyliła: way to pola w kolejności ładowania.
+function crane({loads, slots, gear = 2, wall, rail, wind = 0, gust = 0}) {
+  const holds = ([legs,iron],load,u) => [-gust,gust].every(push => Math.abs(load*u-4.2*iron+wind+push)<=[1,1.8,2.4][legs]*(4+iron+load));
+  const all = ids(0,!gear ? 0 : wall || rail ? 1 : 2).flatMap(legs => (gear>1 ? [0,2,4,6,8] : [0]).map(iron => [legs,iron]));
+  const [way] = [slots,slots.toReversed()].filter(way => loads.length<2 || loads.every((_,k) => Math.abs(loads.slice(0,k+1).reduce((s,load,i) => s+load*(way[i]-4.8),0))<=4.3));
+  const empty = all.filter(set => holds(set,0,0)), full = all.filter(set => loads.every((load,k) => holds(set,load,1.5) && holds(set,load,way[k])));
+  return {all,empty,full,way,whole:empty.filter(set => full.includes(set))};
+}
+// Co na planszy jest do opanowania: z danych kursu albo z tego, co w misji da się ustawić.
+function skills(id, missions) {
+  const plan = YARD[id], {gear = 2, loads, wall, rail, wind, gust, brake} = missions[id] || {}, aboard = plan?.aboard?.flat().length || 0;
+  if (plan) return [plan.line && "czerwona linia",plan.line && plan.crates.length+aboard>plan.at.length && "wybór skrzyń",aboard && "skrzynie już stoją",
+    plan.irons && "odważniki na cały kurs",plan.irons && plan.crates.length>1 && "jeden zestaw na dwie skrzynie",plan.mast && "równa barka",plan.wind && "wiatr"];
+  return [gear && "nogi",gear>1 && "przeciwwaga",(wall || rail) && "mur",(wind || gust) && "wiatr",loads.length>1 && "dwie skrzynie na barce",
+    brake && "odczepianie",!crane(missions[id]).whole.length && "zmiana w drodze"];
+}
+
 export async function harborFlow(browser, {attachKidsEnv, startGame, assert}) {
   async function play({state, viewport=TALL}, scenario) {
     const ctx = await browser.newContext({viewport,hasTouch:true,isMobile:true});
@@ -126,7 +148,7 @@ export async function harborFlow(browser, {attachKidsEnv, startGame, assert}) {
       const spot = (kind,index=0) => look(([kind,index]) => {
         const box = canvas.getBoundingClientRect(), r = rig(), slot = j => [bay(j).x,H-26], hook = r.crate || r.end;
         const [x,y] = kind==="crate" ? slot(yard.irons.length+index) : kind==="iron" ? slot(index) : kind==="field" ? [X(yard.at[index]),ground-20]
-          : kind==="sky" ? [X(5.6),boom+60] : kind==="rack" ? [X(-MODEL.arm),boom+50] : [hook.x,hook.y];
+          : kind==="sky" ? [X(5.6),boom+60] : kind==="rack" ? [X(-MODEL.arm),boom+50] : (({x,y}) => [x,y])({foot:r.feet[1],plus:r.cwBtnPlus,minus:r.cwBtnMinus,trolley:r.trolley}[kind] || hook);
         return [box.x+x,box.y+y];
       },[kind,index]);
       const tap = async (kind,index) => {
@@ -178,7 +200,17 @@ export async function harborFlow(browser, {attachKidsEnv, startGame, assert}) {
   let seed = 11;
   const random = () => (seed = (seed*1664525+1013904223)%2**32)/2**32;
   const rules = () => play({},async ({look}) => {
-    const all = await look(() => YARD), wrong = [], seen = new Map();
+    const all = await look(() => YARD), missions = await look(() => MISSIONS), wrong = [], seen = new Map();
+    gentleCurve(assert,"Port",CHAPTERS,{uses:id => skills(id,missions),effort:id => YARD[id] && model(YARD[id]).path.length});
+    const met = ROUTE.flatMap(id => skills(id,missions)).filter(Boolean), rare = met.filter(skill => met.filter(s => s===skill).length<3);
+    if (rare.length) wrong.push("na mniej niż trzech planszach: "+new Set(rare));
+    // Rozdział o nogach, o przeciwwadze i o zmianie w drodze: na każdej planszy bez tej rzeczy dźwig się przewraca.
+    for (const [skill,start,spare] of [["szerokich nóg",3,([legs]) => !legs],["przeciwwagi",49,([,iron]) => !iron],["zmiany w drodze",51,() => true]])
+      for (const id of CHAPTERS.find(([first]) => first===start)) if (crane(missions[id]).whole.some(spare)) wrong.push(`misję ${id} da się wygrać bez ${skill}`);
+    for (const id of MISSION) if (missions[id].gear!==0) {
+      const {all,whole} = crane(missions[id]);
+      if (whole.length>all.length*2/3) wrong.push(`misja ${id}: stoi przy ${whole.length} z ${all.length} ustawień`);
+    }
     for (const id of BOARDS) {
       const {numbers,answers,bots,luck} = model(all[id]), print = JSON.stringify({...all[id],left:0,guide:0});
       if (answers<1 || answers>2) wrong.push(`${id}: dobrych ustawień jest ${answers}`);
@@ -228,6 +260,79 @@ export async function harborFlow(browser, {attachKidsEnv, startGame, assert}) {
     // Wszystko zaliczone, więc „Dalej” idzie po kolei, a na końcu trasy otwiera wolny port.
     const after = await look(() => level), due = ROUTE[ROUTE.indexOf(chunk.at(-1))+1] ?? 17;
     assert(after===due,`Po planszy ${chunk.at(-1)} powinna być ${due}, a jest ${after}`);
+  });
+
+  // Misje jedna po drugiej: stopy, ciężarki, skrzynia i hak pod palcem, a ustawienia z osobnego modelu.
+  const missions = (chunk, viewport) => play({viewport,state:{lang:"pl",missionIdx:0,done:without(...chunk)}},async ({events,look,wait,until,tap,press,hold,finger,spot,at,logged,said}) => {
+    const iron = async want => { while ((await at()).ballast!==want) await tap((await at()).ballast<want ? "plus" : "minus"); };
+    const drive = async u => {
+      const [a,y] = await spot((await at()).phase==="empty" ? "trolley" : "hook"), way = await look(u => X(u)-X(x),u);
+      await hold([a,y],[a+way,y]);
+      await finger("touchEnd");
+      await until("wózek na miejscu "+u,u => Math.abs(x-u)<.35,u);
+    };
+    for (const id of chunk) {
+      const mission = await look(() => ({id:level,...MISSIONS[level]})), {whole,empty,full,way} = crane(mission), start = logged("level_start").at(-1);
+      assert(mission.id===id && start.level===id && start.step===ROUTE.indexOf(id)+1,`Na trasie powinna być misja ${id}: `+JSON.stringify({now:mission.id,start}));
+      // Jedno ustawienie na cały kurs, a gdy go nie ma: lżejsze na pusty hak i cięższe na jazdę ze skrzynią, na tych samych nogach.
+      const light = whole[0] || empty.findLast(([legs]) => full.some(set => set[0]===legs)), heavy = whole[0] || full.find(([legs]) => legs===light[0]);
+      for (let n=0; n<light[0]; n++) await tap("foot");
+      await iron(light[1]);
+      for (const slot of way) {
+        await until("dźwig stoi",() => !danger && Math.abs(angle)<.005);
+        if (await look(() => x>MODEL.start+.6)) await drive(1.5);
+        await tap("hook");
+        await until("skrzynia na haku",() => phase==="carrying");
+        await iron(heavy[1]);
+        if (mission.buoy) await drive(5.5);
+        await drive(slot);
+        await until("dźwig stoi ze skrzynią",() => !danger && Math.abs(angle)<.005);
+        await tap("hook");
+        await until("skrzynia na pokładzie",() => ["contact","empty","done"].includes(phase));
+        if (!mission.brake) continue;
+        await iron(light[1]);
+        await until("dźwig stoi przed odczepieniem",() => !danger && Math.abs(angle)<.005);
+        await tap("hook");
+        await until("hak odczepiony",() => ["empty","done"].includes(phase));
+      }
+      const win = events.levels.at(-1);
+      assert((await at()).phase==="done" && win.level===id && win.success && !win.mistakes,`Misja ${id} nie wygrywa ustawieniem ${light} i ${heavy}: `+JSON.stringify(await at()));
+      assert(!mission.brake || said(SAY.release)===+chunk.slice(0,chunk.indexOf(id)+1).includes(52),`Misja ${id}: o odczepianiu lektor mówi raz, na planszy 52, a powiedział ${said(SAY.release)} razy`);
+      await press("#btnNext");
+    }
+  });
+
+  // Plansza, która otwiera rozdział, sama pokazuje nową rzecz: świeci wieszak, a gdy dźwig się pochyli, lektor raz mówi, co robią ciężarki.
+  const openings = () => play({state:{done:without(49,7,52)}},async ({look,wait,until,tap,press,hold,finger,spot,at,drawn,said}) => {
+    const lit = async () => { const [x,y] = await look(() => { const {point} = rig(), p = point(-MODEL.arm,boom+42); return [p.x,p.y]; }); return (await drawn()).glows.some(([a,b]) => Math.hypot(a-x,b-y)<4); };
+    const lean = async () => {
+      const [x,y] = await spot("hook"), out = await look(() => X(5.2)-X(x));
+      await hold([x,y],[x+out,y]);
+      await until("dźwig się pochyla",() => danger===1 && angle>.01);
+      await hold([x+out,y],[x,y]);
+      await finger("touchEnd");
+      await until("dźwig znowu stoi",() => !danger && Math.abs(angle)<.005);
+    };
+    assert(await lit(),"Na pierwszej planszy z przeciwwagą powinien świecić pusty wieszak");
+    await tap("hook");
+    await until("skrzynia na haku",() => phase==="carrying");
+    await lean();
+    await lean();
+    assert(said(SAY.cw)===1,"O ciężarkach lektor mówi raz, a powiedział: "+said(SAY.cw));
+    await tap("foot");
+    await tap("plus");
+    assert((await at()).ballast===2 && !await lit(),"Zawieszony ciężarek gasi zaproszenie: "+JSON.stringify(await at()));
+    await press("#btnReset");
+    await tap("hook");
+    await until("skrzynia na haku",() => phase==="carrying");
+    await lean();
+    await press("#btnLevels");
+    await press('#pickerGrid [data-level="7"]');
+    assert(!await lit(),"Na drugiej planszy z przeciwwagą wieszak już nie zaprasza");
+    await tap("hook");
+    await until("skrzynia na haku",() => phase==="carrying");
+    await lean();
+    assert(said(SAY.cw)===1,"Po ↺ i na następnej planszy wystarcza podpis, a lektor powiedział razem: "+said(SAY.cw));
   });
 
   // Za ciężka i za daleko: dźwig stęka i unosi stopę. Wycofać się można do końca, a po upadku zostaje ślad.
@@ -551,7 +656,7 @@ export async function harborFlow(browser, {attachKidsEnv, startGame, assert}) {
     const old = {lang:"pl",missionIdx:9,done:[1,2,3,4,5,6,7,8,9,10],hints:{"5":2,"6":1},hintsAtWin:{"5":1}};
     const save = await play({state:old},async ({page,look,pick,press,badge,carry,idle,at}) => {
       const label = (await page.textContent("#btnLevels")).trim(), {level} = await at();
-      assert(level===18 && label==="3/46",`Stary zapis powinien otworzyć pierwszy krótki kurs jako 3/46, a otwiera ${level} jako ${label}`);
+      assert(level===18 && label==="3/55",`Stary zapis powinien otworzyć pierwszy krótki kurs jako 3/55, a otwiera ${level} jako ${label}`);
       await page.tap("#btnLevels");
       const list = await page.locator("#pickerGrid button").evaluateAll(all => all.map(b => [+b.dataset.level,b.textContent]));
       assert(list.map(([n]) => n).join()===[...ROUTE,17].join() && list.filter(([,text]) => text.includes("⭐")).map(([n]) => n).sort((a,b) => a-b).join()===old.done.join(),
@@ -563,7 +668,7 @@ export async function harborFlow(browser, {attachKidsEnv, startGame, assert}) {
       }
       for (const [i,f] of [[1,0],[0,1]]) { await carry(i,f); await idle(); }
       await press("#btnNext");
-      assert((await at()).level===19,"Po pierwszym kursie powinien być drugi");
+      assert((await at()).level===21,"Po pierwszym kursie powinien być drugi");
     });
     const extra = Object.keys(save).filter(key => ![...Object.keys(old),"courseSig"].includes(key));
     assert(!extra.length && save.done.join()===[...old.done,18].join() && save.hints[5]===2 && save.hints[6]===1 && save.hintsAtWin[5]===1,"Zapis zmienił kształt albo zgubił dane: "+JSON.stringify(save));
@@ -633,11 +738,12 @@ export async function harborFlow(browser, {attachKidsEnv, startGame, assert}) {
     const now = await look(() => level);
     await page.tap("#btnLevels");
     const boards = await page.locator("#pickerGrid button").count();
-    assert(now===18 && boards===47,`Po misjach 1 i 2 powinien czekać krótki kurs 18, a na liście 47 pozycji. Jest plansza ${now} z ${boards}`);
+    assert(now===18 && boards===56,`Po misjach 1 i 2 powinien czekać krótki kurs 18, a na liście 56 pozycji. Jest plansza ${now} z ${boards}`);
   });
   const jobs = [
-    ...[TALL,WIDE,NARROW,WIDE,TALL,NARROW].map((viewport,i) => () => route(NEW.slice(i*5,i*5+5),viewport)),
-    tooFar, redLine, counterweight, water, gestures, rotation, invite, hints, oldSave, layout, rules, ...[22,33,41].map(id => () => blind(id)),
+    ...[TALL,WIDE,NARROW,WIDE,TALL,NARROW].map((viewport,i) => () => route(NEW.slice(i*5,i<5 ? i*5+5 : undefined),viewport)),
+    ...[TALL,WIDE,NARROW].map((viewport,i) => () => missions(MISSION.slice(i*8,i*8+8),viewport)),
+    openings, tooFar, redLine, counterweight, water, gestures, rotation, invite, hints, oldSave, layout, rules, ...[22,33,41].map(id => () => blind(id)),
   ];
   const problems = [];
   await Promise.all(Array.from({length:5}, async () => {
@@ -646,5 +752,5 @@ export async function harborFlow(browser, {attachKidsEnv, startGame, assert}) {
     }
   }));
   assert(!problems.length,"\n  "+problems.sort().join("\n  "));
-  return "30 krótkich kursów wygranych palcem w 3 rozmiarach, upadki, woda, czerwona linia, przeciwwaga, gesty, podpowiedzi i stary zapis";
+  return "24 misje i 31 krótkich kursów wygranych palcem w 3 rozmiarach, upadki, woda, czerwona linia, przeciwwaga, gesty, podpowiedzi i stary zapis";
 }

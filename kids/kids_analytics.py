@@ -131,7 +131,6 @@ def summarize_events(
     days: int,
     now: datetime | None = None,
     catalog_games: list[dict] | None = None,
-    game_states: dict[str, dict] | None = None,
 ) -> str:
     now = now or datetime.now(timezone.utc)
     totals: dict[str, int] = defaultdict(int)
@@ -244,10 +243,9 @@ def summarize_events(
                         parts.append("bez ocenionych prób")
                 elif gs["scores"]:
                     parts.append(f"wynik: ostatni={gs['scores'][-1]}, maks={max(gs['scores'])}")
-                if game_states and gid in game_states and not any("visibleLevel" in a for a in lvls):
-                    st = game_states[gid]
-                    if isinstance(st.get("maxUnlocked"), int):
-                        parts.append(f"odblokowany poz. {st['maxUnlocked'] + 1}")
+                place = (progress_data.get("course") or {}).get(gid)
+                if place and place[1]:
+                    parts.append(f"zaliczone plansze: {place[0]} z {place[1]}")
                 lines.append(f"    • {title}: " + " | ".join(parts))
 
         if telemetry_counts:
@@ -549,12 +547,10 @@ def build_game_insights(
     days: int = 7,
     now: datetime | None = None,
     manifest: dict | None = None,
-    game_states: dict[str, dict] | None = None,
 ) -> list[dict]:
     """Oddziela wizyty, oceniane próby i wyjścia z poziomu."""
     now = now or datetime.now(timezone.utc)
     manifest = manifest or {}
-    game_states = game_states or {}
     catalog_games = manifest.get("games", []) if isinstance(manifest.get("games"), list) else []
     titles = {str(g.get("id")): str(g.get("title") or g.get("id")) for g in catalog_games if g.get("id")}
 
@@ -630,7 +626,6 @@ def build_game_insights(
         independent = {a["level"]: _board(a) for a in wins if _solo_win(a)}
         max_lvl = max((n for n in map(_board, wins) if isinstance(n, int)), default=0)
         routed = any("visibleLevel" in a for a in st["levels"])
-        unlocked = None if routed else game_states.get(gid, {}).get("maxUnlocked")
 
         clips_per_min = (st["voice_clips"] * 60.0 / st["sec"]) if st["sec"] >= 30 else 0.0
         dropoff = "—"
@@ -659,7 +654,6 @@ def build_game_insights(
             "return_days": max(0, len(st["days"]) - 1),
             "independent_levels": list(independent.values()) if routed else sorted(independent),
             "solo_days": len(st["solo_days"]),
-            "unlocked": unlocked + 1 if isinstance(unlocked, int) else None,
             "bounces": st["bounces"],
             "wins": len(wins),
             "fails": len(fails),
@@ -754,7 +748,6 @@ def build_coach_brief(
     days: int,
     now: datetime | None = None,
     manifest: dict | None = None,
-    game_states: dict[str, dict] | None = None,
 ) -> str:
     """Łączy obserwacje z ostatnich dni, stan z telefonu i jedną zabawę z katalogu."""
     now = now or datetime.now(timezone.utc)
@@ -762,7 +755,7 @@ def build_coach_brief(
     manifest = manifest or {}
     games = {g["id"]: g for g in manifest.get("games", []) if g.get("id")}
     titles = {gid: g.get("title") or gid for gid, g in games.items()}
-    insights = build_game_insights(events_text, days, now, manifest, game_states)
+    insights = build_game_insights(events_text, days, now, manifest)
     anomalies = detect_telemetry_anomalies(events_text, days, now, manifest)
     recent = sorted(insights, key=lambda row: row["last_played"], reverse=True)
     played = {r["game_id"] for r in recent}
@@ -898,7 +891,7 @@ def build_coach_brief(
     return "\n".join(out) + "\n"
 
 
-def _load_report_inputs(library_dir: Path) -> tuple[str, dict, dict, dict[str, dict]]:
+def _load_report_inputs(library_dir: Path) -> tuple[str, dict, dict]:
     reports_dir = library_dir / "reports"
     events_path = reports_dir / "events.jsonl"
     progress_path = reports_dir / "progress.json"
@@ -914,21 +907,13 @@ def _load_report_inputs(library_dir: Path) -> tuple[str, dict, dict, dict[str, d
         manifest = load_manifest(library_dir)
     except ValueError:
         pass
-    game_states: dict[str, dict] = {}
-    games_state_dir = reports_dir / "games"
-    if games_state_dir.is_dir():
-        for p in sorted(games_state_dir.glob("*.json")):
-            try:
-                game_states[p.stem] = json.loads(p.read_text(encoding="utf-8"))
-            except json.JSONDecodeError:
-                pass
-    return events_text, progress_data, manifest, game_states
+    return events_text, progress_data, manifest
 
 
 def cmd_report(args: argparse.Namespace) -> int:
-    events_text, progress_data, manifest, game_states = _load_report_inputs(args.library)
+    events_text, progress_data, manifest = _load_report_inputs(args.library)
     catalog_games = manifest.get("games", []) if isinstance(manifest.get("games"), list) else []
-    print(summarize_events(events_text, progress_data, args.days, catalog_games=catalog_games, game_states=game_states))
+    print(summarize_events(events_text, progress_data, args.days, catalog_games=catalog_games))
     alerts = detect_telemetry_anomalies(events_text, days=args.days, manifest=manifest)
     if alerts:
         print("\n" + format_anomalies_report(alerts, days=args.days).rstrip())
@@ -936,7 +921,7 @@ def cmd_report(args: argparse.Namespace) -> int:
 
 
 def cmd_anomalies(args: argparse.Namespace) -> int:
-    events_text, _, manifest, _ = _load_report_inputs(args.library)
+    events_text, _, manifest = _load_report_inputs(args.library)
     alerts = detect_telemetry_anomalies(events_text, days=args.days, manifest=manifest)
     report = format_anomalies_report(alerts, days=args.days)
     out_path = args.library / "reports" / "anomalies.md"
@@ -1020,7 +1005,7 @@ def format_timeline(
 
 
 def cmd_timeline(args: argparse.Namespace) -> int:
-    events_text, _, _, _ = _load_report_inputs(args.library)
+    events_text, _, _ = _load_report_inputs(args.library)
     print(
         format_timeline(
             events_text,
@@ -1035,8 +1020,8 @@ def cmd_timeline(args: argparse.Namespace) -> int:
 
 
 def cmd_coach(args: argparse.Namespace) -> int:
-    events_text, progress_data, manifest, game_states = _load_report_inputs(args.library)
-    brief = build_coach_brief(events_text, progress_data, args.days, manifest=manifest, game_states=game_states)
+    events_text, progress_data, manifest = _load_report_inputs(args.library)
+    brief = build_coach_brief(events_text, progress_data, args.days, manifest=manifest)
     out_path = args.library / "reports" / "coach-brief.md"
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(brief, encoding="utf-8")
@@ -1047,8 +1032,8 @@ def cmd_coach(args: argparse.Namespace) -> int:
 
 
 def cmd_insights(args: argparse.Namespace) -> int:
-    events_text, _, manifest, game_states = _load_report_inputs(args.library)
-    rows = build_game_insights(events_text, days=args.days, manifest=manifest, game_states=game_states)
+    events_text, _, manifest = _load_report_inputs(args.library)
+    rows = build_game_insights(events_text, days=args.days, manifest=manifest)
     report = format_insights_report(rows, days=args.days)
     out_path = args.library / "reports" / "insights.md"
     out_path.parent.mkdir(parents=True, exist_ok=True)

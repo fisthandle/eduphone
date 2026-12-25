@@ -46,12 +46,15 @@ h2{font-size:21px;margin:0 0 10px}
 #options button{min-height:50px}
 #options .done{background:#bceca9}
 #options .current{outline:3px solid #f5972b}
-#options.levels button:last-child{grid-column:1/-1}
+#options.levels{grid-template-columns:1fr;gap:5px}
+#options.levels div{display:grid;grid-template-columns:38px repeat(5,minmax(44px,1fr));gap:5px;align-items:center;font-size:19px;white-space:nowrap}
+#options.levels button{min-height:44px;font-size:16px}
+#options.levels div:last-child button{grid-column:2/-1}
 #options.help,#options.shop{grid-template-columns:repeat(3,minmax(0,1fr))}
 #options.help button,#options.shop button{font-size:12px;padding:4px 1px}
 #options b{display:block;font-size:20px}
 #options .playing{background:#b6e4ff}
-.row{margin-top:10px;padding:4px 0}
+.row{position:sticky;bottom:-14px;margin-top:10px;padding:4px 0 12px;background:#fff3d8}
 @media (orientation:landscape){
  main{grid-template-columns:68px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 60px}
  header{grid-area:1/1/3/2;flex-direction:column;padding:60px 5px 8px;justify-content:space-evenly}
@@ -60,6 +63,7 @@ h2{font-size:21px;margin:0 0 10px}
  section{width:min(100%,680px);padding:10px}
  #options{grid-template-columns:repeat(8,minmax(0,1fr))}
  #options.help{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #options.levels{grid-template-columns:1fr 1fr;gap:5px 14px}
 }
 </style>
 </head>
@@ -145,7 +149,7 @@ const LINES = {
     route:"Na północy i południu płacą inaczej. Zaplanuj ładunek i wybierz port. Czy wystarczy na żagiel?",
     voyage:"Dobierz ładunek i port, żeby zarobić na żagiel. Na miejscu wydaj klientowi resztę.",
     free:"Wolny port! Szukaj najlepszego zysku, wydawaj resztę i rozbudowuj port.",
-    nav:"Wybierz jedną z szesnastu misji albo wolny port z narzędziami.",
+    nav:"Wybierz misję albo wolny port z narzędziami.",
     language:"Przełącz język między polskim i angielskim. W polskiej grze liczymy złote, a w angielskiej euro.",
     bulb:"Masz dwie podpowiedzi na każdy poziom. Podpowiedź nie przesunie za ciebie monet.",
     reset:"Zacznij zamówienie od początku. Skarbonka i liczba podpowiedzi nie zmienią się.",
@@ -160,8 +164,8 @@ const LINES = {
     ledger:"Od pieniędzy ze sprzedaży odejmij koszt zakupów. To twój zysk.",
     tipPay:"Policz od największej monety.", tipFew:"Czy kilka drobnych zastąpi jedna moneta?",
     tipChange:"Doliczaj od ceny do wpłaty.", tipPair:"Najpierw dodaj obie ceny.",
-    tipUnit:"Podziel koszt przez liczbę sztuk.", tipProfit:"Od sprzedaży odejmij zakup.",
-    tipPort:"Porównaj ceny w obu portach.", tipSpace:"Co zmieści się obok dużej skrzyni?",
+    tipUnit:"Policz, ile dostaniesz za wszystkie sztuki.", tipProfit:"Od sprzedaży odejmij zakup.",
+    tipPort:"Porównaj ceny w obu portach.", tipSpace:"Które towary razem zarobią najwięcej?",
     low:"Brakuje", high:"Za dużo o", limit:"Za dużo monet. Zamień drobne.", empty:"Podpowiedzi już wykorzystane.",
     over:"Zakup przekracza budżet o", full:"Barka pełna. Możesz cofnąć wybór.", noLoad:"Najpierw załaduj barkę.",
     noPort:"Dokąd płyniemy?", sailing:"Płyniemy!", retry:"Powtórz dzień", short:"Zysk poniżej celu. Spróbuj innego planu.",
@@ -186,7 +190,7 @@ const LINES = {
     route:"Which cargo and port will earn you a sail?",
     voyage:"Earn a sail, then give your customer change.",
     free:"Free harbour! Find the best profit, give change and build your harbour.",
-    nav:"Choose one of sixteen missions or the free harbour with the tools.",
+    nav:"Choose a mission or the free harbour with the tools.",
     language:"Switch between Polish and English. We count zlotys in Polish and euros in English.",
     bulb:"You have two hints for each level. A hint will leave your coins in place.",
     reset:"Start this order again. Your savings and the number of hints stay the same.",
@@ -201,8 +205,8 @@ const LINES = {
     ledger:"Subtract the cost of buying from the money you get for selling. That is your profit.",
     tipPay:"Start counting with the largest coin.", tipFew:"Can one coin replace several small ones?",
     tipChange:"Count up from the price to the payment.", tipPair:"Add the two prices first.",
-    tipUnit:"Divide cost by the number of items.", tipProfit:"Subtract cost from sales.",
-    tipPort:"Compare prices in both ports.", tipSpace:"What fits next to the big crate?",
+    tipUnit:"Work out what all the items sell for.", tipProfit:"Subtract cost from sales.",
+    tipPort:"Compare prices in both ports.", tipSpace:"Which goods together earn the most?",
     low:"Still missing", high:"Too much by", limit:"Too many coins. Swap smaller ones.", empty:"No hints left.",
     over:"Over budget by", full:"Barge full. You can undo.", noLoad:"Load the barge first.",
     noPort:"Where are we sailing?", sailing:"All aboard!", retry:"Try the day again", short:"Below target. Try another plan.",
@@ -219,35 +223,64 @@ const LINES = {
 const MAX_HINTS = 2;
 const VALUES = [1,2,5,10], STOCK = [3,2,2,1];
 const pack = (name,cost,north,south=north,stock=2,units=1) => ({name,cost,prices:[north,south],stock,units});
-const missions = [
-  null,
-  {item:"apple",price:3},
-  {item:"bread",price:7},
-  {item:"fish",price:9},
-  {item:"honey",price:17},
-  {item:"wood",price:13,limit:3},
-  {item:"lamp",price:18,limit:4},
-  {item:"milk",price:6,paid:10},
-  {item:"fish",price:7,second:"bread",extra:5,paid:20},
-  {budget:12,capacity:1,target:5,offers:[pack("rope",8,13),pack("rope",12,13)]},
-  {budget:12,capacity:1,target:6,offers:[pack("lamp",10,6,6,1,2),pack("lamp",12,6,6,1,3)]},
-  {budget:10,capacity:2,target:9,offers:[pack("apple",2,4,4,1),pack("wood",5,10,10,1),pack("honey",4,8,8,1)]},
-  {budget:10,capacity:3,target:12,offers:[pack("fish",4,8),pack("lamp",5,11),pack("bread",2,3)]},
-  {budget:12,capacity:3,target:9,offers:[pack("apple",2,4,3),pack("wood",5,8,9),pack("honey",4,8,5)]},
-  {budget:12,capacity:3,target:11,offers:[pack("wood",5,10,6),pack("fish",4,6,8),pack("bread",3,5,6)]},
-  {budget:13,capacity:3,target:12,offers:[pack("wood",6,12,7),pack("ice",4,5,9),pack("milk",3,4,5)]},
-  {budget:15,capacity:3,target:16,offers:[pack("lamp",7,14,8),pack("honey",5,6,9),pack("ice",4,5,10)]}
+const FREE = 17;
+// Zadania według numeru z zapisu. Numerów nie zmieniaj, a nowe dopisuj od 39, bo 17 to wolny port.
+// `guide` pokazuje monety na pasku i ma go tylko początek rozdziału. `practice` to zadania, w których zgadywanie wygrywa zbyt często.
+const missions = {
+  1:{item:"apple",price:3,guide:true},
+  2:{item:"bread",price:7,guide:true},
+  3:{item:"fish",price:9},
+  4:{item:"honey",price:17},
+  5:{item:"wood",price:13,limit:3},
+  6:{item:"lamp",price:18,limit:4},
+  7:{item:"milk",price:6,paid:10},
+  8:{item:"fish",price:7,second:"bread",extra:5,paid:20},
+  9:{practice:true,budget:12,capacity:1,target:5,offers:[pack("rope",8,13),pack("rope",12,13)]},
+  10:{practice:true,budget:12,capacity:1,target:6,offers:[pack("lamp",10,6,6,1,2),pack("lamp",12,6,6,1,3)]},
+  11:{practice:true,budget:10,capacity:2,target:9,offers:[pack("apple",2,4,4,1),pack("wood",5,10,10,1),pack("honey",4,8,8,1)]},
+  12:{budget:10,capacity:3,target:12,offers:[pack("fish",4,8),pack("lamp",5,11),pack("bread",2,3)]},
+  13:{budget:12,capacity:3,target:9,offers:[pack("apple",2,4,3),pack("wood",5,8,9),pack("honey",4,8,5)]},
+  14:{budget:12,capacity:3,target:11,offers:[pack("wood",5,10,6),pack("fish",4,6,8),pack("bread",3,5,6)]},
+  15:{voyage:true,budget:13,capacity:3,target:12,offers:[pack("wood",6,12,7),pack("ice",4,5,9),pack("milk",3,4,5)]},
+  16:{voyage:true,budget:15,capacity:3,target:16,offers:[pack("lamp",7,14,8),pack("honey",5,6,9),pack("ice",4,5,10)]},
+  18:{item:"apple",price:6,limit:2},
+  19:{item:"milk",price:8,limit:3},
+  20:{item:"bread",price:4,paid:5,guide:true},
+  21:{item:"apple",price:3,paid:5,guide:true},
+  22:{item:"rope",price:13,paid:20},
+  23:{item:"apple",price:2,second:"milk",extra:1,paid:5},
+  24:{item:"bread",price:4,second:"apple",extra:3,paid:10},
+  25:{practice:true,guide:true,budget:5,capacity:1,target:3,offers:[pack("apple",2,5)]},
+  26:{practice:true,guide:true,budget:5,capacity:1,target:4,offers:[pack("fish",3,5),pack("bread",3,7)]},
+  27:{practice:true,budget:10,capacity:1,target:5,offers:[pack("apple",2,4),pack("lamp",9,12),pack("honey",5,10)]},
+  28:{practice:true,guide:true,budget:5,capacity:1,target:5,offers:[pack("milk",4,3,3,1,2),pack("milk",4,3,3,1,3)]},
+  29:{practice:true,budget:12,capacity:1,target:6,offers:[pack("apple",5,4,4,1,2),pack("apple",6,4,4,1,3),pack("apple",11,4,4,1,4)]},
+  30:{practice:true,budget:12,capacity:2,target:6,offers:[pack("lamp",7,9,9,1),pack("bread",3,6,6,1),pack("fish",2,5,5,1)]},
+  31:{budget:14,capacity:2,target:8,offers:[pack("apple",1,3),pack("fish",3,7),pack("lamp",7,10)]},
+  32:{budget:6,capacity:2,target:6,offers:[pack("lamp",5,9),pack("fish",3,6),pack("apple",2,4)]},
+  33:{budget:8,capacity:3,target:8,offers:[pack("lamp",6,11),pack("milk",4,8),pack("bread",2,3)]},
+  34:{practice:true,guide:true,budget:5,capacity:1,target:5,offers:[pack("fish",3,4,8)]},
+  35:{budget:8,capacity:1,target:4,offers:[pack("lamp",8,11,10),pack("wood",4,8,5),pack("ice",2,3,5)]},
+  36:{budget:12,capacity:2,target:8,offers:[pack("apple",2,4,3),pack("honey",4,5,8),pack("lamp",6,9,9)]},
+  37:{practice:true,guide:true,voyage:true,budget:5,capacity:1,target:5,offers:[pack("fish",3,4,8)]},
+  38:{voyage:true,budget:10,capacity:2,target:8,offers:[pack("rope",5,8,8),pack("milk",3,7,4),pack("bread",1,3,2)]}
+};
+// Trasa: w każdym rozdziale dochodzi jedna rzecz, najpierw na małych liczbach.
+const CHAPTERS = [
+  ["🪙",[1,2,3,4]],["✋",[18,19,5,6]],["↔",[20,21,7,22]],["➕",[23,24,8]],
+  ["🛒",[25,26,9,27]],["🥛",[28,10,29]],["📦",[30,11,31]],["🐷",[32,33,12]],["🧭",[34,35,36,13,14]],["⛵",[37,38,15,16]]
 ];
+const ROUTE = CHAPTERS.flatMap(([,ids])=>ids), stepOf = id => ROUTE.indexOf(id)+1;
 const $ = id => document.getElementById(id);
 const canvas = $("scene"), ctx = canvas.getContext("2d");
 const slots = [...$("slots").children], routes = [...$("routes").children];
 const state = {level:1,lang:"pl",done:[],hints:{},bank:0,port:[0,0,0],...KB.load()};
 const t = key => LINES[state.lang][key];
 const money = n => state.lang==="pl" ? n+" zł" : "€"+n;
-const free = () => state.level===17;
+const free = () => state.level===FREE;
 const used = () => state.hints[state.level] || 0;
 const flow = KidsFlow.create({min:1,max:8,kind:"practice",state:state.flow});
-const course = KidsCourse.track(state,16,state.done,{review:true});
+const course = KidsCourse.track(state,ROUTE,state.done,{review:true});
 const guard = KidsAdaptive.createConfidenceGuard({onBounceBack() {
   assist=true;
   log("adapt",{reason:"three_misses",from:state.level});
@@ -256,8 +289,10 @@ let order, kind, phase, visitor, basket, cargo, route, started, moves, mistakes,
 let port,desk,drawer,boatBox,drag,held,audio;
 const trading = () => phase==="market";
 const picking = () => trading() || phase==="coins";
-const hasPorts = () => state.level>=13;
-const suppliers = () => state.level===9 || state.level===10;
+const hasPorts = () => !!order.offers?.some(({prices:[north,south]})=>north!==south);
+// Ten sam towar u kilku dostawców. W paczce bywa po kilka sztuk.
+const suppliers = () => order.offers.length>1 && order.offers.every(({name})=>name===order.offers[0].name);
+const packs = () => order.offers.some(({units})=>units>1);
 const offer = i => order.offers[i];
 const sum = (items,amount) => items.reduce((total,i)=>total+amount(i),0);
 const cost = () => sum(cargo,i=>offer(i).cost);
@@ -302,7 +337,7 @@ function newOrder() {
   return {rank,budget,capacity,target,offers};
 }
 function log(action,data={}) {
-  KB.logAction(action,{level:free()?0:state.level,scored:!free(),mode:free()?"sandbox":"mission",kind,...data});
+  KB.logAction(action,{level:free()?0:state.level,scored:!free() && !order.practice,practice:!!order.practice,mode:free()?"sandbox":"mission",kind,...data});
 }
 function chime(win=false) {
   if (!window.AudioContext) return;
@@ -335,7 +370,7 @@ function sync() {
   document.documentElement.lang=state.lang;
   document.title=t("title");
   window.KIDS_STUDIO_CFG.lang=state.lang==="pl"?"pl-PL":"en-US";
-  $("btnLevels").textContent=free()?"17 ⚓":state.level+"/16";
+  $("btnLevels").textContent=free()?"⚓ 🛠️":stepOf(state.level)+"/"+ROUTE.length;
   $("btnLang").textContent=state.lang.toUpperCase();
   $("btnHint").textContent="💡"+hints;
   $("btnHint").setAttribute("aria-disabled",String(!hints || !picking()));
@@ -388,7 +423,7 @@ function begin(level,reset=false) {
       }
     }
   }
-  kind=free()?"free":level>=15?"voyage":hasPorts()?"route":suppliers()?"supplier":order.offers?"cargo":order.paid?"change":"pay";
+  kind=free()?"free":!order.offers?(order.paid?"change":"pay"):order.voyage?"voyage":hasPorts()?"route":suppliers()?"supplier":"cargo";
   basket=[];
   cargo=[];
   route=hasPorts()?null:0;
@@ -401,7 +436,7 @@ function begin(level,reset=false) {
   KB.save(state);
   sync();
   if (reset) log("reset");
-  log("level_start",{reset,price:order.price,paid:order.paid,budget:order.budget,hintsUsed:used()});
+  log("level_start",{step:stepOf(level),reset,price:order.price,paid:order.paid,budget:order.budget,hintsUsed:used()});
   const cue=promptKey();
   if (!reset && KidsVoice.introduce(cue,level)) speak(cue);
 }
@@ -421,7 +456,7 @@ function miss(key,amount=0) {
 function pick(i) {
   if (!picking() || !remaining(i)) return;
   if (trading() && cargo.length===order.capacity) {
-    if (!suppliers()) return feedback("full");
+    if (order.capacity>1) return feedback("full");
     cargo.pop();
   }
   message="";
@@ -459,7 +494,7 @@ function hint() {
   const first=!used();
   state.hints[state.level]=used()+1;
   KB.save(state);
-  const key=trading()?(first?(suppliers()?"tipUnit":hasPorts()?"tipPort":"tipProfit"):(suppliers()?"tipProfit":"tipSpace")):
+  const key=trading()?(first?(packs()?"tipUnit":hasPorts()?"tipPort":"tipProfit"):(order.capacity>1?"tipSpace":"tipProfit")):
     payment()?(order.second && first?"tipPair":"tipChange"):(order.limit || !first?"tipFew":"tipPay");
   log("hint",{hintsUsed:used(),key});
   feedback(key);
@@ -479,7 +514,7 @@ function settle() {
       state.bank+=earned;
       if (!free()) {
         state.done.push(level);
-        if (level>=15) state.port[1]++;
+        if (order.voyage) state.port[1]++;
       }
     }
     chime(true);
@@ -490,19 +525,19 @@ function settle() {
   if (free()) state.flow=flow.record({level:order.rank,success,mistakes,hints,timeSec}).state;
   else {
     KB.logLevel(level,success,mistakes,hints,moves,timeSec);
-    if (success) KB.report(state.done.length,state.done.length===16);
+    if (success) KB.report(state.done.length,state.done.length===ROUTE.length);
   }
   KB.save(state);
   log(success?"order_complete":"shortfall",{earned,moves,mistakes,hints,timeSec,
     ...(order.offers?{cost:cost(),sale:sale(),profit:gain,target:order.target,route}:{total:total()})});
   sync();
-  if (!success || level===16 || KidsVoice.praise()) speak(promptKey());
+  if (!success || level===ROUTE.at(-1) || KidsVoice.praise()) speak(promptKey());
 }
 function confirmOrder() {
   drag?.cancel();
   if (phase==="done" || phase==="retry") {
     if (performance.now()-changedAt<400) return;
-    if (phase==="done") return begin((free() ? undefined : course.next(state.level)) ?? Math.min(17,state.level+1));
+    if (phase==="done") return begin(free()?FREE:course.next(state.level) ?? ROUTE[stepOf(state.level)] ?? FREE);
     cargo=[];
     basket=[];
     phase="market";
@@ -532,7 +567,7 @@ function confirmOrder() {
   settle();
 }
 const legend=[
-  ["1/16","levels","nav"],["PL/EN","lang","language"],["💡2","tips","bulb"],["↺","again","reset"],
+  ["1/"+ROUTE.length,"levels","nav"],["PL/EN","lang","language"],["💡2","tips","bulb"],["↺","again","reset"],
   ["?","help","sound"],["↶","undo","back"],["✓ ➜","ok","check"],["1  2  5  10","cash","coins"],
   ["🛠️","harbor","tools"],["▶","play","start"],["⚓","order","crates"],["❄ ☀","ports","docks"],
   ["🛒","put","pay"],["↔","rest","change"],["＋","profit","ledger"]
@@ -566,12 +601,19 @@ function menu(mode) {
     return b;
   }
   if (mode==="levels") {
-    for (let n=1;n<=17;n++) {
-      const b=add(n===17?"17 · 🛠️ "+t("freeName"):n+(state.done.includes(n)?" ✓":""),"",()=>{closeMenu();begin(n);});
-      b.classList.toggle("done",state.done.includes(n));
-      b.classList.toggle("current",state.level===n);
-      b.setAttribute("aria-label",n===17?t("freeName"):String(n));
+    for (const [icon,ids] of [...CHAPTERS,["🛠️",[FREE]]]) {
+      const row=document.createElement("div"), sign=document.createElement("span");
+      sign.textContent=icon;
+      row.append(sign,...ids.map(n=>{
+        const done=state.done.includes(n);
+        const b=add(n===FREE?t("freeName"):stepOf(n)+(done?" ✓":""),"",()=>{closeMenu();begin(n);});
+        b.classList.toggle("done",done);
+        b.classList.toggle("current",state.level===n);
+        return b;
+      }));
+      options.append(row);
     }
+    options.querySelector(".current").scrollIntoView({block:"center"});
   } else if (mode==="help") {
     for (const [icon,label,key] of legend) {
       const b=add(t(label),icon,()=>{
@@ -828,6 +870,11 @@ function barge(x,y,s,time) {
   }
   ctx.restore();
 }
+// Pasek monet ze sprzedaży: ciemne wracają do dostawcy, złote zostają jako zysk. Puste kółka to strata.
+function strip(x,y,w,spent,sold) {
+  const n=Math.max(spent,sold), step=Math.min(15,w/n);
+  for (let j=0;j<n;j++) oval(x+(j-(n-1)/2)*step,y,step*.42,step*.42,j>=sold?null:j<spent?"#9b7d68":gold,j>=sold?"#c43a2a":"#7a4a24",1.3);
+}
 function harbour(time) {
   const {w,h}=port, sea=h*.37, unit=Math.min(w/375,h/300);
   const arrived=hasPorts() && !trading() && phase!=="sailing";
@@ -958,8 +1005,9 @@ function receipt(w,h) {
   rect(x,10,width,h-20,14,"#fff8df","#884222",2);
   label(t("day")+(hasPorts()?" · "+portName(route):""),w/2,h*.14,21,navy,width-20);
   line(x+15,h*.215,w-x-15,h*.215,"#c79e70",2);
+  strip(w/2,h*.51,width-34,cost(),sale());
   balanceLines().forEach((text,i)=>{
-    const y=h*(.31+i*.144);
+    const y=h*[.29,.405,.625,.765][i];
     if (i===2) rect(x+10,y-h*.068,width-20,h*.136,8,phase==="done"?"#c5edb6":"#ffe2a5");
     label(text,w/2,y,i===2?24:19,navy,width-28);
   });
@@ -979,38 +1027,62 @@ function market(w,top) {
       if (suppliers()) label(money(o.cost),px,y+side*.71,16,cream);
     }
   }
+  const beat=order.guide && !cargo.length?1+Math.sin(performance.now()/330)*.07:1;
   order.offers.forEach((o,i)=>{
     const x=11+i*cell;
     const available=remaining(i), chosen=cargo.includes(i);
     at(x,top);
     rect(2,0,cell-4,dh,12,chosen?"#e1f4d0":"#fff4d5",chosen?"#38805a":"#713719",2);
-    good(o.name,cell*.36,dh*.21,Math.min(dh*.36,cell*.43));
-    label("×"+(suppliers()?o.units:available),cell*.73,dh*.2,17,navy,cell*.36);
+    if (o.units>1) {
+      const step=Math.min(dh*.34,(cell-14)/o.units);
+      for (let k=0;k<o.units;k++) good(o.name,cell/2+(k-(o.units-1)/2)*step,dh*.21,step*beat);
+    } else {
+      good(o.name,cell*.36,dh*.21,Math.min(dh*.36,cell*.43)*beat);
+      label("×"+(suppliers()?1:available),cell*.73,dh*.2,17,navy,cell*.36);
+    }
     label(t("cost")+" "+money(o.cost),cell/2,dh*.47,16,"#853d18",cell-13);
     line(10,dh*.58,cell-10,dh*.58,"#c89b68",1.2);
+    // Paski pokazuje początek rozdziału, a gdzie indziej druga podpowiedź.
+    const strips=order.guide || used()>=MAX_HINTS;
     if (hasPorts()) {
-      label("❄  "+money(o.prices[0]),cell/2,dh*.695,17,"#175d95",cell-14);
-      label("☀  "+money(o.prices[1]),cell/2,dh*.89,17,"#a34718",cell-14);
+      const wide=order.guide?cell*.3:cell/2;
+      label("❄  "+money(o.prices[0]),wide,dh*.695,17,"#175d95",cell-14);
+      label("☀  "+money(o.prices[1]),wide,dh*.89,17,"#a34718",cell-14);
+      if (order.guide) o.prices.forEach((sold,j)=>strip(cell*.68,dh*[.695,.89][j],cell*.5,o.cost,sold));
     } else {
       label(t("sale")+" "+money(o.prices[0]),cell/2,dh*.735,16,"#12614a",cell-12);
-      if (suppliers()) label(t("unit"),cell/2,dh*.9,13,"#12614a",cell-12);
+      if (strips) strip(cell/2,dh*.9,cell-16,o.cost,o.prices[0]*o.units);
+      else if (packs()) label(t("unit"),cell/2,dh*.9,13,"#12614a",cell-12);
     }
     ctx.restore();
   });
 }
 function cash(w,top,time) {
-  const guide=state.level<=2;
+  const {paid,limit=0}=order, guide=order.guide && !order.offers;
   const task=feedbackText() || (phase==="done"?t("win"):payment()?t("paid")+" "+money(payment())+"   ·   "+t("rest")+" ?":
     order.limit?t("max")+"  "+order.limit:t("put"));
   label(task,w/2,top*.235,18,message?gold:cream,w-43);
+  // Pieniądze klienta leżą na ladzie obok słowa „Wpłata”.
+  if (paid && !message && phase==="coins") {
+    const x=w/2-Math.min(ctx.measureText(task).width,w-43)/2-30;
+    if (paid===5) coin(5,x,top*.235,15);
+    else note(paid,x,top*.235,.72);
+  }
   if (guide) {
-    const amount=total(), step=Math.min(38,(w-60)/price());
-    for (let j=0;j<price();j++)
-      rect(w/2+(j-price()/2)*step+2,top*.37,step-4,top*.12,5,j<amount?gold:"#397778","#a7d6c6",1.4);
+    // Przy reszcie część paska zajmuje towar, a puste kratki to pieniądze do oddania.
+    const cells=paid || price(), taken=paid?price():0, step=Math.min(38,(w-60)/cells);
+    for (let j=0;j<cells;j++)
+      rect(w/2+(j-cells/2)*step+2,top*.37,step-4,top*.12,5,j<taken?"#c98a54":j-taken<total()?gold:"#397778","#a7d6c6",1.4);
+    if (taken) good(order.item,w/2+(taken-cells)/2*step,top*.43,top*.2);
   }
   const coins=assist?basket.slice().sort((a,b)=>b-a):basket;
-  const step=Math.min(65,(w-48)/Math.max(coins.length,1));
-  coins.forEach((i,j)=>coin(VALUES[i],w/2+(j-(coins.length-1)/2)*step,top*(guide ? .7 : .6),Math.min(step*.46,top*(guide ? .153 : .202))));
+  // Limit widać jako puste miejsca na monety.
+  const places=Math.max(coins.length,limit,1), step=Math.min(65,(w-48)/places), size=Math.min(step*.46,top*(guide ? .153 : .202));
+  const spot=j=>[w/2+(j-(places-1)/2)*step,top*(guide ? .7 : .6)];
+  ctx.setLineDash([5,5]);
+  for (let j=0;j<limit;j++) oval(...spot(j),size,size,"#0b3b4a66","#a7d6c6",1.6);
+  ctx.setLineDash([]);
+  coins.forEach((i,j)=>coin(VALUES[i],...spot(j),size));
   if (phase==="done") return;
   const cell=drawer.w/4, dh=drawer.h;
   VALUES.forEach((v,i)=>{
@@ -1050,7 +1122,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   if (!$("overlay").hidden) return;
   if (phase==="sailing" && now-changedAt>=1000) {
-    if (state.level>=15) {
+    if (order.voyage) {
       phase="coins";
       sync();
       speak("change");
@@ -1105,7 +1177,7 @@ slots.forEach((button,i)=>{
 });
 resize();
 new ResizeObserver(resize).observe(canvas);
-begin(course.gap ?? (Number.isInteger(state.level) && state.level>=1 && state.level<=17?state.level:1));
+begin(course.gap ?? (missions[state.level] || free()?state.level:ROUTE[0]));
 requestAnimationFrame(frame);
 </script>
 </body>

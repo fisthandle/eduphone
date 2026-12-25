@@ -30,7 +30,7 @@ export async function openingFlow(browser, {attachKidsEnv, startGame, closeGuide
     assert(!await reading.page.locator("#kidsStart").count(), "Wskazówka otworzyła kartę");
     await reading.page.close();
 
-    const last = await open("czytanie-przygoda", {level:16, done:Array.from({length:60},(_,i) => i+1).filter(id => id!==16)});
+    const last = await open("czytanie-przygoda", {level:16, done:Array.from({length:115},(_,i) => i+1).filter(id => id!==16)});
     assert(last.goal.includes("dotknij"), "Na początku L16 wybiera się przedmiot dotykiem");
     const [x,y] = await last.page.evaluate(() => {
       const key = props.find(p => p.type === "key" && p.color === "blue" && p.row === mission().table);
@@ -57,7 +57,7 @@ export async function openingFlow(browser, {attachKidsEnv, startGame, closeGuide
     await map.page.close();
 
     for (const level of [1,3]) {
-      const bear = await open("popraw-misia", {level, done:[1,2].slice(0,level-1)});
+      const bear = await open("popraw-misia", {level, done:Array.from({length:24},(_,i) => i+1).filter(id => id!==level)});
       await bear.page.tap("#lang");
       await bear.page.tap("#resetBtn");
       assert(bear.lines().length === 2 && bear.lines()[1].lang === "en-US",
@@ -65,7 +65,7 @@ export async function openingFlow(browser, {attachKidsEnv, startGame, closeGuide
       await bear.page.close();
     }
 
-    const crown = await open("warcaby-trener", {curLevel:2, solved:[0,1]});
+    const crown = await open("warcaby-trener", {curLevel:2, solved:Array.from({length:60},(_,id) => id).filter(id => id!==2)});
     await crown.page.tap('.cell[aria-label^="Gwiazda"]');
     await crown.page.waitForSelector("#win.show");
     assert(crown.lines().length === 2 && crown.lines()[1].text === "Damka!",
@@ -86,12 +86,12 @@ export async function openingFlow(browser, {attachKidsEnv, startGame, closeGuide
     await retry.page.close();
 
     for (const help of [false,true]) {
-      const farm = await open("policz-zwierzatka", {farm:{level:5,index:1,first:true}}, help);
+      const farm = await open("policz-zwierzatka", {solved:Array.from({length:33},(_,i) => i+1).filter(id => id!==5),farm:{level:5,index:1,first:true}}, help);
       assert(await farm.page.isVisible(".inside .animal"), "Pokaz kaczek skończył się pod kartą");
       await farm.page.clock.fastForward(1700);
       assert(await farm.page.isVisible(".house.closed"), "Po pokazie stodoła powinna się zamknąć");
       await farm.page.close();
-      const rules = await open("zmien-regule", {level:6, done:[1,2,3,4,5]}, help);
+      const rules = await open("zmien-regule", {level:51, done:[1,2,49,3,4,50,17,18,19,20,21,22]}, help);
       assert(await rules.page.evaluate(() => changeUntil > performance.now()), "Ukryto regułę przed Graj");
       await rules.page.clock.fastForward(2700);
       assert(await rules.page.evaluate(() => changeUntil < performance.now()), "Reguła pozostała na ekranie");

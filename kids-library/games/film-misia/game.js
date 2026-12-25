@@ -393,7 +393,7 @@ function start(id,{reset=false}={}) {
   refresh();
   layout();
   KB.save(state);
-  log("level_start",{chapter:board.chapter+1,scored:!board.warmup,practice:board.warmup,reset});
+  log("level_start",{step:route.indexOf(board.id)+1,chapter:board.chapter+1,scored:!board.warmup,practice:board.warmup,reset});
   if (!reset) {
     const cue = ["goal","alien","goal","two","gap"][board.chapter];
     if (KidsVoice.introduce(cue,board.id)) speak(cue);
@@ -422,7 +422,7 @@ function miss(shots,order,again,timeSec) {
     round.tries++;
     round.last = order;
     const hints = KidsHints.finish(state,board.id,spent(),false);
-    flow.record({level:board.id,success:false,mistakes:round.tries,hints,timeSec});
+    flow.record({level:route.indexOf(board.id)+1,success:false,mistakes:round.tries,hints,timeSec});
     log("mistake",{act:story+":"+id,lack:alien ? "film" : lack});
     KB.logLevel(board.id,false,round.tries,hints,round.plays,timeSec);
   }

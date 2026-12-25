@@ -31,19 +31,25 @@
     width:min(510px,96vw); max-width:none; max-height:calc(100% - 64px); margin:auto; top:54px }
   dialog::backdrop { background:#15364aae }
   .row { display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px }
-  #legend,#levels { display:grid; gap:6px; grid-template-columns:repeat(5,minmax(0,1fr)) }
-  #legend { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  #legend { display:grid; gap:6px; grid-template-columns:repeat(3,minmax(0,1fr)) }
   #legend button { font-size:13px; padding:2px; line-height:1.15 }
   #legend span { display:block; font-size:21px; height:26px }
   #legend svg { width:26px; height:26px }
-  #levels button { font-size:15px; padding:2px }
+  /* Lista plansz przewija się palcem pod nieruchomym ✕. Każdy rozdział to rząd z obrazkiem. */
+  #pickerOverlay[open] { display:grid; grid-template-rows:auto minmax(0,1fr) }
+  #levels { display:grid; gap:7px 14px; align-content:start; overflow-y:auto; overscroll-behavior:contain; padding:3px }
+  #levels,#levels * { touch-action:pan-y }
+  .chapter { display:grid; grid-template-columns:52px minmax(0,1fr); gap:5px; align-items:start }
+  .chapter canvas { width:52px; height:44px }
+  .chapter div { display:grid; gap:5px; grid-template-columns:repeat(auto-fill,minmax(44px,1fr)) }
+  .chapter button { font-size:16px; padding:2px }
   #levels .here { border-color:#e57928; box-shadow:0 0 0 2px #e57928 }
   @media (orientation:landscape) {
     body { grid-template-columns:68px minmax(0,1fr); grid-template-rows:minmax(0,1fr) 50px }
     header { grid-row:1/3; flex-direction:column; padding:57px 3px 4px; justify-content:center }
     header button { width:60px; padding:0 }
     #legend { grid-template-columns:repeat(4,minmax(0,1fr)) }
-    #levels { grid-template-columns:repeat(10,minmax(0,1fr)) }
+    #levels { grid-template-columns:repeat(2,minmax(0,1fr)) }
     dialog { width:min(650px,95vw) }
   }
 </style>
@@ -130,6 +136,7 @@ const KB = {
 </script>
 <script>window.KIDS_STUDIO_CFG = { gameId: "rzeka-i-sluza", quickRound: false, lang: "pl-PL", quietWinCheer: true, ownHintLimitVoice: true };</script>
 <script src="/_shared/kids-studio.js"></script>
+<script src="boards.js"></script>
 <script src="queue.js"></script>
 <script src="queue-view.js"></script>
 <script>
@@ -308,20 +315,20 @@ function playSfx(kind) {
 const $ = id => document.getElementById(id);
 const canvas = $("scene"), ctx = canvas.getContext("2d");
 const help = $("helpOverlay"), picker = $("pickerOverlay");
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const saved = KB.load() || {};
 const store = {
   lang: saved.lang === "en" ? "en" : "pl", hints: {...saved.hints}, hintsAtWin: {...saved.hintsAtWin},
   courseSig: saved.courseSig,
-  missionIdx: Math.min(39, Math.max(0, saved.missionIdx | 0)),
+  missionIdx: clamp(saved.missionIdx | 0,0,Math.max(...PATH)-1),
   done: Array.isArray(saved.done) ? saved.done.filter(n => PATH.includes(n)) : []
 };
 let W, H, level, phase, lock, river, drag, gesture, won, startTime, moves, mistakes, pulse, lastTime;
-const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const words = key => LINES[store.lang][key];
 const save = () => KB.save(store);
 const course = KidsCourse.track(store,PATH,store.done);
 const stepOf = n => PATH.indexOf(n)+1;
-const goalKey = () => QUEUE[level] ? "queue" : "m"+level;
+const goalKey = (n = level) => QUEUE[n] ? "queue" : "m"+(RIVERS[n]?.goal ?? n);
 const paused = () => help.open || picker.open || document.hidden;
 const hints = () => clamp(store.hints[level] | 0, 0, 2);
 function speak(key, cheer = false) {
@@ -352,7 +359,7 @@ function sync() {
   $("helpTitle").textContent = en ? "How to play" : "Jak grać?";
   $("pickerTitle").textContent = en ? "Choose a level" : "Wybierz poziom";
 }
-function load(n, mode = n >= 9 && n < 16 ? "river" : "lock") {
+function load(n, mode = n !== 16 && RIVERS[n] ? "river" : "lock") {
   gesture?.cancel();
   // Ślad nieudanej próby: które łódki jechały na której kresce wody.
   const past = level === n && !won && lock?.rides;
@@ -365,11 +372,12 @@ function load(n, mode = n >= 9 && n < 16 ? "river" : "lock") {
   startTime = Date.now();
   pulse = null;
   river = phase === "river" ? makeRiver() : null;
-  if (river) { hydraulics(); river.q = river.k.map(k => k*Math.sqrt(river.upstreamLevel)); }
+  if (river) settle();
   lock = phase === "lock" ? makeLock() : null;
   if (lock && past) lock.past = past;
   if (lock?.queue) glide(0);
-  KB.logAction("level_start", {level, mode:level === 16 ? "sandbox" : "puzzle", scored:level !== 16, activity:phase});
+  const free = level === 16, practice = !!(QUEUE[level] || RIVERS[level] || TUGS[level]).practice;
+  KB.logAction("level_start", {level, ...!free && {step:stepOf(level)}, mode:free ? "sandbox" : "puzzle", scored:!free && !practice, practice, activity:phase});
   sync();
   if (KidsVoice.changedGoal(goalKey())) speak(goalKey());
 }
@@ -402,9 +410,11 @@ function hint() {
   sync();
   KB.logAction("hint", {level, hintsUsed:hints()});
   if (phase === "river") {
-    if (river.flood || river.dry) return speak("gap");
-    if (level === 10) return speak("current");
-    if ([12,13,15].includes(level)) { highlight("shutter"); return speak("balance"); }
+    const {board,rocks,pond,flood,dry} = river;
+    if (rocks.length && pond <= 1 && (flood || dry)) return speak("gap");
+    if (board.boulder) return speak("current");
+    // Zastawka pomaga tam, gdzie górne ramię jest szerokie. W wąskim zabrałaby młynowi wodę.
+    if (board.shutter !== undefined && board.upper > .8) { highlight("shutter"); return speak("balance"); }
     highlight("stone");
     return speak("split");
   }
@@ -464,28 +474,18 @@ function forgottenWheel() {
 
 // A chamber holds one unit between the two approach levels. The middle
 // connection transfers the same volume out of one chamber and into the other.
-function makeLock(supply) {
-  const queue = QUEUE[level];
-  const n = queue ? queue.start.length : [7,8,15,16].includes(level) ? 2 : 1;
-  // Pod ostatnią kreską zostaje trochę wody na drobny wyciek, ale za mało, żeby kogoś unieść.
-  const capacity = queue ? (queue.tank+.35)/n : ({5:1.10,8:.58,14:1.12,15:.62})[level] ?? Infinity;
-  const inside = [1,2,3,4,7,14].includes(level);
-  const start = [1,3,5].includes(level) ? 1 : level === 4 ? .5 : 0;
+function makeLock() {
+  const queue = QUEUE[level], board = queue || TUGS[level], n = board.start.length, capacity = tankSize(board);
   const walls = Array.from({length:n+1}, () => ({
-    open:false, valve:level === 4, lift:0, shake:0, angle:0, q:0, through:0, leaked:0, ghost:false, run:0
+    open:false, valve:!!board.open, lift:0, shake:0, angle:0, q:0, through:0, leaked:0, ghost:false, run:0
   }));
-  if (queue) return {n, queue, walls, ships:queueBoats(queue), heights:[0,...queue.start,1],
-    capacity, tank:capacity, empty:false, bubble:0, spill:0, wasted:0, rides:[], past:[], portion:Array(n+2).fill(0)};
-  function ship(dir) {
-    const zone = inside ? 1 : dir === 1 ? 0 : n + 1;
-    return {id:dir === 1 ? "red" : "yellow", zone, dir, travel:0, arrived:false,
-      color:dir === 1 ? "#ed523c" : "#ffd131", funnel:"#384b5a"};
-  }
-  const ships = [ship(level === 3 ? -1 : 1)];
-  if ([6,15].includes(level)) ships.push(ship(-1));
-  return {n, walls, ships, heights:n === 1 ? [0,start,1] : [0,0,1,1],
-    capacity, tank:supply ?? capacity, empty:false, bubble:0, spill:0};
+  const ships = queue ? queueBoats(queue) : board.ships.map(([dir,zone]) => ({id:dir > 0 ? "red" : "yellow", zone, dir,
+    travel:0, arrived:false, color:dir > 0 ? "#ed523c" : "#ffd131", funnel:"#384b5a"}));
+  return {n, queue, walls, ships, heights:[0,...board.start,1], marks:board.tank, capacity, tank:capacity,
+    empty:false, bubble:0, spill:0, wasted:0, rides:[], past:[], portion:Array(n+2).fill(0)};
 }
+// Pod ostatnią kreską zostaje trochę wody na drobny wyciek, ale za mało, żeby kogoś unieść.
+const tankSize = ({tank = Infinity, start}) => (tank+.35)/start.length;
 const crossing = (ship, way = ship.dir) => ship.zone - (way < 0 ? 1 : 0);
 const matched = i => Math.abs(lock.heights[i+1] - lock.heights[i]) < .012;
 // Czy w tej chwili nic nie zatrzyma statku na drodze przez bramę.
@@ -664,7 +664,7 @@ function countRides(dt) {
     w.run = w.valve ? w.run+Math.abs(w.q)*dt : 0;
     if (w.run*n < .5 || !matched(i)) return;
     w.run = 0;
-    const p = i === n ? clamp(Math.round((lock.capacity-lock.tank)*n),1,lock.queue.tank) : portion[i+1];
+    const p = i === n ? clamp(Math.round((lock.capacity-lock.tank)*n),1,lock.marks) : portion[i+1];
     portion[i] = p;
     portion[i+1] = 0;
     const carried = rides[p] ||= [];
@@ -684,10 +684,9 @@ function outOfWater() {
 const reaches = 4;
 const openings = [1,.68,0];
 function makeRiver() {
-  const upper = ({12:.86,13:.84,15:.86})[level] || .55;
-  const r = {upper, budget:level <= 11 ? 3 : level < 15 ? 4 : 5,
-    rocks:[], loose:[], shutter:0, upstreamLevel:1/(1+upper)**2, flood:false, dry:false,
-    pond:0, ready:0, escape:0, angles:[0,0], particles:[], supply:0};
+  const board = RIVERS[level], stone = ([b,col,row]) => ({b,col,row,unstable:0});
+  const r = {board, rocks:(board.rocks || []).map(stone), boulder:board.boulder && stone([1,...board.boulder]), loose:[],
+    shutter:board.shutter ?? 0, upstreamLevel:1, pond:0, ready:0, angles:[0,0], particles:[], supply:0};
   for (let b=0;b<2;b++) {
     for (let i=0;i<54;i++) r.particles.push({b,x:i/54, lane:Math.random()});
   }
@@ -695,10 +694,12 @@ function makeRiver() {
 }
 function hydraulics() {
   const r = river;
+  // Głaz stojący w nurcie zwęża ramię tak samo jak kamień, a ten na brzegu leży już poza pasami.
+  const rocks = r.boulder?.row < 3 ? [...r.rocks,r.boulder] : r.rocks;
   r.free = [Array(reaches).fill(1),Array(reaches).fill(1)];
-  for (const rock of r.rocks) r.free[rock.b][rock.col] -= rock.b ? 1/3 : .5;
+  for (const rock of rocks) r.free[rock.b][rock.col] -= rock.b ? 1/3 : .5;
   r.lanes = r.free.map((row,b) => row.map((_,col) =>
-    (b ? [0,1,2] : [0,1]).filter(row => !r.rocks.some(s => sameCell(s,{b,col,row})))));
+    (b ? [0,1,2] : [0,1]).filter(row => !rocks.some(s => sameCell(s,{b,col,row})))));
   const conductance = r.free.map(widths => {
     let resistance = 1;
     for (const a of widths) {
@@ -707,18 +708,16 @@ function hydraulics() {
     }
     return 1/Math.sqrt(resistance);
   });
-  conductance[0] *= r.upper*openings[r.shutter];
+  conductance[0] *= r.board.upper*openings[r.shutter];
   r.k = conductance;
   r.head = Math.min(2,1/(conductance[0]+conductance[1])**2);
-  r.required = [({10:.47,12:.56,13:.56,15:.56})[level] || .54,
-    ({11:.415,12:.38,13:.34,15:.38})[level] || .22];
 }
 const sameCell = (a,b) => a.b === b.b && a.col === b.col && a.row === b.row;
 function support() {
   // At the bend only stones touching the boulder, a supported spur, or
   // a complete arch wedged between both banks can resist the rapids.
   const stones = river.rocks.filter(s => s.b);
-  for (const s of stones) s.held = (s.col === 1 && s.row === 2) ||
+  for (const s of stones) s.held = Math.abs(s.col-river.boulder.col)+Math.abs(s.row-river.boulder.row) === 1 ||
     stones.filter(o => o.col === s.col).length === 3;
   for (let pass=0; pass<stones.length; pass++) {
     for (const s of stones) {
@@ -729,13 +728,33 @@ function support() {
 }
 function changedRiver() {
   river.ready = 0;
-  if (level === 10) support();
+  if (river.boulder) support();
   hydraulics();
   playSfx("splash");
 }
+function flow(dt) {
+  // Temporary storage above the constriction; overflow drains over the bank.
+  const r = river, root = Math.sqrt(r.upstreamLevel);
+  const spill = 3*Math.max(0,r.upstreamLevel-1.30)**1.5;
+  r.upstreamLevel = clamp(r.upstreamLevel + dt*2.7*(1-(r.k[0]+r.k[1])*root-spill),0,2);
+  r.q = r.k.map(k => k*root);
+  // The pond fills from the mill race above its intake lip, and drains
+  // through a small outlet. Excess water spills over its own embankment.
+  if (r.board.pond) r.pond = clamp(r.pond + dt*(3*Math.max(0,r.q[0]-.418)-.62*Math.sqrt(r.pond)),0,1.12);
+  // A temporary drop while the backwater fills does not dry out the fish refuge.
+  const [,least] = r.board.need;
+  return {flood:r.upstreamLevel > 1.30 || r.pond > 1, dry:r.k[1]*Math.sqrt(r.head) < least && r.q[1] < least};
+}
+// Plansza zaczyna się od przepływu, który już się ustalił: gotowa tama od razu zalewa łąkę.
+function settle() {
+  if (river.boulder) support();
+  hydraulics();
+  for (let i=0;i<600;i++) Object.assign(river,flow(.05));
+  river.escape = +river.flood;
+}
 function stepRiver(dt) {
-  const r = river;
-  if (level === 10) {
+  const r = river, {need} = r.board;
+  if (r.boulder) {
     for (const s of r.rocks.slice()) {
       if (!s.b || s.held || drag?.rock === s) continue;
       s.unstable += dt;
@@ -749,46 +768,33 @@ function stepRiver(dt) {
     for (const s of r.loose) s.drift += dt;
     r.loose = r.loose.filter(s => s.drift < 1);
   }
-  // Temporary storage above the constriction; overflow drains over the bank.
-  const root = Math.sqrt(r.upstreamLevel);
-  const spill = 3*Math.max(0,r.upstreamLevel-1.30)**1.5;
-  r.upstreamLevel = clamp(r.upstreamLevel + dt*2.7*(1-(r.k[0]+r.k[1])*root-spill),0,2);
-  r.q = r.k.map(k => k*root);
-  if (level === 13) {
-    // The pond fills from the mill race above its intake lip, and drains
-    // through a small outlet. Excess water spills over its own embankment.
-    r.pond = clamp(r.pond + dt*(3*Math.max(0,r.q[0]-.418)-.62*Math.sqrt(r.pond)),0,1.12);
-  }
-  const flood = r.upstreamLevel > 1.30 || r.pond > 1;
-  // A temporary drop while the backwater fills does not dry out the fish refuge.
-  const dry = r.k[1]*Math.sqrt(r.head) < r.required[1] && r.q[1] < r.required[1];
+  const {flood,dry} = flow(dt);
   if (flood && !r.flood) { playSfx("bleat"); warn("flood"); }
-  if (dry && !r.dry && level === 11) warn("dry");
+  if (dry && !r.dry && r.board.fish) warn("dry");
   r.flood = flood;
   r.dry = dry;
   r.escape = clamp(r.escape + dt*(flood ? 1.35 : -.65));
   for (let b=0;b<2;b++) {
-    if (r.q[b] >= r.required[b]) r.angles[b] -= dt*r.q[b]*6;
+    if (r.q[b] >= need[b]) r.angles[b] -= dt*r.q[b]*6;
   }
   for (const p of r.particles) {
     const col = Math.round((p.x-.228)/.156);
     const area = r.free[p.b][col] ?? 1;
-    p.x = (p.x + dt*r.q[p.b]*(level === 10 ? .58 : .32)/Math.max(.25,area)) % 1;
+    p.x = (p.x + dt*r.q[p.b]*(r.boulder ? .58 : .32)/Math.max(.25,area)) % 1;
   }
-  const safe = !flood && r.q[1] >= r.required[1] && r.head <= 1.30 && Math.abs(r.head-r.upstreamLevel) < .035;
-  const pondOK = level !== 13 || (r.pond >= .60 && r.q[0] < .636);
-  const stable = level !== 10 || r.rocks.every(s => !s.b || s.held);
-  if (!safe || !stable || !pondOK || r.q[0] < r.required[0]) {
+  const safe = !flood && r.q[1] >= need[1] && r.head <= 1.30 && Math.abs(r.head-r.upstreamLevel) < .035;
+  const stable = !r.boulder || r.rocks.every(s => !s.b || s.held);
+  if (!safe || !stable || r.board.pond && !pondFull() || r.q[0] < need[0]) {
     r.ready = 0;
     return;
   }
   if (drag || level === 16) return;
   r.ready += dt;
-  if (level >= 14) {
-    const capacity = level === 14 ? 1.12 : .62;
+  if (TUGS[level]) {
+    const capacity = tankSize(TUGS[level]);
     r.supply = Math.min(capacity,r.supply + dt*r.q[0]*.63);
     if (r.supply >= capacity && r.ready >= 1.5) {
-      lock = makeLock(r.supply);
+      lock = makeLock();
       phase = "lock";
       pulse = null;
       KB.logAction("reservoir_full", {level, volume:r.supply});
@@ -797,6 +803,8 @@ function stepRiver(dt) {
     }
   } else if (r.ready >= 2.4) finish();
 }
+
+const pondFull = () => river.pond >= .60 && river.pond <= 1 && river.q[0] < .636;
 
 function drawSkyAndHills(timeSec, hillStartX) {
   const sky = ctx.createLinearGradient(0, 0, 0, H);
@@ -1124,15 +1132,38 @@ function drawCurrent(i,t) {
   }
   ctx.restore();
 }
-function drawTank(x,y,value,empty) {
+// Zbiornik holownika to leżąca wersja tego z kolejki: ma trzy kreski, a jedna to jedno napełnienie.
+function drawTank(x,y,left,empty) {
+  const part = 72/3.35;
   box(x-41,y-15,82,30,9,"#f1faff");
-  if (value > .01) box(x-37,y-11,74*value,22,6,"#249eda",null);
-  label(x,y,empty ? "↺" : "💧",20,empty ? "#b83223" : ink);
+  if (empty) return label(x,y,"↺",25,"#b83223");
+  if (left > .02) box(x-38,y-12,part*left,24,6,"#249eda",null);
+  for (let j=0;j<=3;j++) box(x-39.5+part*(j+.35),y-(j ? 9 : 7),3,j ? 18 : 14,1.5,j ? ink : "#c9462f",null);
 }
 function drawPanel(x,bottom) {
   const w = lock.queue ? GATE : 34;
   box(x-w/2,8,w,bottom-8,6,"#496576");
   for (let j=14;j<bottom-12;j+=18) box(x-w/2+4,j,w-8,12,2,"#88a4ae","#314d5c",1);
+}
+function drawHandle(x,y) {
+  box(x-23,y-23,46,46,12,"#996322");
+  box(x-23,y-26,46,45,12,gold);
+  box(x-14,y-14,28,21,6,"#814b1b","#fff2ac",3);
+  box(x-17,y-6,34,9,4,"#ffe48a","#66431b");
+}
+function drawWheel(x,y,color,angle=0,open=false) {
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate(angle);
+  disk(0,0,25,"#284357",ink,5);
+  disk(0,0,22,"transparent",color,7);
+  for (let k=0;k<6;k++) {
+    ctx.rotate(Math.PI/3);
+    box(-3,0,6,23,2,color,null);
+  }
+  disk(0,0,9,open ? "#bdf76c" : "#f2fbff");
+  disk(0,-22,5,gold);
+  ctx.restore();
 }
 function drawWall(w,i,t,cue) {
   const x = wallX(i), y = handleY(w), wheelY = H-39;
@@ -1152,10 +1183,7 @@ function drawWall(w,i,t,cue) {
   // Obwódka czeka, aż dziecko zamknie bramę. Ptaszek „otwarte” przeczyłby jej, więc wtedy znika.
   const guilty = w.leaked>.35;
   if (guilty || cue?.kind === "gate" && cue.index === i) ring(x,y,t);
-  box(x-23+dx,y-23,46,46,12,"#996322");
-  box(x-23+dx,y-26,46,45,12,gold);
-  box(x-14+dx,y-14,28,21,6,"#814b1b","#fff2ac",3);
-  box(x-17+dx,y-6,34,9,4,"#ffe48a","#66431b");
+  drawHandle(x+dx,y);
   if (w.open && !guilty) label(x,101,"✓",25,"#165936");
   if (w.shake>0) {
     const sign = lock.heights[i+1] > lock.heights[i] ? 1 : -1;
@@ -1168,18 +1196,7 @@ function drawWall(w,i,t,cue) {
   if (level === 1) return;
   box(x-34,base,68,76,6,"#7e94a0");
   if (lock.wasted>.35 && lock.late === i || cue?.kind === "valve" && cue.index === i && !(w.valve && cue.line === "lift")) ring(x,wheelY,t);
-  ctx.save();
-  ctx.translate(x,wheelY);
-  ctx.rotate(w.angle);
-  disk(0,0,25,"#284357",ink,5);
-  disk(0,0,22,"transparent",c,7);
-  for (let k=0;k<6;k++) {
-    ctx.rotate(Math.PI/3);
-    box(-3,0,6,23,2,c,null);
-  }
-  disk(0,0,9,w.valve ? "#bdf76c" : "#f2fbff");
-  disk(0,-22,5,gold);
-  ctx.restore();
+  drawWheel(x,wheelY,c,w.angle,w.valve);
   if (Math.abs(w.q)>.015) {
     const dir = -Math.sign(w.q);
     drawFlowJet(x+dir*27,wheelY,w.q,t);
@@ -1222,7 +1239,7 @@ function drawLock(t) {
   }
   const cue = !won && !ships.some(s => s.travel) && (level <= 2 ? lockCue() : pulse);
   for (let i=first;i<=n;i++) drawWall(walls[i],i,t,cue);
-  if (Number.isFinite(lock.capacity)) drawTank(W/2,23,lock.tank/lock.capacity,lock.empty);
+  if (lock.marks) drawTank(W/2,23,lock.tank*n,lock.empty);
   for (const s of ships) {
     const pos = boatPosition(s);
     if (s.arrived && ships.length>1) {
@@ -1239,7 +1256,7 @@ function drawLock(t) {
 // River coordinates are shared by the brush, hit testing and the streamlines.
 // Columns follow the bend. Three lanes form the main channel and two the race.
 function center(b,x) {
-  const turn = level === 10 ? .25 : level*.63;
+  const turn = river.board.boulder?.[1] === 3 ? .25 : level*.63;
   const bend = Math.sin(x*Math.PI*2+turn)*Math.min(23,H*.032);
   return H*(b ? .685 : .263) + bend*(b ? 1 : -.72);
 }
@@ -1250,6 +1267,9 @@ function position(s) {
   return {x,y:center(s.b,x/W)+(s.row-(s.b ? 1 : .5))*pitch()};
 }
 function shutterPos() { return {x:Math.max(31,W*.09),y:center(0,.09)}; }
+// Na planszy bez zastawki albo bez kamieni nie ma też ich rysunku ani miejsca do dotknięcia.
+const hasShutter = () => river.board.shutter !== undefined, hasStones = () => river.board.stones > 0;
+const invited = kind => highlighted(kind,0) || !moves && !drag && river.board.invite === kind;
 function sourcePos() { return {x:Math.max(34,W*.09),y:H-36}; }
 function stone(x,y,r,fixed=false) {
   ctx.save();
@@ -1321,6 +1341,14 @@ function drawReach(b,t) {
     }
   }
 }
+function drawShutter(x,y,setting) {
+  box(x-24,y-26,48,52,10,"#774528");
+  for (let i=0;i<3;i++) {
+    const open = i >= [0,1,3][setting];
+    box(x-20,y-19+14*i,40,12,3,open ? "#4abfdf" : "#d89954");
+    if (open) label(x,y-15+14*i,"➜",15,"white");
+  }
+}
 function drawRiver(t) {
   const r=river;
   ctx.fillStyle="#a4d47c"; ctx.fillRect(0,0,W,H);
@@ -1354,41 +1382,38 @@ function drawRiver(t) {
     const x = W*(.19+j*.107+.38*r.escape);
     label(x,24-Math.abs(Math.sin(t*12))*r.escape*6,"🐑",29);
   }
-  if (level===15) label(W*.48,22,"🏘️",32);
+  const {village,fish,pond,saw,need} = r.board;
+  if (village) label(W*.48,22,"🏘️",32);
   if (r.flood) label(W*.12,24,"⚠️",25);
-  const gate=shutterPos();
-  if (highlighted("shutter",0)) ring(gate.x,gate.y,t);
-  box(gate.x-24,gate.y-26,48,52,10,"#774528");
-  for (let i=0;i<3;i++) {
-    const y=gate.y-19+14*i;
-    const open = i >= [0,1,3][r.shutter];
-    box(gate.x-20,y,40,12,3,open ? "#4abfdf" : "#d89954");
-    if (open) label(gate.x,y+4,"➜",15,"white");
+  if (hasShutter()) {
+    const gate=shutterPos();
+    if (invited("shutter")) ring(gate.x,gate.y,t);
+    drawShutter(gate.x,gate.y,r.shutter);
   }
-  const wx=.875;
+  const wx=.875, tug=level!==16 && TUGS[level];
   for (const b of [0,1]) {
     const y = center(b,wx);
-    if (b && ![11,12,13,16].includes(level)) continue;
-    if (b && level===11) {
+    if (b && !fish && !pond && !saw) continue;
+    if (b && fish) {
       label(W*wx,y,r.dry ? "🐟❗" : "🐟",26);
-    } else if (b && level===13) {
+    } else if (b && pond) {
       // Fish pond connected to the race by a side channel.
       box(W*wx-8,center(0,wx)+18,16,y-center(0,wx)-50,8,"#4cbfdc","#957042");
       disk(W*wx,y-26,36,"#ecce8b","#826544",5);
       disk(W*wx,y-26,33*Math.sqrt(r.pond),"#56c7e9",null);
       label(W*wx,y-26,"🐠",24);
-      if (r.pond>=.60 && r.pond<=1 && r.q[0]<.636) label(W*wx,y+26,"✓",25);
-    } else if (!b && [14,15].includes(level)) {
+      if (pondFull()) label(W*wx,y+26,"✓",25);
+    } else if (!b && tug) {
       label(W*wx,y-12,"🚢",37);
-      drawTank(W*wx,y+27,r.supply/(level===14 ? 1.12 : .62),false);
+      drawTank(W*wx,y+27,r.supply*tug.start.length);
     } else {
-      const power = r.q[b] / r.required[b];
+      const power = r.q[b] / need[b];
       drawTopDownWheel({x:wx,y:y/H,channel:b ? "D" : "U",minPower:1},r.angles[b],power);
     }
   }
-  if (level===10) {
-    const p=position({b:1,col:1,row:2});
-    stone(p.x,Math.min(H-18,p.y+pitch()*.86),32,true);
+  if (r.boulder) {
+    const bank=r.boulder.row===3, p=position(bank ? {...r.boulder,row:2} : r.boulder);
+    stone(p.x,bank ? Math.min(H-18,p.y+pitch()*.86) : p.y,bank ? 32 : pitch()*.54,true);
   }
   for (const s of r.rocks) {
     if (drag?.moved && drag.rock===s) continue;
@@ -1399,14 +1424,16 @@ function drawRiver(t) {
     const p=position(s);
     stone(p.x+s.drift*W,p.y,24*(1-s.drift));
   }
-  const src=sourcePos();
-  if (highlighted("stone",0)) ring(src.x,src.y,t);
-  disk(src.x,src.y,30,"#fae2a8","#73583c");
-  if (r.rocks.length<r.budget) stone(src.x,src.y,23);
-  else label(src.x,src.y,"–",24);
-  for (let j=0;j<r.budget;j++) disk(src.x+31+j*13,H-12,5,j<r.budget-r.rocks.length ? gold : "#b7ad94");
+  if (hasStones()) {
+    const src=sourcePos(), {stones} = r.board, left=stones-r.rocks.length;
+    disk(src.x,src.y,30,"#fae2a8","#73583c");
+    if (left>0) stone(src.x,src.y,23);
+    else label(src.x,src.y,"–",24);
+    if (invited("stone")) ring(src.x,src.y,t);
+    for (let j=0;j<stones;j++) disk(src.x+31+j*13,H-12,5,j<left ? gold : "#b7ad94");
+  }
   if (drag?.moved) stone(drag.x,drag.y,28);
-  if (r.ready>0 && level<14) {
+  if (r.ready>0 && !tug) {
     box(W*.64,6,W*.28,9,4,"#fff");
     box(W*.64,6,W*.28*clamp(r.ready/2.4),9,4,"#208453",null);
   }
@@ -1440,7 +1467,7 @@ function pick(p) {
       return {kind:"boat",index:s.id};
     }
   }
-  if (queue && onTank(p)) return {kind:"tank"};
+  if (Number.isFinite(lock.capacity) && onTank(p)) return {kind:"tank"};
   for (let i=level===1 ? 1 : 0;i<walls.length;i++) {
     if (Math.abs(p.x-wallX(i))<=28) return {kind:level!==1 && p.y>H-76 ? "valve" : "gate",index:i};
   }
@@ -1477,8 +1504,8 @@ function drop(p,moved) {
     r.rocks.splice(r.rocks.indexOf(rock),1);
     KB.logAction("rock_remove",{level});
   } else {
-    if (!cell || r.rocks.some(o => sameCell(o,cell))) return;
-    if (!rock && r.rocks.length>=r.budget) { highlight("stone"); playSfx("thud"); return; }
+    if (!cell || [...r.rocks,r.boulder].some(o => o && sameCell(o,cell))) return;
+    if (!rock && r.rocks.length>=r.board.stones) { highlight("stone"); playSfx("thud"); return; }
     if (rock) Object.assign(rock,cell,{unstable:0});
     else r.rocks.push({...cell,unstable:0});
     KB.logAction("rock_place",{level,...cell});
@@ -1490,10 +1517,10 @@ canvas.addEventListener("pointerdown",ev => {
   if (won || paused() || gesture?.isActive() || !ev.isPrimary || ev.button!==0) return;
   const p=point(ev);
   const onRiver=phase==="river";
-  const shutter=onRiver && near(p,shutterPos());
+  const shutter=onRiver && hasShutter() && near(p,shutterPos());
   const hit=!onRiver && pick(p), boat=hit?.kind==="boat" && lock.ships.find(s=>s.id===hit.index && !s.travel);
   if (onRiver && !shutter) {
-    const source=near(p,sourcePos(),31);
+    const source=hasStones() && near(p,sourcePos(),31);
     const cell=cellAt(p);
     const rock=!source && cell && river.rocks.find(s=>sameCell(s,cell));
     if (!source && !cell) return;
@@ -1556,18 +1583,68 @@ $("btnHelpPlay").onclick=()=>help.close();
 help.onclose=()=>{
   KB.stopSpeak();
 };
+// Obrazki rozdziałów rysują te same funkcje co planszę, więc na liście widać to, co czeka w grze.
+function mini(kind,dir,x,y,size=.7) {
+  ctx.save();
+  ctx.translate(x,y); ctx.scale(size,size);
+  drawBoat(kind,dir,0);
+  ctx.restore();
+}
+function turned(x,y,angle,size=6) {
+  ctx.save();
+  ctx.translate(x,y); ctx.rotate(angle);
+  arrow(0,0,1,size);
+  ctx.restore();
+}
+const water = (x,y,w,h=44-y) => box(x,y,w,h,0,"#41b7de",null), UP = -Math.PI/2, DOWN = Math.PI/2;
+const PICTURES = {
+  gate:() => { ctx.scale(.85,.85); drawHandle(31,29); },
+  valve:() => { ctx.scale(.75,.75); drawWheel(35,29,"#ef5244"); },
+  enter:() => { water(0,31,52); mini("k",1,20,30); turned(43,20,0); },
+  above:() => { water(24,30,28); water(0,40,24); mini("s",-1,38,29,.45); turned(11,24,DOWN); },
+  tank:() => { box(12,3,28,38,5,"#f1faff"); box(13,26,26,14,3,"#249eda",null); for (const y of [12,24,36]) box(11,y,10,3,1,y===36 ? "#c9462f" : ink,null); },
+  pair:() => { water(0,34,52); mini("k",1,13,33,.46); mini("s",1,38,33,.5); },
+  swap:() => { water(0,36,52); mini("k",1,13,34,.46); mini("k",-1,39,34,.46); turned(13,9,UP,5); turned(39,9,DOWN,5); },
+  barge:() => { water(0,33,52); mini("b",1,26,32,.42); },
+  stairs:() => { water(0,36,18); water(18,23,17); water(35,10,17); for (const [x,y] of [[16,20],[33,7]]) box(x,y,4,44-y,1,"#496576",null); },
+  stone:() => stone(26,23,18),
+  rapids:() => { water(0,0,52); stone(32,24,14,true); for (const y of [10,34]) turned(12,y,0); },
+  fish:() => { water(0,8,52,30); label(26,24,"🐟",26); },
+  shutter:() => { ctx.scale(.8,.8); drawShutter(32,28,1); },
+  pond:() => { disk(26,22,19,"#56c7e9","#826544",4); label(26,22,"🐠",20); },
+  supply:() => { label(26,12,"🚢",22); ctx.scale(.6,.6); drawTank(43,55,1.35); }
+};
+function picture(name) {
+  const image=document.createElement("canvas"), k=canvas.width/W;
+  image.width=52*k; image.height=44*k;
+  ctx.save();
+  ctx.clearRect(0,0,52,44);
+  PICTURES[name]();
+  ctx.restore();
+  image.getContext("2d").drawImage(canvas,0,0);
+  return image;
+}
 $("btnLevels").onclick=()=>{
   gesture?.cancel();
-  $("levels").replaceChildren(...[...PATH,16].map(n=>{
+  const board=n=>{
     const button=document.createElement("button");
     button.dataset.level=n;
-    button.textContent=n===16 ? "🛠️" : (QUEUE[n] ? "⛵ " : n<=8 ? "🚢 " : "🌊 ")+stepOf(n);
-    if (store.done.includes(n)) button.classList.add("passed");
-    if (n===level) button.classList.add("here");
+    button.textContent=n===16 ? "🛠️" : stepOf(n);
+    button.setAttribute("aria-label",words(goalKey(n)));
+    button.classList.toggle("passed",store.done.includes(n));
+    button.classList.toggle("here",n===level);
     button.onclick=()=>{picker.close();load(n);};
     return button;
-  }));
+  };
+  $("levels").replaceChildren(...CHAPTERS.map(([name,boards])=>{
+    const row=document.createElement("div"), list=document.createElement("div");
+    row.className="chapter";
+    list.append(...boards.map(board));
+    row.append(picture(name),list);
+    return row;
+  }),board(16));
   picker.showModal();
+  $("levels").querySelector(".here").scrollIntoView({block:"center"});
 };
 $("btnPickerClose").onclick=()=>picker.close();
 $("btnLang").onclick=()=>{

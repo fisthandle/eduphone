@@ -119,31 +119,19 @@
     border: none; border-radius: 18px; padding: 11px 14px; font-size: 17px; font-weight: 900;
     background: #2D88D8; color: #fff; box-shadow: 0 4px 0 #1B5A94; white-space: nowrap;
   }
-  .picker-grid {
-    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; width: 100%;
-    padding: 3px; min-height: 0; overflow-y: auto;
-  }
+  .picker-grid { display: grid; gap: 7px; width: 100%; padding: 3px; min-height: 0; overflow-y: auto; }
+  .chapter { display: flex; gap: 5px; }
+  .chapter canvas { width: 46px; height: 46px; flex-shrink: 0; border-radius: 12px; background: #1C4268; }
+  .chapter div { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 4px; }
   .p-btn {
     border: 3px solid #DFD0B5; border-radius: 14px; background: #FFFDF8;
     padding: 4px 1px; font-size: 16px; font-weight: 900; color: #2B2418; white-space: nowrap;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer;
   }
-  .p-tools { display: flex; justify-content: center; align-items: center; gap: 4px; height: 14px; }
-  .p-tools i {
-    width: 4px; height: 14px; border-radius: 2px; transform: rotate(35deg); outline: 1px solid #17334D;
-    background: linear-gradient(90deg, #DDF8FF, #57BCE4);
-  }
-  .p-tools .fixed { box-shadow: 0 0 0 3.5px #8797A8; margin: 0 2px; height: 11px; }
-  .p-tools .split { background: repeating-linear-gradient(#7E55C9 0 3px, #EAF8FF 3px 5px); }
-  .p-tools .lens { width: 6px; border-radius: 50%; transform: none; }
-  .p-tools .prism { width: 13px; height: 12px; outline: none; transform: none; background: #3FA9D8; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
-  .p-tools .red, .p-tools .blue { transform: none; background: #FF404F; }
-  .p-tools .blue { background: #2F9BFF; }
-  .p-tools:has(:nth-child(5)) { gap: 3px; transform: scale(.72); }
   .p-btn.done { background: #DDF5E6; border-color: #43B047; }
   .p-btn.cur { border-color: #D98218; outline: 3px solid #FBD000; }
   .p-btn.sandbox-row {
-    grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 8px;
+    flex-direction: row; justify-content: center; gap: 8px;
     background: #EAF7EC; border-color: #2E8B32; color: #1B5A1E; font-size: 16px; padding: 10px;
   }
 
@@ -169,7 +157,7 @@
   #progress { font-size: 15px; text-align:center; font-weight: 900; color: #5D4A2C; }
   .v-chip { background: #EAF4FF; }
   .v-item { justify-content: center; align-items: center; }
-  .p-btn { min-height: 50px; }
+  .p-btn { min-height: 46px; }
   .v-lbl { line-height: 1.1; }
   @media (max-width: 480px) {
     .hud-title { display: none; }
@@ -183,7 +171,6 @@
     .lvl-pill { padding: 4px 6px; font-size: 13px; }
     #say { font-size: 13px; }
     .modal-card { width: 100%; padding: 12px; }
-    .picker-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     .btn-listen, .btn-close { padding: 11px 8px; font-size: 16px; }
   }
   @media (orientation: landscape) {
@@ -213,7 +200,6 @@
     .v-legend { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
     .v-item { padding: 3px; gap: 2px; }
     .v-chip { height: 26px; }
-    .picker-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); }
     .btn-listen, .btn-close { padding: 8px 15px; }
   }
   button, .v-item { min-height: 44px; }
@@ -338,8 +324,7 @@ window.KIDS_STUDIO_CFG = { gameId: "lustra-i-peryskop", quickRound: false, lang:
 
 const LINES = {
   pl: {
-    intro: "Zakręć kółkiem lustra. W dwóch pierwszych zadaniach światło świeci cały czas. Potem ułóż drogę i dotknij latarki. Przesuwaj przyrządy za środek.",
-    m1_intro: "Niech kryształ zaświeci!",
+    intro: "Zakręć kółkiem lustra. Przesuwaj przyrządy za środek. Gdy latarka ma włącznik, ułóż drogę i dotknij latarki.",
     m2_intro: "Oświetl ukryty skarb.",
     m3_intro: "Niech kryształ zaświeci!",
     m4_intro: "Wyślij sygnał do statku.",
@@ -369,7 +354,6 @@ const LINES = {
     below: "Teraz droga pod wyspą!",
     again: "Spójrz na przerywany ślad. Popraw drogę i znów dotknij latarki.",
     dark: "Kurtyna pochłonęła światło! Spróbuj ją ominąć.",
-    limit: "Na planszy mieszczą się dwa lustra. Odłóż jedno do skrzynki.",
     hint_done: "To już obie podpowiedzi. Teraz Twoja kolej!",
     h1: "Obserwuj, jak promień skręca, gdy kręcisz kółkiem.",
     h2: "Spróbuj ustawić lustro ukośnie, jak zjeżdżalnię.",
@@ -401,6 +385,7 @@ const LINES = {
     h28: "Gdy promienie zbiegają się, zbliż lupę do żarówki.",
     h29: "Rozdziel światło blisko latarki. Jedna wiązka biegnie do góry.",
     h30: "Górna wiązka potrzebuje pryzmatu. Drugą prześlij przez filtr.",
+    h31: "Białe światło nie zapali czerwonego klejnotu.",
     levels: "Dotknij numeru i wybierz zadanie.",
     sandbox: "Klucz otwiera laboratorium. Dotknij go ponownie, żeby wrócić.",
     language: "Tu zmieniasz język między polskim i angielskim.",
@@ -411,13 +396,12 @@ const LINES = {
     left: "Obróć w lewo o piętnaście stopni.",
     right: "Obróć w prawo o piętnaście stopni.",
     slide: "Przeciągnij przyrząd za środek. Odłóż go do skrzynki, żeby go zdjąć.",
-    flash: "Od trzeciego zadania dotknij włącznika na latarce, żeby sprawdzić drogę.",
+    flash: "Dotknij włącznika na latarce, żeby sprawdzić drogę.",
     next: "Zielona strzałka prowadzi dalej. Z laboratorium wrócisz do zadania.",
     play: "Dotknij Graj, żeby zakończyć słuchanie i zacząć zabawę."
   },
   en: {
-    intro: "Twist the mirror ring. The light stays on for the first two puzzles. Then plan a path and tap the flashlight. Drag tools by the middle.",
-    m1_intro: "Light up the crystal.",
+    intro: "Twist the mirror ring. Drag tools by the middle. If the flashlight has a switch, plan a path and tap the flashlight.",
     m2_intro: "Light the hidden treasure.",
     m3_intro: "Light up the crystal.",
     m4_intro: "Signal the ship.",
@@ -447,7 +431,6 @@ const LINES = {
     below: "Now below the island!",
     again: "Look at the dashed trail. Change the path and tap the flashlight again.",
     dark: "The curtain absorbed the light! Try going around it.",
-    limit: "Only two mirrors fit. Return one to the tray.",
     hint_done: "You’ve used both hints. Now it’s your turn!",
     h1: "Watch how the beam turns as you twist the ring.",
     h2: "Try a sloping mirror, like a slide.",
@@ -479,6 +462,7 @@ const LINES = {
     h28: "If the rays come together, move the lens closer to the bulb.",
     h29: "Split the light near the flashlight. One beam goes up.",
     h30: "The upper beam needs the prism. Send the other one through the filter.",
+    h31: "White light can’t light the red gem.",
     levels: "Tap a number to choose a challenge.",
     sandbox: "The tools open the free lab. Tap again to go back.",
     language: "Switch between Polish and English here.",
@@ -489,7 +473,7 @@ const LINES = {
     left: "Turn left by fifteen degrees.",
     right: "Turn right by fifteen degrees.",
     slide: "Drag a tool by the middle. Return it to the tray to remove it.",
-    flash: "From puzzle three, tap the switch on the flashlight to test your path.",
+    flash: "Tap the switch on the flashlight to test your path.",
     next: "The green arrow takes you forward or back from the lab.",
     play: "Tap Play to stop listening and start exploring."
   }
@@ -497,12 +481,10 @@ const LINES = {
 
 const MAX_HINTS = 2;
 const LAB = 16;
-// Zapis i raporty znają id planszy, a dziecko widzi jej miejsce na trasie: nowe rozdziały stoją za planszą,
-// która wprowadziła ich zasadę.
-const chapterOf = id => CHAPTERS.find(c => id>=c.from && id<c.from+c.boards.length);
-const ORDER = Array.from({length:LAB-1},(_,i) => i+1).flatMap(id =>
-  [id, ...CHAPTERS.filter(c => c.after===id).flatMap(c => c.boards.map((_,i) => c.from+i))]);
+// Zapis i raporty znają id planszy, a dziecko widzi jej miejsce na trasie.
+const ORDER = CHAPTERS.flatMap(c => c.boards);
 const stepOf = id => ORDER.indexOf(id)+1;
+const chapterOf = id => CHAPTERS.find(c => c.boards.includes(id));
 const DEG = Math.PI / 180, EPS = 1e-6;
 const wavelengths = [700, 610, 580, 530, 460, 405];
 const colors = ["#FF404F", "#FF902C", "#FFE44A", "#53F789", "#43ADFF", "#B075FF"];
@@ -563,48 +545,54 @@ function flint(nm) {
 const TRAY = 405;
 const gridX = [100,160,220,280,340], gridY = [80,140,200,260,320];
 const target = (x,y,r=23,color=-1,type="gem") => ({type,x,y,r,color});
-const wall = (x,y,w,h,type="wall") => ({type,x,y,w,h});
+const wall = (x,y,w,h,type="wall",look="brick") => ({type,x,y,w,h,look});
+const plate = (x,y,a) => ({type:"mirror",x,y,r:25,a});
 const filter = (x,y,band) => ({type:"filter",x,y,band});
 function mission(id) {
   const parts=[], walls=[], filters=[], goals=[], fixed=[], tips=[];
   const source=point(64,200);
+  let live=false, free=true, beacon=false;
   function put(type,a,x,y) {
     parts.push({type,a,x,y,r:type==="mirror" || type==="split"?25:26,radius:125});
   }
   const mirror=(a,x,y)=>put("mirror",a,x,y);
+  // Lustro na osi tylko się kręci.
+  const pivot=(a,x,y)=>{free=false;mirror(a,x,y);};
   switch(id) {
     case 1:
+      live=true;
       source.y=300;
-      mirror(-15,270,300);
+      pivot(-15,270,300);
       goals.push(target(270,82,29));
       break;
     case 2:
+      live=true;
       source.y=84;
-      mirror(15,154,84); mirror(-30,154,286);
+      pivot(15,154,84); pivot(-30,154,286);
       walls.push(wall(212,0,49,222));
       goals.push(target(333,286,26,-1,"chest"));
       break;
     case 3:
       source.y=80;
-      mirror(75,160,80);
+      pivot(75,160,80);
       goals.push(target(300,322,24));
       walls.push(wall(241,42,45,116),wall(55,240,125,36));
       break;
     case 4:
       source.y=306;
-      mirror(30,196,306); mirror(75,196,94);
-      walls.push(wall(120,30,18,204),wall(254,160,18,240),wall(272,160,128,240));
+      pivot(30,196,306); pivot(75,196,94);
+      walls.push(wall(120,30,18,204,"wall","pipe"),wall(254,160,18,240,"wall","pipe"),wall(272,160,128,240));
       goals.push(target(342,94,30,-1,"ship"));
       break;
     case 5:
       mirror(0,160,200); mirror(90); mirror(0);
-      walls.push(wall(188,148,64,104));
+      walls.push(wall(188,148,64,104,"wall","island"));
       goals.push(target(340,200,25,-1,"chest"));
       break;
     case 6:
       source.y=320;
-      mirror(15,280,320); mirror(60,100,140); mirror(0);
-      // Światło kończy bieg na y=370. Dłuższy mur zasłaniałby środkowe miejsce w tacce.
+      mirror(15,280,320); mirror(60,100,140);
+      // Światło kończy bieg na y=370. Dłuższy mur wchodziłby na tackę.
       walls.push(wall(0,182,117,35),wall(201,124,39,246),wall(280,124,120,40));
       goals.push(target(340,80));
       break;
@@ -647,6 +635,7 @@ function mission(id) {
       goals.push(target(360,254,19));
       break;
     case 14:
+      beacon=true;
       source.x=100;
       put("lens",30);
       goals.push(target(355,200,26,-1,"ship"));
@@ -659,16 +648,97 @@ function mission(id) {
     case LAB:
       mirror(45); mirror(-45); put("lens",0); put("split",45); put("prism",0);
       break;
+    case 62:
+      live=true;
+      source.y=90;
+      pivot(30,320,90);
+      walls.push(wall(0,136,130,34));
+      goals.push(target(92,222,30,-1,"ship"));
+      break;
+    case 63:
+      source.y=84;
+      pivot(75,230,84);
+      walls.push(wall(140,262,56,108),wall(264,262,56,108));
+      goals.push(target(230,300,26,-1,"chest"));
+      break;
+    case 64:
+      live=true;
+      source.y=84;
+      pivot(15,300,300); pivot(45,300,84);
+      walls.push(wall(0,176,220,36));
+      goals.push(target(110,300,26));
+      break;
+    case 71:
+      live=true;
+      source.y=140;
+      put("lens",0,100,140);
+      goals.push(target(340,140,4,-1,"sensor"));
+      tips.push(point(220,140));
+      break;
+    case 72:
+      source.y=80;
+      fixed.push(plate(220,80,45));
+      put("lens",0);
+      goals.push({...target(220,320,4,-1,"sensor"),turn:90});
+      tips.push(point(220,200));
+      break;
+    case 77:
+      live=true;
+      source.y=140;
+      put("prism",30,100,140);
+      goals.push(target(305,320,26,0));
+      tips.push(point(220,140));
+      break;
+    case 78:
+      source.y=320;
+      put("prism",180);
+      goals.push(target(244,80,16,4));
+      tips.push(point(220,320));
+      break;
+    case 79:
+      live=true;
+      source.y=90;
+      pivot(60,120,90);
+      walls.push(wall(230,0,44,104),wall(230,134,44,236),wall(180,106,140,26,"fiber"));
+      goals.push(target(362,146,22));
+      break;
+    case 80:
+      source.y=320;
+      mirror(30);
+      walls.push(wall(264,100,32,130,"fiber"),wall(0,150,264,36),wall(296,150,104,36));
+      goals.push(target(250,56,20));
+      tips.push(point(220,320));
+      break;
+    case 81:
+      live=beacon=true;
+      Object.assign(source,point(100,140));
+      put("lens",0,160,140);
+      goals.push(target(355,140,26,-1,"ship"));
+      tips.push(point(220,140));
+      break;
+    case 82:
+      beacon=true;
+      Object.assign(source,point(100,260));
+      put("lens",30);
+      fixed.push(plate(340,260,135));
+      goals.push(target(340,90,26,-1,"ship"));
+      tips.push(point(220,260));
+      break;
     default: {
-      const {boards,from}=chapterOf(id), rows=boards[id-from].split(" ");
-      source.y=gridY[rows.findIndex(r=>r[0]===">")];
-      const cells=rows.map(r=>r.replace(">","")).join("");
+      const rows=MAPS[id].split(" "), lamp=rows.findIndex(r=>/[>*]/.test(r)), cells=rows.join("").replace(/[>*]/,"");
+      const standing=[];
+      let split=[0];
+      live=rows[lamp][0]==="*";
+      source.y=gridY[lamp];
       for(const [i,sign] of [...cells].entries()) {
-        const x=gridX[i%5], y=gridY[Math.floor(i/5)], angle="abcdefghijkl".indexOf(sign);
+        const x=gridX[i%5], y=gridY[Math.floor(i/5)];
+        const angle="abcdefghijkl".indexOf(sign), turned="ABCDEFGHIJ".indexOf(sign);
         if("KSL".includes(sign)) goals.push(target(x,y,23,-1,{K:"gem",S:"chest",L:"ship"}[sign]));
         else if("RN".includes(sign)) goals.push(target(x,y,23,sign==="R"?0:4));
         else if("rn".includes(sign)) filters.push(filter(x,y,sign==="r"?0:4));
-        else if(angle>=0) fixed.push({type:"mirror",x,y,r:25,a:15*angle});
+        else if(angle>=0) fixed.push(plate(x,y,15*angle));
+        else if(turned>=0) standing.push([15*turned,x,y]);
+        else if(sign==="X") split=[45,x,y];
         else if("x123".includes(sign)) tips["x123".indexOf(sign)]=point(x,y);
         else if(sign==="#") {
           // Sąsiednie pola to jeden mur, bez szpar między cegłami.
@@ -679,16 +749,16 @@ function mission(id) {
           walls.push(wall(x-24,y-24,step===1?60*n-12:48,step===5?60*n-12:48));
         }
       }
-      if(tips[0]) put("split",0);
-      for(let i=1;i<tips.length;i++) mirror([15,-15,15][i-1]);
+      if(tips[0]) put("split",...split);
+      for(let i=1;i<tips.length;i++) mirror(...standing[i-1] || [[15,-15,15][i-1]]);
     }
   }
   parts.forEach((o,i)=>{
     o.home=point(200+80*(i-(parts.length-1)/2),TRAY);
     if(o.x===undefined) Object.assign(o,o.home);
   });
-  return {id,source,parts,goals,walls,filters,fixed,tips:tips.filter(Boolean),live:id<=2,free:id>=5,
-    spectrum:[11,12,15,LAB].includes(id) || id>LAB && filters.length>0,focus:id===8 || id===9};
+  return {id,source,parts,goals,walls,filters,fixed,tips:tips.filter(Boolean),live,free,beacon,
+    spectrum:filters.length>0 || parts.some(o=>o.type==="prism"),focus:goals.some(g=>g.r===4)};
 }
 
 // The beam must enter a face, not the apex. The prism sits off-axis in its mount.
@@ -767,38 +837,34 @@ function trace(list,p,d,color,paths,path=[],power=1,inside=null,travel=0) {
 
 function solve(m) {
   const list=surfaces(m), paths=[];
-  const samples=m.focus || m.id===14?[-2,-1,0,1,2]:[0];
+  const samples=m.focus || m.beacon?[-2,-1,0,1,2]:[0];
   const bands=m.spectrum?[0,1,2,3,4,5]:[-1];
-  for(const sample of samples) for(const band of bands) {
-    const p=point(m.source.x,m.source.y+sample*(m.id===8?10:m.focus?7:0));
-    trace(list,p,dir(m.id===14?sample*4:0),band,paths);
-  }
+  // Wiązka, która trafia też w lustro, musi się na nim zmieścić.
+  const gap=!m.focus?0:m.fixed.length || m.parts.length>1?7:10;
+  for(const sample of samples) for(const band of bands)
+    trace(list,point(m.source.x,m.source.y+sample*gap),dir(m.beacon?sample*4:0),band,paths);
   const touched=(path,type)=>path.filter(s=>s.obj?.type===type);
+  const middle=paths[paths.length>>1].at(-1).d, tube=m.walls.find(w=>w.type==="fiber");
   const successful=[];
   const lit=m.goals.map(g=>{
     const hits=paths.filter(path=>{
       const end=path.at(-1);
       if(end.obj!==g || (g.color>=0 && end.color!==g.color)) return false;
-      if(m.focus || m.id===14) {
-        if(touched(path,"lens").filter(s=>!s.tir).length!==2) return false;
-        if(m.id===14 && end.d.x<Math.cos(.25*DEG)) return false;
+      if(samples.length>1 && touched(path,"lens").filter(s=>!s.tir).length!==2) return false;
+      // Światło latarni ma biec równolegle.
+      if(m.beacon && dot(end.d,middle)<Math.cos(.25*DEG)) return false;
+      // Do światłowodu ma wpaść jednym końcem i wypaść drugim.
+      if(tube) {
+        const glass=touched(path,"fiber"), [axis,long]=tube.w>tube.h?["x",tube.w]:["y",tube.h];
+        if(!glass.length || Math.abs(glass[0].q[axis]-glass.at(-1).q[axis])<long-EPS) return false;
       }
-      if(m.id===13) {
-        const glass=touched(path,"fiber"), tube=m.walls[0];
-        if(!glass.some(s=>s.tir) || Math.abs(glass[0].q.x-tube.x)>EPS ||
-           Math.abs(glass.at(-1).q.x-tube.x-tube.w)>EPS) return false;
-      }
-      if(g.color===4 && m.id<LAB) {
-        if(touched(path,"prism").filter(s=>!s.tir).length!==2) return false;
-      } else if(g.color>=0 && !touched(path,m.id===12?"prism":"filter").length) return false;
-      if((m.id===10 || m.id===15) && !touched(path,"split").length) return false;
-      return true;
+      // Kolorowego klejnotu nie zapali białe światło: kolor wydziela szkło albo pryzmat.
+      return g.color<0 || touched(path,"filter").length>0 || touched(path,"prism").length>0;
     });
     successful.push(...hits);
     return hits.length>=samples.length;
   });
-  const mirrors=new Set(successful.flatMap(path=>touched(path,"mirror").map(s=>s.obj)));
-  const required=m.id===6?2:m.parts.filter(o=>o.type==="mirror").length;
+  const used=new Set(successful.flat().map(s=>s.obj));
   const dark=paths.some(path=>touched(path,"dark").length);
   let route=0;
   if(m.id===5 && successful.length) {
@@ -816,9 +882,8 @@ function solve(m) {
     }
     else if(prev.color!==s.color) prev.white=true;
   }
-  // Level 5 asks for two paths around the island, not a particular mirror count.
-  // Plansz od 17 nie da się przejść mniejszą liczbą luster, więc liczy się każda droga do celu.
-  const pathOK=m.id===5 ? route!==0 : m.id>LAB || mirrors.size===required;
+  // Liczy się każda droga do celu. Tylko plansza 5 pyta o dwie drogi wokół wyspy, a 15 o użycie wszystkich przyrządów.
+  const pathOK=m.id===5 ? route!==0 : m.id!==15 || m.parts.every(o=>used.has(o));
   const won=lit.length>0 && lit.every(Boolean) && pathOK && !dark;
   return {strokes:[...strokes.values()],lit,won,route,dark};
 }
@@ -855,8 +920,10 @@ const titles = [
   ["Światłowód","Optical fibre"],["Latarnia morska","Lighthouse"],["Skarbiec światła","Vault of light"],
   ["Laboratorium optyki","Optics lab"]
 ];
-const titleOf = id => id>LAB ? chapterOf(id).title : titles[id-1];
-let m, result, chosen, drag, spoken, won, start, moves, misses, guard;
+const titleOf = id => titles[id-1] || chapterOf(id).title;
+// Na pierwszej planszy z włącznikiem jeszcze nie widać, że latarki się dotyka.
+const FIRST_SWITCH = ORDER.find(id => !mission(id).live);
+let m, result, chosen, drag, spoken, won, start, moves, misses, guard, shown;
 let flight=null, frame=0, drop=null, lastStory=1;
 let scale=1, viewX=0, viewY=0, edgeX=400, edgeY=400;
 let nudged=null, nudgedAt=-Infinity;
@@ -915,7 +982,7 @@ function brick(x,y,w,h) {
   ctx.restore();
 }
 function canPlace(p) {
-  if(m.id===14 && p.x===100 && p.y>200) return false;
+  if(m.beacon && p.x===m.source.x && p.y>m.source.y) return false;
   return distance(m.source,p)>30 && m.goals.every(g=>distance(g,p)>g.r+26)
     && m.walls.every(w=>distance(p,point(clamp(p.x,w.x,w.x+w.w),clamp(p.y,w.y,w.y+w.h)))>26)
     && m.filters.every(f=>distance(f,p)>55) && m.fixed.every(o=>distance(o,p)>55);
@@ -964,13 +1031,14 @@ function background() {
   for(const w of m.walls) {
     ctx.save();ctx.translate(wobble(w),0);
     if(w.type==="fiber") {
-      box(w.x,w.y,w.w,w.h,3,gradient(w.y,w.h,"#BFFAFF99","#4FAEFF42","#97FBFF99"),"#BDFBFF",2);
-      for(const x of [w.x,w.x+w.w]) box(x-3,w.y-3,6,w.h+6,3,"#ACF9FF99","#FFF",1);
+      ctx.translate(w.x+w.w/2,w.y+w.h/2);
+      if(w.h>w.w) ctx.rotate(Math.PI/2);
+      tubeArt(Math.max(w.w,w.h),Math.min(w.w,w.h));
     } else if(w.type==="dark") {
       box(w.x,w.y,w.w,w.h,5,"#080919","#A86B95",2);
       for(let x=w.x+6;x<w.x+w.w;x+=11) box(x,w.y+4,4,w.h-8,2,"#362440");
       label("✕",w.x+w.w/2,w.y+w.h/2,24,"#FF8295");
-    } else if(m.id===5) {
+    } else if(w.look==="island") {
       box(w.x,w.y,w.w,w.h,9,"#F1C16C","#70DEFA",3);
       box(w.x+5,w.y+6,w.w-10,w.h-12,9,gradient(w.y,w.h,"#98D971","#23987A"),"#FFF1A9",2);
       for(const [x,y] of [[212,177],[231,196],[210,222]]) {
@@ -978,30 +1046,37 @@ function background() {
         disk(x,y,12,"#2AA568","#196755",2);
         disk(x-3,y-4,6,"#7BDD73");
       }
-    } else if(m.id===4 && w.w===18) {
+    } else if(w.look==="pipe") {
       box(w.x,w.y,w.w,w.h,3,"#86A8C6","#314D68",3);
       box(w.x+4,w.y+2,4,w.h-4,2,"#D8E9F4");
       for(const y of [w.y+10,w.y+w.h-10]) disk(w.x+9,y,3,"#254665");
     } else brick(w.x,w.y,w.w,w.h);
     ctx.restore();
   }
-  for(const f of m.filters) {
-    const x=f.x+wobble(f);
-    box(x-6,f.y-26,12,52,4,colors[f.band],"#FFF",2);
-    box(x-4,f.y-23,3,40,1,"#FFFFFF88");
+  for(const f of m.filters) at(f.x+wobble(f),f.y,0,()=>glassArt(f.band));
+  for(const o of m.fixed) at(o.x+wobble(o),o.y,0,()=>plateArt(o.a));
+}
+function at(x,y,a,draw) {
+  ctx.save();ctx.translate(x,y);ctx.rotate(a*DEG);
+  draw();
+  ctx.restore();
+}
+function tubeArt(long,wide) {
+  box(-long/2,-wide/2,long,wide,3,gradient(-wide/2,wide,"#BFFAFF99","#4FAEFF42","#97FBFF99"),"#BDFBFF",2);
+  for(const x of [-long/2,long/2]) box(x-3,-wide/2-3,6,wide+6,3,"#ACF9FF99","#FFF",1);
+}
+function glassArt(band) {
+  box(-6,-26,12,52,4,colors[band],"#FFF",2);
+  box(-4,-23,3,40,1,"#FFFFFF88");
+}
+// Stałe lustro nie ma kółka ani uchwytu: trzyma je płyta z czterema śrubami.
+function plateArt(a) {
+  box(-27,-27,54,54,10,gradient(-27,54,"#93A3B4","#5C6C7F","#3F4C5E"),"#1B2836",2.5);
+  for(const x of [-20,20]) for(const y of [-20,20]) {
+    disk(x,y,4,"#D5DEE6","#2A3746",1.3);
+    line(point(x-2,y-1.4),point(x+2,y+1.4),"#2A3746",1.4);
   }
-  // Stałe lustro nie ma kółka ani uchwytu: trzyma je płyta z czterema śrubami.
-  for(const o of m.fixed) {
-    ctx.save();ctx.translate(o.x+wobble(o),o.y);
-    box(-27,-27,54,54,10,gradient(-27,54,"#93A3B4","#5C6C7F","#3F4C5E"),"#1B2836",2.5);
-    for(const x of [-20,20]) for(const y of [-20,20]) {
-      disk(x,y,4,"#D5DEE6","#2A3746",1.3);
-      line(point(x-2,y-1.4),point(x+2,y+1.4),"#2A3746",1.4);
-    }
-    ctx.rotate(o.a*DEG);
-    mirrorBar(o.r);
-    ctx.restore();
-  }
+  at(0,0,a,()=>mirrorBar(25));
 }
 function mirrorBar(r) {
   box(-r,-6,2*r,12,5,gradient(-6,12,"#FFF","#72E0FF","#3F77A8"),"#102942",2);
@@ -1045,6 +1120,7 @@ function drawGoal(g,i) {
   const lit=!flight && result?.lit[i], r=Math.max(15,g.r);
   glow(0,0,r*2.15,lit?"#FFFD97":"#58D6F581");
   if(g.type==="gem") ctx.scale(r/26,r/26);
+  if(g.turn) ctx.rotate(g.turn*DEG); // czujnik patrzy w stronę, z której przychodzi światło
   objectArt(g.type,g.color);
   ctx.restore();
   if(g.r===4) disk(g.x,g.y,g.r,"#FFFEAF","#FFF",1.5);
@@ -1062,22 +1138,28 @@ function sourceArt() {
   box(-58,-16,48,32,8,gradient(-16,32,"#FFEFA8","#ED9013","#B7560C"),"#381F19",2);
   path([[-20,-13],[-6,-22],[0,-22],[0,22],[-6,22],[-20,13]],"#3E6388","#9AAEBF",2);
   box(-3,-19,5,38,2,"#FFFFC2");
-  if(m.id===14) {
-    path([[-17,20],[-33,125],[16,125],[0,20]],"#FFF6DA","#40567D",2);
-    path([[-20,44],[4,44],[7,62],[-23,62]],"#E65353");
-    path([[-27,87],[10,87],[13,105],[-30,105]],"#E65353");
-    disk(0,0,9,"#FFE355","#FFF",2);
-  }
-  if(!m.live) {
-    const on=!!flight || won;
-    glow(-31,0,40,on?"#FFE657":"#51FDD0");
-    disk(-31,0,26,"#082D42","#073044",2);
-    disk(-31,0,23,on?"#FFE675":"#58F2CE","#F9FFFF",2);
-    ctx.beginPath();ctx.arc(-31,1,10,-Math.PI*.28,Math.PI*1.28);
-    fillStroke(null,"#123859",3.7);
-    line(point(-31,0),point(-31,-12),"#123859",4);
-  }
+  if(m.beacon) towerArt(325-s.y); // każda wieża stoi na dole planszy
+  ctx.translate(-31,0);
+  if(!m.live) switchArt(!!flight || won);
   ctx.restore();
+}
+function towerArt(height) {
+  const side=y=>(y-20)*.153, ring=(y,to,fill,stroke)=>path([[-17-side(y),y],[-17-side(to),to],[side(to),to],[side(y),y]],fill,stroke);
+  ring(20,height,"#FFF6DA","#40567D");
+  for(let y=44;y+18<height;y+=43) ring(y,y+18,"#E65353");
+  disk(0,0,9,"#FFE355","#FFF",2);
+}
+function switchArt(on) {
+  glow(0,0,40,on?"#FFE657":"#51FDD0");
+  disk(0,0,26,"#082D42","#073044",2);
+  disk(0,0,23,on?"#FFE675":"#58F2CE","#F9FFFF",2);
+  ctx.beginPath();ctx.arc(0,1,10,-Math.PI*.28,Math.PI*1.28);
+  fillStroke(null,"#123859",3.7);
+  line(point(0,0),point(0,-12),"#123859",4);
+}
+// Ciemna obwódka odcina strzałkę od promienia.
+function arrow(x,y,a) {
+  at(x,y,a,()=>path([[-7,-12],[10,0],[-7,12]],"#FFE273","#123253",3));
 }
 
 function drawRays(now) {
@@ -1140,16 +1222,52 @@ function partArt(o) {
     for(let x=-o.r+6;x<o.r;x+=7) path([[x,-4],[x-4,4]],null,"#28215E",3);
   } else mirrorBar(o.r);
 }
-// Między strzałkami leży wybrana część, narysowana jak na planszy i pod tym samym kątem. Stopnie nic by dziecku nie powiedziały.
-function paintPiece() {
-  const board=ctx, box=$("piece"), dpr=Math.min(window.devicePixelRatio || 1,3), k=box.clientHeight*dpr/68;
+// Rysunek poza planszą: zero w środku, a na wysokość mieści się `height`.
+function sketch(box,height,draw) {
+  const board=ctx, dpr=Math.min(window.devicePixelRatio || 1,3), k=box.clientHeight*dpr/height;
   box.width=box.clientWidth*dpr;box.height=box.clientHeight*dpr;
   ctx=box.getContext("2d");
   ctx.lineJoin=ctx.lineCap="round";
   ctx.setTransform(k,0,0,k,box.width/2,box.height/2);
-  ctx.rotate(chosen.a*DEG);
-  partArt(chosen);
+  draw();
   ctx=board;
+}
+// Między strzałkami leży wybrana część, narysowana jak na planszy i pod tym samym kątem. Stopnie nic by dziecku nie powiedziały.
+function paintPiece() {
+  sketch($("piece"),68,()=>at(0,0,chosen.a,()=>partArt(chosen)));
+}
+// Obrazek rozdziału na liście plansz: to, co jest w nim nowe, w kwadracie 80×80.
+const emblems = {
+  turn() { beam([-40,12],[0,12],[0,-40]); dial(0,12,135); },
+  flash() { switchArt(); },
+  bends() { ctx.scale(.85,.85); beam([-48,21],[0,21],[0,-21],[48,-21]); dial(0,21,135); dial(0,-21,135); },
+  slide() { bars([0,0,135]); arrow(28,0,0); arrow(-28,0,180); },
+  fixed() { plateArt(135); },
+  two() { beam([-40,24],[14,24],[14,-22],[-40,-22]); bars([14,24,135],[14,-22,45]); },
+  lens() { beam([-40,-18],[-6,-18],[34,0]); beam([-40,18],[-6,18],[34,0]); at(-6,0,0,()=>partArt({type:"lens",r:30,radius:130})); disk(34,0,5,"#FFFEAF"); },
+  split() { beam([-40,14],[40,14]); beam([0,14],[0,-40]); at(0,14,135,()=>partArt({type:"split",r:22})); },
+  three() { ctx.scale(.85,.85); beam([-48,26],[-22,26],[-22,-24],[22,-24],[22,48]); bars([-22,26,135],[-22,-24,135],[22,-24,45]); },
+  glass() { at(-15,0,0,()=>glassArt(0)); at(15,0,0,()=>glassArt(4)); },
+  prism() { beam([-40,12],[0,2]); colors.forEach((c,i)=>path([[0,0],[40,6+6*i]],null,c,5)); at(-2,-6,0,()=>partArt({type:"prism",r:30})); },
+  fiber() { beam([-40,20],[-26,8],[-8,-8],[10,8],[26,-8],[40,-20]); tubeArt(52,22); },
+  beacon() {
+    ctx.scale(.8,.8);ctx.translate(4,-28);
+    path([[6,-4],[50,-18],[50,18],[6,4]],"#FFE35599");
+    box(-21,-15,25,37,6,"#3E6388","#9AAEBF",2);
+    towerArt(80);
+  },
+  vault() { objectArt("chest"); }
+};
+function beam(...points) {
+  path(points,null,"#FFD03966",11);
+  path(points,null,"#FFD039",5);
+}
+function bars(...list) {
+  for(const [x,y,a] of list) at(x,y,a,()=>mirrorBar(19));
+}
+function dial(x,y,a) {
+  disk(x,y,18,"#10345880","#78EDFF",3);
+  at(x,y,a,()=>{mirrorBar(14);disk(18,0,5.5,"#28C6ED","#FFF",2);});
 }
 function drawKnob(o) {
   const p=add(o,dir(o.a),ringRadius()), active=chosen===o;
@@ -1159,7 +1277,10 @@ function drawKnob(o) {
   disk(p.x-2,p.y-3,2,"#FFFFFFD6");
 }
 
-
+// Zaproszenie do ruchu, którego uczy plansza, znika, gdy dziecko go zrobi.
+const inviting=()=>!shown && !won && !flight && (m.live || m.id===FIRST_SWITCH);
+// Świecąca plansza zaczyna się od przyrządu ze skrzynki, a gdy skrzynka jest pusta, od pierwszego.
+const opener=()=>m.live && m.parts.find(o=>o.y===TRAY) || m.parts[0];
 function paint(now=performance.now()) {
   ctx.lineJoin="round";ctx.lineCap="round";
   background();
@@ -1169,10 +1290,22 @@ function paint(now=performance.now()) {
   m.goals.forEach(drawGoal);
   m.parts.forEach(drawKnob);
   paintPiece();
-  const all=calling(now);
-  if(all || m.live && !won && !moves && !drag) for(const o of all ? m.parts : [chosen]) {
-    const p=add(o,dir(o.a),ringRadius());
-    disk(p.x,p.y,21+4*Math.sin(now/(all?80:260)),null,"#FFE273",all?4.5:2.5);
+  const pulse=(p,r,rate=260,width=2.5)=>disk(p.x,p.y,r+4*Math.sin(now/rate),null,"#FFE273",width);
+  const knob=o=>add(o,dir(o.a),ringRadius());
+  if(calling(now)) for(const o of m.parts) pulse(knob(o),21,80,4.5);
+  else if(inviting() && !drag) {
+    const o=opener();
+    if(!m.live) pulse(powerButton(),33);
+    else if(!m.free) pulse(knob(o),21);
+    else {
+      pulse(o,17);
+      // Ze skrzynki w górę, a na planszy wzdłuż światła.
+      const ways=o.y===TRAY?[-90]:[0,180].filter(a=>destination(o,add(o,dir(a),60)));
+      for(const a of ways) {
+        const p=add(o,dir(a),ringRadius()+17+3*Math.sin(now/260));
+        arrow(p.x,p.y,a);
+      }
+    }
   }
 }
 function animate() {
@@ -1183,7 +1316,7 @@ function animate() {
       evaluateShot();
     }
     paint(now);
-    if(flight || (m.live && !won && !moves) || calling(now)) frame=requestAnimationFrame(tick);
+    if(flight || inviting() || calling(now)) frame=requestAnimationFrame(tick);
   }
   tick(performance.now());
 }
@@ -1208,17 +1341,20 @@ function say(key,voice=true) {
   $("say").textContent=LINES[store.lang][key];
   if(voice) speak(key);
 }
-// Plansze od 17 mówią zdaniami nagranymi dla pierwszych plansz z takim samym celem.
+const tube=()=>m.walls.some(w=>w.type==="fiber");
+// Plansze z takim samym celem mówią tym samym zdaniem.
 function opening() {
-  if(m.id<=LAB) return "m"+m.id+"_intro";
-  const three=m.parts.length>2, colors=m.filters.length>0;
-  if(m.goals.length>1) return colors?"m12_intro":"m10_intro";
-  return {chest:"m2_intro",ship:"m4_intro"}[m.goals[0].type] || (three?colors?"m11_intro":"m7_intro":"m3_intro");
+  if([5,6,15,LAB].includes(m.id)) return "m"+m.id+"_intro";
+  const three=m.parts.length>2, colors=m.filters.length>0, [goal]=m.goals;
+  if(m.beacon) return "m14_intro";
+  if(tube()) return "m13_intro";
+  if(m.goals.length>1) return m.spectrum?"m12_intro":"m10_intro";
+  return {sensor:"m8_intro",chest:"m2_intro",ship:"m4_intro"}[goal.type]
+    || (m.focus?"m9_intro":three?colors?"m11_intro":"m7_intro":"m3_intro");
 }
 function praise() {
-  if(m.id>LAB) return m.goals.length>1?"win_split":m.filters.length?"win_filter":"win_mirror";
-  return ({4:"win_ship",5:"win_paths",8:"win_lens",9:"win_lens",10:"win_split",
-    11:"win_filter",12:"win_prism",13:"win_fiber",14:"win_beacon",15:"win_vault"})[m.id] || "win_mirror";
+  return {4:"win_ship",5:"win_paths",15:"win_vault"}[m.id] || (m.beacon?"win_beacon":tube()?"win_fiber":m.focus?"win_lens":
+    m.parts[0].type==="prism"?"win_prism":m.goals.length>1?"win_split":m.filters.length?"win_filter":"win_mirror");
 }
 const turnArrow = side => '<svg class="'+side+'" viewBox="0 0 48 48"><path d="M11.7 33.6A15 15 0 1 1 39 25" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><path d="M29 24H49L39 38Z" fill="currentColor"/></svg>';
 const buttons = [
@@ -1256,7 +1392,7 @@ function sync() {
   $("btnNext").textContent=lab?tr("◀ Wróć","◀ Back"):tr("Dalej ▶","Next ▶");
   $("progress").hidden=lab || won;
   const status=m.id===5 ? (store.route===1?"↑ ✓   ↓ ○":store.route===2?"↑ ○   ↓ ✓":"↑ ○   ↓ ○")
-    : m.live?tr("↻ Obróć lustro","↻ Turn a mirror")
+    : m.live?m.free?tr("✥ Przesuń przyrząd","✥ Slide a tool"):tr("↻ Obróć lustro","↻ Turn a mirror")
     : tr("⏻ Dotknij latarki","⏻ Tap the flashlight");
   $("progress").textContent=flight?"✦  ✦  ✦":status;
   for(const [id,,,pl,en] of buttons) if(id) $(id).setAttribute("aria-label",tr(pl,en));
@@ -1267,21 +1403,22 @@ function loadMission(id) {
   if(id!==LAB) lastStory=id;
   store.level=id;
   KB.save(store);
-  m=mission(id);chosen=m.parts[0];won=false;flight=null;
+  m=mission(id);won=shown=false;flight=null;
+  chosen=opener();
   result=m.live?solve(m):null;
   start=performance.now();moves=misses=0;
   guard=window.KidsAdaptive?.createConfidenceGuard({onBounceBack:()=>{
     KB.logAction("adapt",{level:m.id,reason:"repeat_goal"});
     say(opening());
   }});
-  KB.logAction("level_start",{level:id,step:stepOf(id),mode:id===LAB?"sandbox":"puzzle",scored:id!==LAB});
+  KB.logAction("level_start",{level:id,step:stepOf(id),mode:id===LAB?"sandbox":"puzzle",scored:id!==LAB && !m.live,practice:m.live});
   sync();resize();animate();
   spoken=id===5 && store.route?(store.route===1?"below":"above"):opening();
-  // Kryształ, skarb i statek wracają na wielu nowych planszach: w jednej wizycie lektor mówi o każdym najwyżej na dwóch.
-  say(spoken,KidsVoice.changedGoal(spoken) && (m.id<=LAB || KidsVoice.introduce(spoken,m.id)));
+  say(spoken,KidsVoice.changedGoal(spoken) && KidsVoice.introduce(spoken,m.id));
 }
 function fire() {
   if(m.live || flight || drag || won) return;
+  shown=true;
   result=solve(m);
   const distance=Math.max(...result.strokes.map(s=>s.travel+s.len));
   flight={start:performance.now(),distance,duration:clamp(distance*1.25,380,1100)};
@@ -1306,25 +1443,24 @@ function evaluateShot() {
       KB.logLevel(m.id,true,misses,used,moves,(performance.now()-start)/1000);
       KB.report(store.done.length,store.done.length===ORDER.length);
       const resultKey=praise();
-      say(resultKey,m.id<=LAB && resultKey!=="win_mirror" || KidsVoice.praise());
+      say(resultKey,resultKey!=="win_mirror" && KidsVoice.introduce(resultKey,m.id) || KidsVoice.praise());
     }
   } else {
     misses++;
-    if(!m.live) {
-      KidsLab.sfx("bump");
-      KB.logAction("mistake",{level:m.id,failed:true});
-    }
+    KidsLab.sfx("bump");
+    KB.logAction("mistake",{level:m.id,failed:true});
     const key=result.dark?"dark":"again";
-    if(!guard?.recordMiss().bounceBack && !m.live) say(key,KidsVoice.introduce(key,m.id));
+    if(!guard?.recordMiss().bounceBack) say(key,KidsVoice.introduce(key,m.id));
   }
   sync();
 }
-// Krok o 15° to jeszcze nie próba: przy stałym świetle ocenia się go dopiero, gdy cel zaświeci.
-function commitMove(action,step=false) {
+// Przy stałym świetle nie ma chybionych prób: liczy się dopiero ułożenie, które zapala cel.
+function commitMove(action) {
   moves++;
+  if(m.live && (!m.free || action==="slide")) shown=true;
   KB.logAction(action,{level:m.id,tool:chosen.type,part:m.parts.indexOf(chosen),angle:chosen.a,x:chosen.x,y:chosen.y});
   if(m.live) result=solve(m);
-  if(m.live && (!step || result.won)) evaluateShot(); else sync();
+  if(m.live && result.won) evaluateShot(); else sync();
   paint();
 }
 function hint() {
@@ -1338,7 +1474,7 @@ function hint() {
   store.hints[m.id]=hintsUsed()+1;
   KB.save(store);
   KB.logAction("hint",{level:m.id,hintsUsed:hintsUsed()});
-  say(m.id>LAB?chapterOf(m.id).hints[hintsUsed()-1]:"h"+((m.id-1)*2+hintsUsed()));
+  say(m.id<LAB?"h"+((m.id-1)*2+hintsUsed()):(HINTS[m.id] || chapterOf(m.id).hints)[hintsUsed()-1]);
   sync();paint();
 }
 function position(ev) {
@@ -1393,9 +1529,6 @@ function interact(ev) {
       drag=null;
       if(moved) update(e);
       if(moved && move) {
-        if(m.id===6 && drop && drop!==o.home && m.parts.filter(t=>t!==o && t.y!==TRAY).length>=2) {
-          drop=null;say("limit");
-        }
         Object.assign(o,drop || old);
         drop=null;
       }
@@ -1414,7 +1547,7 @@ function adjust(delta) {
   if(flight || won) return;
   drag?.cancel();
   chosen.a=wrap(chosen.a+delta);
-  commitMove("turn",true);
+  commitMove("turn");
 }
 canvas.addEventListener("pointerdown",interact);
 $("minus").onclick=()=>adjust(-15);
@@ -1429,31 +1562,32 @@ $("btnLang").onclick=()=>{
   KB.save(store);KB.logAction("lang_toggle",{lang:store.lang});
   sync();paint();say(spoken);
 };
-// Dziecko nie czyta tytułów: pod numerem widzi, czym się na tej planszy bawi.
-function toolIcons(id) {
-  const {parts,fixed,filters}=mission(id), row=document.createElement("span");
-  row.className="p-tools";
-  for(const name of [...fixed.map(()=>"fixed"),...parts.map(o=>o.type),...filters.map(f=>f.band?"blue":"red")])
-    row.append(Object.assign(document.createElement("i"),{className:name}));
-  return row;
-}
 function openPicker() {
   drag?.cancel();KB.stopSpeak();
   $("pickerTitle").textContent=tr("Wybierz zadanie","Choose a challenge");
   $("btnPickerClose").textContent=tr("✕ Zamknij","✕ Close");
-  $("pickerGrid").replaceChildren(...[...ORDER,LAB].map(id=>{
+  const tile=id=>{
     const lab=id===LAB, done=store.done.includes(id), title=tr(...titleOf(id)), btn=document.createElement("button");
     btn.className="p-btn"+(done?" done":"")+(m.id===id?" cur":"")+(lab?" sandbox-row":"");
+    btn.dataset.level=id;
     btn.textContent=lab?"🛠️ "+title:stepOf(id)+(done?" ✓":"");
     btn.setAttribute("aria-label",lab?title:stepOf(id)+" "+title);
-    if(!lab) btn.append(toolIcons(id));
     btn.onclick=()=>{
       $("pickerOverlay").classList.remove("show");
       KB.logAction("level_pick",{level:id});loadMission(id);
     };
     return btn;
-  }));
+  };
+  const rows=CHAPTERS.map(c=>{
+    const row=document.createElement("div"), tiles=document.createElement("div");
+    row.className="chapter";
+    tiles.append(...c.boards.map(tile));
+    row.append(document.createElement("canvas"),tiles);
+    return row;
+  });
+  $("pickerGrid").replaceChildren(...rows,tile(LAB));
   $("pickerOverlay").classList.add("show");
+  CHAPTERS.forEach((c,i)=>sketch(rows[i].firstChild,80,emblems[c.icon]));
   $("pickerGrid").querySelector(".cur").scrollIntoView({block:"center"});
 }
 function openHelp() {

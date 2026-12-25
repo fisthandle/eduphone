@@ -37,11 +37,15 @@ h2{font-size:20px;text-align:center;margin:0 0 10px}
 .grid button{font-size:13px;border:2px solid #e8dcc5;min-width:0;padding:5px 2px}
 .grid b{display:block;font-size:22px}
 .grid .heard{background:#c9ecff;border-color:#3199d5}
-#pickerGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
-#pickerGrid button{font-size:17px}
+#pickerOverlay .modal{display:flex;flex-direction:column}
+#pickerGrid{grid-template-columns:minmax(0,1fr);gap:6px 14px;min-height:0;overflow:auto;padding:4px}
+#pickerGrid button{font-size:16px;white-space:nowrap;padding:5px 0}
 #pickerGrid .picked{outline:3px solid #ffb828}
 #pickerGrid .done{background:#d6f8cd}
-#pickerGrid button:last-child{grid-column:1/-1;color:#20663b;background:#e4f8d7}
+#btnFree{color:#20663b;background:#e4f8d7}
+.chapter{display:grid;grid-template-columns:34px repeat(4,minmax(44px,1fr));gap:6px;align-items:center;font-size:23px;text-align:center}
+#btnReset.call{animation:call .7s ease-in-out infinite alternate}
+@keyframes call{to{box-shadow:0 0 0 7px #ffcf13}}
 .actions button{flex:1}
 @media(max-width:670px){#hudTitle{display:none}.hud{gap:5px}.pill{padding:4px 6px}}
 @media(max-width:374px){.hud{gap:4px}.pill{padding:4px}#say{font-size:14px}}
@@ -54,7 +58,7 @@ h2{font-size:20px;text-align:center;margin:0 0 10px}
  #say{font-size:14px}#symbol{font-size:22px}
  .overlay{padding:8px 12px 12px 73px}
  .grid{grid-template-columns:repeat(6,minmax(0,1fr))}
- #pickerGrid{grid-template-columns:repeat(8,minmax(0,1fr))}
+ #pickerGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .modal{width:min(720px,100%)}
 }
   button[aria-disabled="true"] { opacity: .45; }
@@ -63,7 +67,7 @@ h2{font-size:20px;text-align:center;margin:0 0 10px}
 <body>
 <div class="app">
  <div class="hud">
-  <button class="pill" id="btnLevels">1/16</button>
+  <button class="pill" id="btnLevels">1</button>
   <span id="hudTitle"></span>
   <button class="pill" id="btnLang">PL</button>
   <button class="pill" id="btnHint">💡2</button>
@@ -88,7 +92,7 @@ h2{font-size:20px;text-align:center;margin:0 0 10px}
  <div class="modal">
   <h2 id="pickerTitle"></h2>
   <div id="pickerGrid" class="grid"></div>
-  <div class="actions"><button id="btnClose"></button></div>
+  <div class="actions"><button id="btnFree"></button><button id="btnClose"></button></div>
  </div>
 </section>
 <script>
@@ -168,12 +172,12 @@ const LINES = {
     hLow: "Ściągnij szczyt w dół. Niższa góra przepuści więcej wilgoci.",
     hHigh: "Podnieś szczyt, zanim wiatr przyniesie chmurę. Obserwuj obie strony góry.",
     hMelt: "Przesuń słońce nad śnieg. Popatrz na strumień.",
-    hGentle: "Ogrzej tylko brzeg morza. Niech w dolinie będzie ciepło, ale nie gorąco.",
+    hGentle: "Ogrzej tylko brzeg jeziora. Niech w dolinie będzie ciepło, ale nie gorąco.",
     hDry: "Przesuń słońce nad kałuże, żeby szybciej wyschły.",
     cross: "Śnieg i deszcz gotowe! Niech chmura minie szczyt. Sprawdź piknik.",
     hCross: "Przesuń strzałkę w prawo. Sprawdź, czy za górą chmura ma jeszcze wodę.",
     hFreeze: "Ogrzej dolinę nieco powyżej zera. Śnieg na szczycie może zostać.",
-    m1_intro: "Stwórz chmurę nad morzem!",
+    m1_intro: "Stwórz chmurę nad jeziorem!",
     win1: "Para zamieniła się w kropelki chmury!",
     m2_intro: "Chmura jest ciepła. Zrób deszcz!",
     win2: "W chłodnym powietrzu krople urosły. Pada!",
@@ -199,11 +203,24 @@ const LINES = {
     win12: "Delikatny deszcz, całe szyby!",
     m13_intro: "Podlej najpierw prawy sad, potem lewą łąkę. Nie przelej!",
     win13: "Oba brzegi rozkwitły!",
-    m14_intro: "Z morza do chmury, potem śnieg, odwilż i rzeką do morza!",
-    win14: "Woda wróciła do morza. Obieg się zamknął!",
+    m14_intro: "Z jeziora do chmury, potem śnieg, odwilż i rzeką do jeziora!",
+    win14: "Woda wróciła do jeziora. Obieg się zamknął!",
     m15_intro: "Wysoka góra, śnieg na stoku, deszcz w sadzie i suchy piknik za górą!",
     win15: "Śnieg i deszcz razem, a za górą sucho!",
-    m16_intro: "Wolna Fabryka Pogody! Eksperymentuj z wodą, wiatrem i górami."
+    m16_intro: "Wolna Fabryka Pogody! Eksperymentuj z wodą, wiatrem i górami.",
+    win18: "Słońce zamieniło kałuże w parę!",
+    win22: "Ciepłe powietrze zatrzymało deszcz!",
+    m24_intro: "Zrób śnieg na bałwana!",
+    win24: "Na mrozie zamiast deszczu pada śnieg!",
+    win26: "Im wyżej, tym zimniej!",
+    m30_intro: "Podlej sad i przykryj górę śniegiem!",
+    m31_intro: "Przeprowadź chmurę za górę!",
+    m33_intro: "Kaczki czekają. Napełnij staw!",
+    m37_intro: "Zrób grad z burzowej chmury!",
+    win37: "Krople zamarzły w lodowe kulki!",
+    m39_intro: "Podlej oba brzegi jeziora!",
+    hShade: "Słońce grzeje chmurę. Odsuń je na bok.",
+    hBit: "Ochłodź powietrze tylko trochę."
   },
   en: {
     title: "Weather Factory",
@@ -239,12 +256,12 @@ const LINES = {
     hLow: "Pull the peak down. More moisture can cross a low hill.",
     hHigh: "Raise the peak before the wind brings the cloud. Watch both sides.",
     hMelt: "Move the sun over the snow. Watch the stream.",
-    hGentle: "Warm just the edge of the sea. Keep the valley warm but not hot.",
+    hGentle: "Warm just the edge of the lake. Keep the valley warm but not hot.",
     hDry: "Move the sun over puddles to dry them faster.",
     cross: "Snow and rain are ready! Send the cloud over the peak. Check the picnic.",
     hCross: "Move the arrow right. See if the cloud has any rain left beyond the peak.",
     hFreeze: "Warm the valley just above freezing. The summit can still keep its snow.",
-    m1_intro: "Make a cloud over the sea!",
+    m1_intro: "Make a cloud over the lake!",
     win1: "Vapour turned into cloud droplets!",
     m2_intro: "The cloud is warm. Make it rain!",
     win2: "The drops grew in cooler air. It is raining!",
@@ -270,11 +287,24 @@ const LINES = {
     win12: "Gentle rain and safe glass!",
     m13_intro: "Water the right orchard, then the left meadow. Avoid a flood!",
     win13: "Both shores are blooming!",
-    m14_intro: "From sea to cloud, then snow, a thaw and a river back to sea!",
-    win14: "Water returned to the sea. The cycle is complete!",
+    m14_intro: "From the lake to a cloud, then snow, a thaw and a river back to the lake!",
+    win14: "Water returned to the lake. The cycle is complete!",
     m15_intro: "High peak, snowy slope, rainy orchard, dry picnic beyond!",
     win15: "Snow and rain together, with a dry valley beyond!",
-    m16_intro: "Free Weather Factory! Experiment with water, wind and mountains."
+    m16_intro: "Free Weather Factory! Experiment with water, wind and mountains.",
+    win18: "The sun turned the puddles into vapour!",
+    win22: "Warm air stopped the rain!",
+    m24_intro: "Make snow for a snowman!",
+    win24: "In the frost, it snows instead of raining!",
+    win26: "The higher you go, the colder it gets!",
+    m30_intro: "Water the orchard and cover the peak with snow!",
+    m31_intro: "Lead the cloud over the mountain!",
+    m33_intro: "The ducks are waiting. Fill the pond!",
+    m37_intro: "Make hail from the storm cloud!",
+    win37: "The drops froze into balls of ice!",
+    m39_intro: "Water both sides of the lake!",
+    hShade: "The sun is warming the cloud. Slide it aside.",
+    hBit: "Cool the air just a little."
   }
 };
 
@@ -290,25 +320,89 @@ function qSat(t,z) {
   return 622*e/(1013*Math.exp(-z/8.4)-e);
 }
 
+// Różnice między planszami są tylko tutaj. Czego plansza nie podaje, bierze z PLAIN.
+// Miejsca liczymy od lewej do prawej krawędzi (0–1): sea to jezioro, garden rośliny, shelter to, co stoi obok nich.
+// tools: czym da się ruszać, reszta jest już ustawiona. practice: wystarcza jeden gest, więc nie oceniamy.
+// thirsty: ziemia pod roślinami pije i ma miarkę. slope: o ile km sad leży wyżej niż dolina.
+// task i cheer: zdanie celu i pochwały, gdy plansza nie ma własnych. guests: kto czeka na skutek.
+const PLAIN={sea:.15,sun:.36,temp:16,height:0,water:LOAD,tools:"sun temp wind",
+  garden:.565,plants:"flowers",thirsty:true,reach:.175,slope:0,shelter:.87,invite:"cloud"};
+const BOARDS={
+  1:{icon:"☁️",goal:"cloud",tools:"sun",invite:"sun",practice:true,water:0,thirsty:false},
+  2:{icon:"🌧️",goal:"rain",tools:"sun temp",invite:"temp",practice:true,temp:24,x:.62,thirsty:false},
+  3:{icon:"🌻",goal:"garden",practice:true},
+  4:{icon:"🌷",goal:"garden",practice:true,sea:.85,sun:.54,garden:.28},
+  5:{icon:"⛺",goal:"stop",temp:24,beside:"picnic"},
+  6:{icon:"⛷️",goal:"snow",tools:"sun temp wind peak",invite:"",practice:true,height:.3,temp:26,water:12,x:PEAK,plants:"",guests:"skiers"},
+  7:{icon:"🌨️",goal:"both",tools:"sun temp wind peak",invite:"peak",height:.3,temp:22,water:12,x:.55,sun:.85,garden:.455,plants:"trees",slope:.5},
+  8:{icon:"🌱",goal:"garden",tools:"sun temp wind peak",height:2.4,garden:.87},
+  9:{icon:"🎪",goal:"shadow",tools:"sun temp wind peak",height:.2,garden:.455,plants:"trees",thirsty:false,beside:"fair"},
+  10:{icon:"🏞️",goal:"pond",tools:"sun temp wind peak",height:1.7,plants:"",stream:"pond",guests:"ducks"},
+  11:{icon:"🔥",goal:"fire",temp:32,water:0,plants:"forest",beside:"village"},
+  12:{icon:"🌿",goal:"stop",temp:28,water:0,plants:"greenhouse"},
+  13:{icon:"🍎",goal:"two",water:0,sea:.5,sun:.29,garden:.83,plants:"trees",shelter:.17,beside:"meadow"},
+  14:{icon:"🔄",goal:"cycle",tools:"sun temp wind peak",height:1.8,temp:24,water:0,plants:"",stream:"sea"},
+  15:{icon:"🏆",goal:"all",tools:"sun temp wind peak",height:.4,temp:24,water:0,garden:.455,plants:"trees",reach:.2,slope:.5,beside:"picnic"},
+  16:{icon:"🛠️",tools:"sun temp wind peak",height:1.5,water:0,garden:.455,beside:"picnic",stream:"sea"},
+  17:{icon:"☁️",goal:"cloud",tools:"sun",invite:"sun",practice:true,task:"m1_intro",cheer:"win1",water:0,sea:.5,x:.6,sun:.12,plants:""},
+  18:{icon:"💦",goal:"garden",tools:"sun",invite:"sun",practice:true,task:"flood",water:0,sun:.9,soil:6},
+  19:{icon:"🌺",goal:"garden",tools:"temp",invite:"temp",practice:true,task:"m2_intro",cheer:"win2",temp:24,x:.565,bloom:"poppy"},
+  20:{icon:"🌼",goal:"garden",tools:"sun temp",invite:"",task:"m3_intro",cheer:"win2",temp:24,water:8.5,x:.565,sun:.565,bloom:"daisy"},
+  21:{icon:"🌻",goal:"garden",tools:"sun wind",invite:"sun",task:"m3_intro",cheer:"win3",water:0,sea:.42,sun:.12,garden:.85},
+  22:{icon:"🌂",goal:"stop",tools:"temp",invite:"temp",practice:true,task:"ready",temp:8,water:14,x:.478,soil:1.3,bloom:"poppy"},
+  23:{icon:"🧺",goal:"stop",tools:"sun wind",practice:true,task:"ready",cheer:"win5",temp:8,water:14,x:.42,garden:.5,soil:1.3,shelter:.82,beside:"picnic",bloom:"daisy"},
+  24:{icon:"⛄",goal:"snow",tools:"temp",invite:"temp",practice:true,temp:14,x:PEAK,plants:"",guests:"snowman"},
+  25:{icon:"⛷️",goal:"snow",tools:"temp wind",task:"m6_intro",cheer:"win6",temp:22,height:1.5,water:9,plants:"",guests:"skiers"},
+  26:{icon:"🏔️",goal:"snow",tools:"peak",invite:"peak",practice:true,task:"m6_intro",height:.3,temp:7,x:PEAK,plants:"",guests:"skiers"},
+  27:{icon:"🏔️",goal:"snow",tools:"sun peak",invite:"sun",task:"m6_intro",cheer:"win26",height:.3,temp:9,water:0,sea:PEAK,sun:.12,plants:"",guests:"skiers"},
+  28:{icon:"🌨️",goal:"both",tools:"peak",invite:"peak",practice:true,task:"m7_intro",cheer:"win7",height:.3,temp:5,x:.565,sun:.85,garden:.455,plants:"trees",slope:.5},
+  29:{icon:"🌨️",goal:"both",tools:"temp",invite:"temp",practice:true,task:"m7_intro",cheer:"win7",height:2.1,temp:28,x:.565,sun:.85,garden:.455,plants:"trees",slope:.5},
+  30:{icon:"🍎",goal:"each",tools:"wind",cheer:"win7",height:2.4,temp:14,water:13,sea:.42,garden:.16,plants:"trees"},
+  31:{icon:"🎪",goal:"shadow",tools:"wind",practice:true,cheer:"win9",height:2,temp:14,garden:.455,plants:"trees",thirsty:false,soil:2,shelter:.85,beside:"fair"},
+  32:{icon:"🌷",goal:"garden",tools:"temp wind",task:"m8_intro",cheer:"win8",height:.8,temp:26,garden:.87,bloom:"tulip"},
+  33:{icon:"🦆",goal:"pond",tools:"temp",invite:"temp",practice:true,cheer:"win10",height:1.7,temp:2,water:0,snow:2.6,plants:"",stream:"pond",guests:"ducks"},
+  34:{icon:"🦆",goal:"pond",tools:"sun",invite:"sun",task:"m10_intro",cheer:"win10",height:1.6,temp:2,water:12,x:PEAK,sun:PEAK,plants:"",stream:"pond",guests:"ducks"},
+  35:{icon:"🔥",goal:"fire",tools:"wind",practice:true,task:"m11_intro",cheer:"win11",temp:14,water:14,plants:"forest",shelter:.85,beside:"village"},
+  36:{icon:"🔥",goal:"fire",tools:"sun wind",invite:"sun",task:"m11_intro",cheer:"win11",temp:15,water:0,plants:"forest",shelter:.85,beside:"village"},
+  37:{icon:"🧊",goal:"hail",tools:"temp",invite:"temp",practice:true,temp:26,x:.565,updraft:8,plants:""},
+  38:{icon:"🌿",goal:"garden",tools:"temp wind",task:"m12_intro",cheer:"win12",temp:28,updraft:8,plants:"greenhouse"},
+  39:{icon:"🌸",goal:"banks",tools:"sun wind",cheer:"win13",temp:10,sea:.5,garden:.83,plants:"trees",shelter:.17,beside:"meadow",bloom:"tulip"},
+  40:{icon:"🌸",goal:"banks",tools:"sun wind",invite:"sun",task:"m39_intro",cheer:"win13",temp:10,water:0,sea:.5,sun:.12,garden:.17,shelter:.83,beside:"meadow",bloom:"poppy"},
+  41:{icon:"🌦️",goal:"garden",tools:"wind",practice:true,task:"m3_intro",cheer:"win3",temp:8,x:.36,garden:.72,bloom:"tulip"},
+  42:{icon:"🌸",goal:"banks",tools:"wind",practice:true,task:"m39_intro",cheer:"win13",temp:10,sea:.5,soil:1.8,garden:.17,shelter:.83,beside:"meadow",bloom:"daisy"}
+};
+const FREE=16; // swobodna zabawa, poza trasą
+// Rozdział wprowadza jedną nową rzecz. Nowe plansze mają numery od 17, żeby stare zapisy pasowały.
+const CHAPTERS=[
+  ["☀️",[17,1,18]],        // słońce zamienia wodę w parę
+  ["🌡️",[19,2,20]],       // w chłodzie pada
+  ["💨",[41,3,4,21]],      // wiatr niesie chmurę
+  ["🌂",[22,23,5]],        // zatrzymaj deszcz w porę
+  ["⛄",[24,25]],           // mróz zamienia deszcz w śnieg
+  ["⛰️",[26,27,6]],        // im wyżej, tym zimniej
+  ["🌨️",[28,29,30,7]],    // deszcz w sadzie, śnieg na górze
+  ["🎪",[31,32,8,9]],      // chmura przechodzi za górę
+  ["💧",[33,34,10]],       // odwilż
+  ["🔥",[35,36,11]],       // pożar rośnie od pierwszego ruchu
+  ["🧊",[37,38,12]],       // z burzowej chmury leci grad
+  ["🌸",[42,39,40,13]],    // jedna chmura na dwa brzegi
+  ["🏆",[14,15]]           // wszystko, co już znane
+];
+const PATH=CHAPTERS.flatMap(([,boards])=>boards);
+const stepOf=id=>PATH.indexOf(id)+1;
+const works=(s,tool)=>s.tools.includes(tool);
 function atmosphere(level){
-  const sea=level===4?.85:level===13?.5:.15;
-  const height=({6:.3,7:.3,8:2.4,9:.2,10:1.7,14:1.8,15:.4,16:1.5})[level]||0;
-  const garden=({4:.28,7:.455,8:.87,9:.455,13:.83,15:.455,16:.455})[level]??.565;
-  const shelter=level===13?.17:.87;
-  const temp=({2:24,5:24,6:26,7:22,11:32,12:28,14:24,15:24})[level]??16;
-  const alpine=level===6||level===7;
-  const water=alpine?12:level>=2&&level<=10?LOAD:0;
-  return {level,sea,height,garden,shelter,temp,sun:level===4?.54:level===13?.29:level===7?.85:.36,wind:0,gust:0,
-    x:alpine?(level===7?.55:PEAK):level===2?.62:sea,water,launched:water>0,
-    ocean:WATER-water,snow:0,river:0,pond:0,returned:0,soil:0,other:0,fire:1,
-    time:0,started:false,blown:false,evap:0,drops:0,rain:0,flakes:0,drift:0,hail:false,updraft:0,broken:false,
-    wet:0,liftRain:0,paired:false,east:false,packed:false,flow:0,settled:0};
+  const board={...PLAIN,...BOARDS[level]}, {sea,water}=board;
+  return {x:sea,soil:0,snow:0,updraft:0,...board,level,wind:0,gust:0,launched:water>0,
+    ocean:WATER-water,river:0,pond:0,returned:0,other:0,fire:1,
+    time:0,started:false,blown:false,evap:0,drops:0,rain:0,flakes:0,drift:0,hail:false,broken:false,
+    wet:0,liftRain:0,paired:false,east:false,packed:board.snow>=1.6,flow:0,settled:0};
 }
 function sunlightAt(s,x){
   return near(s.sun,x,.15)*(1-near(s.sun,s.sea,.19));
 }
 function summit(s){return s.temp-LAPSE*s.height+13*sunlightAt(s,PEAK)}
-function orchard(s){return s.temp-([7,15].includes(s.level)?.5*LAPSE:0)+10*sunlightAt(s,s.garden)}
+function orchard(s){return s.temp-s.slope*LAPSE+10*sunlightAt(s,s.garden)}
 function relief(s,x){return s.height*near(x,PEAK,.165)}
 function condensate(s){
   const z=.8+relief(s,s.x);
@@ -317,10 +411,10 @@ function condensate(s){
   return Math.max(0,s.water-qSat(s.temp+heat-LAPSE*z,z));
 }
 const watered=v=>v>=1.15&&v<3.6;
-const protectedSite=l=>[5,9,11,15,16].includes(l);
-function flooding(s){return s.soil>=3.6||s.other>=(s.level===13?3.6:.55)}
+// Łąka po drugiej stronie jeziora pije jak ogród. Namiot i dom mają zostać suche.
+const twoBanks=s=>s.beside==="meadow";
+const flooding=s=>s.soil>=3.6||s.other>=(twoBanks(s)?3.6:.55);
 function advance(s){
-  const l=s.level;
   s.time+=DT;
   s.gust+=s.wind*DT;
   if(s.wind||s.evap)s.started=true;
@@ -336,6 +430,7 @@ function advance(s){
   }
   const old=relief(s,s.x);
   if(s.launched)s.x+=s.wind*.38*DT;
+  if(!works(s,"sun"))s.x=clamp(s.x); // bez słońca nie zrobisz drugiej chmury, więc ta nie ucieka
   const lift=Math.max(0,relief(s,s.x)-old);
   s.drops=condensate(s);
   // Tiny suspended droplets do not yet precipitate. Ascent speeds up rainout.
@@ -347,12 +442,12 @@ function advance(s){
   s.hail=s.updraft>6.6 && s.temp-LAPSE*1.9<0 && fall>0;
   if(s.temp>0&&!s.hail)s.wet+=fall;
   const peakCold=summit(s)<0, cold=orchard(s)<=0;
-  const peak=s.height?near(s.x,PEAK,.19):0;
-  const field=[6,10,14].includes(l)?0:near(s.x,s.garden,l===15?.2:.175);
-  const side=protectedSite(l)||l===13?near(s.x,s.shelter,.16):0;
+  const peak=s.height||s.guests==="snowman"?near(s.x,PEAK,.19):0; // bałwan zbiera śnieg na łące
+  const field=s.plants?near(s.x,s.garden,s.reach):0;
+  const side=s.beside?near(s.x,s.shelter,.16):0;
   const norm=Math.max(1,peak+field+side);
   const onPeak=fall*peak/norm, onField=fall*field/norm, beyond=fall*side/norm;
-  if(s.hail&&onField>0&&l===12)s.broken=true;
+  if(s.hail&&onField>0&&s.plants==="greenhouse")s.broken=true;
   const flakes=peakCold&&!s.hail?onPeak:0;
   s.snow+=flakes;
   s.flakes=flakes/DT;
@@ -360,23 +455,22 @@ function advance(s){
   s.drift=fall/DT;
   s.liftRain+=forced*(s.x<PEAK&&s.wind>0&&s.temp>0?1:0);
   // Soil drains slowly, much faster under direct sunlight. Runoff closes the budget.
-  const irrigated=[3,4,5,7,8,11,12,13,15,16].includes(l);
-  const drink=irrigated?s.rain*DT:0;
-  const sideWater=l===13&&s.temp<=0?0:beyond;
+  const drink=s.plants&&s.thirsty?s.rain*DT:0;
+  const sideWater=twoBanks(s)&&s.temp<=0?0:beyond;
   const dry=Math.min(s.soil+drink,(.025+.72*sunlightAt(s,s.garden))*DT);
-  const drySide=Math.min(s.other+sideWater,((l===13?.025:.055)+.8*sunlightAt(s,s.shelter))*DT);
+  const drySide=Math.min(s.other+sideWater,((twoBanks(s)?.025:.055)+.8*sunlightAt(s,s.shelter))*DT);
   s.soil+=drink-dry;
   s.other+=sideWater-drySide;
   s.ocean+=fall-flakes-drink-sideWater+dry+drySide;
-  if(l===11&&s.started)s.fire=clamp(s.fire+DT*((s.fire>0?.045:0)-s.rain*.65),0,2.1);
-  if(l===13&&watered(s.soil)&&s.other<.4)s.east=true;
+  if(s.plants==="forest"&&s.started)s.fire=clamp(s.fire+DT*((s.fire>0?.045:0)-s.rain*.65),0,2.1);
+  if(twoBanks(s)&&watered(s.soil)&&s.other<.4)s.east=true;
   if(s.snow>=1.6)s.packed=true;
   const melt=Math.min(s.snow,Math.max(0,summit(s))*.18*DT+(peakCold?0:onPeak*.8));
   s.snow-=melt;
   s.river+=melt;
   s.flow=Math.min(s.river*1.25,1.9);
   s.river-=s.flow*DT;
-  if(l===10)s.pond+=s.flow*DT;
+  if(s.stream==="pond")s.pond+=s.flow*DT;
   else{
     s.ocean+=s.flow*DT;
     if(s.packed)s.returned+=s.flow*DT;
@@ -388,28 +482,59 @@ function advance(s){
     s.blown=true;
     s.x=s.sea;
   }
-  if(l===15&&mixed(s)&&s.height>=1.75&&s.liftRain>.45)s.paired=true;
+  if(s.goal==="all"&&mixed(s)&&s.height>=1.75&&s.liftRain>.45)s.paired=true;
   s.settled=goal(s)?s.settled+DT:0;
+}
+// Dopóki dziecko niczego nie ruszy, pogoda trwa, ale nic się nie zużywa: deszcz pada, a chmury nie ubywa.
+function idle(s){
+  const before={...s};
+  advance(s);
+  const {time,drops,rain,flakes,drift,hail}=s;
+  Object.assign(s,before,{time,drops,rain,flakes,drift,hail});
+}
+// Drugą chmurę robi słońce, i to dopiero, gdy wiatr zabierze pierwszą. Bez nich: czy ta, która przestała padać, może jeszcze dać tyle, ile brakuje?
+function spent(s){
+  if(works(s,"sun")&&works(s,"wind")||!s.launched)return false;
+  if(Math.max(s.soil,s.other)>=4&&!works(s,"sun"))return true; // taka kałuża bez słońca prędko nie wyschnie
+  if(s.drift>=.04)return false;
+  const cools=works(s,"temp"), left=(t,h)=>s.water-2.2-qSat(t-LAPSE*(.8+h),.8+h);
+  const valley=left(cools?s.slope*LAPSE+2:s.temp,0), peak=left(cools?-10:s.temp,works(s,"peak")?2.4:s.height);
+  const thirst=1.15-s.soil;
+  switch(s.goal){
+    case "rain":return valley<.8;
+    case "garden":case "stop":return thirst>0&&valley<thirst;
+    case "snow":return peak<2-s.snow;
+    case "pond":return !s.packed&&peak<1.6-s.snow;
+    case "each":return thirst>0&&valley<thirst||peak<1-s.snow;
+    case "both":return valley<Math.max(.3,1.6*thirst); // naraz deszcz i śnieg
+    case "banks":return valley<Math.max(0,thirst)+Math.max(0,1.15-s.other);
+    case "shadow":return s.liftRain<1.5&&peak<.1;
+    case "fire":return s.fire>0&&valley<s.fire/.65+.4; // zanim zgaśnie, jeszcze trochę urośnie
+    case "hail":return valley<=0;
+    default:return false;
+  }
 }
 function mixed(s){
   return watered(s.soil)&&s.snow>=1&&s.flakes>.2&&s.rain>.2;
 }
 function goal(s){
-  const safe=!flooding(s), rain=watered(s.soil)&&orchard(s)>0;
-  switch(s.level){
-    case 1:return s.drops>=1;
-    case 2:return s.wet>.75&&s.temp>0&&s.drift>0&&!s.hail;
-    case 3:case 4:case 8:return rain;
-    case 5:return rain&&safe&&s.drift<.04;
-    case 6:return s.snow>=2&&summit(s)<0;
-    case 7:return mixed(s);
-    case 9:return s.liftRain>=1.5&&s.x>.83&&safe&&s.height>=1.6&&s.drift<.04;
-    case 10:return s.packed&&s.pond>=1.35;
-    case 11:return s.fire<=0&&safe&&s.drift<.04;
-    case 12:return rain&&!s.broken&&s.drift<.04;
-    case 13:return s.east&&rain&&watered(s.other);
-    case 14:return s.packed&&s.returned>=1.35;
-    case 15:return s.paired&&safe&&rain&&s.snow>=1&&s.height>=1.75&&s.x>.81&&s.drift<.04;
+  const safe=!flooding(s), rain=watered(s.soil)&&orchard(s)>0, calm=s.drift<.04;
+  switch(s.goal){
+    case "cloud":return s.drops>=1;
+    case "rain":return s.wet>.75&&s.temp>0&&s.drift>0&&!s.hail;
+    case "garden":return rain&&!s.broken;
+    case "stop":return rain&&safe&&!s.broken&&calm;
+    case "snow":return s.snow>=2&&summit(s)<0;
+    case "each":return rain&&safe&&s.snow>=1;
+    case "both":return mixed(s);
+    case "shadow":return s.liftRain>=1.5&&s.x>.83&&safe&&s.height>=1.6&&calm;
+    case "pond":return s.packed&&s.pond>=1.35;
+    case "fire":return s.fire<=0&&safe&&calm;
+    case "hail":return s.hail;
+    case "banks":return rain&&watered(s.other);
+    case "two":return s.east&&rain&&watered(s.other);
+    case "cycle":return s.packed&&s.returned>=1.35;
+    case "all":return s.paired&&safe&&rain&&s.snow>=1&&s.height>=1.75&&s.x>.81&&calm;
     default:return false;
   }
 }
@@ -421,12 +546,11 @@ const canvas=$("scene"), ctx=canvas.getContext("2d");
 const MAX_HINTS = 2;
 const saved=KB.load() || {};
 const hintsByLevel = {...saved.hints};
-const done=new Set((Array.isArray(saved.done)?saved.done:[]).filter(n=>Number.isInteger(n)&&n>=1&&n<=15));
-const course=KidsCourse.track(saved,15,done);
+const done=new Set((Array.isArray(saved.done)?saved.done:[]).filter(n=>PATH.includes(n)));
+const course=KidsCourse.track(saved,PATH,done);
 let lang=saved.lang==="en"?"en":"pl";
 let world,won,moves,hints,mistakes,drag,spoken,guideUntil=0,notice,poke;
 let caught=false; // czy w tej wizycie dziecko złapało już chmurę
-const icons=["","☁️","🌧️","🌻","🌷","⛺","⛷️","🌨️","🌱","🎪","🏞️","🔥","🌿","🍎","🔄","🏆","🛠️"];
 const labels={
   pl:["Jak grać?","Wybierz zadanie","Swobodna Fabryka Pogody","Słuchaj","GRAJ!","Wróć",
     "Słońce","Wiatr","Temperatura","Góra","Zadania","Język","Podpowiedź","Od nowa","Pomoc","Dalej","Graj","Wróć"],
@@ -434,7 +558,7 @@ const labels={
     "Sun","Wind","Temperature","Peak","Levels","Language","Clue","Restart","Help","Next","Play","Back"]
 };
 const tools=["sun","wind","temp","relief","levels","lang","hint","reset","help","next","play","close"];
-const toolIcons=["☀️","↔","🌡️","⛰️↕","1/16","PL/EN","💡","↺","?","✓ ▶","▶","✕"];
+const toolIcons=["☀️","↔","🌡️","⛰️↕","1/"+PATH.length,"PL/EN","💡","↺","?","✓ ▶","▶","✕"];
 const guard=KidsAdaptive.createConfidenceGuard({threshold:3,onBounceBack(){
   guideUntil=world.time+6;
   action("guide_focus");
@@ -453,18 +577,19 @@ function ui(){
   document.title=LINES[lang].title;
   window.KIDS_STUDIO_CFG.lang=lang==="pl"?"pl-PL":"en-US";
   $("hudTitle").textContent=document.title;
-  $("btnLevels").textContent=(l===16?"🛠️ ":"")+l+"/16";
-  $("btnLevels").classList.toggle("free",l===16);
+  $("btnLevels").textContent=l===FREE?"🛠️":stepOf(l)+"/"+PATH.length;
+  $("btnLevels").classList.toggle("free",l===FREE);
   $("btnLang").textContent=lang.toUpperCase();
   $("btnHint").textContent="💡"+(MAX_HINTS-hints);
-  $("btnHint").hidden=l===16||won;
+  $("btnHint").hidden=l===FREE||won;
   $("btnHint").setAttribute("aria-disabled",String(hints>=MAX_HINTS));
-  $("symbol").textContent=icons[l];
+  $("symbol").textContent=world.icon;
   $("btnNext").hidden=!won;
   $("helpTitle").textContent=t[0];
   $("pickerTitle").textContent=t[1];
   $("btnListen").textContent="🔊 "+t[3];
   $("btnPlay").textContent="▶ "+t[4];
+  $("btnFree").textContent=BOARDS[FREE].icon+" "+t[2];
   $("btnClose").textContent="✕ "+t[5];
   ["scene",null,null,null,"btnLevels","btnLang","btnHint","btnReset","btnHelp","btnNext"].forEach((id,i)=>{
     if(id) $(id).setAttribute("aria-label",i?t[6+i]:t.slice(6,10).join(" / "));
@@ -474,97 +599,118 @@ function start(l,again=false){
   drag?.cancel();
   world=atmosphere(l);
   won=false;
-  moves=mistakes=0;notice='';poke=null;
+  moves=mistakes=0;poke=null;
+  notice=news(); // plansza może zaczynać się od kałuż: to zadanie, a nie błąd
+  $("btnReset").classList.remove("call");
   hints=Math.min(MAX_HINTS,Math.max(0,hintsByLevel[l]|0));
   if(!again) guard.reset();
   guideUntil=0;
   if(again) guard.recordMiss();
   ui();resize();save();
-  action("level_start",{sandbox:l===16,mode:l===16?"sandbox":"puzzle",scored:l!==16});
-  const goal="m"+l+"_intro";
-  say(goal,KidsVoice.changedGoal(goal));
+  const free=l===FREE,practice=!!world.practice;
+  action("level_start",{step:stepOf(l),sandbox:free,mode:free?"sandbox":"puzzle",scored:!free&&!practice,practice});
+  say(task(),KidsVoice.changedGoal(task()));
+}
+const task=()=>world.task||"m"+world.level+"_intro";
+// Co się zmieniło na planszy. Pusty napis: nic, wystarczy cel.
+function news(){
+  const s=world;
+  if(s.broken)return "storm";
+  if(spent(s))return "reset";
+  if(flooding(s))return "flood";
+  if(s.plants==="forest"&&s.fire>1.55)return "spread";
+  if(s.east&&s.shelter<s.garden)return "west"; // zdanie mówi o prawym sadzie i lewej łące
+  if(s.stream&&s.packed)return "thaw";
+  if(s.paired)return "cross";
+  if(s.goal==="stop"&&watered(s.soil)&&s.rain>.05)return "ready";
+  if(s.plants&&s.thirsty&&orchard(s)<=0&&s.drift)return "ice";
+  if(!s.launched&&s.water===0&&s.blown)return "lost";
+  return "";
 }
 function check(){
   const s=world,l=s.level;
-  if(l===16||won||drag&&!drag.blows)return;
+  if(l===FREE||won||!moves&&!drag||drag&&!drag.blows)return;
   // Wygrana nie czeka na puszczenie palca: chmura trzymana dłużej nad kwiatami by je zalała.
-  if(s.settled>.4&&(moves||drag)){
+  if(s.settled>.4){
     drag?.finish();
     won=true;
     guard.recordWin();
     const helpUsed=KidsHints.finish(saved,l,hints,true);
     done.add(l);save();ui();
     KB.logLevel(l,true,mistakes,helpUsed,moves,s.time);
-    KB.report(done.size,done.size===15);
-    say("win"+l);
+    KB.report(done.size,done.size===PATH.length);
+    say(s.cheer||"win"+l);
     return;
   }
   if(drag)return; // Inny komunikat zmienia wysokość dymka, a zmiana rozmiaru planszy przerwałaby gest.
-  let key="";
-  if(s.broken)key="storm";
-  else if(flooding(s))key="flood";
-  else if(l===11&&s.fire>1.55)key="spread";
-  else if(l===13&&s.east)key="west";
-  else if([10,14].includes(l)&&s.packed)key="thaw";
-  else if(l===15&&s.paired)key="cross";
-  else if([5,12].includes(l)&&watered(s.soil)&&s.rain>.05)key="ready";
-  else if([3,4,5,7,8,11,12,13,15].includes(l)&&orchard(s)<=0&&s.drift)key="ice";
-  else if(!s.launched&&s.water===0&&s.blown)key="lost";
+  const key=news();
   if(key!==notice){
+    if(["storm","flood","lost"].includes(key)||key==="reset"&&notice!=="flood"){mistakes++;guard.recordMiss()}
     notice=key;
-    if(["storm","flood","lost"].includes(key)){mistakes++;guard.recordMiss()}
-    say(key||"m"+l+"_intro",!!key);
+    $("btnReset").classList.toggle("call",key==="storm"||key==="reset"); // tu pomoże już tylko nowa próba
+    say(key||task(),!!key);
   }
 }
+// Podpowiedź wskazuje tylko to, czym na tej planszy da się ruszać.
 function advice(){
-  const s=world,l=s.level;
+  const s=world,g=s.goal,can=tool=>works(s,tool);
   if(s.broken)return "storm";
-  if(flooding(s))return "hDry";
+  if(spent(s))return "reset";
+  if(flooding(s)&&can("sun"))return "hDry";
   if(s.paired)return "hCross";
-  if(l===8&&s.height>=1&&s.x<PEAK)return "hLow";
-  if((l===9||l===15)&&s.height<1.75)return "hHigh";
-  if(s.packed&&[10,14].includes(l))return "hMelt";
-  if(([5,12].includes(l)&&watered(s.soil))||(l===11&&!s.fire))return "hStop";
-  if(l===12&&!s.launched)return "hGentle";
-  if(!s.launched)return "hSea";
-  if(l===2)return "hCool";
-  if(l===7&&s.water<7.25)return "reset"; // z resztki chmury nie spadnie już naraz deszcz i śnieg
-  if(l===7&&s.height<1)return "relief";
-  if(l===7||l===15)return "hBoth";
-  if([6,10,14].includes(l)){
-    if(Math.abs(s.x-PEAK)>.12)return s.x<PEAK?"hWind":"hLeft";
-    return "hSnow";
+  if(s.garden>PEAK&&s.height>=1&&s.x<PEAK)return "hLow";
+  if((g==="shadow"||g==="all")&&s.height<1.75)return "hHigh";
+  if(s.packed&&s.stream)return can("sun")?"hMelt":"temp";
+  if((g==="stop"&&s.soil>=1.15)||(s.plants==="forest"&&!s.fire))return can("temp")?"hStop":"hWind";
+  if(!s.launched)return s.plants==="greenhouse"?"hGentle":"hSea";
+  if(g==="rain"||g==="hail")return "hCool";
+  if(can("sun")&&!can("wind")&&sunlightAt(s,s.x)>.05)return "hShade";
+  if(g==="both"&&can("wind")&&s.water<7.25)return "reset"; // z resztki chmury nie spadnie już naraz deszcz i śnieg
+  if(g==="both"&&(s.height<1||!can("temp")))return "relief";
+  if(g==="both"||g==="all")return "hBoth";
+  if(g==="banks")return (s.soil>=1.15?s.shelter:s.garden)<s.x?"hLeft":"hWind";
+  if(!s.plants||g==="each"&&s.soil>=1.15){
+    if(can("wind")&&Math.abs(s.x-PEAK)>.12)return s.x<PEAK?"hWind":"hLeft";
+    if(can("temp"))return s.height?"hSnow":"hCool";
+    return can("peak")?"relief":can("sun")?"hMelt":"hWind";
   }
   if(orchard(s)<=0)return "hFreeze";
-  if(l===4||(l===13&&s.east&&s.x>.3))return "hLeft";
-  if(Math.abs(s.x-(l===13&&s.east?s.shelter:s.garden))<.14&&s.drift<.04)return "hCool";
+  if(s.garden<s.sea||(s.east&&s.x>.3))return "hLeft";
+  if(can("temp")&&(!can("wind")||Math.abs(s.x-(s.east?s.shelter:s.garden))<.14&&s.drift<.04))
+    return s.plants==="greenhouse"&&s.updraft>6.6?"hBit":"hCool"; // burzowa chmura w mrozie dałaby grad
   return "hWind";
 }
 $("btnHint").onclick=()=>{
-  if(won||world.level===16)return;
+  if(won||world.level===FREE)return;
   if(hints>=MAX_HINTS){action("hint_blocked");say("hint_done",KidsVoice.remind(LINES[lang].hint_done));return}
   const key=advice();
   hintsByLevel[world.level]=++hints;save();guideUntil=world.time+8;
   action("hint",{key,hints});
   say(key);ui();
 };
+function pick(n){
+  $("pickerOverlay").hidden=true;
+  action("level_pick",{to:n});
+  start(n,n===world.level&&!won);
+}
+$("btnFree").onclick=()=>pick(FREE);
 $("btnLevels").onclick=()=>{
   drag?.cancel();KB.stopSpeak();action("picker_open");
-  const grid=$("pickerGrid");
-  grid.replaceChildren();
-  for(let n=1;n<=16;n++){
-    const b=document.createElement("button");
-    b.textContent=icons[n]+" "+(n===16?labels[lang][2]:n)+(done.has(n)?" ✓":"");
-    b.classList.toggle("picked",world.level===n);
-    b.classList.toggle("done",done.has(n));
-    b.onclick=()=>{
-      $("pickerOverlay").hidden=true;
-      action("level_pick",{to:n});
-      start(n,n===world.level&&!won);
-    };
-    grid.append(b);
-  }
+  $("pickerGrid").replaceChildren(...CHAPTERS.map(([icon,boards])=>{
+    const row=document.createElement("div");
+    row.className="chapter";
+    row.append(icon,...boards.map(n=>{
+      const b=document.createElement("button");
+      b.textContent=BOARDS[n].icon+" "+stepOf(n)+(done.has(n)?"✓":"");
+      b.classList.toggle("picked",world.level===n);
+      b.classList.toggle("done",done.has(n));
+      b.onclick=()=>pick(n);
+      return b;
+    }));
+    return row;
+  }));
   $("pickerOverlay").hidden=false;
+  $("pickerGrid").querySelector(".picked")?.scrollIntoView({block:"center"});
 };
 $("btnClose").onclick=()=>{$("pickerOverlay").hidden=true;action("picker_close")};
 function help(){
@@ -595,13 +741,13 @@ $("btnPlay").onclick=()=>{
 };
 $("btnReset").onclick=()=>{
   action("reset");
-  if(!won && world.level!==16 && moves){
+  if(!won && world.level!==FREE && moves){
     const helpUsed=KidsHints.finish(saved,world.level,hints,false);
     KB.logLevel(world.level,false,mistakes,helpUsed,moves,world.time);
   }
   start(world.level,!won);
 };
-$("btnNext").onclick=()=>{if(won){action("next");start(course.next(world.level) ?? world.level+1)}};
+$("btnNext").onclick=()=>{if(won){action("next");start(course.next(world.level) ?? PATH[stepOf(world.level)] ?? FREE)}};
 $("btnLang").onclick=()=>{
   lang=lang==="pl"?"en":"pl";
   ui();save();action("lang_toggle",{lang});say(spoken);
@@ -609,7 +755,7 @@ $("btnLang").onclick=()=>{
 let W=0,H=0,unit=1,sunY=0,windY=0;
 function resize(){
   drag?.cancel();
-  W=canvas.clientWidth-(world.level===1?0:56);H=canvas.clientHeight;
+  W=canvas.clientWidth-(works(world,"temp")?56:0);H=canvas.clientHeight;
   const dpr=Math.min(window.devicePixelRatio||1,2);
   canvas.width=Math.round(canvas.clientWidth*dpr);canvas.height=Math.round(H*dpr);
   ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -631,6 +777,7 @@ function cloudSpot(){
 // Co leży pod palcem, choć nie zawsze da się to chwycić. Chmurę łapie całe wnętrze obręczy.
 function touched(x,y){
   const c=cloudSpot(),[a,b,w,h]=lakeShape();
+  if(!works(world,"sun")&&Math.hypot(x-world.sun*W,y-sunY)<=40)return "sun";
   if(world.water>0&&Math.hypot(x-c.x,(y-c.middle)/.84)<=1.22*c.r)return "cloud";
   if(Math.hypot((x-a)/w,(y-b)/h)<=1)return "lake";
   if(world.height&&near(x/W,PEAK,.2)&&y>=terrain(x/W)*H&&y<=.8*H)return "rock";
@@ -639,12 +786,12 @@ canvas.onpointerdown=e=>{
   if(drag||paused()||won||!e.isPrimary)return;
   const rect=canvas.getBoundingClientRect();
   const x=e.clientX-rect.left,y=e.clientY-rect.top;
-  const windy=world.level>=3&&Math.abs(y-windY)<=28,place=touched(x,y);
-  const peak=world.height&&Math.abs(x-PEAK*W)<=36&&Math.abs(y-peakY(world.height))<=33;
-  const c=cloudSpot(),nearCloud=place==="cloud"&&world.level>=3;
+  const windy=works(world,"wind")&&Math.abs(y-windY)<=28,place=touched(x,y);
+  const peak=works(world,"peak")&&Math.abs(x-PEAK*W)<=36&&Math.abs(y-peakY(world.height))<=33;
+  const c=cloudSpot(),nearCloud=place==="cloud"&&works(world,"wind");
   let key;
-  if(x>=W&&world.level!==1)key="temp";
-  else if(y<=(sunY+windY)/2)key="sun";
+  if(x>=W&&works(world,"temp"))key="temp";
+  else if(y<=(sunY+windY)/2&&works(world,"sun"))key="sun";
   else if(windy&&Math.abs(x-W/2)<=36)key="wind";
   else if(peak&&!(nearCloud&&Math.hypot(x-c.x,y-c.middle)<Math.hypot(x-PEAK*W,y-peakY(world.height))))key="height";
   else if(nearCloud)key="cloud";
@@ -758,7 +905,15 @@ function mountain(){
   }
   ctx.restore();
 }
+// Płatki na zmianę, środek z obwódką i pręciki.
+const BLOOMS={
+  sunflower:["#ffda15","#ffad17","#813e1d","#9e5632","#ffca60"],
+  poppy:["#ff6a55","#e2352f","#2c2226","#4b3a40","#ffe2b0"],
+  daisy:["#ffffff","#dfe9f3","#d9930f","#ffc62e","#fff2b3"],
+  tulip:["#ff9fcb","#ee5f9f","#a8326b","#c74f86","#ffe0ee"]
+};
 function flower(x,y,h,grow,t){
+  const petals=BLOOMS[world.bloom||"sunflower"];
   ctx.save();ctx.translate(x,y);
   const sway=h*((1-grow)*.31+.026*sin(t*2+x)+world.wind*.08);
   const tip=-h*(.58+.42*grow);
@@ -769,17 +924,18 @@ function flower(x,y,h,grow,t){
   ctx.translate(sway,tip);ctx.rotate(.3*sin(t+x));ctx.scale(unit,unit*(.38+.62*grow));
   for(let i=0;i<12;i++){
     ctx.rotate(TAU/12);
-    oval(0,6+grow*2,2.4+grow,4.2+grow, i%2?"#ffda15":"#ffad17");
+    oval(0,6+grow*2,2.4+grow,4.2+grow, petals[1-i%2]);
   }
-  oval(0,0,6,6,"#813e1d");oval(-1,-1,4,4,"#9e5632");
-  for(let j=0;j<8;j++)oval(3*sin(j*TAU/8),3*cos(j*TAU/8),.6,.6,"#ffca60");
+  oval(0,0,6,6,petals[2]);oval(-1,-1,4,4,petals[3]);
+  for(let j=0;j<8;j++)oval(3*sin(j*TAU/8),3*cos(j*TAU/8),.6,.6,petals[4]);
   ctx.restore();
 }
 function sunlight(t){
   const x=world.sun*W,y=sunY,r=clamp(Math.min(W*.052,H*.071),16,26);
   const glow=paint(ctx.createRadialGradient(x,y,0,x,y,r*4),["#fff79ed9","#ffe89958","#fffbc300"]);
   oval(x,y,r*4,r*4,glow);
-  ctx.save();ctx.translate(x,y);
+  const k=wobble("sun",t);
+  ctx.save();ctx.translate(x,y);ctx.scale(1+k,1-k);
   for(let i=0;i<12;i++){
     const u=i*TAU/12+t*.22;
     line(cos(u)*r*1.16,sin(u)*r*1.16,cos(u)*r*1.4,sin(u)*r*1.4,"#fff4ac",r*.16);
@@ -801,7 +957,10 @@ function cloud(x,y,r,m,t){
   ctx.save();ctx.translate(x,y);
   ctx.globalAlpha=clamp(m*1.8,world.launched?.5:0); // ogrzana chmura blednie, ale nie znika spod palca
   oval(0,r*.12,r,r*.356,grad(-.22*r,.71*r,mid,low));
-  for(const [dx,dy,k] of [[-.66,.02,.37],[.61,-.04,.43],[.27,-.32,.42],[-.2,-.33,.58],[-.47,-.012,.42],[.1,.02,.45]]){
+  // Z tej poleci grad: wysoka wieża z płaskim wierzchem.
+  const tower=world.updraft>6.6?[[.02,-1.52,.3],[-.3,-1.5,.22],[.34,-1.5,.23],[.05,-1.16,.37],[-.14,-.8,.42],[.25,-.72,.4]]:[];
+  if(tower.length)oval(0,-1.62*r,r*.74,r*.13,high);
+  for(const [dx,dy,k] of [...tower,[-.66,.02,.37],[.61,-.04,.43],[.27,-.32,.42],[-.2,-.33,.58],[-.47,-.012,.42],[.1,.02,.45]]){
     const X=r*dx,Y=r*(dy+.027*sin(t*1.3+dx*4)),R=k*r;
     const g=paint(ctx.createRadialGradient(X-R*.32,Y-R*.53,R*.06,X,Y,R*1.1),[high,mid,low]);
     oval(X,Y,R,R*.88,g);
@@ -818,7 +977,7 @@ function lake(x,y,w,h,t){
   }
 }
 function river(t){
-  const s=world,end=s.level===10?.35:s.sea;
+  const s=world,end=s.stream==="pond"?.35:s.sea;
   ctx.beginPath();ctx.moveTo(PEAK*W,peakY(s.height)+15);
   ctx.bezierCurveTo(.56*W,.72*H,.66*W,.88*H,.5*W,.868*H);
   ctx.bezierCurveTo(.45*W,.85*H,.46*W,.94*H,end*W,.895*H);
@@ -828,7 +987,7 @@ function river(t){
     ctx.setLineDash([6,15]);ctx.lineDashOffset=-t*33;
     stroke("#c7fffc",2*unit);ctx.setLineDash([]);
   }
-  if(s.level===10){
+  if(s.stream==="pond"){
     oval(end*W,.89*H,.11*W,.054*H,"#ad855c");
     if(s.pond>.02)lake(end*W,.89*H,.1*W*clamp(s.pond/1.35),.043*H*clamp(s.pond/1.35),t);
   }
@@ -838,11 +997,11 @@ function polygon(points,color){
   points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
   ctx.closePath();ctx.fillStyle=color;ctx.fill();
 }
-function shelter(x,y,l){
+function shelter(x,y,kind){
   ctx.save();ctx.translate(x,y);ctx.scale(unit,unit);
   oval(0,0,39,7,"#35552945");
-  if(l===11||l===12){
-    const glass=l===12;
+  const glass=kind==="greenhouse";
+  if(glass||kind==="village"){
     box(-26,-32,52,32,3,glass?"#b8f5fecc":"#fff2c3");
     polygon([[-32,-32],[0,-55],[32,-32]],glass?"#e1ffff":"#b44b30");
     if(glass){
@@ -862,7 +1021,7 @@ function shelter(x,y,l){
     polygon([[-25,0],[-13,-33],[0,0]],"#9b5140");
     line(-13,-46,-13,-66,"#725637",2);
     polygon([[-13,-66],[9,-61],[-13,-54]],"#e74d57");
-    if(l===9){
+    if(kind==="fair"){
       for(let i=0;i<3;i++)oval(12+i*9,-59-6*sin(i*3),7,9,["#f66385","#30bcc5","#ffdc51"][i]);
     }else{
       for(let i=0;i<5;i++)for(let j=0;j<2;j++)box(-20+i*9,2+j*5,9,5,0,(i+j)%2?"#fff1c8":"#df4e54");
@@ -896,6 +1055,47 @@ function forest(x,y,t){
     }
   }
 }
+// Narciarz stoi na trawie i patrzy na szczyt.
+function skier(x,y,color,way){
+  ctx.save();ctx.translate(x,y);ctx.scale(way*unit,unit);
+  line(-14,1,20,1,"#7b3f22",3);line(-9,4,25,4,"#9a5a34",3);
+  line(-1,0,2,-14,"#2b4664",6);line(7,2,7,-14,"#355777",6);
+  oval(4.5,-22,8.5,11,color,.12);
+  line(8,-26,17,-17,color,5);line(17,-25,15,4,"#4e5d68",2);
+  oval(6,-37,7,7,"#ffd8ae");oval(5.6,-41,7.6,5,color);oval(4,-46.5,2.8,2.8,"#fff");
+  oval(9.5,-37,1.1,1.4,"#4a2f22");
+  ctx.restore();
+}
+function duck(x,y,k,way){
+  ctx.save();ctx.translate(x,y);ctx.scale(way*unit*k,unit*k);
+  polygon([[-11,-8],[-19,-14],[-8,-13]],"#ffcb2e");
+  oval(0,-7,13,8,"#ffd94a");oval(-2,-7.5,7.5,4.4,"#f6b91f",-.15);
+  oval(9,-18,7,7,"#ffe066");polygon([[15,-20],[24,-17],[15,-14.5]],"#f5862a");
+  oval(11,-20,1.5,1.9,"#3a2a1c");
+  ctx.restore();
+}
+// Bałwan rośnie razem ze śniegiem. Zanim spadnie, na trawie czekają kapelusz, marchewka i patyki.
+function snowman(x,y,snow){
+  const k=clamp(snow/2);
+  if(k>0)oval(x,y+5,W*.21*Math.sqrt(k),H*.026,"#f7fdff");
+  ctx.save();ctx.translate(x,y+6);ctx.scale(unit*1.25,unit*1.25);
+  if(k>0){
+    for(const [h,r] of [[-16,18],[-41,13.5],[-61,10]])oval(0,h*k,r*k,r*k,grad((h-r)*k,2*r*k,"#ffffff","#f3faff","#bcd6ea"));
+  }
+  const up=k>.55?clamp((k-.55)*4):0;                       // rzeczy wskakują, gdy jest na czym
+  const place=(from,to)=>from+(to-from)*up;
+  line(place(-38,-12*k),place(2,-43*k),place(-22,-29*k),place(0,-54*k),"#7b4a28",3);
+  line(place(26,12*k),place(3,-43*k),place(40,29*k),place(-2,-54*k),"#7b4a28",3);
+  if(up){
+    for(const d of [-1,1])oval(d*3.6*k,-64*k,1.5,1.8,"#2b2320");
+    for(let i=0;i<3;i++)oval(0,(-37-i*5)*k,1.5,1.5,"#2b2320");
+  }
+  const nx=place(14,1),ny=place(4,-60*k);
+  polygon([[nx,ny-2.4],[nx+13,ny+.4],[nx,ny+2.4]],"#ff8a2b");
+  const hx=place(-12,0),hy=place(4,-68*k);
+  box(hx-12,hy-3,24,4,2,"#2f3b52");box(hx-7.5,hy-16,15,14,2,"#2f3b52");box(hx-7.5,hy-6.5,15,3.5,0,"#e2453f");
+  ctx.restore();
+}
 function gauge(x,v,danger=3.6,target=1.15){
   const w=Math.min(W*.25,104),y=.95*H;
   box(x-w/2-3,y-9,w+6,18,9,"#fff9e9");
@@ -904,10 +1104,12 @@ function gauge(x,v,danger=3.6,target=1.15){
   box(x+w*.3,y-6,w*.2,12,4,"#f2514b");
   const X=x-w/2+w*clamp(v/danger*.8);
   line(X,y-7,X,y+7,"#184767",5);
-  if(v>=danger)oval(x,.87*H,w*.55,9,"#49c9e8ca");
+  // Im więcej wody ponad miarę, tym większa kałuża.
+  const deep=clamp((v-danger)/2.4);
+  if(v>=danger)oval(x,.87*H,w*(.55+.4*deep),9+9*deep,"#49c9e8ca");
 }
 function land(t){
-  const s=world,l=s.level;
+  const s=world;
   ridge(x=>.641+.055*sin(14*x)+.021*sin(35*x)+.007*sin(81*x),grad(.54*H,.33*H,"#93c4c6","#d1e1b4"));
   ridge(x=>.691+.051*sin(20*x+2)+.009*cos(71*x),grad(.61*H,.24*H,"#68aaa1","#acd599"));
   if(s.height)mountain();
@@ -922,18 +1124,24 @@ function land(t){
     const x=rand(i+80)*W,y=(.84+.16*rand(i+2))*H;
     line(x,y,x+2,y-4,"#668d4366",1.6);
   }
-  if([10,14,16].includes(l))river(t);
+  if(s.stream)river(t);
   lake(...lakeShape(),t);
   const x=s.garden*W,b=s.shelter*W,y=.855*H;
-  if(l===11)forest(x,y,t);
-  else if(l===12)shelter(x,y,l);
-  else if(![6,10,14].includes(l))grove(x,y,s.soil,t,[7,9,13,15].includes(l));
-  if(protectedSite(l))shelter(b,y,l);
-  if(l===13)grove(b,y,s.other,t,false);
-  if([3,4,5,7,8,11,12,13,15,16].includes(l))gauge(x,s.soil);
-  if(protectedSite(l))gauge(b,s.other,.55,0);
-  if(l===13)gauge(b,s.other);
-  if(l===14){
+  if(s.plants==="forest")forest(x,y,t);
+  else if(s.plants==="greenhouse")shelter(x,y,s.plants);
+  else if(s.plants)grove(x,y,s.soil,t,s.plants==="trees");
+  if(twoBanks(s))grove(b,y,s.other,t,false);
+  else if(s.beside)shelter(b,y,s.beside);
+  if(s.guests==="skiers"){skier(.42*W,y+3,"#e5443c",1);skier(.35*W,y+16,"#2d7fd3",1)}
+  if(s.guests==="ducks"){
+    const up=.025*H*clamp(s.pond/1.35)+(s.pond>.4?1.6*sin(t*2):0);
+    duck(.33*W,.905*H-up,1.05,1);duck(.405*W,.915*H-up,.8,-1);
+  }
+  if(s.guests==="snowman")snowman(PEAK*W,y,s.snow);
+  if(s.plants&&s.thirsty)gauge(x,s.soil);
+  if(twoBanks(s))gauge(b,s.other);
+  else if(s.beside)gauge(b,s.other,.55,0);
+  if(s.goal==="cycle"){
     const values=[s.ocean,s.water,s.snow,s.river];
     const grams=values.map(v=>Math.floor(10*v));
     const order=values.map((v,i)=>i).sort((a,b)=>(values[b]*10-grams[b])-(values[a]*10-grams[a]));
@@ -947,11 +1155,17 @@ function answer(place,x,y){
   poke={place,x,y,at:world.time};
   if(place==="lake")blip(300,560,.2,.05);
   else if(place==="cloud")blip(260,170,.22,.045);
+  else if(place==="sun")blip(520,400,.25,.04);
   else if(place==="rock")for(let i=0;i<4;i++)blip(190-i*22,95,.09,.06,i*.1);
   else blip(420,360,.1,.035);
 }
+// Dotknięta chmura sprężynuje, tak samo słońce, którego na tej planszy nie da się przesunąć.
+function wobble(place,t){
+  const age=t-poke?.at;
+  return poke?.place===place&&age<1?.2*Math.exp(-4*age)*sin(20*age):0;
+}
 function echo(t){
-  if(!poke||poke.place==="cloud")return;
+  if(!poke||poke.place==="cloud"||poke.place==="sun")return;
   const {place,x,y}=poke,u=t-poke.at;
   if(u>1)return;
   ctx.save();
@@ -987,16 +1201,18 @@ function streaks(top,bottom){
   }
   ctx.globalAlpha=1;
 }
+function steam(site,top,t){
+  for(let i=0;i<19;i++){
+    const u=fract(t*.45+rand(i)),x=site*W+(rand(i+30)-.5)*.24*W+5*sin(t*3+i);
+    const y=H*.86+(top-H*.86)*u;
+    line(x,y,x+sin(t+i)*4,y-8,"#ffffffaa",2.5);
+  }
+}
 function weather(t){
   const s=world,{x:X,y:Y,r}=cloudSpot();
   if(s.wind)streaks(windY+34,Y+r);
-  if(s.evap>0){
-    for(let i=0;i<19;i++){
-      const u=fract(t*.45+rand(i)),x=s.sea*W+(rand(i+30)-.5)*.24*W+5*sin(t*3+i);
-      const y=H*.86+(Y-H*.86)*u;
-      line(x,y,x+sin(t+i)*4,y-8,"#ffffffaa",2.5);
-    }
-  }
+  if(s.evap>0)steam(s.sea,Y,t);
+  if(s.soil>=3.6&&sunlightAt(s,s.garden)>.1)steam(s.garden,H*.6,t);
   if(s.drift>.04){
     for(let i=0;i<Math.min(96,s.drift*41+4);i++){
       const x=s.x+(rand(i+72)-.5)*.335;
@@ -1010,8 +1226,7 @@ function weather(t){
       else line(x*W,y,x*W-s.wind*3,y-9,"#157ac9",2.2);
     }
   }
-  // Dotknięta chmura sprężynuje.
-  const age=t-poke?.at,squash=poke?.place==="cloud"&&age<1?.2*Math.exp(-4*age)*sin(20*age):0;
+  const squash=wobble("cloud",t);
   ctx.save();ctx.translate(X,Y);ctx.scale(1+squash,1-squash);
   if(s.drops>.05||s.launched)cloud(0,0,r*(.66+.34*clamp(s.drops/3)),s.drops,t);
   if(s.drops<=.05&&s.water>0){
@@ -1033,10 +1248,12 @@ function hoop(t){
   stroke("#20618266",8);stroke("#fff5a8",4);
 }
 function controls(t){
-  const s=world,l=s.level,key=t<guideUntil?advice():"";
+  const s=world,key=t<guideUntil?advice():"";
+  // Gdy słońce zrobiło już chmurę, zaprasza następne pokrętło.
+  const invite=s.invite!=="sun"||!s.launched?s.invite:works(s,"wind")?"cloud":works(s,"peak")?"peak":"sun";
   sunlight(t);
-  if(l===1||["hSea","hDry","hGentle","hMelt"].includes(key))pulse(s.sun*W,sunY,t);
-  if(l>=3){
+  if(invite==="sun"||["hSea","hDry","hGentle","hMelt","hShade"].includes(key))pulse(s.sun*W,sunY,t);
+  if(works(s,"wind")){
     const w=s.wind,x=windX(w);
     line(30,windY,W-30,windY,"#23669147",6);
     line(30,windY-1,W-30,windY-1,"#e2ffff9e",2);
@@ -1049,18 +1266,17 @@ function controls(t){
       if(w*k>=0)for(let j of [-1,1])line(x+16*k,windY-1,x+8*k,windY-1+j*8,"#126b93",4);
     }
     if(key==="hCross")pulse(x,windY,t);
-    // Na 6 i 7 chmura stoi już we właściwym miejscu, więc obręcz do niej nie zaprasza.
-    if(s.launched&&(key?["hWind","hLeft"].includes(key):!caught&&l!==6&&l!==7))hoop(t);
+    if(s.launched&&(key?["hWind","hLeft"].includes(key):invite==="cloud"&&!caught))hoop(t);
   }
-  if(s.height){
+  if(works(s,"peak")){
     const x=PEAK*W,y=peakY(s.height);
     oval(x,y,19,19,"#155576e6");
     for(let d of [-1,1])for(let k of [-1,1])line(x+7*k,y+4*d,x,y+11*d,"white",3);
-    // Na 7 góra rusza się pierwszy raz: zaprasza do podniesienia szczytu, dopóki nie złapie mrozu. Wysokiej trzeba już tylko chłodu.
-    if(["hHigh","hLow","relief"].includes(key)||l===7&&s.height<2&&(s.height<1||summit(s)>0))pulse(x,y,t);
-    label(x,y+33,(summit(s)<=0?"❄ ":"")+Math.round(summit(s))+"°C",summit(s)<=0?"#1668ae":"#ad451f");
+    // Szczyt zaprasza do podniesienia, dopóki nie złapie mrozu. Wysokiemu trzeba już tylko chłodu.
+    if(["hHigh","hLow","relief"].includes(key)||invite==="peak"&&s.height<2&&(s.height<1||summit(s)>0))pulse(x,y,t);
   }
-  if(l===1)return;
+  if(s.height)label(PEAK*W,peakY(s.height)+33,(summit(s)<=0?"❄ ":"")+Math.round(summit(s))+"°C",summit(s)<=0?"#1668ae":"#ad451f");
+  if(!works(s,"temp"))return;
   const x=W+28,y=tempY(s.temp),c=s.temp<=0?"#1678cf":s.temp>25?"#eb4b23":"#d48519";
   box(x-15,27,30,H-57,15,"#fffcf5e8");
   box(x-8,36,16,H-82,8,grad(36,H-82,"#fb897c","#ffda81","#afe5bf","#63c9f3","#437fd1"));
@@ -1072,7 +1288,7 @@ function controls(t){
   oval(x,y,18,18,"#fffdf3");oval(x,y,14,14,c);
   line(x-6,y,x+6,y,"white",3);
   label(x,15,s.temp+"°C",c);
-  if(l===2||["hCool","hStop","hBoth","hSnow","hFreeze"].includes(key))pulse(x,y,t);
+  if(s.invite==="temp"||["temp","hCool","hBit","hStop","hBoth","hSnow","hFreeze"].includes(key))pulse(x,y,t);
   if(s.temp<0||s.temp>25){
     for(let i=0;i<6;i++){
       const a=i*TAU/6;
@@ -1152,14 +1368,15 @@ function frame(now){
     acc+=Math.min(.1,(now-last)/1000)*(drag&&!drag.blows?.25:1);
     while(acc>=DT&&!won){
       if(drag?.to!==undefined)world.wind=toward(world,drag.to);
-      advance(world);check();acc-=DT;
+      if(moves||drag)advance(world);else idle(world);
+      check();acc-=DT;
     }
     draw();
   }
   if(now-lastUi>95){ambiences();lastUi=now}
   last=now;requestAnimationFrame(frame);
 }
-start(course.gap ?? (Number.isInteger(saved.level)?clamp(saved.level,1,16):1));
+start(course.gap ?? (BOARDS[saved.level]?saved.level:PATH[0]));
 requestAnimationFrame(frame);
 </script>
 </body>

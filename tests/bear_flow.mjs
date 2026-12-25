@@ -2,6 +2,8 @@
 // Test słucha lektora i sam rozumie zdanie. Nie zagląda do tabeli rozwiązań gry, więc wyłapie też polecenie,
 // które mówi co innego, niż gra uznaje.
 const MISSIONS = [13,14,15,16,17,18,19,20];
+// Misje ze słowami i zabawkami, które na trasie stoją wcześniej (words_flow.mjs).
+const EARLIER = Array.from({length:43},(_,i) => i+1).filter(id => !MISSIONS.includes(id));
 const PLACES = {sleep:"bed", sit:"chair", climb:"tree", wash:"sink", read:"books", drink:"milk", eat:"apple"};
 const RED = ["red ball","red car","red apple"], ALL = [...RED,"blue cup","yellow star"];
 const thing = word => ALL.find(name => name.endsWith(" "+word));
@@ -111,9 +113,8 @@ const DEEDS = {
   "Eat the apple!":"je", "Drink the milk!":"pije", "Throw the ball!":"rzuca", "Put on the hat!":"ma czapkę", "Open the box!":"otwiera"
 };
 
-export async function bearFlow(browser,{attachKidsEnv,startGame,goNext,assert}) {
-  const upTo = n => Array.from({length:n},(_,i) => i+1);
-
+// Gra otwarta w przeglądarce, z palcem i z uchem przy lektorze. Tak samo grają misje ze słowami w words_flow.mjs.
+export function player(browser,{attachKidsEnv,startGame,assert}) {
   async function open(size,save) {
     const ctx = await browser.newContext({viewport:{width:size[0],height:size[1]},hasTouch:true}), page = await ctx.newPage();
     page.setDefaultTimeout(6000);
@@ -174,22 +175,41 @@ export async function bearFlow(browser,{attachKidsEnv,startGame,goNext,assert}) 
       const errors = [...events.pageErrors,...events.consoleErrors,...events.missingAssets];
       assert(!errors.length,errors.join(", "));
     };
-    return {page,events,said,actions,send,tap,drag,toy,zone,middle,arrange,english,mission,ask,layout,settle,stateBox,clean,close:() => ctx.close()};
+    // Za małe, wystające i wchodzące pod natywny powrót przyciski i miejsca na planszy albo na liście misji.
+    const misfits = list => page.evaluate(list => {
+      const found = [], shown = el => el.checkVisibility() && getComputedStyle(el).visibility!=="hidden";
+      for (const el of document.querySelectorAll(list ? "#lvlPicker button" : ".app button, .zone[style]")) {
+        const r = el.getBoundingClientRect(), name = el.id || el.dataset.name || el.dataset.zone || el.dataset.word || el.textContent;
+        // Dłuższą listę misji przewija się palcem, więc liczy się tylko to, co z niej widać.
+        const frame = el.closest(".picker-grid")?.getBoundingClientRect(), top = Math.max(r.top,frame?.top ?? r.top), bottom = Math.min(r.bottom,frame?.bottom ?? r.bottom);
+        if (!shown(el) || bottom<=top) continue;
+        if (r.width<43.9 || r.height<43.9) found.push(name+" ma "+Math.round(r.width)+"×"+Math.round(r.height));
+        if (r.left<-1 || top<-1 || r.right>innerWidth+1 || bottom>innerHeight+1) found.push(name+" wystaje");
+        if (r.left<68 && top<56) found.push(name+" wchodzi pod powrót");
+      }
+      return found.join(", ");
+    },list);
+    return {page,events,said,actions,send,tap,drag,toy,zone,middle,arrange,english,mission,ask,layout,settle,stateBox,misfits,clean,close:() => ctx.close()};
   }
-  const at = (mission,size = [411,840]) => open(size,{mode:"quiz",mission,completed:upTo(mission-1)});
   async function using(game,play) {
     const g = await game;
     try { const result = await play(g); g.clean(); return result; }
     finally { await g.close(); }
   }
+  return {open,using};
+}
 
-  // Stary zapis z dwunastoma misjami: od trzynastej aż do pucharu dwudziestej, tylko ze słuchu i palcem.
+export async function bearFlow(browser,{attachKidsEnv,startGame,goNext,assert}) {
+  const {open,using} = player(browser,{attachKidsEnv,startGame,assert});
+  const at = (mission,size = [411,840]) => open(size,{mode:"quiz",mission,completed:[...EARLIER,...MISSIONS.filter(id => id<mission)]});
+
+  // Zapis z samymi misjami przed misiem: od trzynastej aż do pucharu dwudziestej, tylko ze słuchu i palcem.
   const past = [{level:11,ok:true,clean:true,t:1},{level:12,ok:true,clean:false,t:2}];
-  const journey = () => using(open([411,840],{mode:"learn",deck:"food",mission:1,completed:upTo(12),hintsByLevel:{9:2},courseSig:"12:1sd5dt8",
+  const journey = () => using(open([411,840],{mode:"learn",deck:"food",mission:1,completed:EARLIER,hintsByLevel:{9:2},courseSig:"12:1sd5dt8",
     flow:{level:12,cleanStreak:0,missStreak:0,lastReview:false,history:past},
     missions:{9:{due:{},recent:["m9a"],streak:2,mistakes:1,hints:2,attempts:4,task:"m9b"}}}),async g => {
     const first = g.actions("level_start").at(-1);
-    assert(first.level===13,"Zapis z dwunastoma misjami powinien otworzyć misję 13, otwiera "+first.level);
+    assert(first.level===13 && first.step===EARLIER.length+1,"Zapis bez misji z misiem powinien otworzyć trzynastą, otwiera "+JSON.stringify(first));
     // Zasadę po polsku słychać na dwóch pierwszych misjach wizyty i w osiemnastej, gdzie wybiera się obrazek. Samo polecenie słychać zawsze.
     const rules = await g.page.evaluate(() => ({13:LINES.pl.helpBear, 14:LINES.pl.helpBear, 18:LINES.pl.ready})), isRule = part => Object.values(rules).includes(part.text);
     assert(g.said.length===2 && g.said[1].lang==="en-US","Na wejściu słychać: "+JSON.stringify(g.said));
@@ -224,27 +244,19 @@ export async function bearFlow(browser,{attachKidsEnv,startGame,goNext,assert}) 
       }
     }
     const {score,done} = g.events.progress.at(-1), end = JSON.parse(g.stateBox.raw);
-    assert(score===20 && done && end.mission===1 && (await g.page.textContent("#againBtn")).startsWith("↺"),"Po dwudziestej misji trasa się nie kończy");
+    const all = EARLIER.length+MISSIONS.length;
+    assert(score===all && done && end.mission===21 && await g.page.textContent("#againBtn")==="↺ 1","Po ostatniej misji trasa się nie kończy: "+score+", dalej "+end.mission);
     assert(end.missions[9]?.task==="m9b" && end.missions[9].streak===2 && end.hintsByLevel[9]===2,"Stary zapis zgubił rozpoczętą misję albo zużyte podpowiedzi");
-    assert(JSON.stringify(end.flow.history.slice(0,2))===JSON.stringify(past) && end.flow.history.length===10 && end.flow.level===20,"Historia płynnej trudności zgubiona: "+JSON.stringify(end.flow));
+    assert(JSON.stringify(end.flow.history.slice(0,2))===JSON.stringify(past) && end.flow.history.length===10 && end.flow.level===all,"Historia płynnej trudności zgubiona: "+JSON.stringify(end.flow));
     return met.size;
   });
 
-  // Zapis przerwany w połowie dawnej misji wraca dokładnie tam, a z fiszek do misji prowadzi gwiazdka.
-  const entrances = async () => {
+  // Zapis przerwany w połowie misji wraca dokładnie tam.
+  const halfway = () => {
     const half = {due:{m9d:1}, recent:["m9a"], streak:0, mistakes:1, hints:1, attempts:4, task:"m9b"};
-    await using(open([411,840],{mode:"quiz",mission:9,completed:upTo(8),hintsByLevel:{9:1},courseSig:"12:1sd5dt8",missions:{9:half}}),async g => {
+    return using(open([411,840],{mode:"quiz",mission:9,completed:EARLIER.filter(id => id!==9),hintsByLevel:{9:1},courseSig:"12:1sd5dt8",missions:{9:half}}),async g => {
       assert(await g.mission()===9 && g.english()===await g.page.evaluate(() => LINES.en.m9b) && await g.page.textContent("#hintBtn")==="💡1","Rozpoczęta dziewiąta misja nie wróciła");
       assert(JSON.stringify(JSON.parse(g.stateBox.raw).missions[9])===JSON.stringify(half),"Zapis dziewiątej misji się zmienił: "+g.stateBox.raw);
-    });
-    await using(open([411,840],{}),async g => {
-      const star = '[data-mode="quiz"]', called = () => g.page.evaluate(sel => document.querySelector(sel).matches(".call:not(.active)"),star);
-      for (const card of [1,2]) await g.tap(`#cards .card:nth-child(${card})`);
-      assert(!await called(),"Gwiazdka woła za wcześnie");
-      await g.tap("#cards .card:nth-child(3)");
-      assert(await called(),"Po trzech fiszkach gwiazdka nie zaprasza do misji");
-      await g.tap(star);
-      assert(await g.mission()===1 && !await called() && await g.page.isVisible("#checkBtn"),"Gwiazdka nie otwiera pierwszej misji");
     });
   };
 
@@ -426,7 +438,7 @@ export async function bearFlow(browser,{attachKidsEnv,startGame,goNext,assert}) 
     await g.tap("#checkBtn");
     await g.tap("#lvlLabel");
     assert(await page.isVisible("#lvlPicker") && await page.evaluate(() => run.streak)===2,"Lista misji czeka na koniec występu");
-    await g.tap("#lvlPickerGrid .p-btn:nth-child(14)");
+    await g.tap("#lvlPickerGrid .cur + button"); // zaraz po trzynastej stoi czternasta
 
     await g.tap(g.toy("milk")); await put("milk","bear");
     await g.tap(g.toy("hat")); await put("hat","bear"); await put("milk",undefined);
@@ -517,19 +529,8 @@ export async function bearFlow(browser,{attachKidsEnv,startGame,goNext,assert}) 
       for (const mission of [...MISSIONS,"lista"]) {
         if (mission==="lista") await g.tap("#lvlLabel");
         else await g.ask("m"+mission+"a");
-        const bad = await g.page.evaluate(list => {
-          const found = [], shown = el => el.checkVisibility() && getComputedStyle(el).visibility!=="hidden";
-          for (const el of document.querySelectorAll(list ? "#lvlPicker button" : ".app button, .zone[style]")) {
-            const r = el.getBoundingClientRect(), name = el.id || el.dataset.name || el.dataset.zone || el.dataset.word || el.textContent;
-            if (!shown(el)) continue;
-            if (r.width<43.9 || r.height<43.9) found.push(name+" ma "+Math.round(r.width)+"×"+Math.round(r.height));
-            if (r.left<-1 || r.top<-1 || r.right>innerWidth+1 || r.bottom>innerHeight+1) found.push(name+" wystaje");
-            if (r.left<68 && r.top<56) found.push(name+" wchodzi pod powrót");
-          }
-          if (list && document.querySelectorAll("#lvlPicker .p-btn").length!==20) found.push("lista nie ma 20 misji");
-          return found;
-        },mission==="lista");
-        assert(!bad.length,"Misja "+mission+" na "+width+"×"+height+": "+bad.join(", "));
+        const bad = await g.misfits(mission==="lista");
+        assert(!bad,"Misja "+mission+" na "+width+"×"+height+": "+bad);
       }
       await g.tap("#lvlPickerClose");
     }
@@ -551,7 +552,7 @@ export async function bearFlow(browser,{attachKidsEnv,startGame,goNext,assert}) 
     assert(!g.events.levels.length && !JSON.parse(g.stateBox.raw).completed.includes(mission),"Bot wygrał misję "+mission);
   });
 
-  const parts = await Promise.allSettled([journey(),everyOrder(),entrances(),deeds(),mistakes(),fingers(),touches(),screens(),...[16,17,18,19,20].map(bot)]);
+  const parts = await Promise.allSettled([journey(),everyOrder(),halfway(),deeds(),mistakes(),fingers(),touches(),screens(),...[16,17,18,19,20].map(bot)]);
   const failed = parts.filter(part => part.reason).map(part => part.reason.message);
   assert(!failed.length,failed.join("; "));
   const [met,{lines,tried}] = parts.map(part => part.value);

@@ -173,7 +173,7 @@
 </defs></svg>
 <div class="app">
   <div class="hud">
-    <button class="badge" id="lvlLabel">1/108</button>
+    <button class="badge" id="lvlLabel">1</button>
     <button class="btn" id="undoBtn">↩ Cofnij</button>
     <button class="btn hint" id="hintBtn">💡2</button>
     <button class="btn" id="resetBtn" aria-label="Od nowa">↺</button>
@@ -243,8 +243,9 @@ function openLevelPicker() {
   const list = document.getElementById("lvlPickerGrid"); list.innerHTML = "";
   const last = stepOf(state.maxUnlocked || 0) + 2; // trudną planszę można ominąć
   PATH.forEach((id, step) => {
-    if (CHAPTERS[id]) {
-      const [title, figures] = CHAPTERS[id], head = document.createElement("h2");
+    const chapter = CHAPTERS.find(([,,ids]) => ids[0] === id);
+    if (chapter) {
+      const [title, figures] = chapter, head = document.createElement("h2");
       head.innerHTML = [...figures].map(icon).join("") + title;
       list.appendChild(head);
     }
@@ -396,14 +397,15 @@ const LINES = {
 };
 
 // a1 is the lower left corner. Uppercase pieces belong to the child.
-// Introductory mini-boards have stationary sentries. From the first fork
-// onwards both kings play on 8×8, with no pawns or castling rights.
+// Without a black king the black pieces are stationary sentries. With one, black
+// replies to every move; those boards have no pawns or castling rights.
+// Numer planszy to jej miejsce w tej tablicy: trzyma zaliczenia i żarówki, więc nowe plansze idą tylko na koniec.
 const LEVELS = [
-  { title:"Wieża", n:5, pieces:"Ra1", stars:"a4 e4", minMoves:2 },
-  { title:"Goniec", n:5, pieces:"Ba1", stars:"c3 e1", minMoves:2 },
-  { title:"Hetman", n:5, pieces:"Qa1", stars:"d4 d2 b2", minMoves:3 },
-  { title:"Skoczek", n:5, pieces:"Na1", stars:"b3 d4 e2", minMoves:3 },
-  { title:"Król i pionek", n:6, pieces:"Kd3 Pd2 pe3", stars:"e3 e4 b1", minMoves:4 },
+  { title:"Wieża", n:5, pieces:"Ra1", stars:"a4 e4", minMoves:2, goal:"rook", first:true, practice:true },
+  { title:"Goniec", n:5, pieces:"Ba1", stars:"c3 e1", minMoves:2, goal:"bishop", first:true, practice:true },
+  { title:"Hetman", n:5, pieces:"Qa1", stars:"d4 d2 b2", minMoves:3, goal:"queen", first:true, practice:true },
+  { title:"Skoczek", n:5, pieces:"Na1", stars:"b3 d4 e2", minMoves:3, goal:"knight", first:true, practice:true },
+  { title:"Król i pionek", n:6, pieces:"Kd3 Pd2 pe3", stars:"e3 e4 b1", minMoves:4, goal:"pair" },
 
   { title:"Straż gońca", n:5, pieces:"Rb1 bd4", stars:"a1 a4", minMoves:4 },
   { title:"Na przekątnej", n:5, pieces:"Qb1 be5", stars:"c3 a4", minMoves:5 },
@@ -421,7 +423,7 @@ const LEVELS = [
   { title:"Szach i goniec", pieces:"Kb4 Rd1 kg6 ba6", target:"b", minMoves:2 },
   { title:"Polowanie", pieces:"Ke6 Nd3 kc4 qd1", target:"q", minMoves:2 },
 
-  { title:"Ratunek wieży", pieces:"Kb1 Rc1 kh7 nc3 bf4", save:"R", target:"n", minMoves:1 },
+  { title:"Ratunek wieży", pieces:"Kb1 Rc1 kh7 nc3 bf4", save:"R", target:"n", minMoves:1, practice:true },
   { title:"Król pomaga", pieces:"Kb2 Qc4 ka8 na3 rb3", save:"Q", target:"n", minMoves:2 },
   { title:"Dwie groźby", pieces:"Kd8 Qb4 kh1 re4 nb7", save:"Q", target:"r", minMoves:2 },
 
@@ -432,7 +434,7 @@ const LEVELS = [
   { title:"Widełki hetmana", pieces:"Kg1 Qe2 kb7 rb4", target:"r", minMoves:2 },
   { title:"Szpila gońca", pieces:"Kg1 Bc1 kf6 rh8", target:"r", minMoves:2 },
   { title:"Skok królewski", pieces:"Kb1 Nf4 kc7 qg7", target:"q", minMoves:2 },
-  { title:"Ratunek wieży", pieces:"Kb2 Rd4 kh8 na4 rd8", save:"R", target:"n", minMoves:1 },
+  { title:"Ratunek wieży", pieces:"Kb2 Rd4 kh8 na4 rd8", save:"R", target:"n", minMoves:1, practice:true },
 
   { title:"Mat wieżą", pieces:"Kf6 Ra1 kh6", mate:true, minMoves:1 },
   { title:"Dwie wieże", pieces:"Ke1 Ra7 Rb1 kh8", mate:true, minMoves:1 },
@@ -448,54 +450,88 @@ const LEVELS = [
 // Kurs figur: 72 plansze 5×5 dopisane na końcu, żeby numery w zapisach się nie zmieniły.
 // Zapis: figury | gwiazdki | najkrótsza droga. Dwie ostatnie plansze etapu nie mają ruchu zapasu.
 const COURSE = [
-  ["Wieża","R","rook",[
+  ["Wieża","rook",[
     "Ra1 | b2 e3 | 4", "Rb3 | a3 d2 e4 | 5", "Rb3 Pd2 | b2 e2 b5 | 4", "Rc4 Pc3 | a1 c1 e5 | 5",
     "Rd3 | c1 e2 b5 | 6", "Re4 Pb3 Pb4 | a3 e3 d2 | 5", "Rc4 Pd4 Pd2 | e4 a3 d1 | 6",
     "Rd4 Pc2 Pe2 | a1 b2 d2 | 5", "Rd3 Pd2 | a2 e2 c5 | 6", "Ra1 Pd3 | b4 a3 e3 | 5", "Rd5 | d1 b2 d2 d4 | 4",
     "Rc5 Pc2 | c1 d1 d3 e3 | 5"
   ]],
-  ["Goniec","B","bishop",[
+  ["Goniec","bishop",[
     "Bb2 | e1 e3 | 4", "Be3 | a1 e1 e5 | 5", "Bd5 Pd3 | a2 e2 | 4", "Bd4 Pc3 | a1 d2 e3 | 5",
     "Bc1 Pb2 | e1 a3 | 4", "Ba4 Pd3 | b1 c2 e2 | 5", "Bd3 Pb3 | d1 a2 e4 | 6", "Ba5 Pa2 Pb2 | c1 c3 e5 | 5",
     "Bb2 | e1 c3 d4 e5 | 4", "Bc4 Pb3 | b1 d1 a2 e4 | 6"
   ]],
-  ["Hetman","Q","queen",[
+  ["Hetman","queen",[
     "Qa2 Pd3 Pd4 | a3 e3 | 3", "Qa5 Pc4 Pd2 Pd3 | a2 e2 a4 | 4", "Qc4 Pb2 Pb3 | a2 c2 e5 | 5",
     "Qc2 Pd2 Pd3 Pa4 | b2 e2 | 3", "Qe4 Pd2 Pe3 | e2 a5 | 4", "Qc3 Pd2 Pd3 | b2 e2 a5 | 5",
     "Qd3 | a1 e2 c3 c4 | 4", "Qb2 Pc3 Pd2 | a2 c2 e2 a5 | 5"
   ]],
-  ["Skoczek","N","knight",[
+  ["Skoczek","knight",[
     "Nc3 | b5 c4 | 3", "Na1 | e5 d2 | 4", "Nd2 Pa3 Pa4 Pb2 | d1 c4 | 3", "Nd1 | b2 e3 c5 | 5",
     "Nb3 | d4 c5 e5 | 5", "Na4 Pb3 Pb4 Pd2 | b1 d1 b2 | 4", "Nc3 | c4 d3 | 5",
     "Nd3 Pa2 Pb2 Pb3 | d1 e2 | 4", "Nd3 | d2 b4 e5 | 5", "Nc5 Pc2 Pc3 Pe3 | b1 b3 b5 | 5", "Nc3 | b4 c1 e1 | 6",
     "Nb2 | b1 c4 e3 | 5", "Ne3 | c2 e2 b4 d4 | 5", "Nc4 | b2 a4 b4 e5 | 6"
   ]],
-  ["Król","K","king",[
+  ["Król","king",[
     "Kd5 | e2 c4 | 3", "Kb2 Pc2 Pc3 | b1 d3 | 4", "Kd4 | c1 e3 e5 | 5", "Kd4 | c2 c3 a4 | 4",
     "Ka5 Pb3 Pd2 | e1 c2 a4 | 6", "Kb3 | a4 c4 e5 | 5", "Kc1 | d1 b2 c3 a5 | 6", "Kd3 | a1 e2 c3 c4 | 6"
   ]],
-  ["Pionek","P","pawn",[
+  ["Pionek","pawn",[
     "Pc2 nd4 | c3 d4 d5 | 3", "Pa2 nd4 | e4 a5 | 4", "Pd2 ne3 | e4 a5 | 4", "Pe2 nd5 | e3 c5 | 4",
     "Pd2 nc4 | e1 a5 | 5", "Pa2 rb5 | c3 a5 | 4", "Pa2 rb3 | a4 b4 | 4", "Pe2 nd3 rc4 | e3 c5 | 4"
   ]],
-  ["Dwie figury","RB","two",[
+  ["Dwie figury","two",[
     "Bc4 Pc3 | c1 b5 c5 | 4", "Ra3 Pa2 | a1 e3 a5 | 4", "Ba3 Pb2 | c1 b4 e5 | 4", "Kb3 Pb2 | a2 d3 b4 | 4",
     "Bc1 Nd2 | b2 e3 a4 | 4", "Nd4 Pd3 | e2 c5 d5 | 4", "Rc3 Pc2 | a2 d2 c4 | 4", "Bb1 Pc2 | d2 e4 d5 | 5",
     "Bc3 Nd1 | e2 a5 e5 | 5", "Rd3 Be4 | a1 c2 e3 | 4", "Nb3 Pb2 | d2 b5 c5 | 4", "Be3 Pe2 | b2 c2 d2 | 5"
   ]]
 ];
-const CHAPTERS = {0:["Pierwsze ruchy","RBQN"], 4:["Straże","br"], 10:["Obrońcy","n"], 14:["Pojedynki","Kk"], 28:["Mat","k"]};
-for (const [title,figures,goal,boards] of COURSE) {
-  CHAPTERS[LEVELS.length] = [title,figures];
+for (const [title,goal,boards] of COURSE) {
   boards.forEach((board,k) => {
     const [pieces,stars,min] = board.split(" | ");
     // Pionek ma mało ruchów i swoją pierwszą planszę wygra każdy: uczy, ale się nie liczy.
-    LEVELS.push({title, n:5, pieces, stars, minMoves:+min, goal, first:!k, tight:k>=boards.length-2, practice:goal==="pawn" && !k});
+    LEVELS.push({title, n:5, pieces, stars, minMoves:+min, goal, first:!k, tight:k>=boards.length-2, practice:goal==="pawn" && !k, who:goal==="two"});
   });
 }
-// Kolejność dla dziecka: pierwsze ruchy, kurs figur, dopiero potem dawne plansze 5–36.
-const PATH = LEVELS.map((_,i) => i);
-PATH.splice(4,0,...PATH.splice(36));
+// Pokazują po jednej nowej rzeczy, zanim wejdzie ona do trudniejszych plansz. Numery od 108.
+LEVELS.push(
+  { title:"Strażnik", n:5, pieces:"Ra1 be3", stars:"c3", minMoves:2 },
+  { title:"Naokoło straży", n:5, pieces:"Nb1 re2", stars:"b3 d4", minMoves:4 },
+  { title:"Pionek", n:5, pieces:"Pc2", stars:"c3 c4 c5", minMoves:3, goal:"pawn", first:true, practice:true },
+  { title:"Skok pionka", n:5, pieces:"Pd2 ra3", stars:"d4 d5", minMoves:2, goal:"pawn", practice:true },
+  { title:"Nowy hetman", n:5, pieces:"Pb4", stars:"b5 e2", minMoves:2, goal:"pawn", practice:true },
+  { title:"Gonitwa", n:5, pieces:"Qb2 ne1 ka5", target:"n", minMoves:2, practice:true },
+  { title:"Szach wieżą", n:5, pieces:"Rb2 ne1 ke5", target:"n", minMoves:2 },
+  { title:"Szach skoczkiem", n:5, pieces:"Nb1 ra4 kd1", target:"r", minMoves:2 },
+  { title:"Przez całą planszę", pieces:"Ra4 Kg1 ke8 nh4", target:"n", minMoves:1, practice:true },
+  { title:"Kto zbije?", pieces:"Kd4 Re1 Nf6 kc8 be4 rh1", target:"b", minMoves:1, who:true },
+  { title:"Mat hetmanem", n:5, pieces:"Qb2 Ke3 ke1", mate:true, minMoves:1, tight:true, practice:true },
+  { title:"Która wieża?", n:5, pieces:"Rb1 Rc2 ka5", mate:true, minMoves:1, tight:true, who:true },
+  { title:"Z drogi!", n:5, pieces:"Rc1 rc3", stars:"c4 c5", minMoves:3 }
+);
+// Trasa dziecka: [rozdział, obrazki, numery plansz]. Rozdział wprowadza jedną rzecz na swojej pierwszej planszy,
+// a zaczyna się łatwiej, niż skończył się poprzedni. Kolejność zmieniasz tylko tutaj.
+const CHAPTERS = [
+  ["Wieża","R",[0,36,37,40]],
+  ["Pionek na drodze","RP",[38,39,43,44,41,45,42,47,46]],
+  ["Goniec","B",[1,48,49,50,51,52,53,54,55,57,56]],
+  ["Hetman","Q",[2,58,59,61,62,63,60,64,65]],
+  ["Skoczek","N",[3,66,67,72,68,69,71,70,73,74,75,76,77,78,79]],
+  ["Król","K",[80,81,82,83,85,84,86,87]],
+  ["Straże","br",[108,109]],
+  ["Zbij straż","Rb",[120,5,6,8,7]],
+  ["Pionek idzie","P",[110,111]],
+  ["Pionek zostaje hetmanem","PQ",[112,89,92,91]],
+  ["Pionek bije na ukos","Pn",[88,90,93,94,95]],
+  ["Dwie figury","RB",[96,97,98,99,100,101,102,103,104,105,4]],
+  ["Obrońcy","n",[10,12,11]],
+  ["Trudna próba","QN",[106,13,107,9]],
+  ["Czarne się ruszają","nk",[113,114,115]],
+  ["Duża plansza","KRk",[116,117,14,15,16,17,25,26,24]],
+  ["Ratunek","K",[18,27,20,19]],
+  ["Mat","Qk",[118,119,28,29,21,31,30,34,33,23,22,32,35]]
+];
+const PATH = CHAPTERS.flatMap(([,,ids]) => ids);
 const stepOf = id => PATH.indexOf(id);
 
 const files = "abcdefgh";
@@ -509,6 +545,8 @@ const allDirs = straight.concat(diagonal);
 const jumps = [[1,2],[-1,2],[1,-2],[-1,-2],[2,1],[-2,1],[2,-1],[-2,-1]];
 const dirs = { R:straight, B:diagonal, Q:allDirs, K:allDirs, N:jumps };
 
+// Z czarnym królem czarne odpowiadają na każdy ruch, a bez niego tylko pilnują swoich pól.
+const live = l => l.pieces.includes(" k");
 function start(l) {
   const board = {};
   for (const token of l.pieces.split(" ")) board[token.slice(1)] = token[0];
@@ -573,9 +611,9 @@ function legal(board,side=true,n=8) {
 function turn(l,s,m) {
   const board = play(s.board,m), left = s.left-1;
   const stars = s.stars.filter(t => t !== m.to);
-  const replies = l.n ? [] : legal(board,false);
+  const replies = live(l) ? legal(board,false,l.n) : [];
   let reply, outcome;
-  if (l.n) {
+  if (!live(l)) {
     if (board[m.to] === "P" && rank(m.to) === l.n-1) board[m.to] = "Q";
     const guard = Object.keys(board).find(f => !white(board[f]) && reach(board,f,l.n,true).includes(m.to));
     if (guard) reply = {from:guard,to:m.to};
@@ -584,20 +622,21 @@ function turn(l,s,m) {
   } else {
     const take = replies.find(r => board[r.to]);
     if (l.mate) {
-      if (!replies.length) outcome = check(board,false) ? "win" : "stale";
+      if (!replies.length) outcome = check(board,false,l.n) ? "win" : "stale";
     } else if (take) {
       reply = take;
       outcome = "caught";
     } else if (!locate(board,l.target)) {
       outcome = "win";
     } else if (!replies.length) outcome = "stale";
-    if (!outcome && left) {
-      reply = replies.find(r => !solution(l,{board:play(board,r),stars,left})) || replies[0];
+    // Po chybionym macie król ucieka na oczach dziecka: widać pole, którego nikt nie pilnował.
+    if (!outcome && (left || l.mate)) {
+      reply = replies.find(r => left ? !solution(l,{board:play(board,r),stars,left}) : board[r.to]) || replies[0];
     }
   }
   if (!outcome && !left) outcome = "limit";
   const next = {board:reply ? play(board,reply) : board, stars, left};
-  if (!outcome && !l.n && !legal(next.board).length) outcome = "trapped";
+  if (!outcome && live(l) && !legal(next.board,true,l.n).length) outcome = "trapped";
   return {next, reply, outcome};
 }
 
@@ -623,7 +662,7 @@ function* findWithin(l,s) {
     for (const m of legal(pos.board,true,l.n)) {
       yield;
       if (l.stars && pos.stars.length === pos.left && !pos.stars.includes(m.to)) continue;
-      if (!l.n && pos.left === 1 && (l.mate ? !check(play(pos.board,m),false) : pos.board[m.to] !== l.target)) continue;
+      if (live(l) && pos.left === 1 && (l.mate ? !check(play(pos.board,m),false,l.n) : pos.board[m.to] !== l.target)) continue;
       const {next,outcome} = turn(l,pos,m);
       const first = item.first || m;
       if (outcome === "win") return first;
@@ -647,10 +686,13 @@ state.best ??= {};
 const farther = (a,b) => stepOf(b)>stepOf(a) ? b : a;
 // Zapis sprzed kursu bywa bez kluczy plansz. Bez nich dopisanie kursu skasowałoby zaliczenia i zużyte żarówki.
 if (state.courseSig===KidsCourse.signature(LEVEL_KEYS.slice(0,36))) state.solvedKeys ??= state.solved.map(i => LEVEL_KEYS[i]);
-const opened = state.maxUnlocked || 0;
+const opened = state.maxUnlocked;
 if (KidsCourse.reconcilePack(state, LEVEL_KEYS)) {
   state.curLevel = KidsCourse.firstUnsolved(PATH, state.solved);
-  state.maxUnlocked = state.solved.reduce(farther, state.solved.length ? farther(opened,state.curLevel) : 0);
+  // Dawna trasa: plansze 1–4, kurs figur, a po nim plansze 5–36. Co było na niej otwarte, zostaje otwarte.
+  const before = Array.from({length:108}, (_,i) => i<4 ? i : i<76 ? i+32 : i-72);
+  const open = opened===undefined ? [] : before.slice(0, before.indexOf(opened)+3).filter(id => !state.solved.includes(id));
+  state.maxUnlocked = [...state.solved, ...open].reduce(farther, state.curLevel);
 }
 KidsCourse.follow(PATH, () => state.solved);
 const MAX_HINTS = 2;
@@ -676,11 +718,10 @@ function beep(freqs, dur = 0.09) {
 
 function instruction() {
   if (cur.goal) return cur.goal;
-  if (levelIdx < 5) return ["rook","bishop","queen","knight","pair"][levelIdx];
   if (cur.mate) return cur.minMoves === 1 ? "mate1" : "mate2";
   if (cur.save) return "rescue";
-  if (!cur.n) return "fork";
-  return cur.target ? "defender" : "guard";
+  if (!cur.target) return "guard";
+  return live(cur) && cur.minMoves>1 ? "fork" : "defender";
 }
 function announce() {
   KB.speak(LINES.pl[failure || instruction()]);
@@ -693,15 +734,15 @@ function stopWork() {
   busy = false;
   hideMoves();
 }
-// Kto zacznie w parze, decyduje dziecko, więc na starcie nikt nie jest zaznaczony.
-const undecided = () => cur.goal==="two" && !historyMoves.length;
+// Kto zacznie, bywa zagadką (who): decyduje dziecko, więc na starcie nikt nie jest zaznaczony.
+const undecided = () => cur.who && !historyMoves.length;
 // Po ruchu wybrana zostaje ta sama figura. Pionek, który tylko ustępuje drogi, oddaje wybór głównej.
 function choosePiece(last) {
   const movers = legal(pos.board,true,cur.n).map(m=>m.from), leader = s => pos.board[s]!=="P";
-  const again = movers.includes(last) && (cur.goal==="two" || leader(last)) && last;
+  const again = movers.includes(last) && (cur.who || leader(last)) && last;
   selected = undecided() ? null : again || movers.find(leader) || movers[0];
 }
-// Kropki leżą stale na planszach 1–5 i na pierwszej planszy każdej figury z kursu.
+// Kropki leżą stale tylko na pierwszych planszach każdej figury (first).
 // Dalej ruchy figury widać tylko, gdy dziecko jej dotyka, i chwilę potem.
 function showMoves(from,ms,blink=false) {
   hideMoves();
@@ -783,7 +824,7 @@ function drawTracks(legalTo) {
 }
 function render(err=null) {
   updateMission();
-  const dots = !won && !busy && !failure && (levelIdx<5 || cur.first || mistakes>=2 || hint || peek);
+  const dots = !won && !busy && !failure && (cur.first || mistakes>=2 || hint || peek);
   const legalTo = dots ? legal(pos.board,true,cur.n).filter(m=>m.from===selected).map(m=>m.to) : [];
   const checked = check(pos.board,true,cur.n) ? "K" : check(pos.board,false,cur.n) ? "k" : null;
   drawTracks(legalTo);
@@ -797,7 +838,7 @@ function render(err=null) {
     if (legalTo.includes(t)) cls.push("legal");
     if (t===selected && !won && !busy && !failure) {
       cls.push("selected");
-      if (levelIdx<2 && !historyMoves.length) cls.push("invite");
+      if (stepOf(levelIdx)<2 && !historyMoves.length) cls.push("invite");
     }
     if (!selected && p && white(p)) cls.push("invite");
     if (t===hint?.to) cls.push("hint-sq");
@@ -1060,7 +1101,7 @@ const pl = LINES.pl;
 initVoiceIntro({
   title:"Szachy Odkrywcy", demo:icon("K")+icon("n"), speech:pl.intro,
   legend:[
-    {icon:"1/108",bg:"#fff",label:"Poziomy",say:pl.levels},
+    {icon:"1/"+LEVELS.length,bg:"#fff",label:"Poziomy",say:pl.levels},
     {icon:"↩",bg:"#fff",label:"Cofnij",say:pl.undo},
     {icon:"💡",bg:"#fbd000",label:"Wskazówka",say:pl.hint},
     {icon:"↺",bg:"#ead9b7",label:"Od nowa",say:pl.reset},

@@ -1,3 +1,41 @@
+import { gentleCurve } from "./curve.mjs";
+
+// Najprostsze rozumowanie, które wystarcza od początku do końca planszy: 1, gdy w rzędzie, kolumnie lub bloku
+// brakuje jednej postaci; 2, gdy pole trzeba sprawdzić w rzędzie i kolumnie naraz; 3, gdy postać ma w grupie
+// tylko jedno możliwe miejsce. 4 oznacza, że trzeba by zgadywać.
+function reasoning({n, br, bc, cols=n, vertical, puzzle}, blocks=true) {
+  const symbols = Array.from({length:n}, (_,i)=>i+1), lines = [];
+  if (vertical !== true) lines.push(i=>Math.floor(i/cols));
+  if (vertical !== false) lines.push(i=>i%cols);
+  if (br && blocks) lines.push(i=>Math.floor(i/(br*n))*(n/bc)+Math.floor(i%n/bc));
+  const groups = lines.flatMap(line=>Object.values(Object.groupBy(puzzle.keys(),line)));
+  for (const most of [1,2,3]) {
+    const board = [...puzzle];
+    const fits = i=>symbols.filter(v=>!groups.some(g=>g.includes(i) && g.some(j=>board[j]===v)));
+    while (board.includes(0)) {
+      const open = groups.map(g=>g.filter(i=>!board[i])).filter(g=>g.length);
+      let cell = open.find(g=>g.length===1)?.[0];
+      if (most>1) cell ??= open.flat().find(i=>fits(i).length===1);
+      let value = fits(cell)[0];
+      if (cell===undefined && most>2) for (const g of open) for (const v of symbols) {
+        const places = g.filter(i=>fits(i).includes(v));
+        if (places.length===1) [cell,value] = [places[0],v];
+      }
+      if (cell===undefined) break;
+      board[cell] = value;
+    }
+    if (!board.includes(0)) return most;
+  }
+  return 4;
+}
+
+// Co trzeba umieć na planszy. Blok liczy się dopiero wtedy, gdy bez niego same rzędy i kolumny nie wystarczą.
+function ideas(board) {
+  const depth = reasoning(board);
+  return [board.vertical !== true && "rząd", board.vertical !== false && "kolumna", board.n>2 && board.n+" postacie",
+    depth>1 && "skrzyżowanie", board.br && reasoning(board,false)>depth && "blok", depth>2 && "jedno miejsce"];
+}
+
 // Jedynki jawne i ukryte. Każdy ruch jest wymuszony, a zatem pełna
 // poprawna plansza dowodzi także jednoznaczności. Bez odczytu solution.
 function playPath() {
@@ -61,9 +99,10 @@ export async function sudokuProgression(browser, {attachKidsEnv, startGame, goNe
     assert(await page.evaluate(()=>levelIdx===path[0] && cur.n===2 && cur.blanks===2),
       "Po dołożeniu plansz nie cofnięto na pierwszy niezaliczony krok 1");
     assert(!await page.isVisible("#resume"), "Nie powinno być automatycznego skrótu na dalszą planszę");
-    // Po rozwiązaniu kroku 52 (ostatni przed dawnymi 0, 1) gra ma połknąć zaliczone 0 i 1 i przejść na krok 55.
+    // Po kroku tuż przed dawnymi 0 i 1 gra ma ominąć obie, bo są zaliczone.
+    const before = await page.evaluate(()=>path.indexOf(0)-1);
     await tap("#lvlLabel");
-    await page.locator(".p-btn").nth(51).tap();
+    await page.locator(".p-btn").nth(before).tap();
     await page.evaluate(()=>{
       for (let i=0;i<board.length;i++) if (!board[i]) {
         document.querySelector('.cell[data-idx="'+i+'"]').click();
@@ -71,8 +110,8 @@ export async function sudokuProgression(browser, {attachKidsEnv, startGame, goNe
       }
       document.getElementById("nextBtn").click();
     });
-    assert(await page.evaluate(()=>path.indexOf(levelIdx)+1===55),
-      "Sudoku nie połknęło wcześniej zaliczonych plansz 0 i 1");
+    assert(await page.evaluate(()=>path.indexOf(levelIdx))===before+3,
+      "Sudoku nie ominęło wcześniej zaliczonych plansz 0 i 1");
     // Otwórz dawną 4 (id 3) z listy i sprawdź trwałość 2💡, żółwia, podobną planszę i powrót.
     await tap("#lvlLabel");
     await page.locator('.p-btn[data-id="4"]').tap();
@@ -129,10 +168,14 @@ export async function sudokuProgression(browser, {attachKidsEnv, startGame, goNe
     const log=(await attachKidsEnv(fresh)).events;
     await fresh.goto(url);
     await startGame(fresh);
+    const chapters=await fresh.evaluate(()=>lessons.map(l=>l.ids.map(id=>LEVELS[id])));
+    assert(chapters.flat().every(b=>reasoning(b)<4),"Na jakiejś planszy trzeba zgadywać");
+    gentleCurve(assert,"Sudoku",chapters,{uses:ideas,effort:b=>b.blanks});
     const results=await fresh.evaluate(playPath);
     const spoken=log.speaks.concat(log.speakSeqs.map(seq=>seq[0]));
     assert(spoken.filter(s=>s.text===log.speaks[0].text).length===2,"Sudoku powtarza to samo polecenie");
     assert(spoken.filter(s=>s.cheer).length===Math.ceil(results.length/3),"Pochwały powinny być okazjonalne");
+    assert(spoken.filter(s=>/migając/.test(s.text)).length===3,"Trzy plansze z nową myślą mają podpowiadać głosem, każda raz");
     const starts=log.actions.filter(a=>a.action==="level_start").map(a=>JSON.parse(a.detail));
     assert(starts[0].scored && starts.length===results.length+1 && results.length===log.levels.length,"Zła liczba startów lub wyników");
     results.forEach(({id,constant,cycle},i)=>{
@@ -141,6 +184,63 @@ export async function sudokuProgression(browser, {attachKidsEnv, startGame, goNe
       assert(!s.scored || (!constant && (i<4 || !cycle)),"Zaliczenie stałym gestem lub cyklem "+id);
     });
     assert(log.progress.at(-1)?.done && !log.pageErrors.length && !log.missingAssets.length,"Błąd ukończenia całej ścieżki");
+
+    // Zapowiedź pokazu pada raz, dopiero gdy zniknie karta startowa, także po drodze przez „?”.
+    const solved=await fresh.evaluate(()=>path.slice(0,path.indexOf(102)));
+    for (const help of [false,true]) {
+      const child=await ctx.newPage(), heard=(await attachKidsEnv(child,{stateBox:{raw:JSON.stringify({solved})}})).events;
+      await child.goto(url);
+      if (help) {
+        await child.tap("#kidsStart[open] #kidsStartHelp");
+        await child.tap("#vPlayBtn");
+      } else await startGame(child);
+      const cues=heard.speaks.filter(s=>/Kto tu pasuje/.test(s.text)).length;
+      assert(await child.evaluate(()=>levelIdx)===102 && cues===1,"Zapowiedź pokazu "+(help ? "po „?” z karty" : "po „Graj”")+" pada "+cues+" razy");
+      await child.close();
+    }
+
+    // Pierwsza plansza z nową myślą sama pokazuje pole i to, na co patrzeć: rząd z kolumną, sam blok, grupę z jednym miejscem.
+    // Kolejne dwie są już bez pomocy. Pokaz nie zużywa podpowiedzi i wraca po resecie, ale bez powtarzania na głos.
+    for (const [size,view] of [["wąski",[360,740]],["poziomo",[840,385]]]) {
+      const child=await ctx.newPage();
+      await child.setViewportSize({width:view[0],height:view[1]});
+      const heard=(await attachKidsEnv(child)).events;
+      await child.goto(url);
+      await startGame(child);
+      for (const [title,lit,words] of [["skrzyżowania",5,/Kto tu pasuje/],["małe bloki",4,/Kto tu pasuje/],["jedno miejsce",6,/podświetloną grupę/]]) {
+        const ids=await child.evaluate(title=>lessons.find(l=>l.title.endsWith(title)).ids.map(id=>id+1),title);
+        const pick=async id=>{
+          await child.locator("#lvlLabel").tap();
+          await child.locator('.p-btn[data-id="'+id+'"]').tap();
+        };
+        const shown=()=>child.evaluate(()=>({
+          blinks:[...document.querySelectorAll(".hint-pop")].map(cell=>+cell.dataset.idx),
+          lit:[...document.querySelectorAll(".cell.guide")].map(cell=>+cell.dataset.idx),
+          bulb:document.getElementById("hintBtn").textContent
+        }));
+        const said=heard.speaks.length;
+        await pick(ids[0]);
+        const first=await shown();
+        assert(first.blinks.length===1 && first.lit.length===lit && first.lit.includes(first.blinks[0]) && first.bulb==="💡2",
+          title+" ("+size+"): pierwsza plansza nic nie pokazuje albo zabiera podpowiedź "+JSON.stringify(first));
+        assert(heard.speaks.length===said+1 && words.test(heard.speaks.at(-1).text),title+": zła zapowiedź "+JSON.stringify(heard.speaks.slice(said)));
+        await child.locator("#resetBtn").tap();
+        assert(JSON.stringify(await shown())===JSON.stringify(first) && heard.speaks.length===said+1,title+": po resecie pokaz znika albo mówi drugi raz");
+        const start=heard.actions.filter(a=>a.action==="level_start").map(a=>JSON.parse(a.detail)).at(-1);
+        assert(!start.scored && start.practice,title+": plansza z pokazem liczy się jak sprawdzian");
+        const value=await child.evaluate(i=>cur.solution[i],first.blinks[0]);
+        await child.locator(".hint-pop").tap();
+        await child.locator('.pick[data-value="'+value+'"]').tap();
+        const after=await child.evaluate(()=>({moves,mistakes,left:board.filter(v=>!v).length,blanks:cur.blanks,blinks:document.querySelectorAll(".hint-pop").length}));
+        assert(after.moves===1 && !after.mistakes && after.left===after.blanks-1 && !after.blinks,title+": pokaz robi więcej niż pierwszy krok "+JSON.stringify(after));
+        for (const id of ids.slice(1)) {
+          await pick(id);
+          assert(!(await shown()).blinks.length,title+": plansza "+id+" też podpowiada sama");
+        }
+      }
+      assert(!heard.pageErrors.length,heard.pageErrors.join(" "));
+      await child.close();
+    }
     return results.length+" plansz bez zgadywania, powrót z ćwiczeń, stary zapis i dotyk w 3 rozmiarach";
   } finally {await ctx.close();}
 }

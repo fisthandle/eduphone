@@ -150,8 +150,9 @@ export async function rhymesFlow(browser,{attachKidsEnv,startGame,goNext,assert}
     const start = async () => { await startGame(page); await run(60); };
     return {page,ctx,events,heard,stateBox,run,point,press,tap,drag,bare,look,hung,has,shown,pair,saved,actions,errors,start,photo};
   }
-  // Gra otwiera najniższą niezaliczoną planszę, więc wszystkie wcześniejsze są zaliczone.
-  const at = (curLevel,more = {}) => ({rhymes:{curLevel,solved:Array.from({length:curLevel-FIRST},(_,i) => FIRST+i),hints:{},...more}});
+  // Gra otwiera najniższą niezaliczoną planszę, więc wszystkie wcześniejsze są zaliczone. Między blokami rymów stoją głoski: też zaliczone.
+  const range = (from,to) => Array.from({length:to-from+1},(_,i) => from+i);
+  const at = (curLevel,more = {}) => ({rhymes:{curLevel,solved:[...range(FIRST,curLevel-1),...range(131,166)],hints:{},...more}});
 
   const parts = {
     // Karty zostają bez zmian, a wejście w rymy jest obok nich. Rozgrzewka tłumaczy się sama.

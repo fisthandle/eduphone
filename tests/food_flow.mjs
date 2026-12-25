@@ -1,6 +1,7 @@
-// „Kto kogo karmi”: plansze i boty na niezależnym modelu, dni prawdziwym dotykiem, puste talerze, żarówka, stary zapis i lektor.
+// „Kto kogo karmi”: plansze i boty na niezależnym modelu, łagodna krzywa, dni prawdziwym dotykiem, puste talerze, żarówka, stary zapis i lektor.
 import fs from "node:fs";
 import vm from "node:vm";
+import {gentleCurve} from "./curve.mjs";
 
 const GAME = new URL("../kids-library/games/kto-kogo-karmi/", import.meta.url);
 
@@ -36,11 +37,12 @@ function* layouts(deck,places,from = 0) {
 }
 
 const {CHAPTERS,EATS,SHEET} = vm.runInNewContext(fs.readFileSync(new URL("boards.js",GAME),"utf8")+";({CHAPTERS,EATS,SHEET})");
-const BOARDS = CHAPTERS.flatMap(({rows},chapter) => rows.map(row => {
+const BOARDS = CHAPTERS.flatMap(({rows,cue = "goal"},chapter) => rows.map(row => {
   const [head,places,shelf,start = ""] = row.split("|"), [id,hosts] = head.split(" ");
   const cards = [...shelf.matchAll(/(-?)(\w)(!?)/g)].map(([,gone,kind,spare]) => ({kind,gone:!!gone,spare:!!spare}));
-  return {id:+id, chapter, hosts, places:+places, cards, start, deck:cards.filter(c => !c.gone).map(c => c.kind).join("")};
+  return {id:parseInt(id), practice:id.endsWith("*"), chapter, cue, hosts, places:+places, cards, start, deck:cards.filter(c => !c.gone).map(c => c.kind).join("")};
 }));
+const ROUTE = BOARDS.map(b => b.id), byId = id => BOARDS.find(b => b.id===id), earlier = id => ROUTE.slice(0,ROUTE.indexOf(id));
 
 // Granie bez patrzenia na dymki. Każdy przepis zna tylko półkę i liczbę wolnych miejsc.
 const cycle = (kinds,n) => Array.from({length:kinds.length ? n : 0},(_,i) => kinds[i%kinds.length]).join("");
@@ -59,8 +61,23 @@ const BLIND = {
   }]))
 };
 
+// Ile pięter ma najniższy łańcuch, który karmi gospodarzy: roślinożerca jedno, jego łowca dwa, łowca łowcy trzy.
+function floors({hosts,answers}) {
+  const height = (kind,herd) => needs(kind) ? 1+Math.max(0,...[...DIET[kind]].filter(food => herd.includes(food)).map(food => height(food,herd))) : 0;
+  return Math.min(...answers.map(kinds => Math.max(...[...hosts].map(host => height(host,hosts+kinds)))));
+}
+// Co z tego, co już stoi, trzeba zabrać, żeby wszyscy mogli się najeść.
+const extra = ({start,answers}) => Math.min(...answers.map(kinds => { const left = [...kinds]; return [...start].filter(kind => { const i = left.indexOf(kind); if (i>=0) left.splice(i,1); return i<0; }).length; }));
+// Czego trzeba na planszy, policzone z rozwiązań. Nowe zwierzę to nie nowa zasada: samo pokazuje talerze, a śpiący jeż nic nie je.
+function skills(board) {
+  const {hosts,places,deck,cards,start} = board, everyone = hosts+start+deck, gone = cards.filter(c => c.gone).map(c => c.kind);
+  return ["rośliny", floors(board)>1 && "łowca", floors(board)>2 && "trzy piętra", /[aP]/.test(hosts+start) && "staw", /[tz]/.test(everyone) && "zima",
+    // Brak liczy się wtedy, gdy ten gatunek by się tu przydał.
+    gone.some(kind => [...layouts(deck+kind,places)].some(kinds => kinds.includes(kind) && fed(hosts+kinds))) && "czegoś brakuje", extra(board)>0 && "zamiana"];
+}
+
 function boardsAreSound(assert) {
-  assert(CHAPTERS.map(c => c.rows.length).join()==="10,20,25,20,15,20" && BOARDS.every((b,i) => b.id===i+1),"Trasa zgubiła planszę");
+  assert(ROUTE.length===126 && ROUTE.every(id => id>0 && id<=126) && new Set(ROUTE).size===126,"Trasa zgubiła planszę");
   for (const [kind,menu] of Object.entries(EATS)) assert([...menu].sort().join("")===DIET[kind],"Gatunek "+kind+" ma inną dietę: "+menu);
   assert(new Set(BOARDS.map(b => b.hosts+b.places+b.deck+b.start)).size===BOARDS.length,"Dwie plansze są takie same");
   let seed = 11;
@@ -75,13 +92,16 @@ function boardsAreSound(assert) {
     assert(spare.length===1 && !useful.has(spare[0]),name+"druga podpowiedź skreśla „"+spare+"”");
     assert(hosts.length+places<=12 && deck.length<=7,name+"nie zmieści się na telefonie");
     assert(start.length<=places && cards.every(c => !c.gone || !(hosts+start+deck).includes(c.kind)),name+"zły początek "+start);
-    if (id<5) continue;
+    assert((extra(board)>0)===(board.cue==="swap"),name+"zapowiedź nie zgadza się z tym, czy coś trzeba zabrać");
+    if (board.practice) continue;
     const left = places-start.length, wins = kinds => kinds.length===left && fed(hosts+start+kinds);
     for (const [who,play] of Object.entries(BLIND)) assert(!wins(play(deck,left)),name+"wygrywa granie „"+who+"”");
     let lucky = 0;
     for (let game=0;game<300;game++) lucky += wins(Array.from({length:left},() => deck[random(deck.length)]).join(""));
     assert(lucky<=27,name+"losowe karty wygrywają "+lucky+" razy na 300");
   }
+  assert(BOARDS.filter(b => b.practice).length*4<BOARDS.length,"Za dużo plansz bez oceny");
+  gentleCurve(assert,"Kto kogo karmi",CHAPTERS.map((_,i) => BOARDS.filter(b => b.chapter===i)),{uses:skills,effort:b => b.places-b.start.length+2*extra(b)});
 }
 
 export async function foodFlow(browser,{attachKidsEnv,startGame,goNext,assert}) {
@@ -155,7 +175,7 @@ export async function foodFlow(browser,{attachKidsEnv,startGame,goNext,assert}) 
     // Układ na wolnych miejscach: co pasuje, zostaje, resztę podmienia nowa karta.
     async function arrange(answer) {
       const view = await look(), left = [...answer], open = [];
-      const hosts = BOARDS[await level()-1].hosts.length;
+      const hosts = byId(await level()).hosts.length;
       view.spots.slice(hosts).forEach(({kind},i) => {
         const k = left.indexOf(kind);
         if (kind && k>=0) left.splice(k,1);
@@ -191,20 +211,22 @@ export async function foodFlow(browser,{attachKidsEnv,startGame,goNext,assert}) 
   async function route(ids,[width,height],lang = "pl") {
     const ctx = await phone(width,height);
     try {
-      const done = BOARDS.map(b => b.id).filter(id => !ids.includes(id));
+      const done = ROUTE.filter(id => !ids.includes(id));
       const g = await open(ctx,{raw:JSON.stringify({done,lang})}), {page,events} = g;
       const [lines,cheers] = await page.evaluate(() => [LINES[lang],KidsStudioPools["CHEERS_"+lang.toUpperCase()]]);
       let cue, told = 0, heard = 0;
       for (const [k,id] of ids.entries()) {
-        const board = BOARDS[id-1], info = g.actions("level_start").at(-1), size = board.hosts.length+board.places;
-        assert(info.level===id && info.scored===id>=5 && info.practice===id<5 && info.chapter===board.chapter+1,"Zły opis planszy "+id+": "+JSON.stringify(info));
-        // Cel pada na dwóch pierwszych planszach i przy zmianie na zimę albo suszę.
-        const now = lines[["goal","goal","goal","goal","winter","lack"][board.chapter]], first = now!==cue;
+        const board = byId(id), info = g.actions("level_start").at(-1), size = board.hosts.length+board.places;
+        assert(info.level===id && info.step===earlier(id).length+1 && info.scored===!board.practice && info.practice===board.practice && info.chapter===board.chapter+1,"Zły opis planszy "+id+": "+JSON.stringify(info));
+        // Cel pada na dwóch pierwszych planszach i przy zmianie na zimę, na suszę i na planszę z czymś niepotrzebnym.
+        const now = lines[board.cue], first = now!==cue;
         told = first ? 1 : told+1;
         cue = now;
         assert(g.said(heard).join()===(told<=2 ? now : ""),"Zapowiedź planszy "+id+": "+g.said(heard));
+        assert(!await page.locator("#scene.ready").count(),"Plansza "+id+": słońce zaprasza, zanim cokolwiek się zmieniło");
         const answer = board.answers[id%board.answers.length];
         await g.arrange(answer);
+        assert(await page.locator("#scene.ready").count(),"Plansza "+id+": pełna łąka nie zaprasza do słońca");
         const view = await g.look();
         assert(view.spots.length===size && [...view.spots.map(s => s.kind)].sort().join("")===[...board.hosts+answer].sort().join(""),"Plansza "+id+": na łące stoi "+await g.kinds());
         heard = events.speaks.length;
@@ -222,7 +244,7 @@ export async function foodFlow(browser,{attachKidsEnv,startGame,goNext,assert}) 
       }
       assert(events.progress.at(-1).score===BOARDS.length && events.progress.at(-1).done && await page.textContent("#nextBtn")==="↺","Koniec trasy nie jest końcem");
       await goNext(page,"#nextBtn");
-      assert(await g.level()===1,"Trasa nie zaczyna się od nowa");
+      assert(await g.level()===ROUTE[0],"Trasa nie zaczyna się od nowa");
       const known = new Set([...Object.values(lines),...await page.evaluate(() => Object.values(KidsStudioPools).flat())]);
       const strange = [...events.speaks,...events.speakSeqs.flat()].filter(s => !known.has(s.text));
       assert(!strange.length,"Lektor nie ma nagrań: "+JSON.stringify(strange));
@@ -240,12 +262,12 @@ export async function foodFlow(browser,{attachKidsEnv,startGame,goNext,assert}) 
       const old = {done:[1,2,3,5],level:12,hintsUsedByLevel:{5:1,12:2},round:{id:12,at:["L","B"],empty:[0,0],moves:3,fails:1}};
       let g = await open(ctx,{raw:JSON.stringify(old)});
       const kept = JSON.parse(g.stateBox.raw);
-      assert(kept.done.join()==="1,2,3,5" && kept.hintsUsedByLevel[5]===1 && kept.hintsUsedByLevel[12]===2 && await g.level()===4,"Stary zapis zgubił plansze albo podpowiedzi: "+g.stateBox.raw);
+      assert(kept.done.join()==="1,2,3,5" && kept.hintsUsedByLevel[5]===1 && kept.hintsUsedByLevel[12]===2 && await g.level()===ROUTE.find(id => !old.done.includes(id)),"Stary zapis zgubił plansze albo podpowiedzi: "+g.stateBox.raw);
       await g.go(12);
-      assert(await g.page.textContent("#hintBtn")==="💡0" && (await g.look()).spots.length===BOARDS[11].hosts.length+BOARDS[11].places,"Plansza ze starego zapisu nie pasuje do nowej");
+      assert(await g.page.textContent("#hintBtn")==="💡0" && (await g.look()).spots.length===byId(12).hosts.length+byId(12).places,"Plansza ze starego zapisu nie pasuje do nowej");
 
       // Karty można kłaść, przestawiać, zamieniać i zdejmować bez kary. Próbą jest dopiero dzień.
-      const board = BOARDS[27], {hosts,answers:[answer]} = board, first = hosts.length;
+      const board = byId(28), {hosts,answers:[answer]} = board, first = hosts.length;
       await g.go(28);
       let view = await g.look();
       await g.tap({x:view.scene.x,y:view.scene.top+12});
@@ -319,8 +341,8 @@ export async function foodFlow(browser,{attachKidsEnv,startGame,goNext,assert}) 
   async function bulb() {
     const ctx = await phone(411,840);
     try {
-      const id = 47, board = BOARDS[id-1], {hosts,answers} = board;
-      let g = await open(ctx,{raw:JSON.stringify({done:BOARDS.map(b => b.id).filter(n => n<id),level:id})});
+      const id = 47, board = byId(id), {hosts,answers} = board;
+      let g = await open(ctx,{raw:JSON.stringify({done:earlier(id),level:id})});
       await g.arrange([...answers[0]].with(0,answers[0].at(-1)).join(""));
       await g.day();
       const before = await g.kinds();
@@ -345,7 +367,7 @@ export async function foodFlow(browser,{attachKidsEnv,startGame,goNext,assert}) 
       assert(result.success && result.hints===2 && result.mistakes>=1,"Wygrana zgubiła podpowiedzi albo nieudane dni: "+JSON.stringify(result));
 
       // Gdy wszyscy mają co jeść, żarówka nie zużywa podpowiedzi, tylko przypomina o słońcu.
-      const next = BOARDS[id];
+      const next = BOARDS[earlier(id).length+1];
       await goNext(g.page,"#nextBtn");
       assert(await g.level()===next.id,"Dalej nie prowadzi do następnej planszy");
       await g.arrange(next.answers[0]);
@@ -433,7 +455,7 @@ export async function foodFlow(browser,{attachKidsEnv,startGame,goNext,assert}) 
       // Na tej planszy nie ma myszy, więc w dymku jest przygaszona.
       assert(await page.locator("#bubble .row.gone").count()===1 && !await page.locator("#bubble .either").count(),"Dymek nie odróżnia potrawy, której tu nie ma");
       // Brakującej karty nie da się położyć.
-      const drought = BOARDS.find(b => b.chapter===5), ghost = drought.cards.find(c => c.gone).kind;
+      const drought = BOARDS.find(b => b.cue==="lack" && b.start), ghost = drought.cards.find(c => c.gone).kind;
       await g.go(drought.id);
       const stood = await g.kinds();
       heard = events.speaks.length;
@@ -448,7 +470,7 @@ export async function foodFlow(browser,{attachKidsEnv,startGame,goNext,assert}) 
       await g.tap("#lvlLabel");
       await g.tap("#prev");
       await g.tap("#levels button:last-child");
-      assert(await g.level()===90 && events.speaks.at(-1).text===lines.pl.winter,"Wybór planszy z zimy: "+await g.level()+" "+g.said(-1));
+      assert(await g.level()===BOARDS.findLast(b => b.cue==="winter").id && events.speaks.at(-1).text===lines.pl.winter,"Wybór planszy z zimy: "+await g.level()+" "+g.said(-1));
       await g.tap("#btnLang");
       assert(events.speaks.at(-1).lang==="en-US" && events.speaks.at(-1).text===lines.en.winter,"Zmiana języka nie objęła celu");
       await g.tap("#helpBtn");
@@ -458,7 +480,7 @@ export async function foodFlow(browser,{attachKidsEnv,startGame,goNext,assert}) 
       assert(events.stopSpeaks && await page.isHidden("#helpOverlay"),"Pomoc się nie zamyka");
 
       // Na stronie WWW to samo robi mysz: karta na miejsce i słońce po niebie.
-      const board = BOARDS[10];
+      const board = byId(11);
       await g.go(board.id);
       for (const [k,kind] of [...board.answers[0]].entries()) {
         view = await g.look();
@@ -482,10 +504,10 @@ export async function foodFlow(browser,{attachKidsEnv,startGame,goNext,assert}) 
   }
 
   await Promise.all([
-    route([1,2,3,4,5,6],[411,840]),
-    route([14,30,37,55,61],[360,740]),
-    route([66,73,75,78,90,91,110],[840,385],"en"),
+    route([1,3,2,111,112,113,114,115,4,5],[411,840]),
+    route([14,116,117,30,37,55,118,119,61],[360,740]),
+    route([66,73,75,120,121,122,78,90,123,91,124,125,126,110],[840,385],"en"),
     hungry(),bulb(),rules()
   ]);
-  return "110 plansz sprawdzonych rachunkiem, 18 rozegranych dotykiem, boty przegrywają";
+  return ROUTE.length+" plansz sprawdzonych rachunkiem, 33 rozegrane dotykiem, boty przegrywają";
 }

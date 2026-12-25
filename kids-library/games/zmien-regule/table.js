@@ -4,11 +4,11 @@ function readCard(code) {
   const find = letters => { const i = [...letters].findIndex(letter => code.includes(letter)); return i<0 ? undefined : i; };
   return {color:find("RBYG"),shape:find("sctq"),count:Number(code.match(/\d/)) || undefined};
 }
-const TABLES = Object.entries(LESSONS).flatMap(([goal,boards]) => boards.map((board,i) => {
+const TABLES = Object.fromEntries(Object.entries(LESSONS).flatMap(([goal,boards]) => Object.entries(boards).map(([n,board],i) => {
   const [rows,cols,lying,belt,bin] = board.split("|").map(part => part.trim());
-  return {goal,first:!i,rows:rows.split(" "),cols:cols.split(" "),lying:lying.split(" / ").map(row => row.split(" ")),
-    belt:belt.split(" / ").map(cards => cards.split(" ")),bin:!!bin};
-}));
+  return [n,{goal,first:!i,rows:rows.split(" "),cols:cols.split(" "),lying:lying.split(" / ").map(row => row.split(" ")),
+    belt:belt.split(" / ").map(cards => cards.split(" ")),bin:!!bin}];
+})));
 
 let table, view, picked, tip, script, shown, still, pictures;
 const tabling = () => phase === "table";

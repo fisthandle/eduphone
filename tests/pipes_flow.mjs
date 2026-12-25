@@ -1,7 +1,8 @@
-// „Woda do kwiatka”, plansze 37–72: dziecko buduje wodociąg z rur ze skrzynki i samo odkręca kran.
-// Niezależny solver, ślepe strategie, gra prawdziwym dotykiem, próby wody, podpowiedzi, zapis i lista plansz.
+// „Woda do kwiatka”, plansze 37–81: dziecko buduje wodociąg z rur ze skrzynki i samo odkręca kran.
+// Niezależny solver, łagodna krzywa, ślepe strategie, gra prawdziwym dotykiem, próby wody, podpowiedzi, zapis i lista plansz.
 import fs from "node:fs";
 import vm from "node:vm";
+import {gentleCurve} from "./curve.mjs";
 
 const GAME = new URL("../kids-library/games/doprowadz-wode/", import.meta.url);
 const OLD = 36; // tyle plansz z obracaniem rur ma gra od początku
@@ -100,9 +101,29 @@ const BLIND = {
   "na maksa, najdalej":moves => moves.reduce((a,b) => b.far>a.far ? b : a),
   "prosto, aż się da":moves => { const plain = moves.filter(m => m.kind==="I"), list = plain.length ? plain : moves; return list.find(m => m.far===nearest(list)); }
 };
-function boardsAreSound(boards,assert) {
-  assert(boards.length===36,"Nowych plansz jest "+boards.length);
-  assert(new Set(boards.map(b => JSON.stringify([b.w,b.h,b.start,b.crate]))).size===36,"Dwie plansze są takie same");
+// Najmniej części na drodze od kranu do kwiatka, gdyby każdej było pod dostatkiem.
+function shortest({w,h,start,taps:[[tap,out]],flowers:[[flower,inlet]]}) {
+  const beside = (i,m) => [i>=w ? i-w : -1,i%w<w-1 ? i+1 : -1,i<w*(h-1) ? i+w : -1,i%w ? i-1 : -1][Math.log2(m)];
+  const goal = beside(flower,inlet), queue = [[beside(tap,out),1]], seen = new Set([queue[0][0]]);
+  for (const [i,parts] of queue) {
+    if (i===goal) return parts;
+    for (const m of [1,2,4,8]) {
+      const next = beside(i,m);
+      if (next>=0 && !start[next] && !seen.has(next)) { seen.add(next); queue.push([next,parts+1]); }
+    }
+  }
+}
+const laid = plan => plan.filter(Boolean).length;
+// Co trzeba umieć na planszy budowania, policzone z jej części i ze wszystkich rozwiązań.
+function needs(board) {
+  const {taps,flowers,rocks,old,crate,plans} = board, least = Math.min(...plans.map(laid));
+  const single = taps.length===1 && flowers.length===1 && !old.length;
+  return ["budowanie",rocks.length && "skała",least<crate.length && "zbędna rura",single && least>shortest(board) && "okrężna droga",
+    crate.includes("T") && "trójnik",old.length && "stara rura",taps.length>1 && "drugi kran",crate.includes("X") && "mostek"];
+}
+function boardsAreSound(boards,practice,assert) {
+  assert(boards.length===45,"Nowych plansz jest "+boards.length);
+  assert(new Set(boards.map(b => JSON.stringify([b.w,b.h,b.start,b.crate]))).size===45,"Dwie plansze są takie same");
   let seed = 11;
   const random = n => { seed = Math.imul(seed^seed>>>15,seed|1)+0x6d2b79f5|0; return ((seed^seed>>>14)>>>0)%n; };
   for (const board of boards) {
@@ -110,7 +131,13 @@ function boardsAreSound(boards,assert) {
     board.plans = networks(board);
     assert(board.plans.length,"Planszy "+nr+" nie da się ułożyć");
     assert(start.length===w*h && crate.length<=10,"Plansza "+nr+" nie mieści się na ekranie");
-    if (nr<=40) continue;
+    if (practice.includes(nr)) {
+      // Ręka z pierwszych trzech budów niesie pierwszą rurę ze skrzynki na pole przed kranem, więc ta rura musi tam pasować.
+      const {open:[[first]]} = flood(board,start);
+      assert(crate.length<4,"Rozgrzewka "+nr+" ma za dużo rur");
+      assert(nr>OLD+3 || board.plans.some(plan => turned(KIND[crate[0]]).includes(plan[first])),"Ręka na planszy "+nr+" pokazuje złą rurę");
+      continue;
+    }
     for (const [name,choose] of Object.entries(BLIND)) assert(!blindly(board,choose),"Strategia „"+name+"” wygrywa planszę "+nr);
     let lucky = 0;
     for (let game=0;game<300;game++) lucky += blindly(board,moves => moves[random(moves.length)]);
@@ -218,23 +245,59 @@ export async function pipesFlow(browser,{attachKidsEnv,startGame,goNext,assert})
   // Zapis z gry sprzed budowania: trzy zaliczone ogródki, podpowiedzi zużyte na drugim i czwartym.
   const before = {solved:[0,1,2],solvedKeys:["4|4|1|01 21 23","4|4|2|00 02 32","4|4|3|03 01 21 20 30"],courseSig:"36:155poaq",
     maxUnlocked:3,curLevel:3,hints:{1:1,3:2},hintsAtWin:{1:1}};
-  const allKeys = await on(411,840,async ctx => {
+  const {keys,sigs,gardens} = await on(411,840,async ctx => {
     const g = await open(ctx,{raw:JSON.stringify(before)});
-    const {keys,sig,solved,hints} = await g.page.evaluate(() => ({keys:LEVEL_KEYS.slice(0,36),sig:KidsCourse.signature(LEVEL_KEYS.slice(0,36)),solved:state.solved,hints:state.hints}));
-    assert(sig===before.courseSig,"Pierwsze 36 plansz się zmieniło, więc stare zaliczenia przepadną");
+    const {solved,hints,...game} = await g.page.evaluate(() => ({solved:state.solved,hints:state.hints,keys:LEVEL_KEYS,
+      sigs:Object.fromEntries([36,72,81].map(n => [n,KidsCourse.signature(LEVEL_KEYS.slice(0,n))])),
+      gardens:LEVELS.map(({cells}) => ({masks:cells.map(c => c.mask),taps:cells.filter(c => c.source).length,crooked:cells.filter(c => c.turns).length}))}));
+    assert(game.sigs[36]===before.courseSig,"Pierwsze 36 plansz się zmieniło, więc stare zaliczenia przepadną");
     assert(solved.join()==="0,1,2" && hints[1]===1 && hints[3]===2,"Stary zapis stracił zaliczenia albo zużyte podpowiedzi: "+JSON.stringify({solved,hints}));
     assert((await g.label()).startsWith("4/") && await g.page.textContent("#hintBtn")==="💡0","Stary zapis otwiera "+await g.label()+" z podpowiedziami "+await g.page.textContent("#hintBtn"));
     g.clean();
-    return keys;
+    return game;
   });
-  const done = {solved:allKeys.map((_,i) => i),solvedKeys:allKeys,courseSig:before.courseSig,maxUnlocked:35,curLevel:35,hints:{}};
+  const finished = count => ({solved:keys.slice(0,count).map((_,i) => i),solvedKeys:keys.slice(0,count),maxUnlocked:35,curLevel:count-1,hints:{}});
+  const done = {...finished(36),courseSig:sigs[36]};
+  // Gotowe rury: najpierw samo obracanie, potem trójnik, mostek i drugi kran. Trudność to liczba krzywych rur.
+  gentleCurve(assert,"Obracanie rur",[0,6,12,18,24,30].map(k => gardens.slice(k,k+6)),{effort:({crooked}) => crooked,
+    uses:({masks,taps}) => ["obracanie",masks.some(m => [7,11,13,14].includes(m)) && "trójnik",masks.includes(15) && "mostek",taps>1 && "drugi kran"]});
   await on(411,840,async ctx => {
     const g = await open(ctx,{raw:JSON.stringify(done)});
-    assert(await g.label()==="37/72" && await g.page.locator("#crate button").count()>0,"Po 36 zaliczonych ogródkach nie czeka budowanie z części, tylko "+await g.label());
+    assert(await g.label()==="37/81" && await g.page.locator("#crate button").count()>0,"Po 36 zaliczonych ogródkach nie czeka budowanie z części, tylko "+await g.label());
   });
 
-  const boards = vm.runInNewContext(fs.readFileSync(new URL("build.js",GAME),"utf8")+";PIPELINES").map(read);
-  boardsAreSound(boards,assert);
+  const {PIPELINES,CHAPTERS,PRACTICE} = vm.runInNewContext(fs.readFileSync(new URL("build.js",GAME),"utf8")+";({PIPELINES,CHAPTERS,PRACTICE})");
+  const boards = PIPELINES.map(read), board = nr => boards[nr-OLD-1];
+  boardsAreSound(boards,PRACTICE,assert);
+  const route = [...CHAPTERS].flatMap(list => [...list]), stepOf = nr => (route.indexOf(nr)+1 || nr-OLD)+OLD;
+  assert(route.length===45 && boards.every(b => route.includes(b.nr)),"Trasa budowania gubi albo powtarza plansze: "+route);
+  gentleCurve(assert,"Budowanie rur",[...CHAPTERS].map(list => [...list].map(board)),{uses:needs,effort:({plans}) => Math.min(...plans.map(laid))});
+
+  // Dawny zapis z trzema ogródkami i dwiema budowami: budowy nie otwierają całej listy obracania.
+  await on(411,840,async ctx => {
+    const solved = [0,1,2,36,37], g = await open(ctx,{raw:JSON.stringify({solved,solvedKeys:solved.map(i => keys[i]),courseSig:sigs[72],maxUnlocked:3,curLevel:38,hints:{}})});
+    await g.tap("#lvlLabel");
+    await g.tap("#turnPage");
+    const locks = await g.page.locator("#pickerGrid .p-btn").evaluateAll(list => list.map(b => b.disabled));
+    assert(g.saved().solved.join()===solved.join() && locks.indexOf(true)===6,"Po aktualizacji zaliczone budowy otwierają obracanie: "+locks);
+    g.clean();
+  });
+
+  // Zapis z gry, w której budów było 36, a 17 jest zaliczonych: nic nie ginie, czeka nowa plansza, a „Dalej” omija zaliczone.
+  await on(360,740,async ctx => {
+    const g = await open(ctx,{raw:JSON.stringify({...finished(53),courseSig:sigs[72],hints:{41:2}})}), small = board(route[4]);
+    const start = g.actions("level_start")[0], {solved,hints} = g.saved();
+    assert(solved.length===53 && hints[41]===2,"Zapis z 72 planszami zgubił zaliczenia albo podpowiedzi");
+    assert(await g.label()==="41/81" && start.level===small.nr && start.step===41 && start.practice,"Zamiast nowej planszy ze skałą czeka "+await g.label()+" "+JSON.stringify(start));
+    await g.tap("#lvlLabel");
+    assert(await g.page.locator("#pickerGrid .done").count()===17 && !await g.page.locator("#pickerGrid .done:disabled").count(),"Zaliczona budowa zamknęła się na liście");
+    await g.tap("#pickerClose");
+    await g.build(small.plans[0]);
+    await g.run(small);
+    await goNext(g.page,"#nextBtn");
+    assert(await g.label()==="43/81","Po nowej planszy „Dalej” prowadzi na "+await g.label());
+    g.clean();
+  });
 
   // Od pierwszej budowy: naturalne gesty, nauka, próby wody z śladem i kolejne plansze.
   async function beginning(ctx) {
@@ -254,7 +317,7 @@ export async function pipesFlow(browser,{attachKidsEnv,startGame,goNext,assert})
 
     // Druga plansza bez przeciągania: dotknij części, potem trawy. Krzywe kolanko cieknie, a wynik pamięta tę próbę.
     await goNext(page,"#nextBtn");
-    assert(await g.label()==="38/72" && goals()===2,"Druga budowa nie przypomina celu");
+    assert(await g.label()==="38/81" && goals()===2,"Druga budowa nie przypomina celu");
     const spot = second.plans[0].findIndex(Boolean);
     await g.tap("#crate button",0);
     await g.tap("#tiles button",spot);
@@ -272,7 +335,7 @@ export async function pipesFlow(browser,{attachKidsEnv,startGame,goNext,assert})
     result = events.levels.at(-1);
     assert(events.levels.length===3 && result.success && result.mistakes===1 && result.moves===1,"Wygrana zgubiła nieudaną próbę: "+JSON.stringify(result));
     await goNext(page,"#nextBtn");
-    assert(await g.label()==="39/72" && goals()===2,"Trzecia budowa znowu czyta ten sam cel");
+    assert(await g.label()==="39/81" && goals()===2,"Trzecia budowa znowu czyta ten sam cel");
     await g.build(third.plans[0]);
     // Nowa plansza w trakcie płynięcia wody nie gubi wygranej.
     await g.faucet(third);
@@ -280,6 +343,23 @@ export async function pipesFlow(browser,{attachKidsEnv,startGame,goNext,assert})
     assert(events.levels.at(-1).success && events.levels.at(-1).level===39 && g.saved().solved.includes(38),"Reset w trakcie płynięcia wody zgubił wygraną");
     assert(!(await g.look()).grid.some(Boolean) && !g.saved().build,"Reset nie opróżnił planszy");
     assert(g.actions("level_start").slice(0,3).every(e => e.practice && e.scored===false),"Nauka gestów liczy się do opanowania");
+
+    // Ręka pokazuje gest tylko na trzech pierwszych budowach, a do kranu zaprasza dopiero, gdy leżą wszystkie rury.
+    await page.evaluate(() => { const paint = paintHand; paintHand = (...at) => { hands++; paint(...at); }; });
+    const hand = async () => { await page.evaluate("hands = 0"); await g.wait(5000); await g.wait(50); return page.evaluate("hands>0"); };
+    const lay = ({plans:[plan]},kind) => g.put(kind,plan.findIndex(m => turned(KIND[kind]).includes(m)));
+    await g.go(39);
+    assert(await hand(),"Ręka nie pokazuje, jak położyć pierwszą rurę");
+    await lay(third,"I");
+    assert(!await hand(),"Ręka zaprasza do kranu, choć w skrzynce leży jeszcze kolanko");
+    await lay(third,"L");
+    assert(await hand(),"Ułożona budowa nie zaprasza do kranu");
+    for (const nr of PRACTICE.filter(nr => nr>OLD+3)) {
+      await g.go(nr);
+      assert(!await hand(),"Na planszy "+nr+" ręka układa rurę za dziecko");
+      await lay(board(nr),board(nr).crate[0]);
+      assert(!await hand(),"Na planszy "+nr+" ręka namawia do odkręcenia kranu");
+    }
 
     // Czwarta plansza stoi nieruchomo, więc każda zmiana obrazu to odpowiedź na dotyk.
     await g.go(40);
@@ -315,8 +395,9 @@ export async function pipesFlow(browser,{attachKidsEnv,startGame,goNext,assert})
   // Palec na wąskim telefonie: zamiany, powroty, przerwane gesty, zapis w połowie i obrót ekranu.
   async function fingers(ctx) {
     const board = boards.find(b => b.rocks.length && b.crate.includes("I") && b.crate.includes("L") && b.nr>42), {nr} = board;
-    let g = await open(ctx,{raw:JSON.stringify({curLevel:nr-1})});
-    assert(await g.label()===nr+"/72","Zapisana budowa nie otwiera się po powrocie");
+    const place = stepOf(nr)+"/81";
+    let g = await open(ctx,{raw:JSON.stringify({curLevel:nr-1,courseSig:sigs[81]})});
+    assert(await g.label()===place,"Zapisana budowa nie otwiera się po powrocie");
     const free = board.start.flatMap((m,i) => m ? [] : [i]), [p,q] = [free[0],free.at(-1)];
 
     const slotK = await g.put("L",p);
@@ -356,7 +437,7 @@ export async function pipesFlow(browser,{attachKidsEnv,startGame,goNext,assert})
     await g.close();
     g = await open(ctx,g.stateBox);
     let back = await g.look();
-    assert(await g.label()===nr+"/72" && back.grid.join()===now.grid.join() && back.moves===now.moves,"Powrót do gry zgubił budowę");
+    assert(await g.label()===place && back.grid.join()===now.grid.join() && back.moves===now.moves,"Powrót do gry zgubił budowę");
     await g.page.setViewportSize({width:740,height:360});
     await g.wait(50);
     back = await g.look();
@@ -389,16 +470,16 @@ export async function pipesFlow(browser,{attachKidsEnv,startGame,goNext,assert})
     g.clean();
   }
 
-  // Po jednej planszy z każdego rozdziału i wszystkie drogi tam, gdzie jest ich kilka. Potem lista plansz.
+  // Lista plansz, a potem dziewięć małych plansz wprowadzających i siedem większych, każda wszystkimi drogami.
   async function chapters(ctx) {
     const g = await open(ctx,{raw:JSON.stringify(before)}), {page,events} = g;
     await g.tap("#lvlLabel");
     assert(await page.locator("#pickerGrid .p-btn").count()===36 && await page.locator("#pickerGrid .cur").textContent()==="4","Lista nie zaczyna się od bieżącego ogródka");
     await g.tap("#buildPage");
     const locks = await page.locator("#pickerGrid .p-btn").evaluateAll(list => list.map(b => b.disabled));
-    assert(locks.length===36 && locks.indexOf(true)===3 && locks.lastIndexOf(false)===2,"Na liście powinny czekać trzy pierwsze budowy: "+locks);
+    assert(locks.length===45 && locks.indexOf(true)===3 && locks.lastIndexOf(false)===2,"Na liście powinny czekać trzy pierwsze budowy: "+locks);
     await g.tap("#pickerGrid .p-btn",0);
-    assert(await g.label()==="37/72","Lista nie otwiera pierwszej budowy");
+    assert(await g.label()==="37/81","Lista nie otwiera pierwszej budowy");
     await g.build(boards[0].plans[0]);
     await g.run(boards[0]);
     assert(g.saved().maxUnlocked===3 && g.saved().curLevel===37,"Budowa odblokowała stare plansze albo nie prowadzi dalej");
@@ -413,8 +494,16 @@ export async function pipesFlow(browser,{attachKidsEnv,startGame,goNext,assert})
     await g.run(two);
     assert(!events.levels.at(-1).success && events.levels.at(-1).mistakes===1 && await g.picture(meet)!==calm,"Mieszanie wody wygrywa albo nie zostawia znaku");
 
-    const many = boards.find(b => b.plans.length>1 && b.nr>40), sample = new Set([5,11,17,23,29,35].map(k => boards[k]).concat(many));
+    // Podpowiedź bierze się z rozwiązania, które gra znajduje sama, więc musi je znaleźć na każdej budowie.
+    const helpless = await page.evaluate(() => BOARDS.flatMap((b,i) => b.crate && !pipelines(b).length ? [i+1] : []));
+    assert(!helpless.length,"Podpowiedź nie zna rozwiązania plansz "+helpless);
+
+    const sample = [42,43,48,54,60,66,72,...route.filter(nr => nr>72)].map(board);
     for (const board of sample) {
+      await g.go(board.nr);
+      await g.tap("#hintBtn");
+      const tip = g.actions("hint").at(-1);
+      assert(tip.level===board.nr && board.plans.some(plan => plan[tip.cell]) && !board.start[tip.cell],"Podpowiedź na planszy "+board.nr+" wskazuje złe pole: "+JSON.stringify(tip));
       for (const [n,plan] of board.plans.entries()) {
         await g.go(board.nr);
         await g.build(plan);
@@ -428,7 +517,7 @@ export async function pipesFlow(browser,{attachKidsEnv,startGame,goNext,assert})
           "Plansza "+board.nr+", droga "+(n+1)+" z "+board.plans.length+": "+JSON.stringify(result));
       }
     }
-    assert(await page.evaluate(() => state.solved.length)===3+1+sample.size,"Nie wszystkie wygrane się zapisały");
+    assert(await page.evaluate(() => state.solved.length)===3+1+sample.length,"Nie wszystkie wygrane się zapisały");
     g.clean();
   }
 

@@ -53,7 +53,7 @@ export async function readingFlow(browser, {attachKidsEnv, startGame, goNext, as
 
     // Zgadywanie to przeciąganie rzeczy co 1–3 s, aż coś zaskoczy, bez czytania polecenia.
     // Zgadywanie prowadzi do krótszego zwoju, a po jego odczytaniu z powrotem do tej samej zagadki.
-    const guessBox={raw:JSON.stringify({level:12,done:Array.from({length:60},(_,i) => i+1).filter(id => id<12 || id>16)})};
+    const guessBox={raw:JSON.stringify({level:12,done:Array.from({length:115},(_,i) => i+1).filter(id => id<12 || id>16)})};
     let guess, tries;
     const openGuess=async ()=>{
       guess=await ctx.newPage();
@@ -82,7 +82,7 @@ export async function readingFlow(browser, {attachKidsEnv, startGame, goNext, as
     await wrong(); // w trakcie przejścia plansza już nie przyjmuje ruchów
     const saved=JSON.parse(guessBox.raw);
     assert(saved.detour.back===12 && saved.level===saved.detour.at,"Wyjście w trakcie przejścia zgubiłoby krótszy zwój");
-    await guess.waitForFunction(()=>level>=4 && level<=7,null,{timeout:5000});
+    await guess.waitForFunction(()=>level>=113 && level<=115,null,{timeout:5000});
     assert(tries.levels.length===1 && tries.levels[0].level===12 && !tries.levels[0].success && tries.levels[0].mistakes===9
       && tries.actions.some(a=>a.action==="adapt" && a.detail.includes("guessing")),
       "Zgadywanie nie zeszło do krótszego zwoju: "+JSON.stringify(tries.levels));
@@ -90,8 +90,10 @@ export async function readingFlow(browser, {attachKidsEnv, startGame, goNext, as
     // Odłożona zagadka przetrwa także wyjście z gry.
     await guess.close();
     await openGuess();
-    const solution=await guess.evaluate(()=>mission().steps[0].map(rule=>props.findIndex(p=>matches(p,rule))));
-    await dragProp(...solution);
+    for(const part of [0,1]) {
+      await guess.waitForFunction(part=>step===part,part);
+      await dragProp(...await guess.evaluate(()=>mission().steps[step].map(rule=>props.findIndex(p=>matches(p,rule)))));
+    }
     await guess.waitForFunction(()=>won && !document.getElementById("next").hidden,null,{timeout:5000});
     assert(JSON.parse(guessBox.raw).level===12,"Wyjście przed przejściem każe powtarzać krótszy zwój");
     await goNext(guess,"#next");
@@ -125,7 +127,7 @@ export async function readingFlow(browser, {attachKidsEnv, startGame, goNext, as
     for(const [mission,task,other,count] of [[2,"planet","Earth",6],[3,"car","police_car",8],[7,"m7a"]]) {
       const quiz=await ctx.newPage();
       const run={task,due:{},recent:[],streak:0,mistakes:0,hints:0,attempts:0};
-      const stateBox={raw:JSON.stringify({mode:"quiz",mission,completed:Array.from({length:mission-1},(_,i)=>i+1),missions:{[mission]:run},seenVoiceIntro:true})};
+      const stateBox={raw:JSON.stringify({mode:"quiz",mission,completed:Array.from({length:43},(_,i)=>i+1).filter(id=>id!==mission),missions:{[mission]:run},seenVoiceIntro:true})};
       const {events:answers}=await attachKidsEnv(quiz,{stateBox});
       await quiz.addInitScript(()=>{ Math.random=()=>.58; });
       await quiz.goto("https://kids.local/slowka-mario/index.html");

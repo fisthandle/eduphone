@@ -616,12 +616,15 @@ function finish() {
   // Dwa szybkie, bezbłędne zadania z rzędu wystarczą już od poziomu 2.
   if (!review) streak = !mistakes && !used && sec <= (track() ? 12 : 6.5 + .45*level) ? streak+1 : 0;
   const rush = streak >= 2 && level > 1;
-  repeatPractice = level <= 7 && !review;
+  // Od poziomu 8 wystarcza jedna wygrana, chyba że poziom uczy czegoś nowego (pierwsza skrzynka, dwie skrzynki, skrzynki z klockami).
+  repeatPractice = (level <= 7 || lessons.has(level)) && !review;
   if (repeatPractice && mistakes < 2) {
     state.practiceWins[level] = rush ? 0 : ((state.practiceWins[level] || 0) + 1) % 3;
     repeatPractice = state.practiceWins[level] !== 0;
     if (!repeatPractice) streak = 0;
   }
+  // Nowa czynność zaczyna własną serię: szybkość na poprzednich poziomach jej nie skraca.
+  if (!review && !repeatPractice && lessons.has(level+1)) streak = 0;
   if (track()) {
     // Liczy się pierwsze albo drugie „Sprawdź!”. Po większej liczbie pomyłek jest krok w dół.
     const next = (Math.floor(place.at/STEPS)+1)*STEPS;
@@ -630,8 +633,8 @@ function finish() {
     moveTo(to);
   } else if (auto && !review) {
     const from = skill;
-    // Nie omijamy pierwszego zadania wprowadzającego nową czynność.
-    const fast = level >= 11 && rush && !lessons.has(level+1) && level < levels.length-1;
+    // Nie omijamy zadania, które wprowadza nową czynność, ani pierwszego po nim.
+    const fast = level >= 11 && rush && !lessons.has(level) && !lessons.has(level+1) && level < levels.length-1;
     const step = repeatPractice || mistakes > 1 ? 0 : fast ? 2 : 1;
     skill = Math.min(levels.length, skill + step);
     if (fast) streak = 0;

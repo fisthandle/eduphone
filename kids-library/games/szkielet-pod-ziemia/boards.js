@@ -138,3 +138,6 @@ const CHAPTERS = [
     "3w zaba0310:22+cerato0202:22 zaba,cerato,tri,iguan"
   ]
 ];
+// Droga przez plansze. Rozdział o odwracaniu zaczyna ta, która tego ruchu wymaga. Numery zostają, bo pod nimi są zapisane zaliczone plansze.
+const PATH = CHAPTERS.flat().map((_,i) => i+1);
+PATH.splice(10,2,12,11);

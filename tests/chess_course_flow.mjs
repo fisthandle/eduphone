@@ -1,160 +1,229 @@
-// Kurs figur w szachach: 72 małe plansze między rozgrzewką a strażnikami. Reguły liczy osobny model,
-// a trasę, kropki, skok po literze L, nieudaną próbę, wybór figury i stare zapisy sprawdza prawdziwy dotyk.
-const OLD_SIG = "36:130chjm";
-const STAGES = [["R",12,"rook"],["B",10,"bishop"],["Q",8,"queen"],["N",14,"knight"],["K",8,"king"],["P",8,"pawn"],["",12,"two"]];
-const SIDE = 5;
+// Szachy od pierwszego ruchu wieżą do mata w dwóch: 121 plansz w 18 rozdziałach. Reguły, najkrótsze drogi i szanse
+// graczy na ślepo liczy osobny model. Trasę, kropki, skok po literze L, czarne figury, nieudaną próbę, wybór figury
+// i stare zapisy sprawdza prawdziwy dotyk.
+import {gentleCurve} from "./curve.mjs";
+
+const OLD_SIG = "36:130chjm", COURSE_SIG = "108:7dgqw5"; // zapisy sprzed kursu figur i sprzed rozdziałów
 const SHAKE = +process.env.PALEC_RUCH || 0; // palec małego dziecka drży: o tyle przesuwa się w trakcie stuknięcia
 
-// Plansza to 25 znaków od a1, wielkie litery to jasne figury. Gwiazdki są osobno, jako posortowane numery pól.
-const at = name => "abcde".indexOf(name[0])+SIDE*(name[1]-1);
-const name = spot => "abcde"[spot%SIDE]+(1+Math.floor(spot/SIDE));
+// Plansza to n×n znaków od a1, wielkie litery to jasne figury. Gwiazdki są osobno, jako posortowane numery pól.
+// Bez czarnego króla czarne stoją i biją tylko tego, kto stanie w ich zasięgu. Z królem odpowiadają na każdy ruch.
+const isWhite = sign => sign>="A" && sign<="Z", isBlack = sign => sign>="a" && sign<="z";
 const put = (board,spot,sign) => board.slice(0,spot)+sign+board.slice(spot+1);
-const isWhite = sign => sign>="A" && sign<="Z";
-function read({pieces,stars}) {
-  const board = pieces.split(" ").reduce((all,p) => put(all,at(p.slice(1)),p[0]),".".repeat(SIDE*SIDE));
-  return {board, stars:stars.split(" ").map(at).sort((a,b) => a-b)};
-}
-function steps(board,spot) {
-  const sign = board[spot], type = sign.toUpperCase(), x0 = spot%SIDE, y0 = Math.floor(spot/SIDE), out = [];
-  const look = (x,y) => x<0 || y<0 || x>=SIDE || y>=SIDE ? null : board[y*SIDE+x];
-  const foe = there => there && there!=="." && isWhite(there)!==isWhite(sign);
-  if (type==="P") {
-    for (const x of [x0-1,x0+1]) if (foe(look(x,y0+1))) out.push(spot+SIDE+x-x0);
-    if (look(x0,y0+1)===".") {
-      out.push(spot+SIDE);
-      if (y0===1 && look(x0,3)===".") out.push(spot+2*SIDE);
+const live = level => level.pieces.includes(" k");
+const models = {}, rules = level => models[level.n || 8] ??= model(level.n || 8);
+function model(n) {
+  const at = name => "abcdefgh".indexOf(name[0])+n*(name[1]-1);
+  const name = spot => "abcdefgh"[spot%n]+(1+Math.floor(spot/n));
+  const read = ({pieces,stars}) => ({
+    board:pieces.split(" ").reduce((all,p) => put(all,at(p.slice(1)),p[0]),".".repeat(n*n)),
+    stars:stars ? stars.split(" ").map(at).sort((a,b) => a-b) : []
+  });
+  function steps(board,spot) {
+    const sign = board[spot], type = sign.toUpperCase(), x0 = spot%n, y0 = Math.floor(spot/n), out = [];
+    const look = (x,y) => x<0 || y<0 || x>=n || y>=n ? null : board[y*n+x];
+    const foe = there => there && there!=="." && isWhite(there)!==isWhite(sign);
+    if (type==="P") {
+      const up = isWhite(sign) ? 1 : -1;
+      for (const x of [x0-1,x0+1]) if (foe(look(x,y0+up))) out.push((y0+up)*n+x);
+      if (look(x0,y0+up)===".") {
+        out.push(spot+up*n);
+        if (y0===(up>0 ? 1 : n-2) && look(x0,y0+2*up)===".") out.push(spot+2*up*n);
+      }
+      return out;
+    }
+    for (let dx=-2; dx<=2; dx++) for (let dy=-2; dy<=2; dy++) {
+      const bent = Math.abs(dx*dy)===2, plain = Math.max(Math.abs(dx),Math.abs(dy))===1;
+      if (type==="N" ? !bent : !plain || type==="R" && dx*dy || type==="B" && !(dx*dy)) continue;
+      for (let k=1; k===1 || type!=="N" && type!=="K"; k++) {
+        const there = look(x0+k*dx,y0+k*dy);
+        if (there!=="." && !foe(there)) break;
+        out.push(spot+k*(dy*n+dx));
+        if (there!==".") break;
+      }
     }
     return out;
   }
-  for (let dx=-2; dx<=2; dx++) for (let dy=-2; dy<=2; dy++) {
-    const bent = Math.abs(dx*dy)===2, plain = Math.max(Math.abs(dx),Math.abs(dy))===1;
-    if (type==="N" ? !bent : !plain || type==="R" && dx*dy || type==="B" && !(dx*dy)) continue;
-    for (let k=1; k===1 || type!=="N" && type!=="K"; k++) {
-      const there = look(x0+k*dx,y0+k*dy);
-      if (there!=="." && !foe(there)) break;
-      out.push(spot+k*(dy*SIDE+dx));
-      if (there!==".") break;
-    }
+  const bitten = (board,spot,by = isBlack) => [...board].some((sign,from) => by(sign) && steps(board,from).includes(spot));
+  const check = (board,king) => board.includes(king) && bitten(board,board.indexOf(king),king==="K" ? isBlack : isWhite);
+  // Ruchy jednej strony razem z planszą po ruchu. Nikt nie zostawia własnego króla pod biciem.
+  const known = new Map();
+  function moves(board,side = isWhite) {
+    const key = board+(side===isWhite);
+    if (!known.has(key)) known.set(key,[...board].flatMap((sign,from) => side(sign) ? steps(board,from).map(to => [from,to]) : [])
+      .filter(([,to]) => !/k/i.test(board[to]))
+      .map(([from,to]) => [from,to,put(put(board,from,"."),to,board[from]==="P" && to>=n*(n-1) ? "Q" : board[from])])
+      .filter(([,,after]) => !check(after,side===isWhite ? "K" : "k")));
+    return known.get(key);
   }
-  return out;
+  return {n, at, name, read, steps, bitten, check, moves};
 }
-const bitten = (board,spot) => [...board].some((sign,from) => sign>="a" && sign<="z" && steps(board,from).includes(spot));
-const moves = board => [...board].flatMap((sign,from) => isWhite(sign) ? steps(board,from).map(to => [from,to]) : [])
-  .filter(([from,to]) => { const after = push(board,from,to), king = after.indexOf("K"); return king<0 || !bitten(after,king); });
-function push(board,from,to) {
-  const sign = board[from]==="P" && to>=SIDE*(SIDE-1) ? "Q" : board[from];
-  return put(put(board,from,"."),to,sign);
-}
-// Wszerz: najkrótsza droga, jedna trasa i wszystkie pierwsze ruchy najkrótszych dróg.
-function solve(level) {
-  const {board,stars} = read(level);
-  let layer = [{board,stars,path:[],firsts:new Set()}];
-  for (let min=1; min<8 && layer.length; min++) {
-    const next = new Map(), firsts = new Set();
+// Bez czarnego króla: szukanie wszerz. Najkrótsza droga, jedna trasa i wszystkie pierwsze ruchy najkrótszych dróg.
+// Umiejętność odbiera forbid(ruch,plansza), blind wyłącza strażników, a plain zostawia pionka pionkiem do końca.
+function solve(level,{limit = 8,forbid,blind,plain} = {}) {
+  const {read,moves,bitten,name} = rules(level), {board,stars} = read(level), seen = new Set();
+  let layer = [{board,stars,path:[],firsts:[]}];
+  for (let min=1; min<=limit && layer.length; min++) {
+    const next = new Map(), firsts = new Map();
     let route;
-    for (const state of layer) for (const [from,to] of moves(state.board)) {
-      const after = push(state.board,from,to), left = state.stars.filter(s => s!==to), move = [name(from),name(to)];
-      if (bitten(after,to)) continue;
-      const begun = state.path.length ? state.firsts : [state.board[from]+(to-from)];
-      if (!left.length) {
-        route ??= [...state.path,move];
-        begun.forEach(first => firsts.add(first));
+    for (const state of layer) for (let [from,to,after] of moves(state.board)) {
+      if (forbid?.([from,to],state.board) || !blind && bitten(after,to)) continue;
+      if (plain && state.board[from]==="P") after = put(after,to,"P");
+      const left = state.stars.filter(s => s!==to), begun = state.path.length ? state.firsts : [[from,to]], key = after+left;
+      if (level.target ? !after.includes(level.target) : !left.length) {
+        route ??= [...state.path,[name(from),name(to)]];
+        begun.forEach(first => firsts.set(String(first),first));
         continue;
       }
-      const key = after+left;
-      if (!next.has(key)) next.set(key,{board:after,stars:left,path:[...state.path,move],firsts:new Set()});
-      begun.forEach(first => next.get(key).firsts.add(first));
+      if (seen.has(key)) continue;
+      if (!next.has(key)) next.set(key,{board:after,stars:left,path:[...state.path,[name(from),name(to)]],firsts:[]});
+      next.get(key).firsts.push(...begun);
     }
-    if (route) return {min,route,firsts};
+    if (route) return {min,route,firsts:[...firsts.values()]};
     layer = [...next.values()];
+    for (const [key,state] of next) {
+      seen.add(key);
+      state.firsts = [...new Map(state.firsts.map(first => [String(first),first])).values()];
+    }
   }
-  return {min:99};
+  return {min:99,firsts:[]};
 }
-// Kierunek pierwszego ruchu: wieża o jedno i o trzy pola w prawo to ten sam pomysł.
-function heading(first) {
-  const by = +first.slice(1), dy = Math.round(by/SIDE), dx = by-dy*SIDE, far = Math.max(Math.abs(dx),Math.abs(dy));
-  return first[0]+(Math.abs(dx*dy)===2 ? [dx,dy] : [dx/far,dy/far]);
+// Z czarnym królem: ruch jest dobry, gdy wygrywa po każdej odpowiedzi czarnych. Strata jasnej figury przegrywa.
+const duels = new Map(), army = board => [...board].filter(isWhite).length;
+function beats(level,after,left) {
+  const {moves,check} = rules(level), replies = moves(after,isBlack);
+  if (level.mate) {
+    if (!replies.length) return check(after,"k");
+  } else {
+    if (replies.some(([,,board]) => army(board)<army(after))) return false;
+    if (!after.includes(level.target)) return true;
+    if (!replies.length) return false;
+  }
+  return left>1 && replies.every(([,,board]) => winning(level,board,left-1).length);
+}
+function winning(level,board,left) {
+  const key = [level.target,level.mate,left,board].join();
+  if (!duels.has(key)) duels.set(key,rules(level).moves(board).filter(([,,after]) => beats(level,after,left)));
+  return duels.get(key);
+}
+function answer(level,limit) {
+  if (!live(level)) return solve(level,{limit});
+  const {board} = rules(level).read(level);
+  for (let min=1; min<=limit; min++) {
+    const firsts = winning(level,board,min);
+    if (firsts.length) return {min,firsts};
+  }
+  return {min:99,firsts:[]};
+}
+// Co trzeba umieć, żeby wygrać w limicie. Figury i króla widać na planszy, a resztę sprawdza model: bez tej rzeczy wygrać się nie da.
+const FIGURES = {R:"wieża", B:"goniec", Q:"hetman", N:"skoczek", K:"król", P:"własny pionek"};
+const LEAP = level => ([from,to],board) => board[from]==="P" && to-from===2*rules(level).n;
+function uses(level,limit) {
+  const {n,read,check} = rules(level), {board} = read(level);
+  const seen = [...Object.entries(FIGURES).map(([sign,thing]) => board.includes(sign) && thing), level.target && "cel"];
+  if (live(level)) return [...seen, limit>1 && "czarne się ruszają", n===8 && "duża plansza", check(board,"K") && "szach", level.mate && "mat"];
+  const lost = skill => solve(level,{limit,...skill}).min===99, own = [...board].flatMap((sign,spot) => isWhite(sign) ? spot : []);
+  const sharp = solve(level,{limit}), blind = solve(level,{limit,blind:true});
+  return [...seen, (blind.min<sharp.min || blind.firsts.length>sharp.firsts.length) && "strażnik",
+    lost({forbid:([from,to],now) => now[from]!=="P" && now[to]!=="."}) && "bicie",
+    lost({forbid:([from],now) => now[from]==="P"}) && "ruch pionka", lost({plain:true}) && "przemiana",
+    lost({forbid:([from,to],now) => now[from]==="P" && now[to]!=="."}) && "bicie pionkiem",
+    own.length>1 && own.every(one => lost({forbid:([from]) => from!==one && own.includes(from)})) && "dwie figury"];
+}
+// Kierunek ruchu: wieża o jedno i o trzy pola w prawo to ten sam pomysł.
+function heading(level,[from,to]) {
+  const {n,read} = rules(level), dx = to%n-from%n, dy = Math.floor(to/n)-Math.floor(from/n), far = Math.max(Math.abs(dx),Math.abs(dy));
+  return read(level).board[from]+(Math.abs(dx*dy)===2 ? [dx,dy] : [dx/far,dy/far]);
 }
 // Najmniejszy z ośmiu obrazów planszy po obrotach i odbiciach.
 function shape(level) {
-  const {board,stars} = read(level), cells = [...board].map((sign,i) => sign+(stars.includes(i) ? "*" : " "));
-  const turn = all => all.map((_,i) => all[(i%SIDE)*SIDE+SIDE-1-Math.floor(i/SIDE)]);
-  const flip = all => all.map((_,i) => all[i-i%SIDE+SIDE-1-i%SIDE]);
+  const {n,read} = rules(level), {board,stars} = read(level), cells = [...board].map((sign,i) => sign+(stars.includes(i) ? "*" : " "));
+  const turn = all => all.map((_,i) => all[(i%n)*n+n-1-Math.floor(i/n)]);
+  const flip = all => all.map((_,i) => all[i-i%n+n-1-i%n]);
   const views = [cells];
   for (let i=0; i<3; i++) views.push(turn(views[i]));
-  return views.flatMap(view => [view,flip(view)]).map(view => view.join("")).sort()[0];
+  return views.flatMap(view => [view,flip(view)]).map(view => view.join("")).sort()[0]+(level.target || "");
 }
-
-let seed = 7;
-const random = n => {
-  seed = seed+0x6d2b79f5|0;
-  let t = Math.imul(seed^seed>>>15,seed|1);
-  t ^= t+Math.imul(t^t>>>7,t|61);
-  return ((t^t>>>14)>>>0)%n;
-};
-// Trzej gracze bez planu: byle gdzie, w dowolną osiągalną gwiazdkę i w najbliższą z nich.
+// Trzej gracze bez planu: byle gdzie, w dowolną osiągalną gwiazdkę albo cel i w najbliższą z nich. Szansę liczymy dokładnie.
 const BOTS = {
   losowo:list => list,
-  "dotykaj gwiazdek":(list,stars) => list.filter(([,to]) => stars.includes(to)),
-  "najbliższa gwiazdka":(list,stars) => {
-    const far = ([from,to]) => (from%SIDE-to%SIDE)**2+(Math.floor(from/SIDE)-Math.floor(to/SIDE))**2;
-    const hits = list.filter(([,to]) => stars.includes(to)), near = Math.min(...hits.map(far));
+  "dotykaj celu":(list,goal) => list.filter(goal),
+  "najbliższa gwiazdka":(list,goal,n) => {
+    const far = ([from,to]) => (from%n-to%n)**2+(Math.floor(from/n)-Math.floor(to/n))**2;
+    const hits = list.filter(goal), near = Math.min(...hits.map(far));
     return hits.filter(move => far(move)===near);
   }
 };
-function luck(level,limit,bot,games = 400) {
-  const begin = read(level), known = new Map();
-  const options = (board,stars) => {
-    const key = board+stars;
-    if (!known.has(key)) {
-      const all = moves(board), liked = bot(all,stars);
-      known.set(key,(liked.length ? liked : all).map(([from,to]) => {
-        const after = push(board,from,to), left = stars.filter(s => s!==to);
-        return bitten(after,to) ? null : {board:after,stars:left};
-      }));
+function luck(level,limit,bot) {
+  const {n,read,moves,bitten} = rules(level), known = new Map(), begin = read(level);
+  // Co zostaje po ruchu: wygrana, przegrana albo plansza z odpowiedzią czarnych, które bronią się najlepiej, jak umieją.
+  function after([,to,board],stars,left) {
+    if (live(level)) {
+      if (beats(level,board,1)) return 1;
+      const replies = moves(board,isBlack);
+      if (left===1 || !replies.length || !level.mate && (!board.includes(level.target) || replies.some(([,,b]) => army(b)<army(board)))) return 0;
+      return chance((replies.find(([,,b]) => !winning(level,b,left-1).length) || replies[0])[2],stars,left-1);
     }
-    return known.get(key);
-  };
-  let won = 0;
-  for (let game=0; game<games; game++) {
-    let now = begin;
-    for (let k=0; k<limit && now; k++) {
-      const list = options(now.board,now.stars);
-      now = list.length ? list[random(list.length)] : null;
-      if (now && !now.stars.length) { won++; break; }
-    }
+    if (bitten(board,to)) return 0;
+    const rest = stars.filter(s => s!==to);
+    if (level.target ? !board.includes(level.target) : !rest.length) return 1;
+    return left>1 ? chance(board,rest,left-1) : 0;
   }
-  return won/games;
+  function chance(board,stars,left) {
+    const key = board+stars+"/"+left;
+    if (known.has(key)) return known.get(key);
+    const all = moves(board), liked = bot(all,([,to]) => stars.includes(to) || board[to]===level.target,n), list = liked.length ? liked : all;
+    const won = list.reduce((sum,move) => sum+after(move,stars,left),0)/(list.length || 1);
+    known.set(key,won);
+    return won;
+  }
+  return chance(begin.board,begin.stars,limit);
 }
 
-function courseIsSound({levels,path,limits},assert) {
-  const course = levels.slice(36);
-  assert(course.length===72 && path.join()===[0,1,2,3,...course.map((_,i) => 36+i),...Array.from({length:32},(_,i) => 4+i)].join(),
-    "Trasa: po planszach 1–4 ma iść 72 plansz kursu, a potem dzisiejsze 5–36");
-  const seen = new Map(levels.slice(0,36).filter(l => l.n===SIDE && l.stars).map(l => [shape(l),"dzisiejsza "+l.pieces]));
-  let nr = 37, before;
-  for (const [figure,count,goal] of STAGES) for (let k=0; k<count; k++,nr++) {
-    const level = levels[nr-1], place = "Plansza "+nr+" ("+level.pieces+" | "+level.stars+"): ";
-    const own = level.pieces.split(" ").filter(p => isWhite(p[0])), last = k>=count-2, answer = solve(level);
-    assert(level.n===SIDE && level.goal===goal && (figure ? own[0][0]===figure && own.slice(1).every(p => p[0]==="P") : own.length===2),
-      place+"nie pasuje do etapu "+goal);
-    assert(answer.min===level.minMoves,place+"najkrótsza droga to "+answer.min+", a gra podaje "+level.minMoves);
-    assert(limits[nr-1]===answer.min+!last,place+"limit "+limits[nr-1]+" przy najkrótszej drodze "+answer.min);
-    const stars = level.stars.split(" ").length;
-    assert(stars>1 && stars<=(last ? 4 : 3),place+"ma "+stars+" gwiazdek");
+const SPEAKS = {rook:"R", bishop:"B", queen:"Q", knight:"N", king:"K", pawn:"P"};
+function courseIsSound({levels,chapters,limits},assert) {
+  const path = chapters.flat(), answers = levels.map((level,id) => answer(level,limits[id]));
+  assert(path.length===levels.length && new Set(path).size===levels.length,"Szachy: na trasie są "+new Set(path).size+" z "+levels.length+" plansz");
+  // Dwóm oczywistym rzeczom wystarczą dwie własne plansze: kolejne rozdziały ćwiczą je dalej.
+  gentleCurve(assert,"Szachy",chapters,{uses:id => uses(levels[id],limits[id]), effort:id => answers[id].min, fewer:{strażnik:2,"ruch pionka":2}});
+  // Skok o dwa pola widać od pierwszej planszy pionka, a pierwszy raz jest konieczny tam, gdzie nic innego nie przeszkadza.
+  const leap = path.find(id => !live(levels[id]) && solve(levels[id],{limit:limits[id],forbid:LEAP(levels[id])}).min===99);
+  assert(chapters.some(ids => ids.indexOf(leap)===1 && uses(levels[ids[0]],limits[ids[0]]).includes("ruch pionka")) && answers[leap].min===2,
+    "Szachy: skok pionka o dwa pola jest konieczny już na planszy "+levels[leap].pieces);
+  const seen = new Map(), chances = Object.fromEntries(Object.keys(BOTS).map(bot => [bot,[]])), known = new Set();
+  let before, teaches;
+  for (const ids of chapters) for (const [k,id] of ids.entries()) {
+    const level = levels[id], {n,read,check} = rules(level), {board} = read(level), {min,firsts} = answers[id], limit = limits[id];
+    const place = "Krok "+(path.indexOf(id)+1)+" ("+level.pieces+" | "+(level.stars || level.target || "mat")+"): ";
+    assert(min===level.minMoves,place+"najkrótsza droga to "+min+", a gra podaje "+level.minMoves);
+    // Mała plansza ma ruch zapasu, a przy nowej rzeczy znika on najwcześniej na trzeciej. Na dużej i przy macie liczy się dokładny plan.
+    if (!k) teaches = uses(level,limit).some(thing => thing && !known.has(thing));
+    uses(level,limit).forEach(thing => known.add(thing));
+    assert(limit===min+(n<8 && !level.mate && !(level.tight && (k>1 || !teaches))),place+"limit "+limit+" przy najkrótszej drodze "+min);
+    assert(!SPEAKS[level.goal] || board.includes(SPEAKS[level.goal]),place+"lektor mówi o figurze, której tu nie ma");
+    const [king,rival] = ["K","k"].map(sign => board.indexOf(sign));
+    assert(!check(board,"k") && check(board,"K")===!!level.save && (king<0 || rival<0 || Math.max(Math.abs(king%n-rival%n),Math.abs((king/n|0)-(rival/n|0)))>1),
+      place+"takie ustawienie nie może się zdarzyć w szachach");
     assert(!seen.has(shape(level)),place+"to obrócona albo odbita plansza "+seen.get(shape(level)));
-    seen.set(shape(level),nr);
-    const ways = new Set([...answer.firsts].map(heading));
-    assert(before?.min!==answer.min || ![...ways].some(way => before.ways.has(way)),place+"zaczyna się tak samo jak sąsiednia");
-    before = {min:answer.min,ways};
-    // Pierwsza plansza pionka tylko uczy ruchu, więc gra jej nie ocenia. Zapas nad 10% i 35% to rozrzut 400 prób.
-    const learns = goal==="pawn" && !k;
-    assert(!!level.practice===learns,place+(learns ? "sama się rozwiązuje, a jest oceniana" : "jest bez powodu rozgrzewką"));
-    if (!learns) for (const [bot,choose] of Object.entries(BOTS)) {
-      const won = luck(level,limits[nr-1],choose);
-      assert(won<=(bot==="losowo" ? .13 : .41),place+"gracz „"+bot+"” wygrywa "+Math.round(100*won)+"%");
-    }
-    level.route = answer.route;
+    seen.set(shape(level),level.pieces);
+    const ways = new Set(firsts.map(first => heading(level,first)));
+    assert(level.practice || before?.min!==min || ![...ways].some(way => before.ways.has(way)),place+"zaczyna się tak samo jak sąsiednia");
+    // Kto wygrywa na ślepo, ten jest na planszy, która uczy, więc gra jej nie ocenia.
+    const blind = Object.entries(BOTS).map(([bot,choose]) => {
+      const won = luck(level,limit,choose);
+      chances[bot].push(won);
+      return [bot,won,won>(bot==="losowo" ? .13 : .41)];
+    });
+    assert(blind.some(([,,easy]) => easy)===!!level.practice,place+(level.practice ? "jest bez powodu rozgrzewką" : "sama się rozwiązuje, a jest oceniana")+
+      ": "+blind.map(([bot,won]) => bot+" "+Math.round(100*won)+"%").join(", "));
+    const chance = blind[0][1];
+    assert(!before || before.chance<15*chance,place+"jest "+Math.round(before?.chance/chance)+" razy trudniejsza od poprzedniej");
+    before = {min,ways,chance};
+  }
+  // Nawet z trzema próbami na planszę gracz bez planu nie przejdzie połowy trasy.
+  for (const [bot,list] of Object.entries(chances)) {
+    const passed = list.reduce((sum,won) => sum+1-(1-won)**3,0);
+    assert(passed<path.length/2,"Szachy: gracz „"+bot+"” przechodzi "+Math.round(passed)+" z "+path.length+" plansz");
   }
 }
 
@@ -217,44 +286,70 @@ export async function chessCourseFlow(browser,{attachKidsEnv,startGame,goNext,as
       }};
     return g;
   }
-  const targets = (level,from) => steps(read(level).board,at(from)).map(name).sort().join(" ");
-  const probe = await open(), {levels,path,limits,keys} = await probe.page.evaluate(() => ({levels:LEVELS, keys:LEVEL_KEYS,
-    path:typeof PATH==="undefined" ? LEVELS.map((_,i) => i) : PATH, limits:LEVELS.map(level => start(level).left)}));
-  const lines = await probe.page.evaluate(() => LINES.pl), board = nr => levels[nr-1], all = "/"+levels.length;
+  function targets(level,from) {
+    const {read,steps,at,name} = rules(level);
+    return steps(read(level).board,at(from)).map(name).sort().join(" ");
+  }
+  // Rozdziały w takiej kolejności, w jakiej dziecko widzi je na liście.
+  const probe = await open(), {levels,limits,keys,lines,chapters,packs} = await probe.page.evaluate(sizes => {
+    const chapters = [];
+    openLevelPicker();
+    for (const el of document.querySelectorAll("#lvlPickerGrid > *")) el.matches("h2") ? chapters.push([]) : chapters.at(-1).push(el.dataset.level-1);
+    return {chapters, levels:LEVELS, keys:LEVEL_KEYS, lines:LINES.pl, limits:LEVELS.map(level => start(level).left),
+      packs:sizes.map(size => KidsCourse.signature(LEVEL_KEYS.slice(0,size)))};
+  },[36,108]);
   await probe.close();
-  courseIsSound({levels,path,limits},assert);
+  courseIsSound({levels,chapters,limits},assert);
+  assert(packs.join()===[OLD_SIG,COURSE_SIG].join(),"Szachy: dawna plansza zmieniła treść albo numer, więc stary zapis zgubi zaliczenia i żarówki: "+packs);
+  const path = chapters.flat(), all = "/"+path.length, board = nr => levels[nr-1], step = nr => path.indexOf(nr-1)+1;
+  const route = nr => solve(board(nr),{limit:limits[nr-1]}).route;
+  // Kto grał na trasie sprzed rozdziałów: plansze 1–4, kurs figur, a po nim plansze 5–36.
+  const former = levels.slice(0,108).map((_,id) => id);
+  former.splice(4,0,...former.splice(36));
 
-  // Kto zna już cztery pierwsze figury, zaczyna od kursu wieży. Wyniki, żarówki i odkryte plansze zostają.
+  // Zaliczenia, wyniki i zużyte żarówki zostają, a gra zaczyna od pierwszego braku na nowej trasie. Otwarte jest wszystko, co było otwarte.
   async function saves() {
-    const old = {solved:[0,1,2,3], curLevel:4, maxUnlocked:4, best:{0:3,1:2}, hintsUsedByLevel:{1:2,4:1}, courseSig:OLD_SIG};
-    await Promise.all([old,{...old,solvedKeys:keys.slice(0,4)}].map(async state => {
+    const early = {solved:[0,1,2,3], curLevel:4, maxUnlocked:4, best:{0:3,1:2}, hintsUsedByLevel:{1:2,4:1}, courseSig:OLD_SIG};
+    const solved = former.slice(0,17).filter(id => id!==46 && id!==47);
+    const middle = {solved, curLevel:49, maxUnlocked:49, best:{0:3,38:2}, hintsUsedByLevel:{47:1,48:2}, courseSig:COURSE_SIG};
+    // Zaliczone wszystko aż do „Król pomaga”, poza trzema najtrudniejszymi planszami.
+    const late = {solved:former.slice(0,91).filter(id => ![9,13,107].includes(id)), curLevel:19, maxUnlocked:19, best:{35:3}, hintsUsedByLevel:{19:2,88:1}, courseSig:COURSE_SIG};
+    const keyed = old => ({...old,solvedKeys:old.solved.map(id => keys[id])});
+    // Zapis, od której planszy zaczyna, która ma zużyte żarówki i która jeszcze jedną.
+    await Promise.all([[early,37,2,5],[keyed(early),37,2,5],[keyed(middle),48,49,48],[keyed(late),109,20,89]].map(async ([state,first,spent,half]) => {
       const g = await open(state), now = async () => [await g.label(),await g.page.textContent("#hintBtn")].join(" ");
       await startGame(g.page);
-      assert(await now()==="5"+all+" 💡2","Stary zapis ma zacząć od kursu wieży, jest "+await now());
-      const {solved,best,hintsUsedByLevel} = g.saved(), start = g.actions("level_start").at(-1);
-      assert(JSON.stringify([solved,best,hintsUsedByLevel])===JSON.stringify([old.solved,old.best,old.hintsUsedByLevel]),
+      const {solved,best,hintsUsedByLevel} = g.saved(), start = g.actions("level_start").at(-1), left = 2-(state.hintsUsedByLevel[first-1] || 0);
+      assert(await now()===step(first)+all+" 💡"+left && start.level===first && start.step===step(first),
+        "Stary zapis ma zacząć od pierwszego braku, planszy "+first+", jest "+await now()+" "+JSON.stringify(start));
+      const sorted = list => [...list].sort((a,b) => a-b);
+      assert(JSON.stringify([sorted(solved),best,hintsUsedByLevel])===JSON.stringify([sorted(state.solved),state.best,state.hintsUsedByLevel]),
         "Stary zapis zgubił postęp: "+JSON.stringify(g.saved()));
-      assert(start.level===37 && start.step===5,"Dziennik: zły numer planszy "+JSON.stringify(start));
-      assert(g.said(lines.rook)===1,"Zasada wieży ma paść raz, na początku kursu");
-      await g.pick(5);
-      assert(await now()==="77"+all+" 💡1","Dawna plansza 5 zgubiła numer albo żarówkę: "+await now());
-      await g.pick(2);
+      await g.tap("#lvlLabel");
+      const ready = await g.page.locator(".p-btn:enabled").evaluateAll(list => list.map(b => b.dataset.level-1));
+      const reached = state.courseSig===OLD_SIG ? [0,1,2,3,4,5,6] : former.slice(0,former.indexOf(state.maxUnlocked)+3);
+      const shut = [...reached,...state.solved,first-1].filter(id => !ready.includes(id));
+      assert(!shut.length,"Zamknięte plansze, które przed zmianą były otwarte: "+shut);
+      await g.page.tap("#lvlPickerClose");
+      await g.pick(half);
+      assert(await now()===step(half)+all+" 💡1","Dawna plansza "+half+" zgubiła numer albo żarówkę: "+await now());
+      await g.pick(spent);
       await g.page.tap("#hintBtn");
-      assert(await now()==="2"+all+" 💡0" && g.actions("hint_blocked").length===1,"Zużyte żarówki planszy 2 wróciły: "+await now());
+      assert(await now()===step(spent)+all+" 💡0" && g.actions("hint_blocked").length===1,"Zużyte żarówki planszy "+spent+" wróciły: "+await now());
       await g.close();
     }));
   }
 
   // Na pierwszej planszy figury kropki leżą stale. Dalej pokazuje je dopiero palec na figurze, także w trakcie przeciągania.
   async function dots() {
-    const g = await open({solved:[0,1,2], curLevel:3, maxUnlocked:3, solvedKeys:keys.slice(0,3), courseSig:OLD_SIG});
+    const g = await open();
     await startGame(g.page);
-    for (const move of [["a1","b3"],["b3","d4"],["d4","e2"]]) await g.move(...move);
-    await goNext(g.page,"#nextBtn");
-    assert(await g.label()==="5"+all && (await g.look()).dots===targets(board(37),"a1"),"Po planszy 4 ma być kurs wieży z kropkami na polach ruchu");
-    for (const move of board(37).route) await g.move(...move);
-    await goNext(g.page,"#nextBtn");
-    assert(await g.label()==="6"+all && !(await g.look()).dots,"Na drugiej planszy wieży kropki leżą, zanim dziecko dotknie figury");
+    for (const nr of [1,37]) {
+      assert(await g.label()===step(nr)+all && (await g.look()).dots===targets(board(nr),"a1"),"Na początku kursu wieży mają leżeć kropki na polach ruchu");
+      for (const move of route(nr)) await g.move(...move);
+      await goNext(g.page,"#nextBtn");
+    }
+    assert(await g.label()==="3"+all && !(await g.look()).dots,"Na trzeciej planszy wieży kropki leżą, zanim dziecko dotknie figury");
     const from = board(38).pieces.slice(1,3), quiet = await g.look();
     await g.finger("touchStart",await g.centre(from));
     await g.wait(2500);
@@ -265,7 +360,7 @@ export async function chessCourseFlow(browser,{attachKidsEnv,startGame,goNext,as
     await g.wait(200);
     assert(held.dots===targets(board(38),from) && soon.dots===held.dots && !(await g.look()).dots && soon.sounds>quiet.sounds,
       "Dotknięta figura ma pokazać swoje pola na czas dotyku i 2 s po nim: "+JSON.stringify([held.dots,soon.dots]));
-    assert(g.said(lines.rook)===1,"Zasada wieży powtarza się na drugiej planszy");
+    assert(g.said(lines.rook)===1,"Zasada wieży powtarza się na trzeciej planszy");
     for (const star of ["d2","e4"]) {
       await g.tap(star);
       await g.wait(2500);
@@ -283,7 +378,7 @@ export async function chessCourseFlow(browser,{attachKidsEnv,startGame,goNext,as
     assert((await g.look()).white==="a3","Gwiazdka dotknięta drżącym palcem milczy");
     await g.close();
   }
-  // Zapis, w którym wszystko jest odkryte: po dzisiejszych 36 planszach też czeka kurs.
+  // Zapis, w którym wszystko jest odkryte.
   const everything = {solved:Array.from({length:36},(_,i) => i), curLevel:35, maxUnlocked:35, courseSig:OLD_SIG};
 
   // Skoczek: osiem liter L od figury do pól, lot przez zakręt i ślad, który zostaje.
@@ -305,7 +400,7 @@ export async function chessCourseFlow(browser,{attachKidsEnv,startGame,goNext,as
     };
     const ways = await paths(".way",from);
     assert(ways.length===8 && want.every(to => ways.some(way => bent(way,from,to))),"Skoczek ma pokazać osiem dróg po literze L: "+JSON.stringify(ways));
-    const to = board(67).route[0][1];
+    const to = route(67)[0][1];
     await g.tap(from);
     await g.tap(to);
     const flight = await page.evaluate(() => {
@@ -324,7 +419,7 @@ export async function chessCourseFlow(browser,{attachKidsEnv,startGame,goNext,as
     // Na pierwszej planszy po skoku widać już następne drogi. Dalej zostaje ślad tego skoku.
     await g.wait(900);
     await g.pick(68);
-    const leap = board(68).route[0];
+    const leap = route(68)[0];
     await g.move(...leap);
     const [jump] = await paths(".jump",leap[0]);
     assert(!(await g.look()).dots && !(await paths(".way",leap[1])).length,"Na drugiej planszy skoczka drogi leżą, zanim dziecko go dotknie");
@@ -390,30 +485,71 @@ export async function chessCourseFlow(browser,{attachKidsEnv,startGame,goNext,as
     await g.close();
   }
 
-  // Z każdego etapu pierwsza, środkowa i ostatnia plansza, najkrótszą drogą z modelu.
-  async function tour(stages) {
+  // Najkrótsza droga z modelu, prawdziwym dotykiem. Czarne odpowiadają po swojemu, więc każdy ruch wybiera to, co naprawdę stoi na planszy.
+  async function finish(g,nr) {
+    const level = board(nr), {read,name} = rules(level);
+    if (!live(level)) for (const move of route(nr)) await g.move(...move);
+    else for (let left=limits[nr-1]; left>0 && !await g.page.evaluate(() => won); left--) {
+      const pieces = await g.page.evaluate(() => Object.entries(pos.board).map(([sq,p]) => p+sq).join(" ")), now = read({pieces}).board;
+      const good = [1,2,3].map(k => k<=left ? winning(level,now,k) : []).find(list => list.length);
+      assert(good,"Plansza "+nr+": po odpowiedzi czarnych nie da się już wygrać: "+pieces);
+      await g.move(...good[0].slice(0,2).map(name));
+    }
+  }
+  // Pierwsza i ostatnia plansza rozdziału oraz wszystkie nowe, w kolejności trasy.
+  async function tour(ids) {
     const g = await open(everything), {page} = g;
     let strode = false;
     await startGame(page);
-    for (const [first,count,goal] of stages) for (const nr of [first,first+Math.floor(count/2),first+count-1]) {
-      const {route,minMoves,title} = board(nr), place = "Plansza "+nr+": ";
+    for (const nr of ids.map(id => id+1)) {
+      const level = board(nr), place = "Plansza "+nr+": ";
       await g.pick(nr);
-      const begin = await g.look();
-      assert(await g.label()===nr-32+all && await page.textContent("#title")===title && begin.left===limits[nr-1],place+"zły numer albo licznik ruchów");
-      for (const [from,to] of route) {
-        strode ||= to[1]-from[1]===2 && await page.evaluate(sq => pos.board[sq]==="P",from);
-        await g.move(from,to);
-      }
-      const won = g.events.levels.at(-1);
-      assert(won?.success && won.level===nr && won.moves===minMoves && !won.mistakes && await page.textContent("#winIcon")==="⭐⭐⭐",
-        place+"droga "+route.join(" ")+" nie kończy planszy: "+JSON.stringify(won));
+      const begin = await g.look(), start = g.actions("level_start").at(-1), moved = g.actions("move").length;
+      assert(await g.label()===step(nr)+all && await page.textContent("#title")===level.title && begin.left===limits[nr-1],place+"zły numer albo licznik ruchów");
+      assert(start.level===nr && start.step===step(nr) && (start.scored===false && start.practice===true)===!!level.practice,place+"zły dziennik "+JSON.stringify(start));
+      assert(!!begin.selected===!level.who,place+(level.who ? "zdradza, kto ma ruszyć" : "żadna figura nie jest wybrana"));
+      // Cel zna już z lektora, a w trakcie planszy nikt go nie powtarza.
+      const goal = lines[start.goal], said = g.said(goal), results = g.events.levels.length;
+      strode ||= !live(level) && route(nr).some(([from,to]) => to[1]-from[1]===2 && level.pieces.includes("P"+from));
+      await finish(g,nr);
+      const won = g.events.levels.at(-1), moves = g.actions("move").length-moved;
+      assert(g.events.levels.length===results+1 && won.success && won.level===nr && won.moves===moves && moves<=limits[nr-1] && !won.mistakes,
+        place+"droga z modelu nie kończy planszy: "+JSON.stringify(won));
+      if (!live(level)) assert(await page.textContent("#winIcon")==="⭐⭐⭐",place+"za najkrótszą drogę nie ma trzech gwiazdek");
+      assert(goal && said && g.said(goal)===said,place+"cel „"+start.goal+"” "+(said ? "powtarza się" : "nie padł"));
       await goNext(page,"#nextBtn");
-      assert(g.said(lines[goal])===1,place+"zasada etapu ma paść raz");
     }
     // Skok o dwa pola: kropki pokazują go od razu, a zdanie pada raz, po pierwszym takim ruchu.
     assert(g.said(lines.stride)===+strode,"Zdanie o skoku pionka: "+g.said(lines.stride)+" razy, a skok "+(strode ? "był" : "się nie zdarzył"));
-    const starts = g.actions("level_start");
-    assert(starts.every(a => (a.scored===false && a.practice===true)===(a.level===89)),"Bez oceny ma być tylko pierwsza plansza pionka");
+    await g.close();
+  }
+
+  // Zły krok pokazuje zasadę na planszy, a nie tylko w słowach. Dotknięcie ustawia planszę od nowa i dobra droga wygrywa.
+  async function lessons() {
+    const g = await open(everything), {page} = g, pieces = () => page.evaluate(() => Object.entries(pos.board).map(([sq,p]) => p+sq).sort().join(" "));
+    await startGame(page);
+    for (const [nr,move,status,after] of [
+      [109,["a1","c1"],"Zbicie","bc1"], [112,["d2","d3"],"Zbicie","rd3"], // strażnik bije na polu, którego pilnuje
+      [118,["d4","e4"],"Zbicie","Ke4 Nf6 kc8 re1"], // król bierze cel, ale zostawia wieżę bez opieki
+      [120,["b1","a1"],"Koniec ruchów",/k[bc]\d/], [29,["a1","a6"],"Koniec ruchów",/k[gh][57]/] // to nie mat: król ucieka
+    ]) {
+      await g.pick(nr);
+      const begin = await pieces(), place = "Plansza "+nr+": ";
+      await g.move(...move);
+      const now = await pieces(), {status:said} = await g.look();
+      assert(said.includes(status) && (after.test ? after.test(now) : now===after),place+"po złym ruchu "+move.join("→")+" widać „"+said+"” i "+now);
+      await g.wait(600);
+      await g.tap(move[0]);
+      assert(await pieces()===begin,place+"dotknięcie nie ustawiło planszy od nowa");
+      await finish(g,nr);
+      assert(g.events.levels.at(-1).success && g.events.levels.at(-1).level===nr,place+"dobra droga nie kończy planszy");
+      await goNext(page,"#nextBtn");
+    }
+    // Czarne naprawdę ruszają się po dziecku: skoczek albo król stoi już gdzie indziej, a ślad pokazuje skąd.
+    await g.pick(114);
+    const dark = async () => (await pieces()).split(" ").filter(p => isBlack(p[0])).join(" "), before = await dark();
+    await g.move("b2","b3");
+    assert(await dark()!==before && await page.locator("#grid .trace").count()===2,"Gonitwa: po ruchu dziecka czarne stoją w miejscu: "+await dark());
     await g.close();
   }
 
@@ -423,27 +559,27 @@ export async function chessCourseFlow(browser,{attachKidsEnv,startGame,goNext,as
     await startGame(fresh.page);
     await fresh.page.tap("#lvlLabel");
     const ready = await fresh.page.locator(".p-btn:enabled").evaluateAll(list => list.map(b => b.dataset.level).join());
-    assert(ready==="1,2,3" && await fresh.page.locator(".p-btn").count()===levels.length,"Nowy zapis: otwarte plansze "+ready);
+    assert(ready===path.slice(0,3).map(id => id+1).join() && await fresh.page.locator(".p-btn").count()===levels.length,"Nowy zapis: otwarte plansze "+ready);
     await startGame(g.page);
-    await g.pick(36);
+    await g.pick(path.at(-1)+1);
     const hud = await g.page.evaluate(() => [...document.querySelectorAll(".hud button")].map(b => {
       const r = b.getBoundingClientRect();
       return {id:b.id, left:r.left, right:r.right, tight:b.scrollWidth>b.clientWidth};
     }));
-    assert(await g.label()==="108"+all && hud.every((b,i) => !b.tight && b.right<=360 && b.left>=(hud[i-1]?.right ?? 64)),"Pasek na 360 px: "+JSON.stringify(hud));
+    assert(await g.label()===levels.length+all && hud.every((b,i) => !b.tight && b.right<=360 && b.left>=(hud[i-1]?.right ?? 64)),"Pasek na 360 px: "+JSON.stringify(hud));
     await g.page.tap("#lvlLabel");
     const seen = await g.page.evaluate(() => {
       const list = document.querySelector("#lvlPickerGrid").getBoundingClientRect(), cur = document.querySelector(".p-btn.cur").getBoundingClientRect();
-      return {inside:cur.top>=list.top && cur.bottom<=list.bottom, chapters:document.querySelectorAll("#lvlPickerGrid h2 svg").length};
+      const small = [...document.querySelectorAll(".p-btn")].filter(b => b.offsetWidth<44 || b.offsetHeight<44).length;
+      return {small, inside:cur.top>=list.top && cur.bottom<=list.bottom, bare:[...document.querySelectorAll("#lvlPickerGrid h2")].filter(h => !h.querySelector("svg")).length};
     });
-    assert(seen.inside && seen.chapters>=STAGES.length,"Lista plansz: "+JSON.stringify(seen));
+    assert(seen.inside && !seen.small && !seen.bare,"Lista plansz: "+JSON.stringify(seen));
     await Promise.all([fresh.close(),g.close()]);
   }
 
-  let nr = 37;
-  const stages = STAGES.map(([,count,goal]) => [(nr+=count)-count,count,goal]);
+  const tours = chapters.flatMap(ids => ids.filter((id,k) => id>=108 || !k || k===ids.length-1)), third = Math.ceil(tours.length/3);
   await Promise.all([saves(),dots(),knight()]);
-  await Promise.all([failure(),pair(),list()]);
-  await Promise.all([tour(stages.slice(0,3)),tour(stages.slice(3,5)),tour(stages.slice(5))]);
-  return "72 plansze sprawdzone osobnym modelem, 21 przejść dotykiem, stare zapisy, kropki, litera L, ślad próby i wybór figury";
+  await Promise.all([failure(),pair(),list(),lessons()]);
+  await Promise.all([0,1,2].map(i => tour(tours.slice(i*third,(i+1)*third))));
+  return path.length+" plansz w "+chapters.length+" rozdziałach sprawdzone osobnym modelem, "+tours.length+" przejść dotykiem, trzy stare zapisy, kropki, litera L, czarne figury i ślad próby";
 }

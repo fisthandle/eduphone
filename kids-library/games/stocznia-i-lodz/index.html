@@ -35,7 +35,10 @@
   section { width:min(100%,520px); padding:14px; border-radius:24px; background:#fff8e6;
     text-align:center; box-shadow:0 12px 36px #08345966; max-height:100%; overflow:auto }
   h2 { margin:0 0 10px; font-size:21px }
-  #pickerGrid,#legend { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-bottom:12px }
+  #pickerGrid,#legend { display:grid; gap:6px; margin-bottom:12px }
+  #pickerGrid { grid-template-columns:34px minmax(0,1fr); row-gap:12px; font-size:26px }
+  #pickerGrid div { display:grid; grid-template-columns:repeat(auto-fill,minmax(46px,1fr)); gap:6px }
+  #pickerGrid button { font-size:17px; padding:0 }
   #legend { grid-template-columns:repeat(4,1fr) }
   #legend button { font-size:24px }
   #btnHelpPlay, .selected { color:white; background:#20894e }
@@ -47,7 +50,7 @@
     header { flex-direction:column; padding:58px 4px 4px }
     header button { width:52px }
     #lvlLabel { flex:0 0 50px }
-    #pickerGrid { grid-template-columns:repeat(6,1fr) }
+    #picker section { width:min(100%,760px) }
     #legend { grid-template-columns:repeat(6,1fr) }
     .overlay { padding:56px 10px 6px }
     section { padding:10px }
@@ -154,10 +157,15 @@ const LINES = {
     m15: "Dostarcz skarb i perłę do flagi.",
     m16: "Dostarcz skarb i trzy perły do flagi.",
     m17: "Wypróbuj własne pomysły!",
+    m19: "Ulep łódkę, która nie zatonie.",
+    m21: "Załaduj barkę i płyń.",
+    m25: "Która barka uniesie ładunek?",
+    m31: "Zanurz okręt po skarb.",
+    m32: "Zawiś w kręgu.",
     tankHint: "Gdzie zatrzymują się przedmioty? Spójrz na taflę i dno.",
     clayHint: "Sprawdź, którędy woda dostaje się do środka.",
     shipHint: "Porównaj krawędzie barki z poziomem wody i skałami.",
-    subHint: "Obserwuj bąbelki i ruch okrętu względem perły.",
+    subHint: "Obserwuj bąbelki i ruch okrętu.",
     wet: "Woda w ładowni!", wide: "Burty dotykają skał!", shallow: "Dno barki zahacza o mieliznę!",
     missing: "Ładunek jeszcze czeka na pomoście.", lost: "Coś zostało w morzu!",
     treasure: "Skarb na pokładzie! Okręt jest cięższy.",
@@ -196,10 +204,15 @@ const LINES = {
     m15: "Deliver the treasure and pearl.",
     m16: "Deliver the treasure and three pearls.",
     m17: "Test your own ideas!",
+    m19: "Shape a boat that will not sink.",
+    m21: "Load the barge and sail.",
+    m25: "Which barge can carry the load?",
+    m31: "Dive down to the treasure.",
+    m32: "Hover in the ring.",
     tankHint: "Where do the objects stop? Look at the surface and the bottom.",
     clayHint: "Watch where water gets inside.",
     shipHint: "Compare the sides of the barge with the water and rocks.",
-    subHint: "Watch the bubbles and the movement of the submarine near the pearl.",
+    subHint: "Watch the bubbles and how the submarine moves.",
     wet: "Water in the hold!", wide: "The sides hit the rocks!", shallow: "The barge scrapes the sandbar!",
     missing: "There is cargo waiting on the pier.", lost: "Something is still out at sea!",
     treasure: "Treasure aboard! The submarine is heavier.",
@@ -368,6 +381,65 @@ function playSfx(kind) {
 }
 
 
+// Wyprawy według numerów. Numer zostaje na zawsze, bo pod nim zapis pamięta zaliczenie i zużyte podpowiedzi.
+// goal — numer nagranego celu, gdy inny niż numer wyprawy; practice — „zobacz”: udaje się także na ślepo; invite — nowa rzecz, która pulsuje.
+// Basen: things leżą na pomoście. Do wody ma trafić wszystko (all) albo tylko to, co pływa.
+// Plastelina: lump to kulka na początek, load — ciężar ciężarka.
+// Barka: cargo — skrzynie w tonach, width i depth — brama w skałach, rows — ile skrzyń wejdzie jedna na drugą,
+// hull — barka na początek, alone — innych na nabrzeżu nie ma, aside — o ile obok środka czeka ładunek.
+// Okręt: rings — głębokości od tafli (0) do dna (1, tam leży skarb), dive — wszystko jest pod okrętem i nie ma śruby,
+// open — bez skał, current — z prądami.
+const MISSIONS = {
+  1:{mode:"tank",things:["wood","stone"],all:true,practice:true},
+  2:{mode:"tank",things:["steel_ball","ice","steel_bowl","bolt"]},
+  3:{mode:"clay",load:1800,practice:true},
+  4:{mode:"ship",cargo:[2],width:218,depth:60,hull:1},
+  5:{mode:"ship",cargo:[2,2],width:326,depth:31},
+  6:{mode:"ship",cargo:[1,2,1],width:218,depth:46},
+  7:{mode:"ship",cargo:[3,1,3],width:268,depth:42},
+  8:{mode:"ship",cargo:[3,2,1,2],width:326,depth:43,rows:2},
+  9:{mode:"ship",cargo:[4,2,2,1],width:262,depth:47,rows:2},
+  10:{mode:"sub",rings:[.50],open:true,invite:"drive"},
+  11:{mode:"sub",rings:[.78]},
+  12:{mode:"sub",rings:[.22,.50]},
+  13:{mode:"sub",rings:[.78,.22]},
+  14:{mode:"sub",rings:[.25,.76,.35],current:true},
+  15:{mode:"sub",rings:[1,.23],current:true},
+  16:{mode:"sub",rings:[.78,1,.22,.76],current:true},
+  // Wolna stocznia. Ma numer na liście, więc następne wyprawy idą od 18.
+  17:{things:["wood","stone","steel_bowl","ice","bolt"],cargo:[1,2,3,4],rows:2},
+  18:{mode:"tank",things:["wood","bolt"],goal:2},
+  19:{mode:"clay",lump:true,load:0,practice:true},
+  20:{mode:"clay",load:5400,goal:3,practice:true},
+  21:{mode:"ship",cargo:[2],hull:1,alone:true,practice:true,invite:"crate"},
+  // Mała barka: skrzynia z boku przechyla burtę pod wodę. Pierwsza czeka właśnie z boku, a ciężka trójka stoi przed jedynkami,
+  // więc przeniesione prosto w dół pokazują przechył.
+  22:{mode:"ship",cargo:[2],aside:-.33,alone:true,goal:21,practice:true},
+  23:{mode:"ship",cargo:[2,2],alone:true,goal:21,practice:true},
+  24:{mode:"ship",cargo:[3,1,1],alone:true,goal:21,practice:true},
+  25:{mode:"ship",cargo:[3,3],practice:true,invite:"hull"},
+  // Za ciężko dla małej barki. Większe też toną, gdy jedna czwórka stoi pośrodku.
+  26:{mode:"ship",cargo:[4,4,2],goal:25},
+  27:{mode:"ship",cargo:[2],width:262,hull:2,goal:4,practice:true,invite:"hull"},
+  28:{mode:"ship",cargo:[1,2],depth:35,goal:5,practice:true},
+  29:{mode:"ship",cargo:[1,1,1,1],rows:2,goal:21,practice:true},
+  30:{mode:"ship",cargo:[2,2,1,1],width:326,depth:39,rows:2,goal:8},
+  31:{mode:"sub",rings:[1],dive:true,practice:true,invite:"valve"},
+  32:{mode:"sub",rings:[.6],dive:true,practice:true},
+  33:{mode:"sub",rings:[.8,.3],dive:true,goal:32},
+  34:{mode:"sub",rings:[.3,.7],open:true,goal:12},
+  35:{mode:"sub",rings:[.5],open:true,current:true,goal:10},
+  36:{mode:"sub",rings:[1,.5],open:true,goal:15},
+  37:{mode:"sub",rings:[.3,.65],current:true,goal:12}
+};
+// Trasa. Rozdział dokłada jedną rzecz i zaczyna się od wyprawy, na której widać tylko ją.
+const CHAPTERS = [
+  [1], [18,2], [19], [3,20], [21], [22,23,24], [25,26], [27,4,6], [28,5,7], [29,30,8,9],
+  [31], [32,33], [10,34], [11,12,13], [35,37,14], [36,15,16]
+];
+const PATH = CHAPTERS.flat(), FREE = 17;
+const stepOf = id => PATH.indexOf(id)+1;
+
 const $ = id => document.getElementById(id);
 const canvas = $("scene"), ctx = canvas.getContext("2d");
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
@@ -375,20 +447,20 @@ const saved = KB.load() || {};
 const store = {
   lang: saved.lang === "en" ? "en" : "pl", hints: {...saved.hints}, hintsAtWin: {...saved.hintsAtWin},
   courseSig: saved.courseSig,
-  missionIdx: clamp(saved.missionIdx | 0, 0, 16),
-  done: Array.isArray(saved.done) ? saved.done.filter(n => n >= 1 && n <= 16) : []
+  missionIdx: MISSIONS[saved.missionIdx+1] ? saved.missionIdx : 0,
+  done: Array.isArray(saved.done) ? saved.done.filter(n => PATH.includes(n)) : []
 };
-let lang = store.lang, level, mode, tab = 0, state, done, started, moves, mistakes;
+let lang = store.lang, level, mission, mode, tab = 0, state, done, started, moves, mistakes;
 let W, H, wide, time = 0, hold = 0, hintUntil = 0, messageUntil = 0;
 let gesture = null, drag = null, targets = [];
 const simEnv = {waveAmp: 1.4};
 const fish = Array.from({length:7}, (_, i) => ({
   x:i*85, y:0, vx:i%2 ? 17 : -22, sz:5+i%4, col:i%2 ? "#ffc470" : "#7adecf"
 }));
-const sandbox = () => level === 17;
-const flow = KidsFlow.create({kind:"mission", max:17});
-const course = KidsCourse.track(store,16,store.done);
-const nextLevel = () => course.next(level) ?? flow.next().level;
+const sandbox = () => level === FREE;
+const goal = () => "m"+(mission.goal || level);
+const course = KidsCourse.track(store,PATH,store.done);
+const nextLevel = () => course.next(level) ?? PATH[stepOf(level)] ?? FREE;
 const guard = KidsAdaptive.createConfidenceGuard({onBounceBack() {
   if (!sandbox() && !done) showHint(true);
 }});
@@ -431,13 +503,11 @@ function finish() {
   if (!store.done.includes(level)) store.done.push(level);
   const used = KidsHints.finish(store, level, hints(), true);
   save();
-  const secs = (Date.now()-started)/1000;
-  flow.record({level, success:true, mistakes, hints:used, timeSec:secs});
-  KB.logLevel(level, true, mistakes, used, moves, secs);
-  KB.report(store.done.length, store.done.length >= 16);
+  KB.logLevel(level, true, mistakes, used, moves, (Date.now()-started)/1000);
+  KB.report(store.done.length, store.done.length === PATH.length);
   playSfx("win");
   messageUntil = 0;
-  const praise = level === 16 || KidsVoice.praise();
+  const praise = level === PATH.at(-1) || KidsVoice.praise();
   if (praise) speak("win");
   if (praise && lang === "pl") {
     const echo = KidsBilingual.maybeEcho(tr("win"));
@@ -448,22 +518,22 @@ function finish() {
 function updateHud() {
   document.documentElement.lang = lang;
   KIDS_STUDIO_CFG.lang = lang === "pl" ? "pl-PL" : "en-US";
-  $("lvlLabel").textContent = (sandbox() ? "🛠" : "⚓") + " " + level;
+  $("lvlLabel").textContent = sandbox() ? "🛠" : "⚓ "+stepOf(level);
   $("btnLang").textContent = lang.toUpperCase();
   $("helpTitle").textContent = lang === "pl" ? "Jak grać?" : "How to play";
   $("hintBtn").hidden = sandbox() || done;
   $("hintBtn").firstElementChild.textContent = 2-hints();
   $("next").hidden = !done;
-  $("next").textContent = done && nextLevel() === 17 ? "🛠 ➜" : "★  "+(done ? nextLevel() : level+1)+" ➜";
+  $("next").textContent = done && nextLevel() !== FREE ? "★  "+stepOf(nextLevel())+" ➜" : "🛠 ➜";
   $("tabs").hidden = !sandbox();
   [...$("tabs").children].forEach((el,i) => el.classList.toggle("selected", tab === i));
-  if (!messageUntil) $("say").textContent = tr(done ? "win" : "m"+level);
+  if (!messageUntil) $("say").textContent = tr(done ? "win" : goal());
 }
 function load(n) {
   gesture?.cancel();
   level = n;
-  mode = sandbox() ? ["tank","ship","sub"][tab] :
-    n <= 2 ? "tank" : n === 3 ? "clay" : n <= 9 ? "ship" : "sub";
+  mission = MISSIONS[n];
+  mode = sandbox() ? ["tank","ship","sub"][tab] : mission.mode;
   store.missionIdx = n-1;
   started = Date.now();
   hold = moves = mistakes = messageUntil = hintUntil = 0;
@@ -472,29 +542,34 @@ function load(n) {
   updateHud();
   resize();
   state = {tank:newTank, clay:newClay, ship:newShip, sub:newSub}[mode]();
-  action("level_start", {mode, scored:!sandbox()});
+  action("level_start", {mode, step:stepOf(n) || undefined, practice:mission.practice, scored:!sandbox() && !mission.practice});
   save();
-  if (KidsVoice.changedGoal(level)) speak("m"+level);
+  if (KidsVoice.changedGoal(goal())) speak(goal());
   draw();
 }
 function button(parent, label, fn) {
   const b = document.createElement("button");
   b.textContent = label;
   b.onclick = fn;
-  $(parent).append(b);
+  parent.append(b);
   return b;
 }
 $("lvlLabel").onclick = () => {
   gesture?.cancel();
   $("pickerGrid").replaceChildren();
   $("pickerTitle").textContent = lang === "pl" ? "Wyprawy" : "Adventures";
-  for (let i=1; i<=17; i++) {
-    const b = button("pickerGrid", (store.done.includes(i) ? "★" : "")+i, () => {
-      $("picker").hidden = true;
-      load(i);
-      action("level_pick");
-    });
-    b.classList.toggle("selected", i === level);
+  // Trasa w trzech miejscach: basen z plasteliną, barka i okręt.
+  for (const [icon,...modes] of [["🪵","tank","clay"],["🚢","ship"],["🤿","sub"],["🛠"]]) {
+    const row = document.createElement("div");
+    $("pickerGrid").append(icon, row);
+    for (const i of modes.length ? PATH.filter(id => modes.includes(MISSIONS[id].mode)) : [FREE]) {
+      const b = button(row, i === FREE ? "➜" : (store.done.includes(i) ? "★" : "")+stepOf(i), () => {
+        $("picker").hidden = true;
+        load(i);
+        action("level_pick");
+      });
+      b.classList.toggle("selected", i === level);
+    }
   }
   $("picker").hidden = false;
 };
@@ -503,12 +578,12 @@ function help() {
   gesture?.cancel();
   $("btnHelpPlay").textContent = lang === "pl" ? "▶ GRAJ!" : "▶ PLAY!";
   $("legend").replaceChildren();
-  const icons = {intro:"🔊", ["m"+level]:"🎯", levels:"⚓", language:"PL", reset:"↺", help:"?",
+  const icons = {intro:"🔊", [goal()]:"🎯", levels:"⚓", language:"PL", reset:"↺", help:"?",
     ...(sandbox() ? {tabs:"🛠"} : done ? {} : {hint:"💡"}),
     ...{tank:{tank:"🪵"}, clay:{clay:"↔"}, ship:{hull:"🚢",load:"📦",pump:"⇧",go:"➜"},
       sub:{ballast:"⇅",drive:"↔"}}[mode]};
   for (const [key,icon] of Object.entries(icons)) {
-    const tile = button("legend",icon,()=>speak(key));
+    const tile = button($("legend"),icon,()=>speak(key));
     if (key === "intro") tile.id = "kidsReplay";
     tile.ariaLabel = key === "intro" ? (lang === "pl" ? "Posłuchaj" : "Listen") : tr(key);
   }
@@ -527,12 +602,12 @@ $("btnLang").onclick = () => {
   updateHud();
   save();
   action("lang_toggle",{lang});
-  speak(done ? "win" : "m"+level);
+  speak(done ? "win" : goal());
 };
 $("next").onclick = () => load(nextLevel());
 $("resetBtn").onclick = () => { action("reset"); load(level); };
 $("hintBtn").onclick = () => showHint();
-[...$("tabs").children].forEach((b,i) => b.onclick = () => { tab = i; load(17); });
+[...$("tabs").children].forEach((b,i) => b.onclick = () => { tab = i; load(FREE); });
 
 function resize() {
   gesture?.cancel();
@@ -826,9 +901,7 @@ function drawTankObject(id,x,y) {
 
 // In this side view areas represent volumes per unit length of the pool.
 function newTank() {
-  const ids = level === 1 ? ["wood","stone"] : level === 2 ?
-    ["steel_ball","ice","steel_bowl","bolt"] : ["wood","stone","steel_bowl","ice","bolt"];
-  return {items:ids.map(id => ({
+  return {items:mission.things.map(id => ({
     id, area:areaOf(MATERIALS[id].poly),
     x:null, y:null, v:0, wet:false
   }))};
@@ -882,7 +955,7 @@ function stepTank(dt) {
   }
   simEnv.yWater = H*.46-displaced/W;
   const ok = state.items.every(b => {
-    const wanted = level === 1 || MATERIALS[b.id].rho < 1;
+    const wanted = mission.all || MATERIALS[b.id].rho < 1;
     return wanted ? b.wet && Math.abs(b.v)<6 : b.x === null;
   });
   stable(ok,dt);
@@ -915,13 +988,14 @@ function drawTank() {
 // dlatego lepienie staje na 380. O wygranej decyduje już tylko to, czy ścianka z ciężarkiem wystaje z wody.
 const CLAY = 2100, LONGEST = 380;
 function newClay() {
-  return {width:112, height:42, cargo:false, bottom:0, water:0, squeezed:0, fall:null};
+  const [width,height] = mission.lump ? [64,24] : [112,42];
+  return {width, height, narrowest:width, cargo:false, bottom:0, water:0, squeezed:0, fall:null};
 }
 function mould(width,height) {
   state.height = clamp(height,23,110);
-  state.width = clamp(width,112,Math.min(280,W-62,LONGEST-2*state.height));
+  state.width = clamp(width,state.narrowest,Math.min(280,W-62,LONGEST-2*state.height));
 }
-const clayDraft = () => (3800+(state.cargo ? 1800 : 0))/state.width;
+const clayDraft = () => (3800+(state.cargo ? mission.load : 0))/state.width;
 function stepClay(dt) {
   const c = state, draft = clayDraft(), leak = draft>=c.height;
   if (drag?.key === "edge") c.water = 0;
@@ -936,12 +1010,17 @@ function stepClay(dt) {
     c.fall.x += (W/2-c.fall.x)*(1-Math.exp(-dt*9));
     if (c.fall.y >= floor) { c.fall = null; c.cargo = true; c.bottom += 7; playSfx("clunk"); }
   }
-  stable(c.cargo && !leak && !c.water && Math.abs(c.bottom-draft)<1,dt);
+  stable((c.cargo || !mission.load) && !leak && !c.water && Math.abs(c.bottom-draft)<1,dt);
 }
+// Trzy razy cięższy ciężarek jest też wyraźnie większy.
 function weight(x,y) {
-  dot(x,y-15,9,"#c7e2e8","#263956",5);
-  rect(x-22,y-12,44,32,8,gradient(y-12,32,"#7294a7","#24384e"),"#142b41");
-  label("⚓",x,y+3,18,"white");
+  const k = mission.load>1800 ? 1.5 : 1;
+  ctx.save();
+  ctx.translate(x,y+20); ctx.scale(k,k); ctx.translate(0,-20);
+  dot(0,-15,9,"#c7e2e8","#263956",5);
+  rect(-22,-12,44,32,8,gradient(-12,32,"#7294a7","#24384e"),"#142b41");
+  label("⚓",0,3,18,"white");
+  ctx.restore();
 }
 const pierSpot = () => ({x:W*.18,y:Math.max(87,H*.17)});
 const clayWeight = () => state.cargo ? {x:W/2,y:simEnv.yWater+state.bottom-28} : state.fall || pierSpot();
@@ -977,7 +1056,7 @@ function drawClay() {
   // Świeżo ściśnięta ścianka dorasta na oczach dziecka i chwilę się chwieje.
   const y = bottom-c.height+6*c.squeezed*Math.cos((1-c.squeezed)*9);
   const w = c.width, t = CLAY/(w+2*c.height), tall = bottom-y, home = pierSpot();
-  pier(home.x-40,home.y+22,80);
+  if (mission.load) pier(home.x-40,home.y+22,80);
   rect(x-w/2,y,w,tall,10,gradient(y,tall,"#ffa589","#e95853","#a53347"),"#7d253f",3);
   const inner = tall-t;
   rect(x-w/2+t,y-2,w-2*t,inner+2,5,"#f8eadd");
@@ -989,6 +1068,7 @@ function drawClay() {
     clayGrip(ex,y,side,t);
     if (!moves || hintUntil>time) pulse(ex+side*6,y);
   }
+  if (!mission.load) return;
   if (drag?.key === "weight") weight(drag.px,drag.py);
   else {
     const p = clayWeight();
@@ -1031,18 +1111,11 @@ const hulls = [
   {beam:244, empty:12, perTon:3.6, paint:"#2572b8"},
   {beam:308, empty:21, perTon:3.1, paint:"#cc5440"}
 ];
-const voyages = [
-  {cargo:[2], width:218, depth:60},
-  {cargo:[2,2], width:326, depth:31},
-  {cargo:[1,2,1], width:218, depth:46},
-  {cargo:[3,1,3], width:268, depth:42},
-  {cargo:[3,2,1,2], width:326, depth:43},
-  {cargo:[4,2,2,1], width:262, depth:47}
-];
+const fleet = () => mission.alone ? [] : hulls.keys();
 function newShip() {
-  const route = voyages[level-4] || {cargo:[1,2,3,4],width:330,depth:68};
-  const crates = route.cargo.map(tons=>({tons, slot:null, row:0}));
-  return {route, crates, hull:0, water:0, floodTime:0, trip:0, impact:"", pumped:0};
+  const {cargo, width=330, depth=68, rows=1, hull=0} = mission;
+  const crates = cargo.map(tons=>({tons, slot:null, row:0}));
+  return {route:{width,depth,rows}, crates, hull, chosen:false, water:0, floodTime:0, trip:0, impact:"", pumped:0};
 }
 function shipLayout() {
   return wide ? {cx:W*.73, dock:W*.23, span:Math.min(340,W*.44), rack:H*.48, slips:96}
@@ -1054,7 +1127,7 @@ function ramp(i) {
 }
 function cargoHome(i) {
   const {dock,span,rack} = shipLayout(), n = state.crates.length;
-  return {x:dock+((i+.5)/n-.5)*span,y:rack};
+  return {x:dock+((i+.5)/n-.5+(mission.aside || 0))*span,y:rack};
 }
 const deckHeight = 54;
 function trim() {
@@ -1089,7 +1162,7 @@ function previewCrate(i,x,y) {
   const slot = clamp(Math.round(dx/60),-1,1);
   const row = state.crates.filter(o=>o.slot===slot).length;
   const deck = onShip(slot*60,0);
-  if (row < (level>=8 ? 2 : 1) && Math.abs(dx)<=105 &&
+  if (row < state.route.rows && Math.abs(dx)<=105 &&
       y>deck.y-96-row*56 && y<deck.y+65) {
     c.slot = slot;
     c.row = row;
@@ -1152,7 +1225,7 @@ function drawShip() {
     ctx.setLineDash([]);
   }
   pier(dock-span/2+6,rack+24,span-12);
-  for (let i=0;i<hulls.length;i++) {
+  for (const i of fleet()) {
     const {x,y} = ramp(i), width = hulls[i].beam*.30;
     rect(x-span/6+4,y-29,span/3-8,58,16,i===s.hull?"#e1fff6":"#f5fbffbe",i===s.hull?"#0b866e":"#fff",3);
     ctx.save(); ctx.translate(x,y);
@@ -1162,7 +1235,7 @@ function drawShip() {
     line(-width/2+5,-4,width/2-5,-4,"#fff",3);
     ctx.restore();
     target("hull",x,y,i,span/3-6,58);
-    if (hintUntil>time) pulse(x,y);
+    if (hintUntil>time || (mission.invite==="hull" && !s.chosen)) pulse(x,y);
   }
   ctx.save();
   ctx.transform(1,slope,0,1,cx,deck);
@@ -1177,7 +1250,7 @@ function drawShip() {
   rect(-w/2-2,-4,w+4,9,4,"#f7cd77","#5b3325");
   for (const j of [-1,0,1]) {
     const row = s.crates.filter(c=>c.slot===j && (drag?.key!=="crate" || c!==s.crates[drag.i])).length;
-    if (row < (level>=8 ? 2 : 1) && (!row || drag?.key==="crate")) {
+    if (row < s.route.rows && (!row || drag?.key==="crate")) {
       ctx.setLineDash([6,4]);
       rect(j*60-26,-54-row*56,52,50,8,"#ffffff3b","#fff",2.5);
       ctx.setLineDash([]);
@@ -1206,12 +1279,16 @@ function drawShip() {
     if (dir<0) {
       control("pump",p.x,p.y,"⇧","#1686ce");
       if (s.water) pulse(p.x,p.y);
-    } else control("sail",p.x,p.y,"➜","#188952");
+    } else {
+      control("sail",p.x,p.y,"➜","#188952");
+      if (mission.invite==="crate" && !s.trip && s.crates.every(c=>c.slot!==null)) pulse(p.x,p.y);
+    }
   }
   s.crates.forEach((c,i) => {
     const p = cratePos(i), held = drag?.key==="crate" && drag.i===i;
     if (!held || c.slot!==null) {
       drawCrateRect(p.x,p.y,c.tons,held ? .58 : 1);
+      if (mission.invite==="crate" && !moves) pulse(p.x,p.y);
       if (c.slot===null || topCrate(c)) target("crate",p.x,p.y,i);
     }
   });
@@ -1221,32 +1298,28 @@ function drawShip() {
 // Depth is normalised between the legal centre positions at surface and bed.
 // Each turn has 416 - 100 = 316 px of clear water for a 144 px submarine.
 const SUB_W = 144, SUB_H = 64, GATE_W = 100, STEP = 52;
-const courses = [
-  [.50], [.78], [.22,.50], [.78,.22], [.25,.76,.35],
-  [1,.23], [.78,1,.22,.76]
-];
 function newSub() {
-  const depths = courses[level-10] || [];
-  const gates = depths.map((depth,i)=>({
-    x:(6+8*i)*STEP, depth, chest:depth===1, got:false, hover:0
+  const {rings=[], dive} = mission;
+  const gates = rings.map((depth,i)=>({
+    x:dive ? 0 : (6+8*i)*STEP, depth, chest:depth===1, got:false, hover:0
   }));
   return {x:0,depth:.14,velocity:0,ballast:5,fill:.5,treasure:false,gates,
-    end:gates.length ? gates.at(-1).x+STEP*6 : STEP*30,
+    end:dive ? 0 : gates.length ? gates.at(-1).x+STEP*6 : STEP*30,
     drive:0, impulse:0, repeat:0, spray:0, bubbleDir:0, prop:0, contact:false, warned:false};
 }
 function seaDepth() { return simEnv.ySeabed-simEnv.yWater-SUB_H; }
 function atDepth(d) { return simEnv.yWater+SUB_H/2 + d*seaDepth(); }
-function subX() { return Math.max(137,W*.38); }
+function subX() { return mission.dive ? W/2 : Math.max(137,W*.38); }
 function gateBounds(g) {
   const y = atDepth(g.depth);
   const half = Math.max(.85*SUB_H, SUB_H/2 + .135*seaDepth());
   return {
-    top:level===10 || g.chest || g.depth<.4 ? simEnv.yWater : y-half,
-    bottom:level===10 || g.chest || g.depth>.6 ? simEnv.ySeabed : y+half
+    top:mission.open || mission.dive || g.chest || g.depth<.4 ? simEnv.yWater : y-half,
+    bottom:mission.open || mission.dive || g.chest || g.depth>.6 ? simEnv.ySeabed : y+half
   };
 }
 function current(x) {
-  if (level<14 || sandbox()) return 0;
+  if (!mission.current) return 0;
   for (const [i,g] of state.gates.entries()) {
     const d = (x-g.x+208)/78;
     if (Math.abs(d)<1) return (i%2 ? -.18 : .18)*Math.cos(d*Math.PI/2);
@@ -1307,14 +1380,14 @@ function stepSub(dt) {
     g.hover = near && (steady || g.chest) ? g.hover+dt : 0;
     if (g.hover>=.26) {
       g.got = true;
-      if (g.chest) { s.treasure = true; message("treasure"); }
+      if (g.chest) { s.treasure = true; if (s.end) message("treasure"); }
       playSfx("chime");
       action(g.chest?"treasure":"pearl",{x:g.x});
     }
   }
-  if (x>=s.end && !sandbox()) {
+  if (x>s.end-1 && !sandbox()) {   // suma równych ruchów śruby bywa o włos krótsza od trasy
     if (s.gates.every(g=>g.got)) finish();
-    else if (!s.warned) { s.warned = true; miss("lost"); }
+    else if (s.end && !s.warned) { s.warned = true; miss("lost"); }
   } else s.warned = false;
 }
 function formation(x,y,h,ice) {
@@ -1351,7 +1424,7 @@ function chest(x,y,k=1) {
 function drawSub() {
   const s = state, x = subX(), y = atDepth(s.depth), sea = simEnv.yWater;
   const finishX = x+s.end-s.x;
-  if (finishX<W+50 && !sandbox()) {
+  if (finishX<W+50 && s.end && !sandbox()) {
     line(finishX,sea,finishX,simEnv.ySeabed,"#ffeab1",4);
     for (let i=0;i<4;i++) for (let j=0;j<3;j++) {
       rect(finishX+i*12,sea+j*12,12,12,0,(i+j)%2?"#fff":"#153752");
@@ -1359,7 +1432,7 @@ function drawSub() {
   }
   for (const g of s.gates) {
     const gx = x+g.x-s.x, gy = atDepth(g.depth);
-    if (level>=14 && gx-208>-90 && gx-208<W+90) {
+    if (mission.current && gx-208>-90 && gx-208<W+90) {
       for (let j=0;j<6;j++) {
         const cy = sea+15+((j*61+time*54+seaDepth())%seaDepth());
         const px = gx-208+Math.sin(j*4)*48;
@@ -1380,7 +1453,7 @@ function drawSub() {
     if (hintUntil>time) pulse(gx,gy,38);
   }
   // Heading strip tracks missed pearls as well as those still ahead.
-  if (!sandbox()) {
+  if (s.end && !sandbox()) {
     const rx = pos => 19+(W-38)*pos/s.end;
     rect(8,H-32,W-16,28,14,"#062a47db");
     line(20,H-18,W-20,H-18,"#8cb9d0");
@@ -1414,7 +1487,7 @@ function drawSub() {
     const arrow = dir>0 ? "↓" : "↑";
     label(arrow,mid,1,29,fill>.5 ? "white" : "#113754");
     target("valve",x+mid,y,dir);
-    if (hintUntil>time) pulse(mid,0,26);
+    if (hintUntil>time || (mission.invite==="valve" && dir>0 && !moves)) pulse(mid,0,26);
   }
   // Relative density is shown by the moving float between the tanks.
   const imbalance = s.ballast+(s.treasure?2:0)-5;
@@ -1425,8 +1498,9 @@ function drawSub() {
     dot(s.bubbleDir*29+Math.sin(7*i+f*3)*17,-62+f*81,2+i%4,"#9fe7ff73","white",1);
   }
   ctx.restore();
-  for (const dir of [-1,1]) {
+  if (s.end) for (const dir of [-1,1]) {
     control("drive",x+dir*105,y,dir>0?"➜":"⬅",dir>0?"#158647":"#2266a7",dir);
+    if (mission.invite==="drive" && dir>0 && !s.x) pulse(x+105,y);
   }
   for (const g of s.gates) {
     if (!g.got && Math.abs(g.x-s.x)<100) {
@@ -1490,6 +1564,7 @@ function release(e) {
     }
     case "hull":
       state.hull = d.i;
+      state.chosen = true;
       state.impact = "";
       playSfx("splash");
       action("hull",{size:d.i});
@@ -1569,7 +1644,7 @@ function frame(now) {
     }
     if (!done && messageUntil && time>messageUntil) {
       messageUntil = 0;
-      $("say").textContent = tr("m"+level);
+      $("say").textContent = tr(goal());
     }
     draw();
   }

@@ -496,7 +496,13 @@ function owe(parts,wrong) {
   saved.weak=[...(saved.weak || []).filter(part=>!wrong.includes(part) && !read(part)),...new Set(wrong)];
   hear(...parts);
 }
-const ready=i=>unread(i).every(part=>practised.get(part)>=PRACTICE && !owes(part));
+// Rozdział biletów wnosi jedną nowość, więc czeka na trzy plansze poprzedniego. Małe litery dziecko poznaje najpierw w rodzinach sylab.
+const lower=({asks,chapter})=>asks ? asks.some(a=>a.goal!==a.goal.toUpperCase()) : chapter>1;
+function early(i) {
+  const {chapter}=LEVELS[i][0], done=test=>saved.completed.filter(b=>LEVELS[b] && test(LEVELS[b][0])).length;
+  return chapter>0 && done(t=>t.chapter===chapter-1)<3 || chapter===2 && done(lower)<2;
+}
+const ready=i=>!early(i) && unread(i).every(part=>practised.get(part)>=PRACTICE && !owes(part));
 function tally() {
   practised.clear();
   for(const i of saved.completed) if(JOURNEY.includes(routeOf(i)))

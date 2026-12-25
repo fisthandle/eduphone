@@ -1,5 +1,7 @@
-// Naprawy: rzecz, obwód rzędami od góry („.” to dziura, spacja leży poza torem), brakujące części
-// w kolejności czytania (spacja: dziura ma zostać pusta) i taca. Znaki części objaśnia `preset` w index.html.
+// Obwody z dziurami, od numeru 18: rzecz do naprawy, obwód rzędami od góry („.” to dziura, spacja leży poza torem),
+// brakujące części w kolejności czytania (spacja: dziura ma zostać pusta) i taca. Znaki części objaśnia `preset` w index.html.
+// Gdy zamiast rzeczy stoi cel z LEVELS, obwód leży na stole warsztatu. Numer wynika z miejsca w tablicy i jest w zapisie
+// dziecka, więc nowe wiersze dopisuj na końcu, a kolejność ustaw w CHAPTERS.
 const REPAIRS = [
   ["lantern","┌L┐/│ ./└B┘","│","│"],
   ["bell","┌D─┐/└S┐↑/  .┘","└","└"],
@@ -31,4 +33,50 @@ const REPAIRS = [
   ["fridge",".L┬L┐/│ ↓ s/s.┘ ./..──┘","┌┌│└┴","│└P┴┌┌"],
   ["lantern","┌L.L┐/└.↓ │/..┘ │/└──.┘","┬┐┌┴─","┴B┐─┬┌"],
   ["tree","┌L┬L┐/. .┌┘/.B┘│ /└..┘ ","p↑├P─","─↑│├pP"],
+  // Od 48: pierwsze plansze rozdziałów, na których działa tylko nowa rzecz, i łagodne przejścia do trudniejszych.
+  ["lantern","┌─L─┐/└B.─┘","─","─"],
+  ["deskfan",".W┐/└B┘","┌","┌"],
+  ["torch","┌B─┐/└L.┘","S","S"],
+  ["lantern","┌L←┐/│ ┌┘/└.┘ ","─","B─"],
+  ["tree","┌L.┐/│  │/└BB┘","P","─P"],
+  ["repair","┌B┐/├─┤/└L┘","",""],
+  ["tree","┌L─L┐/│   │/└B─.┘","B","─B"],
+  ["tree","┌L.L┐/│ ↑ │/└─┴─┘","┬","┬"],
+  ["lantern","┌L.L┐/. ↑ │/└─.─┘","┬│┴","X│┬┴"],
+  ["light","┌B┐/. │/└.┘","│L","L│"],
+  ["parallel","┌B┐/.../...","├L┤└L┘","└┘LL├┤"],
+  ["light",".../...","┌B┐└L┘","B┌┐└┘L"],
+  ["torch",".../.../...","┌B┐s │└L┘","B┌┐└┘│LS"],
+  ["wind","┌.┐/└W┘","←","B"],
+  ["and","┌..┐/└BL┘","SS","SS"],
+  ["or","┌BD┐/├.─┤/└.─┘","SS","SS"],
+  ["rooms","┌.┬.┐/↑ k m/└─┴─┘","─S","─S"],
+  ["xor"," ┌. /┌<>┐/│.┘│/└BL┘","┐└","┐└"],
+  ["xor"," ┌┐ /...┐/│└┘│/└B.┘","┌<>L","<>L┌"],
+  ["final","┌.─.─┐/├B┬B─┤/└.┴..┘","GGKMS","MGGKS"],
+];
+// Trasa: obrazek rozdziału (część albo znak) i numery plansz. Rozdział wprowadza jedną nową rzecz i ćwiczy ją, zanim dojdzie następna.
+const CHAPTERS = [
+  ["wire",[48,18]],
+  ["bend",[49,21,20,1,2]],
+  ["switch",[19,50,4]],
+  ["wood",[3,22,23,25,30]],
+  ["foil",[27,31,32]],
+  ["battery",[26,33]],
+  ["💥",[51,24,29]],
+  ["🔋🔋",[28,34,36]],
+  ["🔥",[53,5,37]],
+  ["pencil",[52,35,39,38]],
+  ["💡💡",[54,40,43,42]],
+  ["tee",[55,56,41,45,46]],
+  ["🔧",[47,44]],
+  ["bulb",[57,58]],
+  ["🧩",[59,60,6,7,11]],
+  ["fan",[61,12]],
+  ["🔑🔑",[62,9]],
+  ["🔔",[63,10]],
+  ["bedroom",[64,8]],
+  ["🏠",[13,15]],
+  ["spdt",[65,66,14]],
+  ["garden",[67,16]],
 ];

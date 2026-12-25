@@ -15,7 +15,10 @@ export async function switchFlow(browser, {attachKidsEnv, startGame, assert}) {
       await p.click("#go");
       await p.waitForFunction(() => moves === 1 && !trip && !jump);
     }],
+    // Na pierwszych planszach jedna zmiana od razu zaczyna próbę, więc ruch robimy na misji z dwiema.
     ["cialo-i-roslina", "#btnLevels", "#grid", async p => {
+      await p.click("#btnLevels");
+      await p.click('#grid [data-level="1"]');
       await p.waitForFunction(() => scale > 0 && ox > 0);
       const xy = await p.evaluate(() => {
         const [,x,y] = targets().find(([key]) => key === "drink");
@@ -46,9 +49,12 @@ export async function switchFlow(browser, {attachKidsEnv, startGame, assert}) {
           "Gra nie przyjęła ruchu");
         assert(events.levels.length === 0, "Ruch zakończył zadanie");
         await page.click(picker);
-        await page.locator(grid + " button").nth(1).click();
+        // Lista piaskownicy idzie trasą, więc miejsce planszy 2 podaje gra.
+        const second = id === "piaskownica-materialow" ? await page.evaluate(() => PATH.indexOf(2)) : 1;
+        await page.locator(grid + " button").nth(second).click();
         const starts = events.actions.filter(a => a.action === "level_start");
-        assert(JSON.parse(starts.at(-1).detail).level === 2, "Gra nie otworzyła drugiej planszy");
+        const {level, step = level} = JSON.parse(starts.at(-1).detail); // gdy trasa nie idzie po numerach, liczy się miejsce
+        assert(step === second+1, "Gra nie otworzyła wybranej planszy");
         if (events.levels.length) bad.push(id + " (zmiana)");
         if (id === "piaskownica-materialow") {
           await page.mouse.click(112, 220);

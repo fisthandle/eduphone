@@ -42,7 +42,8 @@ h2 { margin:0; font-size:20px }
 #legend button { font-size:13px }
 #legend b { display:block; font-size:21px }
 #legend button:focus { background:#c9ecfb }
-#picker button:last-child { grid-column:span 4; font-size:14px }
+#picker { grid-template-columns:repeat(7,minmax(0,1fr)) }
+#picker button:last-child { grid-column:1 / -1; font-size:14px }
 @media(max-width:620px) {
   #heading { display:none }
   header,.row { gap:4px }
@@ -51,7 +52,7 @@ h2 { margin:0; font-size:20px }
   #caption { flex:0 0 100%; font-size:16px; padding:2px 6px }
   #run { min-height:52px; flex:1; max-width:280px }
   .grid { grid-template-columns:repeat(3,minmax(0,1fr)) }
-  #picker button:last-child { grid-column:span 2 }
+  #picker { grid-template-columns:repeat(5,minmax(0,1fr)) }
 }
 @media(min-aspect-ratio: 6/5) {
   #banner { display:none }
@@ -65,8 +66,9 @@ h2 { margin:0; font-size:20px }
   #caption { font-size:13px }
   #legend { grid-template-columns:repeat(6,minmax(0,1fr)) }
   #legend button { padding:2px; font-size:12px }
-  #picker { grid-template-columns:repeat(6,minmax(0,1fr)) }
-  #picker button:last-child { grid-column:span 2 }
+  #picker { grid-template-columns:repeat(10,minmax(0,1fr)) }
+  #picker button { font-size:16px }
+  #picker button:last-child { grid-column:span 5 }
   .panel { gap:6px; padding:8px }
 }
   button[aria-disabled="true"] { opacity: .45; }
@@ -75,7 +77,7 @@ h2 { margin:0; font-size:20px }
 <body>
 <main>
 <header>
-  <button class="pill" id="levels">1/17</button>
+  <button class="pill" id="levels"></button>
   <span id="heading"></span>
   <div class="row">
     <button class="pill" id="lang">PL</button>
@@ -185,6 +187,7 @@ const LINES = {
     m15_intro: "Przeskocz mur mimo wiatru.",
     m16_intro: "Najpierw paczka do czerwonego kosza.",
     m17_intro: "Wypróbuj własne pomysły!",
+    m27_intro: "Odbij paczkę od trampoliny.",
     second: "Teraz szkło do niebieskiego kosza.",
     miss: "Zobacz ślad lotu. Spróbuj innego momentu cięcia.",
     broken: "Szkło pękło. Poduszka nie zatrzymała tak szybkiej paczki.",
@@ -239,6 +242,7 @@ const LINES = {
     m15_intro: "Clear the wall despite the wind.",
     m16_intro: "First, reach the red basket.",
     m17_intro: "Test your own ideas!",
+    m27_intro: "Bounce the parcel off the trampoline.",
     second: "Now take glass to the blue basket.",
     miss: "Look at the flight path. Try a different moment to cut.",
     broken: "The glass cracked. The parcel was too fast for the cushion.",
@@ -275,24 +279,60 @@ const missions = [
   {name:["Pierwsze wahadło","First swing"], x:295,l:207,tilt:56,goal:[535,417]},
   {name:["Wysoka półka","High shelf"], x:270,l:224,tilt:69,goal:[600,263],blocks:[rock(497,275,78)]},
   {name:["Zmiana haka","Switch hooks"], x:177,other:402,l:150,tilt:64,goal:[638,410]},
-  {name:["Dwie liny","Two ropes"], x:362,left:95,l:231,tilt:68,goal:[655,268]},
-  {name:["Skok przez mur","Over the wall"], x:230,l:188,tilt:52,goal:[665,281],blocks:[pad(414,374,130),rock(538,356,46)]},
+  {name:["Dwie liny","Two ropes"], x:362,left:112,l:231,tilt:68,goal:[655,268]},
+  {name:["Skok przez mur","Over the wall"], x:230,l:185,tilt:-50,goal:[670,305],wide:1.3,blocks:[pad(415,385,160),rock(538,370,46)]},
   {name:["Wagonik w ruchu","Moving cart"], x:240,l:204,tilt:66,goal:[610,414],travel:70},
   {name:["Kruche szkło","Fragile glass"], x:335,l:225,tilt:64,goal:[540,246],glass:true},
-  {name:["Magnes w locie","Catch in midair"], x:200,l:155,tilt:65,goal:[665,300],magnets:[{x:433,y:60,dx:-80,dy:200}]},
+  {name:["Magnes w locie","Catch in midair"], x:200,l:155,tilt:70,goal:[620,360],magnets:[{x:433,y:60,dx:-90,dy:200}]},
   {name:["Górski wiatr","Mountain wind"], x:280,l:203,tilt:65,goal:[559,415],wind:-460},
   {name:["Dwie drogi","Two routes"], x:310,l:230,tilt:75,goal:[590,418],
     blocks:[shelf(514,233,54,"wood"),rock(466,315,52),{x:682,y:285,w:24,h:210,kind:"wall"}]},
-  {name:["Tajny przycisk","Secret switch"], x:224,l:184,tilt:58,goal:[664,375],blocks:[shelf(448,375,115,"switch")],lid:true},
+  {name:["Tajny przycisk","Secret switch"], x:215,l:200,tilt:45,goal:[635,395],wide:1.35,blocks:[shelf(460,380,140,"switch")],lid:true},
   {name:["Przez dolinę","Across the valley"], x:164,l:132,tilt:68,goal:[675,350],
     magnets:[{x:344,y:60,dx:-72,dy:225},{x:535,y:60,dx:-73,dy:205}]},
-  {name:["Szklany ekspres","Glass express"], x:325,l:230,tilt:68,goal:[556,234],glass:true,travel:-105},
-  {name:["Wietrzny skok","Windy jump"], x:267,left:72,l:192,tilt:56,goal:[650,320],wind:-236,
-    blocks:[pad(436,375,126),rock(536,343,42)]},
+  {name:["Szklany ekspres","Glass express"], x:325,l:230,tilt:68,goal:[556,234],glass:true,travel:-60,rate:.6},
+  {name:["Wietrzny skok","Windy jump"], x:267,left:112,l:200,tilt:52,goal:[650,315],wide:1.25,wind:-180,
+    blocks:[pad(445,370,150),rock(536,370,42)]},
   {name:["Wielka Poczta Ekspresowa","Grand Mail Express"], x:290,l:230,tilt:71,goal:[665,345],heavy:true,
     second:{x:425,l:213,tilt:-67,goal:[225,238],glass:true}},
-  {name:["🛠️ Wolna Poczta Górska","🛠️ Mountain Mail Lab"], x:300,l:220,tilt:66,goal:[641,417],magnets:[{x:577,y:60,dx:-80,dy:200}]}
+  {name:["🛠️ Wolna Poczta Górska","🛠️ Mountain Mail Lab"], x:300,l:220,tilt:66,goal:[641,417],magnets:[{x:577,y:60,dx:-80,dy:200}]},
+  // `like` — plansza z tym samym poleceniem i podpowiedziami. Ujemne `tilt`: paczka rusza z prawej strony,
+  // więc trzeba patrzeć na strzałkę, a nie ciąć zawsze po tym samym czasie.
+  {name:["Mała huśtawka","Little swing"], x:380,l:156,tilt:18,goal:[380,410],like:1},
+  {name:["Koniec huśtawki","End of the swing"], x:285,l:200,tilt:38,goal:[410,345],like:2},
+  {name:["Z powrotem","On the way back"], x:450,l:215,tilt:55,goal:[165,365],like:2},
+  {name:["Nad kamieniem","Over the rock"], x:310,l:220,tilt:56,goal:[560,330],blocks:[rock(455,340,54)],like:3},
+  {name:["Kamień po lewej","Rock on the left"], x:480,l:220,tilt:64,goal:[180,310],blocks:[rock(290,320,60)],like:3},
+  {name:["Drugi hak","The other hook"], x:185,other:420,l:190,tilt:45,goal:[595,345],like:4},
+  {name:["Hak po lewej","Hook on the left"], x:555,other:360,l:200,tilt:50,goal:[140,345],like:4},
+  {name:["Która lina?","Which rope?"], x:375,left:95,l:235,tilt:50,goal:[610,360],like:5},
+  {name:["Druga strona","The other side"], x:605,left:340,l:220,tilt:45,goal:[165,380],like:5},
+  {name:["Pierwsze odbicie","First bounce"], x:185,l:190,tilt:45,goal:[635,340],wide:1.3,blocks:[pad(400,405,200)],like:27},
+  {name:["Wyższe odbicie","Higher bounce"], x:205,l:195,tilt:-50,goal:[665,305],blocks:[pad(425,398,150)],like:27},
+  {name:["Powolny wagonik","Slow cart"], x:260,l:230,tilt:50,goal:[515,380],travel:35,rate:.6,like:7},
+  {name:["Szkło i dwa haki","Glass and two hooks"], x:180,other:395,l:215,tilt:65,goal:[592,228],glass:true,like:8},
+  {name:["Pierwszy magnes","First magnet"], x:195,l:215,tilt:50,goal:[550,325],magnets:[{x:450,y:60,dx:-90,dy:205,r:60}],like:9},
+  {name:["Mniejszy magnes","Smaller magnet"], x:160,l:205,tilt:-50,goal:[530,370],magnets:[{x:400,y:60,dx:-75,dy:180,r:48}],like:9},
+  {name:["Lekki wiatr","Light wind"], x:285,l:225,tilt:55,goal:[482,345],wind:-280,like:10},
+  {name:["Wiatr w plecy","Tailwind"], x:200,l:205,tilt:-52,goal:[575,400],wind:380,like:10},
+  {name:["Pierwsza belka","First beam"], x:310,l:225,tilt:60,goal:[608,385],wide:1.4,blocks:[shelf(485,272,70,"wood")],like:11},
+  {name:["Wielki przycisk","Big switch"], x:220,l:205,tilt:-45,goal:[635,365],wide:1.6,blocks:[shelf(415,400,190,"switch")],lid:true,like:12}
 ];
+// Kolejność na trasie. Rozdział pokazuje jedną nową rzecz, a kończy go plansza trudniejsza od pierwszej w następnym.
+const CHAPTERS = [
+  [1], [18,19,2,20],          // ciach, huśtawka
+  [21,3,22], [23,4,24],       // nad skałą, wybór haka
+  [25,26,5], [27,28,6],       // dwie liny, trampolina
+  [29,7], [8,30],             // wagonik w ruchu, szkło
+  [31,32,9], [33,10,34],      // magnes, wiatr
+  [35,11], [36,12],           // belka, przycisk
+  [16,13,14,15]               // dwie paczki, a potem to, co już znane, razem
+];
+const PATH = CHAPTERS.flat(), LAB = 17;
+const EARLY = CHAPTERS.slice(0,2).flat(); // wolniejsze huśtanie i pulsująca lina
+const PRACTICE = [1,18];                  // trafia prawie każde przecięcie
+const stepOf = n => PATH.indexOf(n)+1;
+const paceOf = n => EARLY.includes(n) ? .4 : .5;
 function setup(n,second=false) {
   const level=missions[n-1], m=second ? level.second : level;
   return {x:m.x,y:60,l:m.l,m,second,blocks:(m.blocks||[]).map(b=>({...b})),
@@ -341,10 +381,13 @@ function collide(p,b) {
   p.spin += (p.vx*ny-p.vy*nx)*.002;
   return vn < -42;
 }
+// Połowa szerokości kosza. Wagonik na kołach jest węższy, a kosz z `wide` szerszy.
+const rim = m => 73*(m.travel ? .8 : 1)*(m.wide||1);
+const stand = m => Math.max(85,rim(m)+12)+Math.abs(m.travel||0);
 function beacon(a) { return {x:a.x+a.dx,y:a.y+a.dy}; }
 function goal(s) {
-  const [x,y]=s.m.goal, travel=s.m.travel||0;
-  return {x:x+travel*Math.sin(1.55*s.time),y,vx:1.55*travel*Math.cos(1.55*s.time)};
+  const {goal:[x,y],travel=0,rate=1.55}=s.m;
+  return {x:x+travel*Math.sin(rate*s.time),y,vx:rate*travel*Math.cos(rate*s.time)};
 }
 function step(s,dt=DT) {
   const {p,m,c,ropes}=s;
@@ -370,7 +413,7 @@ function step(s,dt=DT) {
     if (b.kind==="rubber") s.rubber=true;
   }
   const mag=c.magnets[s.caught];
-  if (mag && distance(p,beacon(mag))<38) {
+  if (mag && distance(p,beacon(mag))<(mag.r||38)) {
     const a={...mag,l:distance(p,mag)};
     ropes.push(a);
     swing(p,a,0);
@@ -378,7 +421,7 @@ function step(s,dt=DT) {
     return;
   }
   const target=goal(s);
-  if (oldY<target.y-R && p.y>=target.y-R && Math.abs(p.x-target.x)<=(m.travel ? 40 : 55)) {
+  if (oldY<target.y-R && p.y>=target.y-R && Math.abs(p.x-target.x)<=Math.round(rim(m)-18)) {
     // Poduszka amortyzuje pionowy upadek, ale szkło nie znosi uderzeń w bok.
     s.broken=m.glass && (p.vy>435 || Math.abs(p.vx-target.vx)>115);
     const route=s.n===17 || (s.caught===c.magnets.length &&
@@ -395,8 +438,9 @@ const saved = KB.load();
 const hintsByLevel = {...saved.hints};
 let lang = saved.lang==="en" ? "en" : "pl", n, m, c, sim, key, moves, mistakes, hints, started;
 let ghost=[], trace=[], aiming=false, target=null, slow=false, drag=null, flash=null, swipe=null, paused=false;
-const done = new Set((Array.isArray(saved.done) ? saved.done : []).filter(i=>Number.isInteger(i)&&i>=1&&i<=16));
-const course = KidsCourse.track(saved,16,done);
+let beckon=-Infinity; // chwila, w której palec minął linę
+const done = new Set((Array.isArray(saved.done) ? saved.done : []).filter(i=>PATH.includes(i)));
+const course = KidsCourse.track(saved,PATH,done);
 const guard = KidsAdaptive.createConfidenceGuard();
 const tr = (pl,en) => lang==="pl" ? pl : en;
 const title = mission => mission.name[lang==="pl" ? 0 : 1];
@@ -407,16 +451,17 @@ function say(k,voice=true) {
   $("caption").textContent=LINES[lang][k];
   if (voice) KB.speak(LINES[lang][k],window.KIDS_STUDIO_CFG.lang);
 }
-function intro() { return c.second ? "second" : "m"+n+"_intro"; }
+const like = () => m.like||n;
+function intro() { return c.second ? "second" : "m"+like()+"_intro"; }
 function announceGoal() {
   const goal=intro();
   say(goal,KidsVoice.changedGoal(goal));
 }
 function ui() {
-  const live=sim.phase==="moving", lab=n===17;
+  const live=sim.phase==="moving", lab=n===LAB;
   document.documentElement.lang=lang;
   window.KIDS_STUDIO_CFG.lang=tr("pl-PL","en-US");
-  $("levels").textContent=n+"/17";
+  $("levels").textContent=lab ? "🛠️" : stepOf(n)+"/"+PATH.length;
   $("heading").textContent=$("banner").textContent=title(missions[n-1]);
   $("lang").textContent=lang.toUpperCase();
   $("hint").hidden=lab;
@@ -455,7 +500,8 @@ function loadLevel(i) {
   resetTrial();
   resize();
   persist();
-  log("level_start",{mode:n===17?"sandbox":"puzzle",scored:n!==17});
+  const practice=PRACTICE.includes(n);
+  log("level_start",n===LAB ? {mode:"sandbox",scored:false} : {mode:"puzzle",step:stepOf(n),scored:!practice,practice});
   announceGoal();
 }
 function finish() {
@@ -470,22 +516,22 @@ function finish() {
       announceGoal();
       return;
     }
-    if (n!==17) {
+    if (n!==LAB) {
       const used=KidsHints.finish(saved,n,hints,true);
       done.add(n);
       persist();
       KB.logLevel(n,true,mistakes,used,moves,(performance.now()-started)/1000);
-      KB.report(done.size,done.size===16);
+      KB.report(done.size,done.size===PATH.length);
       guard.recordWin();
     } else kidsCelebrate(false);
     const result=n===2 ? "inertia" : n===3 ? "up" : "win";
-    say(result,result!=="win" || n===16 || KidsVoice.praise());
+    say(result,result!=="win" || following()===LAB || KidsVoice.praise());
   } else {
     mistakes++;
     ghost=trace;
     trace=[];
     log("mistake",{reason:sim.broken?"glass":!sim.open?"lid":"trajectory",failed:true});
-    const ease=n!==17 && guard.recordMiss().bounceBack && !slow;
+    const ease=n!==LAB && guard.recordMiss().bounceBack && !slow;
     if (ease) slow=true;
     say(ease ? "easier" : sim.broken ? "broken" : !sim.open ? "closed" : "miss");
   }
@@ -506,7 +552,8 @@ function tick() {
   const {p,ropes,bounces,caught}=sim;
   const before=target!==null ? angle(ropes[0],p) : null;
   step(sim);
-  if (target!==null && (before-target)*(angle(ropes[0],p)-target)<=0) {
+  // Nożyczki tną zawsze w drodze do celu: to samo miejsce na łuku daje ten sam lot.
+  if (target!==null && (before-target)*(angle(ropes[0],p)-target)<=0 && p.vx*(m.goal[0]-ropes[0].x)>=0) {
     drag?.cancel();
     release(0,p,true);
   }
@@ -520,8 +567,9 @@ function tick() {
   if (!ropes.length && distance(trace.at(-1),p)>7) trace.push({x:p.x,y:p.y});
   if (sim.phase!=="moving") finish();
 }
+const following = () => course.next(n) ?? PATH[stepOf(n)] ?? LAB;
 $("run").onclick=()=>{
-  if (sim.phase==="win" && n!==17) loadLevel(course.next(n) ?? n+1);
+  if (sim.phase==="win" && n!==LAB) loadLevel(following());
   else { resetTrial(); announceGoal(); }
 };
 $("reset").onclick=()=>{
@@ -561,14 +609,14 @@ $("spring").onclick=()=>{
   say("tramp");
 };
 $("hint").onclick=()=>{
-  if (n===17) return;
+  if (n===LAB) return;
   if (hints>=MAX_HINTS) { log("hint_blocked",{hintsUsed:hints}); say("hint_done",KidsVoice.remind(LINES[lang].hint_done)); return; }
   hintsByLevel[n]=++hints;
   persist();
   log("hint",{hints});
-  const clue=["cut","arrow","up","hook","double","bounce","moving","soft","magnet","wind",
-    "bounce","bounce","magnet","moving","wind",c.second?"soft":"arrow"][n-1];
-  const second=n===1 || n===8 ? "arrow" : m.glass ? "soft" : n===15 ? "bounce" : "inertia";
+  const clue={1:"cut",2:"arrow",3:"up",4:"hook",5:"double",6:"bounce",7:"moving",8:"soft",9:"magnet",10:"wind",
+    11:"bounce",12:"bounce",13:"magnet",14:"moving",15:"wind",16:c.second?"soft":"arrow",27:"bounce"}[like()];
+  const second=[1,8].includes(like()) ? "arrow" : m.glass ? "soft" : n===15 ? "bounce" : "inertia";
   say(hints===1 ? clue : second);
   ui();
 };
@@ -591,19 +639,19 @@ $("levels").onclick=()=>{
   $("pickTitle").textContent=tr("Wybierz stację","Choose a station");
   $("close").textContent=tr("✕ Zamknij","✕ Close");
   $("picker").replaceChildren();
-  missions.forEach((v,j)=>{
-    const b=document.createElement("button");
-    b.textContent=j===16 ? title(v) : (j+1)+(done.has(j+1) ? " ✓" : "");
-    b.setAttribute("aria-label",(j+1)+" "+title(v));
-    if (j+1===n) b.className="selected";
-    b.onclick=()=>{ overlay("pickerOverlay",false); log("level_pick",{to:j+1}); loadLevel(j+1); };
+  for (const i of [...PATH,LAB]) {
+    const b=document.createElement("button"), name=title(missions[i-1]);
+    b.textContent=i===LAB ? name : stepOf(i)+(done.has(i) ? " ✓" : "");
+    b.setAttribute("aria-label",i===LAB ? name : stepOf(i)+" "+name);
+    if (i===n) b.className="selected";
+    b.onclick=()=>{ overlay("pickerOverlay",false); log("level_pick",{to:i}); loadLevel(i); };
     $("picker").append(b);
-  });
+  }
   overlay("pickerOverlay",true);
 };
 $("close").onclick=()=>overlay("pickerOverlay",false);
 const legend=[
-  ["1/17","level","Stacje","Stations"],["PL/EN","language","Język","Language"],["💡","hint","Podpowiedź","Hint"],
+  ["1/"+PATH.length,"level","Stacje","Stations"],["PL/EN","language","Język","Language"],["💡","hint","Podpowiedź","Hint"],
   ["↺","reset","Od nowa","Reset"],["?","help","Pomoc","Help"],
   ["✂️","scissors","Nożyczki","Scissors"],["☝️","cut","Ciach!","Snip!"],["− / +","rope","Lina","Rope"],
   ["＋🟣","tramp","Trampolina","Trampoline"],["➜","arrow","Prędkość","Speed"],["🛠️","m17_intro","Warsztat","Lab"],
@@ -681,7 +729,7 @@ function audioCue(kind) {
   }
 }
 
-let w,h,dpr,scale,ox,oy;
+let w,h,dpr,scale,ox,oy,view;
 function point(e) {
   const box=canvas.getBoundingClientRect();
   return {x:(e.clientX-box.left-ox)/scale,y:(e.clientY-box.top-oy)/scale};
@@ -695,8 +743,8 @@ function hitRope(from,to) {
   const count=Math.ceil(distance(from,to)/12) || 1;
   for (let j=0;j<=count;j++) {
     const p={x:from.x+(to.x-from.x)*j/count,y:from.y+(to.y-from.y)*j/count};
-    const i=sim.ropes.findIndex(a=>along(p,a,sim.p)<(n<=2?25:16)/scale);
-    if (i!==-1) return i;
+    const far=sim.ropes.map(a=>along(p,a,sim.p)), near=Math.min(...far);
+    if (near<26/scale) return far.indexOf(near);
   }
   return -1;
 }
@@ -711,7 +759,7 @@ canvas.addEventListener("pointerdown",ev=>{
   const a=sim.ropes[0];
   const hookChange=m.other && distance(start,otherHook())<=radius;
   const padIndex=c.blocks.findIndex(b=>Math.abs(start.x-b.x)<=b.w/2 && Math.abs(start.y-b.y-10)<radius);
-  const object=n!==17 ? null : distance(start,c)<radius ? c :
+  const object=n!==LAB ? null : distance(start,c)<radius ? c :
     distance(start,c.magnets[0])<radius ? c.magnets[0] : c.blocks[padIndex];
   const mode=hookChange ? "hook" : object ? "move" : aiming ? "aim" : "cut";
   if (mode==="cut" && (!a || sim.phase!=="moving")) return;
@@ -747,6 +795,7 @@ canvas.addEventListener("pointerdown",ev=>{
         const i=swipe.hit;
         swipe=null;
         if (i!==-1) release(i,p);
+        else { audioCue("swish"); beckon=performance.now(); }
       } else if (mode==="aim") {
         const t=angle(a,p);
         if (Math.abs(t)<=amplitude(a,sim.p) && Math.abs(distance(a,p)-a.l)<radius) {
@@ -878,15 +927,34 @@ function background() {
   }
   g=ctx;
 }
+// Kadr obejmuje haki, całe wychylenie, przeszkody i kosze. W wolnej pracowni widać wszystko.
+function frameOf() {
+  if (n===LAB) return [0,760];
+  const at=[], add=(x,half)=>at.push(x-half,x+half);
+  for (const part of [missions[n-1],missions[n-1].second]) {
+    if (!part) continue;
+    const reach=part.l*Math.sin(Math.abs(part.tilt)*DEG)+36;
+    for (const x of [part.x,part.other]) if (x) add(x,Math.max(reach,52));
+    if (part.left) add(part.left,52);
+    for (const b of part.blocks||[]) add(b.x,b.w/2+8);
+    for (const a of part.magnets||[]) add(a.x,52);
+    add(part.goal[0],stand(part)+10);
+  }
+  const left=Math.min(...at), right=Math.max(...at), spare=Math.max(0,330-(right-left))/2;
+  return [left-spare,right+spare];
+}
 function resize() {
   drag?.cancel();
   dpr=Math.min(devicePixelRatio||1,2);
   w=canvas.clientWidth;h=canvas.clientHeight;
   canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
-  const span=n===1 ? 330 : n===2 ? 550 : 760;
+  const [left,right]=view=frameOf(), span=right-left;
   const top=$("banner").offsetHeight ? h*.04+$("banner").offsetHeight+4 : 0;
   scale=Math.min(w/span,(h-top)/516);
-  ox=w/2-(n===2?355:380)*scale;
+  ox=w/2-(left+right)/2*scale;
+  // W poziomie lewy górny róg zajmuje strzałka launchera: haki odsuwają się od niej, ile się da.
+  const hooks=Math.min(...[m.x,m.left,m.other].filter(Boolean))-20;
+  if (!top) ox+=clamp(66-ox-hooks*scale,0,Math.max(0,w-ox-right*scale));
   oy=(h+top)/2-258*scale;
   background();
 }
@@ -919,7 +987,7 @@ function hook(a,magnet=false,highlight=false) {
   });
 }
 function rope(a,p) {
-  const weight=n<=2 ? 1.65 : 1.25;
+  const weight=EARLY.includes(n) ? 1.65 : 1.25;
   for (const [col,width,dash] of [["#582a19",10,[]],["#dd9344",6,[]],["#ffdd88",4,[3,7]]]) {
     g.beginPath();g.moveTo(a.x,a.y);
     g.lineTo(p.x,p.y);
@@ -960,7 +1028,7 @@ function parcel(p,type=m) {
 }
 function cart(type,active,delivered) {
   const {x,y}=active ? goal(sim) : {x:type.goal[0],y:type.goal[1]};
-  const span=Math.abs(type.travel||0);
+  const r=rim(type), k=r/73, half=stand(type);
   place(type.goal[0],y,()=>{
     const base=78, bottom=(h-oy)/scale-y+10;
     for (let j=0;j<5;j++) {
@@ -972,29 +1040,28 @@ function cart(type,active,delivered) {
         box(k*54-8,top,16,108,2,"#ad6e3c","#693f2d",3);
       }
     }
-    beam(-85-span,73,170+span*2,19);
-    box(-90-span,65,180+span*2,10,3,"#a4bac4","#394651",3);
+    beam(-half,73,half*2,19);
+    box(-half-5,65,half*2+10,10,3,"#a4bac4","#394651",3);
   });
   place(x,y,()=>{
-    if (type.travel) g.scale(.8,1);
-    for (const i of [-41,41]) {
+    for (const i of [-41*k,41*k]) {
       oval(i,51,17,17,"#334152","#252937",3);
       oval(i,51,11,11,"#748995","#b3ccd1",2);
       bolt(i,51);
     }
-    box(-65,31,130,13,5,"#75362a","#512d25",3);
-    oval(0,0,69,11,"#712d20","#872414",4);
-    if (type.glass) oval(0,-4,62,15,grad(-20,30,"#fff","#9be0ff"),"#176197",3);
+    box(-65*k,31,130*k,13,5,"#75362a","#512d25",3);
+    oval(0,0,69*k,11,"#712d20","#872414",4);
+    if (type.glass) oval(0,-4,62*k,15,grad(-20,30,"#fff","#9be0ff"),"#176197",3);
     if (delivered) parcel({x:0,y:-11,rot:0},type);
-    path([-68,0,68,0,57,41,-57,41],type.glass ? grad(0,41,"#39bffe","#1368aa") : grad(0,41,"#ff6a42","#df3026","#b72923"),"#84271d",3);
-    box(-73,-6,146,12,5,"#ffcf38","#9f471c",3);
-    line(-57,32,57,32,"#ffb726",5);
-    for (let j of [-51,51]) bolt(j,17,4);
+    path([-68*k,0,68*k,0,57*k,41,-57*k,41],type.glass ? grad(0,41,"#39bffe","#1368aa") : grad(0,41,"#ff6a42","#df3026","#b72923"),"#84271d",3);
+    box(-r,-6,r*2,12,5,"#ffcf38","#9f471c",3);
+    line(-57*k,32,57*k,32,"#ffb726",5);
+    for (let j of [-51*k,51*k]) bolt(j,17,4);
     box(-20,6,40,25,3,"#fff3d4","#833828",2);
     path([-19,8,0,21,19,8],null,"#ba5334",2.5);
     oval(0,20,3,3,"#d63a26");
     if (type.lid && !sim.open) {
-      box(-72,-21,144,18,6,"#187661","#104838",3);
+      box(1-r,-21,r*2-2,18,6,"#187661","#104838",3);
       star(0,-15,18);
     }
   });
@@ -1069,7 +1136,7 @@ function trail(points,ghosted) {
   g.setLineDash([]);
 }
 function flag(now) {
-  place(650,50,()=>{
+  place(view[1]-110,50,()=>{
     line(0,0,0,80,"#49393b",6);
     bolt(0,0,6);
     g.scale(Math.sign(m.wind),1);
@@ -1093,11 +1160,11 @@ function scene(now) {
     line(x-1,-oy/scale-5,x-1,22,"#ba7946",4);
   }
   beam(xMin,12,xMax-xMin,26);
-  for (const v of handles) hook(v,!!v.dy,n===17 || !!m.other);
+  for (const v of handles) hook(v,!!v.dy,n===LAB || !!m.other);
   for (const mag of c.magnets.slice(sim.caught)) {
     const b=beacon(mag);
     g.setLineDash([5,12]);line(mag.x,mag.y,b.x,b.y,"#178087",5);g.setLineDash([]);
-    ring(b.x,b.y,35+pulse,"#169c9b");
+    ring(b.x,b.y,(mag.r||38)-3+pulse,"#169c9b");
     oval(b.x,b.y,8,8,"#4eeadd","#127576",3);
   }
   if (m.wind) flag(now);
@@ -1106,8 +1173,8 @@ function scene(now) {
   for (const b of c.blocks) obstacle(b);
   trail(ghost,true);trail(trace,false);
   for (const v of ropes) rope(v,p);
-  if (n<=2 && a) {
-    const x=(a.x+p.x)/2, y=(a.y+p.y)/2;
+  if (EARLY.includes(n) || now-beckon<900) for (const v of ropes) {
+    const x=(v.x+p.x)/2, y=(v.y+p.y)/2;
     ring(x,y,(21+pulse)/scale,"#fdac0a");
     for (const k of [-1,1]) {
       const dx=k*(31+pulse)/scale;
@@ -1144,7 +1211,7 @@ function scene(now) {
 let lastTime=0, accumulator=0;
 function frame(now) {
   if (!paused && !aiming && !document.hidden && sim.phase==="moving" && !(drag && (!swipe || swipe.hit>=0))) {
-    accumulator+=clamp((now-lastTime)/1000,0,.06)*(slow ? .26 : n===2 ? .4 : .50);
+    accumulator+=clamp((now-lastTime)/1000,0,.06)*(slow ? .26 : paceOf(n));
     while (accumulator>=DT && sim.phase==="moving") {
       tick();
       accumulator-=DT;
@@ -1154,7 +1221,7 @@ function frame(now) {
   if (!paused && w && h) scene(now);
   requestAnimationFrame(frame);
 }
-loadLevel(course.gap ?? (Number.isInteger(saved.level) && missions[saved.level-1] ? saved.level : 1));
+loadLevel(course.gap ?? (missions[saved.level-1] ? saved.level : PATH[0]));
 new ResizeObserver(()=>{
   if (w!==canvas.clientWidth || h!==canvas.clientHeight) resize();
 }).observe(canvas);

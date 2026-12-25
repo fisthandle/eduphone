@@ -18,7 +18,7 @@ const NAMES = {
 };
 // Pierwsza plansza rozdziału zapowiada nową zasadę.
 const TOLD = {
-  1:"Znajdź czaszkę pod piaskiem.", 11:"Folię można odwrócić na drugą stronę.", 25:"Folię można też obrócić.", 39:"Ta karta zostaje na sznurku.",
+  1:"Znajdź czaszkę pod piaskiem.", 12:"Folię można odwrócić na drugą stronę.", 25:"Folię można też obrócić.", 39:"Ta karta zostaje na sznurku.",
   55:"Czyja to kość? Znajdź czaszkę.", 71:"Szkielet może leżeć na boku.", 85:"Znajdź dwie czaszki."
 };
 
@@ -32,7 +32,7 @@ function lay({kind,flip,turn,row,col},[r,c]) {
   for (let i=0;i<turn;i++) [x,y] = [-y,x];
   return (row+down/2+y-.5)*N+col+across/2+x-.5;
 }
-const CHAPTERS = JSON.parse(JSON.stringify(vm.runInNewContext(fs.existsSync(GAME) ? fs.readFileSync(new URL("boards.js",GAME),"utf8")+";CHAPTERS" : "[]")));
+const {CHAPTERS,PATH} = JSON.parse(JSON.stringify(vm.runInNewContext(fs.existsSync(GAME) ? fs.readFileSync(new URL("boards.js",GAME),"utf8")+";({CHAPTERS,PATH})" : "({CHAPTERS:[],PATH:[]})")));
 const BOARDS = CHAPTERS.flatMap((rows,i) => rows.map(text => ({text,chapter:i+1}))).map(({text,chapter},i) => {
   const [head,bones,cards] = text.split(" ");
   const sites = bones.split("+").map(bone => {
@@ -99,6 +99,9 @@ function strategies(pick) {
 }
 
 function boardsAreSound(casts,assert) {
+  // Droga zawiera każdą planszę raz i idzie rozdziałami, a rozdział o odwracaniu i o obracaniu zaczyna się od tego ruchu.
+  assert([...PATH].sort((a,b) => a-b).join()===BOARDS.map(b => b.id).join() && PATH.every((id,i) => BOARDS[id-1].chapter===BOARDS[i].chapter),"Droga gubi planszę albo miesza rozdziały");
+  assert(BOARDS[PATH[10]-1].sites[0].flip===1 && BOARDS[PATH[24]-1].sites[0].turn>0,"Rozdział nie zaczyna się od ruchu, którego uczy");
   assert(CHAPTERS.map(rows => rows.length).join()==="10,14,14,16,16,14,14,12","Trasa zgubiła planszę: "+CHAPTERS.map(rows => rows.length));
   assert(new Set(BOARDS.map(b => b.text)).size===BOARDS.length,"Dwie plansze są takie same");
   const views = new Map();
@@ -430,7 +433,7 @@ export async function bonesFlow(browser,{games,attachKidsEnv,startGame,goNext,as
       let heard = 0;
       for (const [k,id] of ids.entries()) {
         const board = BOARDS[id-1], info = g.actions("level_start").at(-1), practice = id>1 && id<6;
-        assert(info.level===id && info.scored===!practice && info.practice===practice && info.chapter===board.chapter,"Zły opis planszy "+id+": "+JSON.stringify(info));
+        assert(info.level===id && info.step===PATH.indexOf(id)+1 && info.scored===!practice && info.practice===practice && info.chapter===board.chapter,"Zły opis planszy "+id+": "+JSON.stringify(info));
         const start = g.said(heard);
         assert(start.length<=1 && start.every(text => Object.values(lines[lang]).includes(text)) && (k || start.length),"Zapowiedź planszy "+id+": "+start);
         if (TOLD[id] && lang==="pl") assert(start[0]===TOLD[id],"Plansza "+id+" zapowiada: "+start);
@@ -479,7 +482,7 @@ export async function bonesFlow(browser,{games,attachKidsEnv,startGame,goNext,as
       const cells = casts ?? await measure(g.page), id = 12, board = BOARDS[id-1], [site] = board.sites;
       const mine = cells[site.kind].filter(c => c.ink>.004).map(c => lay(site,c.cell)), bony = cells[site.kind].filter(c => c.ink>.08).map(c => lay(site,c.cell));
       const bone = bony.find(f => f!==site.start && f!==site.skull), soil = FIELDS.find(f => !mine.includes(f));
-      assert(await g.level()===id,"Zapis z brakami nie otwiera planszy "+id);
+      assert(await g.level()===id && await g.page.textContent("#lvlLabel")===String(PATH.indexOf(id)+1),"Zapis z brakami nie otwiera planszy "+id+" albo na ekranie jest jej numer zamiast kroku");
 
       // Folia: poza stołem leży tam, gdzie ją położono, a przerwany gest niczego nie zmienia.
       let view = await g.look();
@@ -795,7 +798,7 @@ export async function bonesFlow(browser,{games,attachKidsEnv,startGame,goNext,as
   async function menus() {
     const ctx = await phone(360,740);
     try {
-      const g = await open(ctx,{state:{done:[1,2,3],level:4}}), {page,events} = g, lines = await page.evaluate(() => LINES);
+      const g = await open(ctx,{state:{done:[1,2,3,11],level:4}}), {page,events} = g, lines = await page.evaluate(() => LINES);
       await g.tap("#lvlLabel");
       const seen = [];
       for (let i=0;i<CHAPTERS.length;i++) {
@@ -807,7 +810,7 @@ export async function bonesFlow(browser,{games,attachKidsEnv,startGame,goNext,as
         seen.push(...buttons);
         if (i<CHAPTERS.length-1) await g.tap("#more");
       }
-      assert(seen.map(b => b.id).join()===BOARDS.map(b => b.id).join() && seen.filter(b => b.won).map(b => b.id).join()==="1,2,3" && await page.isDisabled("#more"),"Lista nie pokazuje wszystkich plansz");
+      assert(seen.map(b => b.id).join()===BOARDS.map(b => b.id).join() && seen.filter(b => b.won).map(b => b.id).join()==="1,2,3,12" && await page.isDisabled("#more"),"Lista nie pokazuje wszystkich plansz");
       await g.tap("#levels button:nth-child(5)");
       assert(await g.level()===103 && await page.isHidden("#picker") && events.speaks.at(-1).text===TOLD[85],"Wybór planszy 103: "+await g.level());
       await g.tap("#btnLang");
@@ -865,8 +868,8 @@ export async function bonesFlow(browser,{games,attachKidsEnv,startGame,goNext,as
     }
   }
 
-  const all = process.env.BONES_ALL==="1", numbers = BOARDS.map(b => b.id), first = numbers.filter(id => id===1 || BOARDS[id-2].chapter!==BOARDS[id-1].chapter);
-  const chosen = all ? numbers : [...new Set([1,2,...CHAPTERS.flatMap((rows,i) => [first[i],first[i]+(rows.length>>1),first[i]+rows.length-1])])];
+  const all = process.env.BONES_ALL==="1", starts = PATH.flatMap((id,i) => i && BOARDS[id-1].chapter===BOARDS[PATH[i-1]-1].chapter ? [] : [i]);
+  const chosen = all ? PATH : [...new Set([0,1,...CHAPTERS.flatMap((rows,i) => [0,rows.length>>1,rows.length-1].map(n => starts[i]+n))])].map(at => PATH[at]);
   const lanes = all ? 6 : 3, screens = [[411,840],[840,385],[360,740]];
   const parts = {model,pits,bulb,tempo,museum,menus};
   for (let i=0;i<lanes;i++) parts["route"+i] = () => route(chosen.filter((_,k) => all ? Math.floor(k*lanes/chosen.length)===i : k%lanes===i),screens[i%3],i%3===1 ? "en" : "pl");

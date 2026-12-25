@@ -199,24 +199,20 @@
     border: none; border-radius: 18px; padding: 11px 14px; font-size: 17px; font-weight: 900;
     background: #2D88D8; color: #fff; box-shadow: 0 4px 0 #1B5A94; white-space: nowrap; cursor: pointer;
   }
-  .picker-grid {
-    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; width: 100%;
-  }
+  #pickerOverlay .modal-card { overflow: hidden; }
+  .picker-grid { display: grid; gap: 9px 14px; width: 100%; min-height: 0; overflow-y: auto; padding: 4px; }
+  .chapter { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 6px; }
+  .chapter div { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 3px; }
+  .p-art { position: relative; display: grid; place-items: center; height: 44px; font-size: 21px; white-space: nowrap; letter-spacing: -4px; }
+  .p-art canvas { max-width: 44px; max-height: 44px; }
+  .p-art b { position: absolute; left: 0; top: 0; font-size: 15px; }
   .p-btn {
-    border: 3px solid #DFD0B5; border-radius: 14px; background: #FFFDF8;
-    padding: 8px 3px; font-size: 16px; font-weight: 900; color: #2B2418;
-    display: flex; flex-direction: column; align-items: center; gap: 1px; cursor: pointer;
+    border: 3px solid #DFD0B5; border-radius: 13px; background: #FFFDF8;
+    padding: 0; min-width: 0; font-size: 17px; line-height: 1; font-weight: 900; color: #2B2418; cursor: pointer;
   }
   .p-btn.done { background: #DDF5E6; border-color: #43B047; }
+  .p-btn.done::after { content: "⭐"; display: block; font-size: 11px; }
   .p-btn.cur { border-color: #D98218; outline: 3px solid #FBD000; }
-  .p-head { grid-column: 1/-1; text-align: left; font-size: 17px; font-weight: 900; color: #4A3820; }
-  .p-art { height: 42px; width: 28px; background: center/contain no-repeat; }
-  .p-art.lantern { background-image: url(lantern.svg); }
-  .p-art.tree { background-image: url(tree.svg); }
-  .p-art.fridge { background: url(fridge.svg) 66.67% 0/400% 100%; }
-  .p-art.bell { width: 42px; background: url(bell.svg) -280px -21px/350px 168px; }
-  .p-art.deskfan { width: 23px; background: url(fan.svg) -46px 0/71px 42px, url(fan.svg) -25.500px 0/71px 42px, url(fan.svg) 0 0/71px 42px; }
-  .p-sub { font-size: 10px; font-weight: 800; color: #6B5742; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   @media (max-width: 380px) and (orientation: portrait) {
     .app { padding: 6px; gap: 5px; }
@@ -260,7 +256,6 @@
     .overlay { padding: 8px 14px 8px 70px; }
     .modal-card { max-width: 680px; padding: 10px 14px; gap: 6px; }
     .v-legend { grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); }
-    .picker-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
   }
   button, .v-item { min-height: 44px; }
   .hud button, .say-btn { min-width: 44px; flex-shrink: 0; }
@@ -302,7 +297,7 @@
     .controls { justify-content: center; overflow: visible; }
     .say-bar { padding: 3px 6px; }
     .t-lbl { font-size: 10px; }
-    .picker-grid { grid-template-columns: repeat(6,minmax(0,1fr)); }
+    .picker-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 </style>
 </head>
@@ -544,7 +539,8 @@ const preset = {
   "┌":["bend",1], "┐":["bend",2], "└":["bend",0], "┘":["bend",3],
   "├":["tee",0], "┬":["tee",1], "┤":["tee",2], "┴":["tee",3], "│":["wire",1], "─":["wire",0],
   B:["battery",0], "↓":["battery",1], "←":["battery",2], "↑":["battery",3],
-  L:["bulb",0], D:["buzzer",0], W:["fan",0], S:["switch",0], s:["switch",1], O:["switch",0], o:["switch",1],
+  L:["bulb",0], K:["kitchen",0], k:["kitchen",1], M:["bedroom",0], m:["bedroom",1], G:["garden",0], D:["buzzer",0], W:["fan",0],
+  S:["switch",0], s:["switch",1], O:["switch",0], o:["switch",1], "<":["spdt",0], ">":["spdt",2],
   C:["copper",0], c:["copper",1], F:["foil",0], f:["foil",1], P:["pencil",0], p:["pencil",1], X:["wood",0], R:["rubber",0]
 };
 const LEVELS = [
@@ -566,22 +562,22 @@ const LEVELS = [
   ["Panel domu","Home panel","final",{...kit,wire:4,tee:4,battery:2,...rooms,garden:2}],
   ["Wolny warsztat 🛠️","Free workshop 🛠️","sandbox",
     Object.fromEntries([...Object.keys(splitKit),"bulb","switch","spdt","buzzer","fan",...Object.keys(materials)].map(k=>[k,Infinity]))],
-  ...REPAIRS.map(([place,rows,missing,tray],i) => {
-    const nr = " "+REPAIRS.slice(0,i+1).filter(row => row[0]===place).length, stock = {};
+  ...REPAIRS.map(([what,rows,missing,tray]) => {
+    const stock = {};
     for (const ch of tray) stock[preset[ch][0]] = (stock[preset[ch][0]] || 0)+1;
-    return [names[place][0]+nr,names[place][1]+nr,"fix",stock,rows.split("/"),place,missing];
+    return what in PLACES ? [...names[what],"fix",stock,rows.split("/"),missing,what] : ["","",what,stock,rows.split("/"),missing];
   })
-].map(([labelPl,labelEn,goal,stock,layout,place,missing],i) => {
+].map(([labelPl,labelEn,goal,stock,layout,missing,place],i,all) => {
   const size = i>=13 ? 6 : 5;
-  const free = i>=5 && !place;
-  return { id:i+1,labelPl,labelEn,goal,stock,layout,free,place,missing,teach:i<2 || i===17,
+  const free = !layout || goal==="house";
+  // Nazwa, polecenie i wskazówki należą do celu, więc nowa plansza bierze je z pierwszej, która go ma.
+  const like = labelPl ? i : all.findIndex(row => row[2]===goal);
+  return { id:i+1,labelPl:all[like][0],labelEn:all[like][1],goal,stock,layout,free,place,missing,like,
     cols:free ? size : layout[0].length, rows:free ? size : layout.length };
 });
-// Naprawy stoją na trasie po 5. planszy, a w tablicy na końcu, bo zapis i dziennik pamiętają numery.
-const ROUTE = [...LEVELS.slice(0,5),...LEVELS.slice(17),...LEVELS.slice(5,17)];
+// Na końcu trasy stoi wolny warsztat (17).
+const ROUTE = [...CHAPTERS.flatMap(([,ids]) => ids),17].map(id => LEVELS[id-1]);
 const stepOf = lv => ROUTE.indexOf(lv)+1;
-// Rozdziały na liście plansz: od której planszy trasy się zaczynają.
-const CHAPTERS = { 0:["🔋 Początek","🔋 Start"], 5:["🔧 Naprawy","🔧 Repairs"], [ROUTE.length-12]:["🏠 Duży warsztat","🏠 Big workshop"] };
 
 function solveMNA(numNodes, edges, spdts) {
   // Collect active voltage sources (intact batteries)
@@ -754,12 +750,12 @@ let lang = store.lang;
 window.KIDS_STUDIO_CFG.lang = lang === "en" ? "en-US" : "pl-PL";
 let levelIdx = course.gap ? idxOf(course.gap) : store.levelIdx;
 let board, level, selectedTool, rotation, stock, sim, edges, fanAngles;
-let moves, mistakes, hintsUsed, missionDone, missionStartMs, seen, tested, lastSayText;
+let practice, moves, mistakes, hintsUsed, missionDone, missionStartMs, seen, tested, lastSayText;
 let overheatActive, hotSince, hintUntil, hintAt, bumped, bumpUntil, drag, readySince, flowPhase = 0;
 const $ = id => document.getElementById(id);
 const tr = (pl,en) => lang === "en" ? en : pl;
 const label = key => tr(...names[key]);
-const goalKey = () => level.place || "m" + level.id;
+const goalKey = () => level.place || "m" + (level.like + 1);
 const directions = [[0,-1],[1,0],[0,1],[-1,0]];
 const isLever = p => p.kind === "switch" || p.kind === "spdt";
 const isWire = p => ["wire","bend","tee"].includes(p.kind);
@@ -961,8 +957,9 @@ function loadLevel(idx) {
   fanAngles=[];
   missionDone=false;
   missionStartMs=Date.now();
-  // Jedną albo dwie dziury zapełnia też zgadywanie, więc takie naprawy uczą, ale nie liczą się do opanowania.
-  const practice=level.place!==undefined && level.missing.length<3;
+  // Mniej niż trzy dziury albo cztery części ustawi też zgadywanie, więc taka plansza uczy i zaprasza palec,
+  // ale nie liczy się do opanowania.
+  practice=!level.free && (level.layout.join("").split(".").length<4 || Object.values(level.stock).reduce((a,b)=>a+b,0)<4);
   KB.logAction("level_start",{level:level.id,step:stepOf(level),mode:level.goal,
     scored:level.goal!=="sandbox" && !practice,practice});
   hintsUsed=store.hints[level.id] || 0;
@@ -972,7 +969,9 @@ function loadLevel(idx) {
   updateTransform();
   refresh();
   persist();
-  sayKey(goalKey(), level.place ? KidsVoice.introduce(level.place,level.id) : KidsVoice.changedGoal(level.id));
+  // Zdanie słychać na dwóch pierwszych planszach z tym celem, a na stole także wtedy, gdy cel się zmienił.
+  const early=KidsVoice.introduce(goalKey(),level.id), changed=!level.place && KidsVoice.changedGoal(goalKey());
+  sayKey(goalKey(),early || changed);
 }
 function finishMission() {
   missionDone=true;
@@ -1179,10 +1178,11 @@ function select(kind) {
   syncUi();
 }
 // Zbadana próbka czeka na koniec kolejki, żeby samo dotykanie pokazało każdy wynik.
+// W awarii przy pustym pasku zostaje zdejmowanie, bo coś jest tam niepotrzebne.
 function nextTool() {
   if (stock[selectedTool]) return;
   const left=Object.keys(stock).filter(k=>stock[k]);
-  selectedTool=left.find(k=>!(k in outcomes)) || left[0] || null;
+  selectedTool=left.find(k=>!(k in outcomes)) || left[0] || (level.goal==="repair" ? "remove" : null);
   rotation=0;
 }
 // Po pełnym obrocie wskakuje następna część: z paska albo luźna z innego gniazda.
@@ -1192,7 +1192,7 @@ function turn(i) {
   p.rot=(p.rot+1)%4;
   p.ports=p.ports.map(d=>(d+1)%4);
   p.turns++;
-  if (!["light","torch","fix"].includes(level.goal) || p.turns<(["bend","tee","battery"].includes(p.kind) ? 4 : 2)) return;
+  if (level.free || p.turns<(["bend","tee","battery","spdt"].includes(p.kind) ? 4 : 2)) return;
   for (const kind of [...kinds.slice(at+1),...kinds.slice(0,at)]) {
     const other=board.findIndex((q,j)=>q?.kind===kind && !q.fixed && q.ports.some(d=>loose(j,d)));
     if (stock[kind]) stock[kind]--;
@@ -1397,7 +1397,7 @@ function syncUi() {
     const b=$("tool_"+k);
     const active=k===selectedTool;
     b.classList.toggle("sel",active);
-    b.classList.toggle("pulse",active && level.teach && !moves);
+    b.classList.toggle("pulse",active && practice && !moves);
     if (k in stock) b.querySelector(".t-art").replaceChildren(...art(k,active ? rotation : 0));
     b.querySelector(".qty").textContent=k in outcomes ? ["🌑","🌗","☀️"][outcomes[k]] :
       Number.isFinite(stock[k]) ? stock[k] : "";
@@ -1425,8 +1425,8 @@ function giveHint() {
     ["🔥 → ⚡","🍳 · 🌙 · 💡"],["0 1 · 1 0","⇆ ═ ⇆"],["💡 ☀️ · 🌀 · 💡 ☀️","┬ ┬ · ┴ ┴"],
     ["🍳 3 V · 🌙 3 V","🌻 + 🌻 = 6 V"]
   ];
-  if (level.place) hintAt=weakSpot();
-  else $("say").textContent=clues[levelIdx][hintsUsed-1];
+  if (level.missing) hintAt=weakSpot();
+  else $("say").textContent=clues[level.like][hintsUsed-1];
   syncUi();
 }
 // Część, której brakuje w dziurze numer `i` (planszę czytamy rzędami); null, gdy dziura ma zostać pusta.
@@ -1440,21 +1440,22 @@ const isRight = i => {
 };
 // Czy naprawa zadziała, gdy tylko w dziurze `i` stanie część z wzoru, a włączniki będą wciśnięte?
 function cures(i) {
-  const now=[board,sim];
+  const now=[board,sim,seen,tested,mask];
   board=board.map(p=>p && {...p,burnt:false,tripped:false});
   board[i]=wanted(i);
   const net=network();
   sim=net.solve(-1);
-  const works=evaluateGoal(net);
-  [board,sim]=now;
+  tested=0;
+  const works=evaluateGoal(net) || !!tested; // przy kluczach wystarczy dobry obwód, choćby niesprawdzony do końca
+  [board,sim,seen,tested,mask]=now;
   return works;
 }
 // Co wskazać: jedyną część, która psuje obwód (także inny niż wzór), pustą dziurę, inną część,
-// a gdy wszystko leży dobrze, to co się przepaliło albo włącznik.
+// a gdy wszystko leży dobrze, to co się przepaliło, włącznik albo baterię, bo wiatr ma zawiać w obie strony.
 function weakSpot() {
   const wrong=board.flatMap((p,i)=>socket(i) && !p?.fixed && !isRight(i) ? [i] : []);
   return wrong.find(cures) ?? wrong.find(i=>!board[i]) ?? wrong[0] ??
-    board.findIndex(p=>p && (p.burnt || p.tripped || isLever(p) && !p.on));
+    board.findIndex(p=>p && (p.burnt || p.tripped || isLever(p) && !p.on || level.goal==="wind" && p.kind==="battery"));
 }
 function buildHelpLegend() {
   const host=$("helpLegend");
@@ -1488,34 +1489,32 @@ function closeHelp() {
   KB.logAction("intro_close",{level:level.id});
   updateBuzzerAudio();
 }
+function pickButton(lv) {
+  const b=document.createElement("button");
+  b.className="p-btn"+(store.done.includes(lv.id) ? " done" : "")+(lv===level ? " cur" : "");
+  b.textContent=stepOf(lv);
+  b.setAttribute("aria-label",stepOf(lv)+" "+tr(lv.labelPl,lv.labelEn));
+  b.onclick=()=>{
+    $("pickerOverlay").classList.remove("show");
+    KB.logAction("level_pick",{level:lv.id});
+    loadLevel(LEVELS.indexOf(lv));
+  };
+  return b;
+}
 function openPicker() {
   drag?.cancel();
   silenceBuzzer();
-  const grid = document.getElementById("pickerGrid");
-  grid.innerHTML = "";
-  ROUTE.forEach((lv, i) => {
-    if (CHAPTERS[i]) {
-      const head = document.createElement("div");
-      head.className = "p-head";
-      head.textContent = tr(...CHAPTERS[i]);
-      grid.appendChild(head);
-    }
-    const b = document.createElement("button");
-    const done = store.done.includes(lv.id);
-    b.className = "p-btn" + (done ? " done" : "") + (lv === level ? " cur" : "");
-    const ico = lv.goal === "sandbox" ? "🛠️" : (done ? "⭐" : "▶");
-    const shortLbl = (lang === "en" ? lv.labelEn : lv.labelPl).replace(/[!🛠️]/g, "").trim();
-    b.innerHTML = `<span>${i + 1} ${ico}</span>` + (lv.place ? `<span class="p-art ${lv.place}"></span>` : `<span class="p-sub">${shortLbl}</span>`);
-    b.setAttribute("aria-label", (i + 1) + " " + shortLbl);
-    b.onclick = () => {
-      document.getElementById("pickerOverlay").classList.remove("show");
-      KB.logAction("level_pick", { level: lv.id });
-      loadLevel(LEVELS.indexOf(lv));
-    };
-    grid.appendChild(b);
-  });
-  document.getElementById("pickerOverlay").classList.add("show");
-  grid.querySelector(".cur").scrollIntoView({ block: "center" });
+  $("pickerGrid").replaceChildren(...[...CHAPTERS,["🛠️",[17]]].map(([picture,ids])=>{
+    const row=document.createElement("div"), sign=document.createElement("span"), list=document.createElement("div");
+    row.className="chapter";
+    sign.className="p-art";
+    sign.append(...picture in names ? art(picture,0) : [picture]);
+    list.append(...ids.map(id=>pickButton(LEVELS[id-1])));
+    row.append(sign,list);
+    return row;
+  }));
+  $("pickerOverlay").classList.add("show");
+  $("pickerGrid").querySelector(".cur").scrollIntoView({block:"center"});
 }
 const canvas=$("scene");
 let ctx=canvas.getContext("2d");
@@ -2048,10 +2047,11 @@ function loose(i,d) {
   const [dx,dy]=directions[d], x=i%level.cols+dx;
   return x<0 || x>=level.cols || !board[i+dx+dy*level.cols]?.ports.includes((d+2)%4);
 }
-// Klucz wpięty z obu stron przełącza prąd, a luźny dopiero się obraca.
+// Klucz wpięty ze wszystkich stron przełącza prąd, a luźny dopiero się obraca. W wolnym warsztacie
+// przełącznik schodowy działa też na jednej drodze.
 function plugged(i) {
-  const [com,...rest]=board[i].ports;
-  return !loose(i,com) && rest.some(d=>!loose(i,d));
+  const [com,...rest]=board[i].ports, wired=d=>!loose(i,d);
+  return wired(com) && (level.goal==="sandbox" ? rest.some(wired) : rest.every(wired));
 }
 function drawPart(i,t,hot) {
   const p=board[i], current=amps(sim,p);
@@ -2097,10 +2097,11 @@ function drawScene(now) {
     ctx.translate(100*(i%level.cols)+50,100*Math.floor(i/level.cols)+50);
     if (i===bumped && bumpUntil-now>1300) ctx.translate(4*Math.sin(now/12),0);
     // W naprawie podpowiedź świeci, aż dziura będzie dobra; druga pokazuje też cień właściwej części.
-    const mine=i===hintAt && (p?.fixed ? p.burnt || p.tripped || isLever(p) && !p.on : !isRight(i));
-    const hint=mine || !level.place && now<hintUntil && (p ? faultPath.has(p) || p.burnt || p.tripped ||
-      p.ports.some(d=>loose(i,d)) || (isLever(p) && tested) : !level.free);
-    const teach=level.teach && !missionDone && (!p || (!p.fixed && p.ports.some(d=>loose(i,d))));
+    const turn=!!p && i===hintAt && level.goal==="wind" && !valid;
+    const mine=turn || i===hintAt && (p?.fixed ? p.burnt || p.tripped || isLever(p) && !p.on : !isRight(i));
+    const hint=mine || now<hintUntil && (p && isLever(p) && tested || !level.missing && (p ? faultPath.has(p) || p.burnt ||
+      p.tripped || p.ports.some(d=>loose(i,d)) : !level.free));
+    const teach=practice && !missionDone && (!p || (!p.fixed && p.ports.some(d=>loose(i,d))));
     const glow=hint || teach || (now<bumpUntil && !level.free && !p?.fixed);
     ctx.beginPath();
     ctx.roundRect(-47,-47,94,94,15);
@@ -2116,7 +2117,7 @@ function drawScene(now) {
       ctx.scale(size,size);
       drawPart(i,t,overheatActive && hottest(p)>1);
       if (p.fixed) drawFixedRivet(34,34);
-      if (teach) badge("↻",25,-24);
+      if (teach || turn) badge("↻",25,-24);
       if (holding===i) {
         ctx.beginPath();
         ctx.arc(0,0,40,-Math.PI/2,2*Math.PI*Math.min(1,(now-downAt)/520)-Math.PI/2);
@@ -2126,7 +2127,7 @@ function drawScene(now) {
         if (now-downAt>=520) badge("🗑️",0,0);
       }
     } else if (!mine || hintsUsed<2) badge(teach && !moves?"☝️":"+",0,0,"#b19b7c");
-    if (mine && hintsUsed>1 && !p?.fixed) drawGhost(wanted(i),0.35+0.3*pulse);
+    if (mine && !turn && hintsUsed>1 && !p?.fixed) drawGhost(wanted(i),0.35+0.3*pulse);
     ctx.restore();
   });
   ctx.restore();
@@ -2135,7 +2136,7 @@ function drawScene(now) {
 function drawGhost(p,alpha) {
   if (!p) return badge("🗑️",0,0);
   ctx.globalAlpha=alpha;
-  if (isWire(p)) for (const d of p.ports) leg(d,45,0,0,false);
+  if (isWire(p) || p.kind==="spdt") for (const d of p.ports) leg(d,45,0,0,false,p.kind==="spdt");
   else drawComponent(Object.assign(p,{index:-1}),0);
   ctx.globalAlpha=1;
 }

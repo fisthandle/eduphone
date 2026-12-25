@@ -1,41 +1,5 @@
-// Kolejka przy śluzie: na brzegach czekają łódki, w komorze mieszczą się dwie małe albo jedna duża.
-// Każde napełnienie zabiera ze zbiornika jedną kreskę, a od piątej planszy kresek jest dokładnie tyle, ile trzeba.
-// k = kajak, s = żaglówka, b = barka z piaskiem. Pierwsza litera stoi najbliżej bramy.
-// start: poziom wody w kolejnych komorach, inside: [łódka, kierunek, komora], tank: liczba kresek.
-const QUEUE = {
-  17:{start:[0], left:"k", right:"", tank:3},
-  18:{start:[0], left:"ks", right:"", tank:3},
-  19:{start:[0], left:"", right:"s", tank:3},
-  20:{start:[1], left:"s", right:"k", tank:3},
-
-  21:{start:[1], left:"ks", right:"", inside:[["k",-1,1]], tank:1},
-  22:{start:[0], left:"s", right:"kk", tank:1},
-  23:{start:[0], left:"", right:"ks", inside:[["s",1,1],["k",-1,1]], tank:1},
-  24:{start:[0], left:"ks", right:"sk", tank:1},
-  25:{start:[1], left:"", right:"sks", tank:1},
-  26:{start:[0], left:"ksk", right:"", tank:2},
-  27:{start:[0], left:"s", right:"ks", inside:[["k",1,1],["s",-1,1]], tank:1},
-  28:{start:[1], left:"k", right:"sks", tank:1},
-
-  29:{start:[0], left:"b", right:"ks", tank:1},
-  30:{start:[0], left:"kbs", right:"", tank:2},
-  31:{start:[1], left:"k", right:"ss", inside:[["b",-1,1]], tank:1},
-  32:{start:[0], left:"sbk", right:"b", tank:2},
-  33:{start:[1], left:"ks", right:"sb", inside:[["k",-1,1]], tank:1},
-  34:{start:[1], left:"ks", right:"kbs", tank:1},
-
-  35:{start:[0,1], left:"ks", right:"", tank:1},
-  36:{start:[0,1], left:"", right:"sk", tank:0},
-  37:{start:[0,1], left:"ks", right:"", inside:[["k",-1,2]], tank:1},
-  38:{start:[0,.5], left:"sk", right:"s", tank:2},
-  39:{start:[0,1], left:"s", right:"k", inside:[["k",1,1],["s",-1,2]], tank:1},
-  40:{start:[0,1], left:"k", right:"bs", tank:1}
-};
-// Numer w trasie jest pozycją, a w zapisie i dzienniku zostaje stałe id planszy.
-const PATH = [1,2,3, 17,18,19,20, 4,5,6, 21,22,23,24,25,26,27,28, 7,8, 29,30,31,32,33,34,
-  9,10,11,12,13, 35,36,37,38,39,40, 14,15];
-
-// Najoszczędniejsza droga z bieżącego stanu: lista ruchów [rodzaj, numer, kierunek] albo null, gdy nie starczy wody.
+// Najoszczędniejsza droga przez kolejkę przy śluzie. Podpowiedź wskazuje jej pierwszy ruch.
+// Z bieżącego stanu wychodzi lista ruchów [rodzaj, numer, kierunek] albo null, gdy nie starczy wody.
 // boats: {size, dir, zone}, h: poziomy komór, gate: otwarta brama lub -1, anyone: wystarczy, że dopłynie ktokolwiek jeszcze.
 function queuePlan({boats, h, gate}, tank, anyone = false) {
   const n = h.length, step = x => Math.round(x*20)/20;

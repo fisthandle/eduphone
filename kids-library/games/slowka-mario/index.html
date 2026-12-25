@@ -51,7 +51,18 @@ button.active, .green { background:#188356; color:white }
 .card .art { width:95%; flex:1; min-height:0; display:grid; place-items:center; container-type:size }
 .art span { font-size:min(75cqh,55cqw); line-height:1.1 }
 .art svg { width:92%; height:92%; max-width:142px; max-height:142px }
+.card.met { background:#eefaf1; border-color:#9fdcb8 }
+.card.met.selected { border-color:#287cbe }
 .card b { font-size:18px; color:#134f79 }
+/* Każdy temat ma swój kolor tła. */
+.app { background:linear-gradient(var(--sky,#0000),var(--ground,#0000)) }
+[data-deck=animals] { --sky:#fff4cf; --ground:#e9cf87 }
+[data-deck=food] { --sky:#ffeee6; --ground:#f7c6b0 }
+[data-deck=home] { --sky:#f3ecff; --ground:#d3c1ef }
+[data-deck=machines] { --sky:#eaf1f7; --ground:#b6c8d8 }
+[data-deck=world] { --sky:#d9f1ff; --ground:#bfe3c4 }
+[data-deck=colors] { --sky:#ffeaf5; --ground:#d6ecff }
+[data-deck=nums] { --sky:#e5fbf3; --ground:#aadccb }
 .card small { font-size:14px; color:#84613c }
 @keyframes invite { 50% { box-shadow:inset 0 0 0 3px #83bfd1 } }
 #cards.invite .art { border-radius:17px; animation:invite 2s ease-in-out 3 }
@@ -130,8 +141,10 @@ h2 { margin:0; font-size:22px }
 .v-legend, .picker-grid { width:min(100%,520px); display:grid; grid-template-columns:repeat(3,1fr); gap:8px }
 .v-item { font-size:23px; padding:7px 2px }
 .v-item small { display:block; font-size:13px }
-.picker-grid { grid-template-columns:repeat(4,1fr) }
-.p-btn { height:54px }
+.picker-grid { grid-template-columns:1fr 1fr; gap:8px 6px; min-height:0; overflow:auto; padding:4px 0 }
+.picker-grid div { display:grid; grid-template-columns:22px repeat(3,minmax(44px,1fr)); gap:3px; align-items:center; align-content:start; font-size:17px }
+.picker-grid div button:nth-of-type(4) { grid-column:2 }
+.p-btn { height:44px; font-size:17px }
 .p-btn.done { background:#caf0d8 }
 .p-btn.cur { outline:3px solid #2485b4 }
 .actions { gap:10px }
@@ -151,7 +164,7 @@ h2 { margin:0; font-size:22px }
   .slot { width:clamp(52px,13.4vh,68px) }
   #scene.home { grid-template:repeat(2,minmax(0,1fr))/repeat(3,minmax(0,1fr)) }
   .home.two #tray { grid-area:1/3/3/4 }
-  .picker-grid { grid-template-columns:repeat(7,1fr) }
+  .picker-grid { grid-template-columns:repeat(4,1fr); width:min(100%,760px) }
   .attic .host { --x:-200!important }
   .crate { inset:auto 3% 3% 33%; height:66% }
   .overlay { gap:10px }
@@ -250,7 +263,7 @@ const KB = {
 };
 
 
-window.KIDS_STUDIO_CFG = { gameId:"slowka-mario", lang:"en-US", quietPerTap:true };
+window.KIDS_STUDIO_CFG = { gameId:"slowka-mario", lang:"en-US", helpLang:"pl-PL", quietPerTap:true };
 </script>
 <script src="/_shared/kids-studio.js"></script>
 <script src="bear.js"></script>
@@ -402,6 +415,9 @@ const LINES = {
     green_cup: "Wskaż zielony kubek!",
     yellow_car: "Wskaż żółty samochód!",
     yellow_cup: "Wskaż żółty kubek!",
+    m43a: "Włóż jedną piłkę do pudełka!",
+    m43b: "Włóż jedno jabłko do ciężarówki!",
+    m43c: "Włóż jedną piłkę do ciężarówki!",
     m7a: "Włóż dwa jabłka do ciężarówki!",
     m7b: "Włóż dwie piłki do pudełka!",
     m7c: "Włóż jeden samochód do ciężarówki!",
@@ -645,6 +661,9 @@ const LINES = {
     green_cup: "Touch the green cup!",
     yellow_car: "Touch the yellow car!",
     yellow_cup: "Touch the yellow cup!",
+    m43a: "Put one ball in the box!",
+    m43b: "Put one apple in the truck!",
+    m43c: "Put one ball in the truck!",
     m7a: "Put two apples in the truck!",
     m7b: "Put two balls in the box!",
     m7c: "Put one car in the truck!",
@@ -765,9 +784,18 @@ const ICONS = {
   red:"🔴", blue:"🔵", yellow:"🟡", green:"🟢", purple:"🟣", orange:"🟠", triangle:"🔺", square:"🟦", black:"⚫", white:"⚪", heart:"❤️",
   one:"1", two:"2", three:"3", four:"4", five:"5", six:"6", seven:"7", eight:"8", nine:"9", ten:"10", eleven:"11", twelve:"12", thirteen:"13", fourteen:"14", fifteen:"15", sixteen:"16", seventeen:"17", eighteen:"18", nineteen:"19", twenty:"20"
 };
-const DECKS = Object.fromEntries(Object.entries(TOPICS).map(([name,topic]) =>
-  [name, topic.words.map(id => [ICONS[id],LINES.en[id],LINES.pl[id]])]));
 const ROOMS = {
+  // Pierwsze przeciąganie: z każdej zabawki jest jedna, więc liczy się tylko co i dokąd.
+  43: {
+    props: ["in truck","in box"], toys: ["apple","ball","car"],
+    orders: {
+      m7c: {"in truck":["car"]},
+      m7d: {"in box":["apple"]},
+      m43a: {"in box":["ball"]},
+      m43b: {"in truck":["apple"]},
+      m43c: {"in truck":["ball"]}
+    }
+  },
   7: {
     props: ["in truck","in box"], toys: ["apple","apple","ball","ball","car"],
     orders: {
@@ -905,7 +933,26 @@ const ROOMS = {
 };
 // W osiemnastej misji miś niczego nie robi: dziecko wskazuje, któremu z czterech misiów tak jest.
 const FEELINGS = {m18a:"happy", m18b:"sad", m18c:"angry", m18d:"scared", m18e:"tired", m18f:"surprised"};
-const MISSIONS = 20;
+const beginner = ["dog","cat","elephant","lion","apple","banana","car","train","rocket","sun","moon","house"];
+// Nowe słowa wchodzą po sześć albo siedem. Zanim padnie pytanie, dziecko ogląda je i słyszy.
+const words = (deck,from,to) => ({deck,words:TOPICS[deck].words.slice(from,to)});
+const SETS = {
+  21:{deck:"animals", words:["dog","cat","elephant","lion","apple","banana"]},
+  22:{deck:"machines", words:["car","train","rocket","sun","moon","house"]},
+  23:words("colors",0,6), 24:{deck:"colors", words:["black","white","triangle","square","heart","green"]},
+  25:words("nums",0,6), 26:words("nums",6,12), 27:words("nums",12,20),
+  28:words("animals",0,6), 29:words("animals",6,12), 30:words("animals",12,18),
+  31:words("food",0,6), 32:words("food",6,12), 33:words("food",12,18),
+  34:words("machines",0,6), 35:words("machines",6,12), 36:words("machines",12,18),
+  37:words("home",0,7), 38:words("home",7,14), 39:words("home",14,21),
+  40:words("world",0,6), 41:words("world",6,12), 42:words("world",12,18)
+};
+// Trasa: najpierw słowa, potem zdania, w których te słowa padają. Numery misji są w zapisie, więc nowe dopisuj od 44.
+const CHAPTERS = [
+  ["🐶",[21,22,1]],["🎨",[23,24,4,5,6]],["🦁",[28,29,30]],["🔢",[25,26,27,3]],["🏠",[37,38,39]],["🚜",[34,35,36]],["📦",[43,7,8,9]],
+  ["🍎",[31,32,33]],["✌️",[10,11,12]],["🌍",[40,41,42,2]],["🐻",[13,14,15]],["🐾",[16,17]],["🎭",[18,19,20]]
+];
+const ROUTE = CHAPTERS.flatMap(([,ids]) => ids), LAST = ROUTE.at(-1), stepOf = id => ROUTE.indexOf(id)+1;
 
 const $ = id => document.getElementById(id);
 const COLORS = {red:"#ec4243", blue:"#2680ef", green:"#35b961", yellow:"#ffcf26"};
@@ -967,7 +1014,7 @@ function beginDrag(ev) {
       }
       if (!dest || dest === toy.parentElement || dest.childElementCount >= 2) return;
       dest.append(toy);
-      $("scene").classList.remove("wrong");
+      $("scene").classList.remove("wrong","fresh");
       KB.logAction("move",{level, toy:toy.dataset.name, to:dest.dataset.zone || "tray"});
       updateCheck();
     }
@@ -976,7 +1023,7 @@ function beginDrag(ev) {
 
 function renderScene() {
   const room = ROOMS[level];
-  $("scene").className = room.scene ? ["bears",room.scene,run.attempts ? "" : "fresh",room.scene==="home" && room.toys.length>1 ? "two" : ""].join(" ") : "";
+  $("scene").className = room.scene ? ["bears",room.scene,run.attempts ? "" : "fresh",room.scene==="home" && room.toys.length>1 ? "two" : ""].join(" ") : run.attempts ? "" : "fresh";
   if (room.scene) return Stage.show(room,{
     touched:hurry,
     moved(toy,to) {
@@ -1037,7 +1084,6 @@ function shuffle(a) {
 }
 const topics = Object.keys(TOPICS);
 const topicOf = id => topics.find(key => TOPICS[key].words.includes(id));
-const beginner = ["dog","cat","elephant","lion","apple","banana","car","train","rocket","sun","moon","house"];
 const everyday = ["machines","animals","food","home","world"].flatMap(key => TOPICS[key].words);
 const combinations = (colors,things) => colors.split(" ").flatMap(c => things.split(" ").map(t => c+"_"+t));
 const pairs = {
@@ -1049,19 +1095,24 @@ const state = KB.load();
 state.missions ||= {};
 state.completed ||= [];
 state.hintsByLevel ||= {};
-const flow = KidsFlow.create({kind:"mission", max:MISSIONS, state:state.flow});
-const course = KidsCourse.track(state,MISSIONS,state.completed,{review:true});
+const flow = KidsFlow.create({kind:"mission", max:ROUTE.length, state:state.flow});
+const course = KidsCourse.track(state,ROUTE,state.completed,{review:true});
 const confidence = KidsAdaptive.createConfidenceGuard({threshold:3});
-// Brakująca misja otwiera się od razu jako zadanie, nie jako fiszki.
-let mode = state.mode === "quiz" || (course.gap && state.completed.length) ? "quiz" : "learn";
-let level = course.gap ?? (state.mission || 1);
+// Brakująca misja otwiera się od razu, a fiszki wracają tylko do kogoś, kto przy nich skończył.
+let mode = state.mode !== "learn" || (course.gap && state.completed.length) ? "quiz" : "learn";
+let level = course.gap ?? (state.mission || ROUTE[0]);
 let deck = topics.includes(state.deck) ? state.deck : "machines";
-let page = 0, flash = null, heard = 0, task, run, practice = false;
+let page = 0, flash = null, heard = 0, task, run, practice = false, meeting = false;
 let locked = false, changed = false, timer, after, started;
 const inScene = () => mode === "quiz" && !!ROOMS[level] && !practice;
-const withBear = () => mode === "quiz" && level >= 13;
+const withBear = () => mode === "quiz" && level >= 13 && level <= 20;
+// Obrazki do obejrzenia: strona fiszek albo nowe słowa misji.
+const newWords = () => SETS[level]?.words || (level === 4 || level === 5 ? pairs[level] : null);
+const showing = () => mode === "learn" || meeting;
+const shown = () => mode === "learn" ? TOPICS[deck].words.slice(page*6,page*6+6) : newWords();
+const easy = () => stepOf(level) < 4 ? SETS[21].words : beginner;
 const hints = () => state.hintsByLevel[level] || 0;
-const rule = () => !inScene() ? "ready" : withBear() ? "helpBear" : "drag";
+const rule = () => meeting ? "flash" : !inScene() ? "ready" : withBear() ? "helpBear" : "drag";
 const save = () => {
   Object.assign(state,{mode,deck,mission:level});
   KB.save(state);
@@ -1087,11 +1138,12 @@ function chooseTask() {
   const due = Object.keys(run.due).find(id => run.due[id] === 0);
   if (due) return due;
   let pool;
-  if (level >= 7) pool = Object.keys(ROOMS[level]?.orders || FEELINGS);
-  else if (level >= 4) pool = pairs[level];
+  if (level === 18) pool = Object.keys(FEELINGS);
+  else if (ROOMS[level]) pool = Object.keys(ROOMS[level].orders);
+  else if (SETS[level] || pairs[level]) pool = SETS[level]?.words || pairs[level];
   else if (level === 1) pool = beginner;
   else if (level === 2) pool = Math.random()<.2 ? beginner : everyday;
-  else pool = Math.random()<.2 ? everyday : [...TOPICS.nums.words,...TOPICS.colors.words];
+  else pool = TOPICS[Math.random()<.2 ? "animals" : Math.random()<.6 ? "nums" : "colors"].words;
   return shuffle(pool.filter(id => !run.recent.includes(id) && !(id in run.due)))[0];
 }
 
@@ -1116,10 +1168,10 @@ function choices() {
     if (!shapes.includes(task)) return shuffle(TOPICS.colors.words.filter(id => !shapes.includes(id)));
     return shuffle([...shapes,...shuffle([...beginner]).slice(0,5)]);
   }
-  if (practice || level <= 3) {
-    const group = practice || level === 1 ? beginner : TOPICS[topicOf(task)].words;
+  if (practice || level <= 3 || SETS[level]) {
+    const group = practice ? easy() : level === 1 ? beginner : SETS[level]?.words || TOPICS[topicOf(task)].words;
     const distractors = group.filter(id => id !== task && !alsoFits[task]?.includes(id));
-    return shuffle([task,...shuffle(distractors).slice(0,!practice && level === 3 ? 7 : 5)]);
+    return shuffle([task,...shuffle(distractors).slice(0,!practice && (level === 3 || SETS[level]) ? 7 : 5)]);
   }
   if (level < 6) return shuffle([...pairs[level]]);
   // Dwa przedmioty we wszystkich kolorach – sama cecha nie wystarcza.
@@ -1129,8 +1181,8 @@ function choices() {
 }
 
 function repeat(guide) {
-  if (mode === "learn") {
-    if (flash) KB.sequence([[flash[1],"en-US"],[flash[2],"pl-PL"]]);
+  if (showing()) {
+    if (flash) KB.sequence([[LINES.en[flash],"en-US"],[LINES.pl[flash],"pl-PL"]]);
     else KB.speak(LINES.pl.flash);
   } else if (guide) {
     KB.sequence([[LINES.pl[guide],"pl-PL"],[LINES.en[task],"en-US"]]);
@@ -1144,19 +1196,19 @@ function updateCheck() {
 }
 
 function renderCards() {
-  const learn = mode === "learn";
-  const list = learn ? TOPICS[deck].words.slice(page*6,page*6+6) : choices();
+  const learn = showing();
+  const list = learn ? shown() : choices();
   const cards = $("cards");
   cards.replaceChildren();
-  cards.className = "cards" + (list.length>6 || (!learn && level===18) ? " eight" : "") + (!learn && (practice || level<=2) ? " invite" : "");
+  cards.className = "cards" + (list.length>6 || (!learn && level===18) ? " eight" : "") + (practice || meeting || stepOf(level)<3 ? " invite" : "");
   for (const [i,id] of list.entries()) {
     const btn = document.createElement("button");
     btn.className = "card";
     btn.dataset.word = id;
-    const name = !learn && !practice && level>=4 ? id.replace("_"," ") : id;
+    const name = pairs[level]?.includes(id) ? id.replace("_"," ") : id;
     if (id in FEELINGS) Stage.event(btn,FEELINGS[id]);
     else btn.innerHTML = '<div class="art">'+picture(name)+'</div>';
-    if (learn) btn.innerHTML += `<b>${LINES.en[id]}</b><small>${LINES.pl[id]}</small>`;
+    if (learn) btn.innerHTML += name === id ? `<b>${LINES.en[id]}</b><small>${LINES.pl[id]}</small>` : `<b>${name}</b>`;
     // Po misjach z przeciąganiem dziecko może kartę pociągnąć, więc przy misiu wystarczy jej dotknąć.
     btn[withBear() ? "onpointerdown" : "onclick"] = () => {
       if (withBear()) Bear.sound("pop");
@@ -1165,11 +1217,14 @@ function renderCards() {
       btn.classList.add("selected");
       changed = true;
       if (learn) {
-        flash = DECKS[deck][page*6+i];
-        $("promptTxt").textContent = flash[1]+" · "+flash[2];
+        flash = id;
+        $("promptTxt").textContent = LINES.en[id]+" · "+LINES.pl[id];
         repeat();
-        if (++heard === 3) document.querySelector('[data-mode="quiz"]').classList.add("call");
-        KB.logAction("learn_word",{deck,en:flash[1]});
+        btn.classList.add("met");
+        // Po wszystkich nowych słowach woła strzałka do pytań, a po trzech fiszkach gwiazdka do misji.
+        if (meeting) $("nextPageBtn").classList.toggle("call",!cards.querySelector(".card:not(.met)"));
+        else if (++heard === 3) document.querySelector('[data-mode="quiz"]').classList.add("call");
+        KB.logAction("learn_word",{level:meeting ? level : 0,deck:SETS[level]?.deck || deck,en:LINES.en[id]});
       } else updateCheck();
     };
     cards.append(btn);
@@ -1177,7 +1232,7 @@ function renderCards() {
 }
 
 function updateMeter() {
-  $("hintBtn").hidden = mode === "learn" || practice;
+  $("hintBtn").hidden = showing() || practice;
   $("hintBtn").textContent = "💡"+(2-hints());
   $("hintBtn").classList.toggle("empty",hints()>=2);
   $("meter").innerHTML = Array.from({length:4},(_,i) =>
@@ -1186,21 +1241,25 @@ function updateMeter() {
 
 function display(guide) {
   locked = changed = false;
-  const learn = mode === "learn";
+  const learn = showing(), cards = mode === "learn";
   $("cards").hidden = inScene();
   $("scene").hidden = !inScene();
-  $("lvlLabel").textContent = "L"+level;
-  for (const id of ["decks","nextPageBtn"]) $(id).hidden = !learn;
-  for (const id of ["lvlLabel","meter","checkBtn"]) $(id).hidden = learn;
+  $("lvlLabel").textContent = "L"+stepOf(level);
+  document.body.dataset.deck = cards ? deck : SETS[level]?.deck || "";
+  $("decks").hidden = !cards;
+  $("lvlLabel").hidden = cards;
+  $("nextPageBtn").hidden = !learn;
+  $("nextPageBtn").classList.remove("call");
+  for (const id of ["meter","checkBtn"]) $(id).hidden = learn;
   document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("active",b.dataset.mode === mode));
   document.querySelectorAll("[data-deck]").forEach(b => b.classList.toggle("active",b.dataset.deck === deck));
   if (learn) {
     flash = null;
     $("hintBtn").hidden = true;
-    $("promptTxt").textContent = "Fiszki · "+LINES.en.flash;
-    $("nextPageBtn").textContent = "▶ "+(page+1)+"/"+Math.ceil(DECKS[deck].length/6);
+    $("promptTxt").textContent = LINES.en.flash;
+    $("nextPageBtn").textContent = cards ? "▶ "+(page+1)+"/"+Math.ceil(TOPICS[deck].words.length/6) : "▶ ★";
   } else {
-    if (practice) task = shuffle(beginner.filter(id => id !== run.task))[0];
+    if (practice) task = shuffle(easy().filter(id => id !== run.task))[0];
     else task = run.task ||= chooseTask();
     $("promptTxt").textContent = (practice ? "↻ " : "") + LINES.en[task];
     updateMeter();
@@ -1211,10 +1270,11 @@ function display(guide) {
   if (inScene()) renderScene();
   else renderCards();
   updateCheck();
-  if (!learn) {
+  if (!cards) {
+    // Nowe słowa czekają na dotknięcie w ciszy. Pytanie pada od razu.
     const goal = LINES.pl[rule()];
-    if (KidsStart.goal(goal, "pl", () => repeat())) KB.speak(goal);
-    else repeat(guide);
+    if (KidsStart.goal(goal, "pl", () => meeting || repeat())) KB.speak(goal);
+    else if (!meeting || guide) repeat(guide);
   }
 }
 
@@ -1228,9 +1288,15 @@ function start() {
   page = 0;
   $("win").classList.remove("show");
   run = state.missions[level] ||= {due:{},recent:[],streak:0,mistakes:0,hints:0,attempts:0};
+  const quiz = mode === "quiz";
+  meeting = quiz && !!newWords() && !run.attempts;
   save();
-  KB.logAction("level_start",{level:mode==="quiz" ? level : 0,mode,deck});
-  display(level<=3 || (withBear() && KidsVoice.introduce(rule(),level)) ? rule() : null);
+  KB.logAction("level_start",{level:quiz ? level : 0,step:quiz ? stepOf(level) : 0,scored:quiz,mode,deck});
+  show();
+}
+// Zasadę słychać na dwóch pierwszych misjach wizyty.
+function show() {
+  display(KidsVoice.introduce(rule(),level) ? rule() : null);
 }
 
 // Wpis znika dopiero po samodzielnej odpowiedzi. Dwa inne zadania oddzielają próby.
@@ -1244,16 +1310,16 @@ function markForReview() {
 
 function finish(showtime = 0) {
   const seconds = (Date.now()-started)/1000;
-  const flowed = flow.record({level,success:true,mistakes:run.mistakes,hints:run.hints,timeSec:seconds});
+  const flowed = flow.record({level:stepOf(level),success:true,mistakes:run.mistakes,hints:run.hints,timeSec:seconds});
   state.flow = flowed.state;
   if (!state.completed.includes(level)) state.completed.push(level);
   delete state.missions[level];
-  state.mission = course.next(level) ?? (level===MISSIONS ? 1 : flowed.level);
+  state.mission = course.next(level) ?? ROUTE[level===LAST ? 0 : flowed.level-1];
   KB.save(state);
   KB.logLevel(level,true,run.mistakes,run.hints,run.attempts,seconds);
-  KB.report(state.completed.length,state.completed.length===MISSIONS);
-  $("result").textContent = "Misja "+level+" · 4/4";
-  $("againBtn").textContent = (state.mission===1 && state.completed.includes(1) ? "↺ " : "▶ ")+state.mission;
+  KB.report(state.completed.length,state.completed.length===ROUTE.length);
+  $("result").textContent = "Misja "+stepOf(level)+" · 4/4";
+  $("againBtn").textContent = (state.mission===ROUTE[0] && state.completed.includes(ROUTE[0]) ? "↺ " : "▶ ")+stepOf(state.mission);
   const cheer = () => $("win").classList.add("show");
   if (showtime) wait(showtime,cheer);
   else cheer();
@@ -1325,7 +1391,7 @@ $("hintBtn").onclick = () => {
   run.hints++;
   markForReview();
   KB.logAction("hint",{level,task,hintsUsed:hints()});
-  const clue = withBear() ? task : level<=3 ? topicOf(task) : level<=6 || level===8 ? "features" : level===7 ? "howMany" : level===9 ? "place" : "pair";
+  const clue = level>=13 ? task : level<=3 ? topicOf(task) : level<=6 || level===8 ? "features" : level===7 ? "howMany" : level===9 ? "place" : "pair";
   repeat(clue);
 };
 
@@ -1349,7 +1415,12 @@ document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => {
   start();
 });
 $("nextPageBtn").onclick = () => {
-  page = (page+1)%Math.ceil(DECKS[deck].length/6);
+  if (meeting) {
+    meeting = false;
+    KB.stopSpeak();
+    return show();
+  }
+  page = (page+1)%Math.ceil(TOPICS[deck].words.length/6);
   KB.logAction("learn_page",{deck,page:page+1});
   display();
 };
@@ -1370,20 +1441,24 @@ $("lvlLabel").onclick = () => {
   KB.stopSpeak();
   const grid = $("lvlPickerGrid");
   grid.replaceChildren();
-  for (let n=1;n<=MISSIONS;n++) {
-    const b = document.createElement("button");
-    const done = state.completed.includes(n);
-    b.className = "p-btn"+(done?" done":"")+(level===n?" cur":"");
-    b.textContent = (done?"✓ ":"")+n;
-    b.onclick = () => {
-      $("lvlPicker").classList.remove("show");
-      level = n;
-      KB.logAction("level_pick",{level});
-      start();
-    };
-    grid.append(b);
+  for (const [icon,ids] of CHAPTERS) {
+    const row = document.createElement("div");
+    row.append(icon,...ids.map(n => {
+      const b = document.createElement("button");
+      b.className = "p-btn"+(state.completed.includes(n)?" done":"")+(level===n?" cur":"");
+      b.textContent = stepOf(n);
+      b.onclick = () => {
+        $("lvlPicker").classList.remove("show");
+        level = n;
+        KB.logAction("level_pick",{level});
+        start();
+      };
+      return b;
+    }));
+    grid.append(row);
   }
   $("lvlPicker").classList.add("show");
+  grid.querySelector(".cur").scrollIntoView({block:"center"});
 };
 $("lvlPickerClose").onclick = () => $("lvlPicker").classList.remove("show");
 

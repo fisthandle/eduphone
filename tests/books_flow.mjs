@@ -3,7 +3,9 @@
 const GAME = "https://kids.local/czytanie-przygoda/index.html";
 const phones = {pion:[411,840], waski:[360,740], poziom:[840,385]};
 const span = (from,to) => Array.from({length:to-from+1},(_,i) => from+i);
-const SCROLLS = [...span(17,28),...span(1,3),...span(29,60),...span(4,16)], before = id => [...SCROLLS,...span(61,id-1)];
+// Zwoje, także dwa ostatnie miejsca na trasie: Las Skarbów stoi między trzecią a czwartą książką.
+const SCROLLS = [...span(1,60),...span(101,115)], before = id => [...SCROLLS,...span(61,id-1)];
+const stepOf = page => page+(page<76 ? 7 : 15);
 const TITLES = ["Głodny smok","Zgubiony klucz","Ciemna wieża","Urodziny sowy","Noc w porcie","Skarb na wyspie","Kot detektyw","Listy i znaki"];
 
 // Spisane z kartek, a nie z gry. Najpierw to, co wynika z całej strony, potem to, co pasuje do samego ostatniego zdania.
@@ -125,12 +127,13 @@ export async function booksFlow(browser,{attachKidsEnv,startGame,assert}) {
 
   // Dziecko z całą dotychczasową drogą trafia na pierwszą stronę i niczego nie traci. Starsze zapisy zaczynają tam, gdzie zaczynały.
   async function saves() {
-    const g = await open({lang:"pl",level:60,done:SCROLLS,hints:{5:2,60:1},courseSig:"60:1abcdef"}), now = await g.look();
-    assert(now.level===61 && now.counter==="61/100" && now.text===await g.line("s61"),"Po 60 zwojach gra otwiera "+now.level+" "+now.counter+" „"+now.text+"” zamiast strony 61");
+    const g = await open({lang:"pl",level:106,done:before(61).filter(id => id<113),hints:{5:2,60:1},courseSig:"60:1abcdef"}), now = await g.look();
+    assert(now.level===61 && now.counter==="68/115" && now.text===await g.line("s61"),"Po zwojach z Portu gra otwiera "+now.level+" "+now.counter+" „"+now.text+"” zamiast strony 61");
     const {done,hints} = g.saved();
-    assert(SCROLLS.every(id => done.includes(id)) && done.length===60 && JSON.stringify(hints)==='{"5":2,"60":1}',"Zapis 60 zwojów stracił zaliczenia albo żarówki: "+JSON.stringify([done,hints]));
+    assert(done.length===72 && JSON.stringify(hints)==='{"5":2,"60":1}',"Zapis stracił zaliczenia albo żarówki: "+JSON.stringify([done,hints]));
     await g.close();
-    for (const [save,level,counter,green] of [[{},17,"1/100",0],[{level:16,done:65535,hints:{9:2}},17,"1/100",16]]) {
+    // Kto przeczytał 60 dawnych zwojów i dwie książki, wraca po nowe krótkie zwoje, a książki zostają przeczytane.
+    for (const [save,level,counter,green] of [[{},17,"1/115",0],[{level:16,done:65535,hints:{9:2}},17,"1/115",16],[{level:71,done:span(1,70)},101,"52/115",70]]) {
       const old = await open(save), now = await old.look();
       assert(now.level===level && now.counter===counter && old.saved().done.length===green,"Zapis "+JSON.stringify(save)+" otwiera "+now.level+" "+now.counter+" i "+old.saved().done.length+" zaliczonych");
       await old.close();
@@ -178,7 +181,7 @@ export async function booksFlow(browser,{attachKidsEnv,startGame,assert}) {
     const cues = await page.evaluate(lang => ["page","recall"].map(key => LINES[lang][key]),lang);
     for (const id of ids) {
       const where = lang+", strona "+id, early = await g.heard(), start = await g.look();
-      assert(start.level===id && start.counter===id+"/100",where+": jest "+start.level+" "+start.counter);
+      assert(start.level===id && start.counter===stepOf(id)+"/115",where+": jest "+start.level+" "+start.counter);
       assert(!early || cues.includes(early),where+" odezwała się przed próbą: "+early);
       if (QUIZ[id]) {
         for (const [i,answer] of answers(id).entries()) {
@@ -210,7 +213,7 @@ export async function booksFlow(browser,{attachKidsEnv,startGame,assert}) {
     assert(g.events.levels.map(l => l.level).join()===ids.join() && g.events.levels.every(l => l.success && !l.mistakes && !l.hints),"Wyniki: "+JSON.stringify(g.events.levels));
     // Po ostatniej stronie nie ma już co czytać dalej, więc otwiera się mapa.
     if (ids.at(-1)===100) {
-      assert(g.events.progress.at(-1).done && g.events.course.join()==="100,100","Droga nie doszła do końca: "+JSON.stringify([g.events.progress.at(-1),g.events.course]));
+      assert(g.events.progress.at(-1).done && g.events.course.join()==="115,115","Droga nie doszła do końca: "+JSON.stringify([g.events.progress.at(-1),g.events.course]));
       assert(/★/.test(await page.textContent("#next")),"Koniec drogi: "+await page.textContent("#next"));
       await page.tap("#next");
       await g.hears(await g.line("end",lang),"Koniec ostatniej książki");
@@ -440,10 +443,10 @@ export async function booksFlow(browser,{attachKidsEnv,startGame,assert}) {
     const covers = page.locator("#shelf button");
     assert((await covers.allInnerTexts()).map(t => t.replace(/\s+/g," ").trim()).join()===TITLES.join(),"Okładki: "+await covers.allInnerTexts());
     assert(await page.locator("#shelf button.done").count()===1 && await covers.nth(0).evaluate(b => b.matches(".done")),"Przeczytana jest tylko pierwsza książka");
-    for (const [nr,ids] of [[0,"61,62,63,64,65"],[1,"66,67,68,69,70"],[7,"96,97,98,99,100"]]) {
+    for (const [nr,from] of [[0,68],[1,73],[7,111]]) {
       await covers.nth(nr).tap();
       const pages = await page.locator("#pickerGrid button").allTextContents();
-      assert(pages.join()===ids && await covers.nth(nr).evaluate(b => b.matches(".active")),"Okładka "+nr+" pokazuje strony "+pages);
+      assert(pages.join()===span(from,from+4).join() && await covers.nth(nr).evaluate(b => b.matches(".active")),"Okładka "+nr+" pokazuje strony "+pages);
       const bad = await page.evaluate(([width,height]) => {
         const dialog = document.querySelector("#pickerOverlay"), frame = dialog.getBoundingClientRect();
         return [...dialog.querySelectorAll("button")].filter(b => {
@@ -455,8 +458,8 @@ export async function booksFlow(browser,{attachKidsEnv,startGame,assert}) {
     }
     assert(await page.locator("#pickerGrid .done").count()===0 && await page.locator("#places button").count()===8,"Mapa zgubiła miejsca albo zaliczyła nieprzeczytane strony");
     await covers.nth(1).tap();
-    assert(await page.locator("#pickerGrid .done").allTextContents().then(list => list.join())==="66","Zielone strony drugiej książki");
-    await page.locator("#pickerGrid button",{hasText:"68"}).tap();
+    assert(await page.locator("#pickerGrid .done").allTextContents().then(list => list.join())==="73","Zielone strony drugiej książki");
+    await page.locator("#pickerGrid button",{hasText:"75"}).tap();
     assert((await g.look()).level===68,"Mapa otworzyła inną stronę niż 68");
     await g.close();
   }

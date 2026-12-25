@@ -17,13 +17,16 @@ const Rhymes = (() => {
       chapters:[[6,"auto arbuz"],[10,"mama motyl"],[8,"tata trąbka"],[6,"mapa motyl mama"],[6,"kot but"]]}
   };
   const kindOf = n => BOARDS[n-FIRST].by ? "sound" : "rhyme";
+  // Trasa: po dziesięciu rymach na przemian głoski i rymy, ale całymi blokami. Nowość otwiera blok i zostaje na kilka plansz.
+  const ROUTE = [[101,110],[131,136],[111,115],[137,141],[116,119],[142,146],[120,122],[147,150],[123,126],[151,154],[127,130],[155,157],[158,160],[161,166]]
+    .flatMap(([from,to]) => IDS.filter(n => n>=from && n<=to));
   // Rodzic widzi postęp całej gry: ukończone szczeble kart oraz zaliczone rymy i głoski.
   const rungs = [...LADDER.keys()];
-  const count = () => KidsCourse.follow([...rungs,...IDS],() => [...rungs.slice(0,state.maxUnlocked || 0),...(state.rhymes?.solved || [])]);
+  const count = () => KidsCourse.follow([...rungs,...ROUTE],() => [...rungs.slice(0,state.maxUnlocked || 0),...(state.rhymes?.solved || [])]);
   count();
 
   const room = $("rhymes"), fan = $("fan");
-  let save;                         // zapis plansz, wspólny dla rymów i głosek
+  let save, course;                 // zapis plansz i trasa, wspólne dla rymów i głosek
   let id, board, groups, photos;    // bieżąca plansza: grupy klipsów i zdjęcia według słowa
   let held, moves, mistakes, changed, startedAt, awake, waker, doneTimer;
   const met = new Set();            // zabawy, w których zdjęcia już się przedstawiły
@@ -565,7 +568,7 @@ const Rhymes = (() => {
     if (cue) speak(cue);
     rollCall(cue ? lasts(LINES.pl[cue]) : 0);
   }
-  // Zasada pada na dwóch pierwszych planszach, a przy każdej zmianie zabawy od nowa, bo rymy i głoski idą na zmianę.
+  // Zasada pada na dwóch pierwszych planszach, a przy każdej zmianie zabawy od nowa, bo bloki rymów i głosek idą na zmianę.
   function goal() {
     const {by,loose} = board, rhymes = by==="rhyme";
     const cue = rhymes ? (groups.some(g => g.given) ? "third" : "goal") : loose ? "odd" : by;
@@ -742,10 +745,10 @@ const Rhymes = (() => {
     clearTimeout(winTimer);
     document.body.classList.add("rhyming");
     if (!clips) tune();
-    const {gap} = KidsCourse.track(save,IDS,() => save.solved);
+    course = KidsCourse.track(save,ROUTE,() => save.solved);
     count();
     if (!card) KB.logAction("mode",{mode:"rhyme"});
-    start(gap ?? (IDS.includes(save.curLevel) ? save.curLevel : FIRST),{quiet:card});
+    start(course.gap ?? (IDS.includes(save.curLevel) ? save.curLevel : FIRST),{quiet:card});
     if (card) {
       const cue = goal();
       if (KidsStart.goal(LINES.pl[cue],"pl",() => rollCall(0))) $("kidsStartPictures").textContent = "👂 🖼️ 🖼️";
@@ -768,12 +771,6 @@ const Rhymes = (() => {
     document.body.classList.remove("rhyming");
     KB.logAction("mode",{mode:"cards"});
   }
-  // Kto zna już dziesięć rymów, dostaje rymy i głoski na zmianę, zawsze od najniższego braku.
-  function next() {
-    const left = kind => LISTS[kind].ids.filter(n => !save.solved.includes(n));
-    const mine = kindOf(id), other = mine==="rhyme" ? "sound" : "rhyme", known = LISTS.rhyme.ids.length-left("rhyme").length;
-    const [ahead] = left(mine).filter(n => n>id), [lowest] = left(mine), [turned] = left(other);
-    start((known>=10 ? turned : undefined) ?? ahead ?? lowest ?? turned ?? IDS[(id-FIRST+1)%IDS.length]);
-  }
+  const next = () => start(course.next(id) ?? ROUTE[(ROUTE.indexOf(id)+1)%ROUTE.length]);
   return {open,close,next,rest,active,by:() => active() && board.by};
 })();

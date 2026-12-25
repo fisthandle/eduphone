@@ -1,6 +1,10 @@
-// Akademia Detektywa, „Zapytaj świadka”: poszlak nie ma, trzeba je zdobyć pytaniami. Liczy się tylko trafny wybór pytań.
+// Akademia Detektywa: łagodna trasa, „Zapytaj świadka” (poszlak nie ma, trzeba je zdobyć pytaniami, więc liczy się
+// tylko trafny wybór pytań) i skarby. Dwanaście pierwszych spraw sprawdza clues_flow.mjs.
 // Czas i animacje stoją, a przewija je test, więc wynik nie zależy od tempa komputera. Palec i rysowanie są prawdziwe.
-const ID = "akademia-detektywa", FIRST = 19, CASES = 24, LAST = FIRST+CASES-1;
+import {gentleCurve} from "./curve.mjs";
+
+const ID = "akademia-detektywa", FIRST = 19, CASES = 24, LAST = FIRST+CASES-1, ALL = 58;
+const OTHERS = Array.from({length:ALL},(_,i) => i+1).filter(id => id<FIRST || id>LAST); // wszystko poza świadkiem
 const sorted = list => [...list].sort().join("");
 const pairs = list => list.flatMap((a,i) => list.slice(i+1).map(b => [a,b]));
 const sets = (list,size) => size ? list.flatMap((a,i) => sets(list.slice(i+1),size-1).map(rest => [a,...rest])) : [[]];
@@ -8,6 +12,16 @@ const orders = (list,size) => size ? list.flatMap(a => orders(list.filter(b => b
 // Co widać na obrazku, gdy patrzy się na jeden znak: kolor szalika albo „ma / nie ma”. Osobny zapis, nie funkcja z gry.
 const look = (person,sign) => sign==="w" ? person[0] : person.slice(1).includes(sign);
 const alike = (a,b,signs) => signs.every(sign => look(a,sign)===look(b,sign));
+// Znak na kartce ze skarbami i jego znaczenie. Też osobny zapis: K klucz, D klejnot, C korona, P perła, a skrzynie
+// od lewej to czerwona, niebieska, zielona i żółta.
+const step = (row,a,b) => row.indexOf(b)-row.indexOf(a);
+const near = (a,b) => ["obok",row => Math.abs(step(row,a,b))===1], left = (a,b) => ["na lewo",row => step(row,a,b)>0];
+const not = (id,chest) => ["nie",row => row[chest]!==id], edge = id => ["na skraju",row => row[0]===id || row.at(-1)===id];
+const CARDS = {keyRed:not("K",0), gemBlue:not("D",1), crownRed:not("C",0), crownBlue:not("C",1), nearCG:near("C","D"), nearGK:near("D","K"), nearCK:near("C","K"),
+  nearPK:near("P","K"), leftKG:left("K","D"), leftCG:left("C","D"), edgeC:edge("C"), edgeD:edge("D"), eitherP:["albo–albo",row => row.indexOf("P")<2],
+  betweenK:["między",row => step(row,"C","K")*step(row,"K","P")>0], eitherKC:["tylko jedno",row => (row[2]==="K")!==(row[0]==="C")]};
+const layouts = (items,given = {}) => orders([...items],items.length).filter(row => Object.entries(given).every(([i,id]) => row[i]===id));
+const allows = (cards,row) => cards.every(card => CARDS[card][1](row));
 
 export async function witnessFlow(browser,{attachKidsEnv,startGame,assert}) {
   async function open({state,width = 411,height = 840,begin = true} = {}) {
@@ -38,15 +52,23 @@ export async function witnessFlow(browser,{attachKidsEnv,startGame,assert}) {
     const g = {page, events, stateBox, wait:ms => page.clock.runFor(ms),
       // Sam wysłany dotyk niczego nie dowodzi, dopiero `click` w grze.
       async touch(where) {
+        await page.locator(where).scrollIntoViewIfNeeded();
         const box = await page.locator(where).boundingBox();
         await page.evaluate(() => { window.tapped = new Promise(done => addEventListener("click",() => done(true),{once:true,capture:true})); });
         await page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);
         const clicked = page.evaluate(() => window.tapped);
         assert(await Promise.race([clicked,new Promise(done => setTimeout(done,20_000))]),"Połknięte dotknięcie "+where);
       },
+      async drag(from,to) {
+        const [a,b] = await Promise.all([from,to].map(async where => { const box = await page.locator(where).boundingBox(); return [box.x+box.width/2,box.y+box.height/2]; }));
+        const finger = (type,...points) => cdp.send("Input.dispatchTouchEvent",{type,touchPoints:points.map(([x,y]) => ({x,y}))});
+        await finger("touchStart",a);
+        for (const k of [.2,.6,1]) await finger("touchMove",a.map((v,i) => v+(b[i]-v)*k));
+        await finger("touchEnd");
+      },
       pick:async id => {
         await g.touch("#lvlLabel");
-        await g.touch(`#levels button:nth-child(${await page.evaluate(id => ROUTE.indexOf(id)+1,id)})`);
+        await g.touch("#levels button >> nth="+await page.evaluate(id => ROUTE.indexOf(id),id));
       },
       actions:name => events.actions.filter(a => a.action===name).map(a => JSON.parse(a.detail || "{}")),
       heard:async () => { const all = await page.evaluate(() => said), fresh = all.slice(mark); mark = all.length; return fresh; },
@@ -68,12 +90,116 @@ export async function witnessFlow(browser,{attachKidsEnv,startGame,assert}) {
       }};
     return g;
   }
-  const photo = i => `#board .photo:nth-child(${i+1})`, sign = s => `#clues [data-sign="${s}"]`;
+  const photo = i => `#board .photo:nth-child(${i+1})`, sign = s => `#clues [data-sign="${s}"]`, slot = i => `#board .slot:nth-child(${i+1})`;
   const isNew = page => page.evaluate(() => typeof ROUTE!=="undefined" && !!current.signs);
 
-  // Wszystkie sprawy prawdziwym dotykiem, tak jak rozwiązuje je ktoś, kto patrzy i myśli: pyta o znaki, które rozróżniają wszystkich.
+  // Trasa z danych spraw: jedna nowa rzecz na rozdział, każdy znak najpierw sam na kartce, a układów przybywa po trochu.
+  async function curve() {
+    const g = await open({state:{}});
+    const {chapters,cases} = await g.page.evaluate(() => ({chapters:CHAPTERS, cases:LEVELS.map(({items,given,clues,questions,candidates,practice}) => ({items,given,clues,questions,candidates,practice}))}));
+    await g.close();
+    const route = chapters.flat(), about = id => cases[id-1], kind = c => c.questions ? "sowa" : c.items ? "skarby" : "poszlaki";
+    // Czerwone „nie” znają wszystkie sprawy z postaciami, więc na kartkach ze skarbami nie jest nowe.
+    assert(cases.filter(c => kind(c)==="poszlaki").every(c => c.clues.some(clue => /^no/.test(clue))),"Sprawa z postaciami bez czerwonego znaku");
+    // Ile jest możliwych odpowiedzi: układów skarbów, osób albo zestawów pytań razy osób.
+    const ways = c => c.items ? layouts(c.items,c.given).length : c.candidates.length*(c.questions ? sets([..."whos"],c.questions).length : 1);
+    const uses = id => {
+      const c = about(id);
+      return [kind(c), c.questions>1 && "drugie pytanie", c.questions>2 && "trzecie pytanie", c.items?.length>3 && "cztery skrzynie",
+        ...new Set(c.items ? c.clues.map(card => CARDS[card][0]==="nie" ? "poszlaki" : CARDS[card][0]) : [])];
+    };
+    // Cztery skrzynie i „albo–albo” wracają w następnych rozdziałach, więc na początek wystarczają im dwie plansze.
+    gentleCurve(assert,"akademia",chapters,{uses, effort:id => about(id).items && ways(about(id)), fewer:{"cztery skrzynie":2,"albo–albo":2}});
+    assert(route.length===ALL && cases.length===ALL && new Set(route).size===ALL,"Trasa ma "+route.length+" spraw, a jest ich "+cases.length);
+    const met = new Set(), before = {};
+    let lucky = 0;
+    for (const [i,id] of route.entries()) {
+      const c = about(id), at = "Krok "+(i+1)+" (sprawa "+id+"): ", all = ways(c), last = before[kind(c)] ?? all;
+      assert(all<=4*last,at+"możliwości jest "+all+", a przedtem było "+last);
+      before[kind(c)] = all;
+      lucky += 1/all;
+      // Na ślepo nie da się wygrać ocenianej sprawy. Tam, gdzie zostają dwa układy, gra nie ocenia.
+      assert(!!c.practice===(all<3),at+"losowa odpowiedź trafia raz na "+all+", a ocena jest "+(c.practice ? "wyłączona" : "włączona"));
+      assert(i<4 || c.practice || all>3,at+"losowa odpowiedź trafia raz na "+all);
+      if (!c.items) continue;
+      const rows = layouts(c.items,c.given), wins = rows.filter(row => allows(c.clues,row));
+      assert(wins.length===1,at+"kartki pozwalają na "+wins.length+" układów");
+      for (const card of c.clues) assert(rows.filter(row => allows(c.clues.filter(other => other!==card),row)).length>1,at+"kartka "+card+" jest zbędna");
+      for (const thing of uses(id).slice(1)) if (thing && thing!=="cztery skrzynie" && thing!=="poszlaki" && !met.has(thing)) {
+        assert(c.clues.length===1,at+"znak „"+thing+"” pierwszy raz jest w towarzystwie: "+c.clues);
+        met.add(thing);
+      }
+    }
+    assert(met.size===6 && lucky<route.length/2,"Znaków jest "+met.size+", a losowy gracz wygrywa średnio "+lucky.toFixed(1)+" spraw");
+  }
+
+  // Skarby palcem: na zmianę przeciąganie i dotykanie. Najpierw zły układ, żeby świeciła kartka, która się nie zgadza, potem dobry.
+  async function treasures(part) {
+    const probe = await open({state:{},begin:false});
+    const route = await probe.page.evaluate(() => ROUTE.filter(id => LEVELS[id-1].items));
+    await probe.close();
+    const size = Math.ceil(route.length/4), mine = route.slice(part*size,(part+1)*size);
+    const g = await open({state:{solved:Array.from({length:ALL},(_,i) => i+1).filter(id => !mine.includes(id))}}), {page,events} = g, lines = await page.evaluate(() => LINES.pl);
+    const lit = () => page.evaluate(() => [...document.querySelectorAll("#clues .lit")].map(el => [el.dataset.clue,el.matches(".error")]));
+    const now = () => page.evaluate(() => slots.map(id => id || ".").join(""));
+    for (const [n,id] of mine.entries()) {
+      const {items,given,clues,practice,step:place} = await page.evaluate(() => ({...current,step:stepOf(level)})), chests = items.length, at = "Skarby "+id+": ";
+      const begun = g.actions("level_start").at(-1);
+      assert(begun.level===id && begun.step===place && begun.scored===!practice && begun.practice===!!practice && (await g.see()).step===String(place),at+"na początku "+JSON.stringify(begun));
+      const closed = Object.entries(given).map(([i,id]) => [+i,id]), start = await now();
+      assert(closed.every(([i,id]) => start[i]===id) && [...start.slice(0,chests)].filter(c => c!==".").length===closed.length,at+"na początku w skrzyniach "+start);
+      // Kartkę z nowym znakiem lektor czyta sam, z podświetleniem.
+      if (practice) {
+        for (let k=0; k<12 && !(await lit()).length; k++) await g.wait(500);
+        assert((await lit()).join()===clues[0]+",false" && (await g.heard()).includes(lines[clues[0]]),at+"lektor nie czyta kartki "+clues[0]);
+      }
+      await g.wait(12_000);
+      assert(!(await lit()).length,at+"po oprowadzaniu nadal świeci kartka");
+      await g.heard();
+      const glowing = () => page.evaluate(() => [...document.querySelectorAll("#board .slot")].filter(el => getComputedStyle(el,"::after").animationName!=="none").length);
+      if (id===route[0] || id===route[1]) assert(await glowing()===chests-closed.length,at+"skarby nie zapraszają do dotknięcia");
+      // Zamkniętej skrzyni nic nie rusza, ale słychać i widać odmowę.
+      for (const [i] of closed) {
+        const free = chests+[...start.slice(chests)].findIndex(c => c!=="."), sounds = await page.evaluate(() => window.sounds);
+        await g.drag(slot(i),slot(i ? 0 : 1));
+        await g.drag(slot(free),slot(i));
+        await g.touch(slot(free));
+        await g.touch(slot(i));
+        await g.touch(slot(free));
+        assert(await now()===start && g.actions("locked").length>=3 && await page.evaluate(() => window.sounds)>sounds,at+"zamknięta skrzynia puściła skarb: "+start+" → "+await now());
+      }
+      const rows = layouts(items,given), good = rows.find(row => allows(clues,row)).join("");
+      // Układ, w którym nie zgadza się jedna kartka, a jeśli takiego nie ma, to jak najmniej.
+      const broken = row => clues.filter(card => !allows([card],row)), bad = rows.filter(row => broken(row).length).sort((a,b) => broken(a).length-broken(b).length)[0];
+      const put = async (goal,byTap) => {
+        for (const [i,id] of [...goal].entries()) {
+          const from = (await now()).indexOf(id);
+          if (from===i) continue;
+          if (byTap) { await g.touch(slot(from)); await g.touch(slot(i)); } else await g.drag(slot(from),slot(i));
+        }
+        assert((await now()).startsWith(goal),at+"palec ułożył "+await now()+" zamiast "+goal);
+      };
+      assert(await page.locator("#check").isDisabled(),at+"można sprawdzić puste skrzynie");
+      await put(bad.join(""),n%2);
+      await g.touch("#check");
+      const shown = await lit();
+      assert(shown.length===1 && shown[0][1] && broken(bad).includes(shown[0][0]) && !(await g.see()).solved,at+"przy układzie "+bad.join("")+" świeci "+shown+", a nie zgadza się "+broken(bad));
+      assert((await g.heard()).join()===[lines.try,lines[shown[0][0]]].join(),at+"po błędzie lektor nie czyta tej kartki");
+      await put(good,!(n%2));
+      await g.touch("#check");
+      const win = events.levels.at(-1);
+      assert((await g.see()).solved && win.success && win.level===id && win.mistakes===1 && !win.hints,at+"układ "+good+" nie wygrywa "+JSON.stringify(win));
+      const chain = await page.evaluate(() => [...document.querySelectorAll("#proof b")].map(el => el.textContent));
+      assert(chain.length===clues.length && chain[0].startsWith(rows.length+" ") && chain.at(-1).endsWith(" 1"),at+"dowód liczy "+chain);
+      await g.heard();
+      if (id!==mine.at(-1)) await g.touch("#folder .play");
+    }
+    await g.close();
+  }
+
+  // Wszystkie sprawy ze świadkiem prawdziwym dotykiem, tak jak rozwiązuje je ktoś, kto patrzy i myśli: pyta o znaki, które rozróżniają wszystkich.
   async function thinker(from,to) {
-    const others = Array.from({length:LAST},(_,i) => i+1).filter(id => id<from || id>to);
+    const others = Array.from({length:ALL},(_,i) => i+1).filter(id => id<from || id>to);
     const g = await open({state:{solved:others,level:1}}), {page,events} = g, lines = await page.evaluate(() => LINES.pl);
     assert(await isNew(page),"Brak spraw ze świadkiem: gra otworzyła sprawę "+(await page.evaluate(() => level)));
     for (let id=from; id<=to; id++) {
@@ -119,7 +245,7 @@ export async function witnessFlow(browser,{attachKidsEnv,startGame,assert}) {
   // Każdy możliwy zestaw pytań w każdej sprawie, potem wskazanie kogoś, kto pasuje. Wygrywa dokładnie jeden,
   // a od czwartej sprawy nie trafia w niego pytanie po kolei ani szalik i dalej po kolei. Kliknięcia idą prosto w przyciski gry.
   async function guesser() {
-    const g = await open({state:{solved:[1,2]}}), {page,events} = g;
+    const g = await open({state:{solved:OTHERS}}), {page,events} = g;
     assert(await isNew(page),"Brak spraw ze świadkiem");
     const results = await page.evaluate(({FIRST,LAST}) => {
       const sets = (list,size) => size ? list.flatMap((a,i) => sets(list.slice(i+1),size-1).map(rest => [a,...rest])) : [[]];
@@ -174,7 +300,7 @@ export async function witnessFlow(browser,{attachKidsEnv,startGame,assert}) {
 
   // Wskazanie przed czasem: widać drugą pasującą osobę, sprawa zaczyna się od nowa, a na znakach zostaje ślad.
   async function hasty() {
-    const g = await open({state:{solved:[1,2],hints:{25:1}}}), {page,events} = g, lines = await page.evaluate(() => LINES.pl);
+    const g = await open({state:{solved:OTHERS,hints:{25:1}}}), {page,events} = g, lines = await page.evaluate(() => LINES.pl);
     assert(await isNew(page),"Brak spraw ze świadkiem");
     await g.pick(25);
     await g.wait(12_000);
@@ -237,7 +363,7 @@ export async function witnessFlow(browser,{attachKidsEnv,startGame,assert}) {
 
   // Żarówka: dwie osoby, które wciąż pasują i różni je jeden znak. Limit dwóch przetrwa ↺ i ponowne wejście. Po angielsku, w poziomie.
   async function bulb() {
-    const g = await open({state:{lang:"en",solved:[1,2]},width:840,height:385}), {page,stateBox} = g, lines = await page.evaluate(() => LINES.en);
+    const g = await open({state:{lang:"en",solved:OTHERS},width:840,height:385}), {page,stateBox} = g, lines = await page.evaluate(() => LINES.en);
     assert(await isNew(page),"Brak spraw ze świadkiem");
     await g.pick(40);
     await g.wait(12_000);
@@ -265,24 +391,30 @@ export async function witnessFlow(browser,{attachKidsEnv,startGame,assert}) {
     await g.close();
   }
 
-  // Zapis sprzed nowych spraw: wszystkie zaliczenia i podpowiedzi zostają, a gra otwiera najniższą nową.
-  async function oldSave() {
-    const solved = Array.from({length:18},(_,i) => i+1);
-    const g = await open({state:{level:18,lang:"pl",solved,hints:{3:1,5:2},hintsAtWin:{5:2},flow:{level:18},courseSig:"18:16bkqnx"}}), {page,stateBox} = g;
-    assert(await isNew(page),"Stary zapis nie prowadzi do nowych spraw, otwarta "+(await page.evaluate(() => level)));
-    const seen = await g.see(), saved = JSON.parse(stateBox.raw);
-    assert(seen.level===FIRST && seen.step==="3" && saved.solved.join()===solved.join() && saved.hints[5]===2 && saved.hints[3]===1,"Stary zapis: "+JSON.stringify([seen.step,saved]));
-    await g.touch("#lvlLabel");
-    const list = await page.evaluate(() => [...document.querySelectorAll("#levels button")].map(b => b.matches(".done")));
-    assert(list.length===18+CASES && list.filter(Boolean).length===18 && list[0] && list[1] && !list[2] && !list[3] && list[4],"Lista po starym zapisie: "+list.map(Number).join(""));
-    await g.touch("#levels button:nth-child(10)");
-    assert((await g.see()).level===5 && await page.textContent("#hintBtn")==="💡0","Dawna sprawa odzyskuje zużyte podpowiedzi");
-    await g.close();
+  // Zapisy sprzed świadka i sprzed ułożenia trasy rozdziałami: zaliczenia i podpowiedzi zostają przy swoich sprawach,
+  // wszystko jest otwarte, a gra zaczyna od pierwszej niezaliczonej na trasie.
+  async function oldSaves() {
+    const first = Array.from({length:18},(_,i) => i+1);
+    for (const [state,start,spent] of [
+      [{level:18,solved:first,hints:{3:1,5:2},courseSig:"18:16bkqnx"},19,5],
+      [{level:7,solved:[1,2,19,20,3,21,4,22,23,5,24,25,6,26,27],hints:{13:2,24:1},courseSig:"42:e70edw"},7,13]
+    ]) {
+      const g = await open({state:{lang:"pl",hintsAtWin:{},flow:{level:18},...state}}), {page,stateBox} = g;
+      const route = await page.evaluate(() => ROUTE), seen = await g.see(), saved = JSON.parse(stateBox.raw);
+      assert(seen.level===start && seen.step===String(route.indexOf(start)+1) && saved.solved.join()===state.solved.join() && JSON.stringify(saved.hints)===JSON.stringify(state.hints),
+        "Stary zapis otwiera sprawę "+seen.level+" jako "+seen.step+": "+stateBox.raw);
+      await g.touch("#lvlLabel");
+      const list = await page.evaluate(() => [...document.querySelectorAll("#levels button")].map(b => [b.matches(".done"),b.disabled]));
+      assert(list.length===ALL && list.every(([done,shut],i) => !shut && done===state.solved.includes(route[i])),"Lista po starym zapisie: "+list.map(([done]) => +done).join(""));
+      await g.touch("#levels button >> nth="+route.indexOf(spent));
+      assert((await g.see()).level===spent && await page.textContent("#hintBtn")==="💡0","Sprawa "+spent+" odzyskuje zużyte podpowiedzi");
+      await g.close();
+    }
   }
 
-  // Każdy skład osób w trzech układach: nic nie wystaje, nie nachodzi na siebie ani na natywną strzałkę, wszystko ma 44 px.
+  // Każdy skład osób i skarbów w trzech układach: nic nie wystaje, nie nachodzi na siebie ani na natywną strzałkę, wszystko ma 44 px.
   async function layout(width,height) {
-    const g = await open({state:{solved:[1,2]},width,height}), {page} = g;
+    const g = await open({state:{solved:OTHERS},width,height}), {page} = g;
     assert(await isNew(page),"Brak spraw ze świadkiem");
     const wrong = await page.evaluate(ids => ids.flatMap(id => {
       start(id);
@@ -307,19 +439,36 @@ export async function witnessFlow(browser,{attachKidsEnv,startGame,assert}) {
         if (current.candidates.length===2 && faces[0]!==faces[1]) bad.push(id+": bliźniacy różnią się głową");
       };
       check("na początku");
+      if (current.items) return bad;
       for (let k=0; k<current.questions; k++) document.querySelector("#clues .sign").click();
       check("po pytaniach");
       again();
       check("ze śladami");
       return bad;
-    }),[19,22,25,31,34,40,42]);
+    }),[19,22,25,31,34,40,42,43,45,49,50,54,16]);
     assert(!wrong.length,width+"×"+height+": "+[...new Set(wrong)].slice(0,6).join("; "));
+    // Lista spraw przewija się w pionie. Każda sprawa ma 44 px, a zielony przycisk żadnej nie zasłania.
+    await g.touch("#lvlLabel");
+    const hidden = await page.evaluate(() => {
+      const list = document.querySelector("#levels"), play = document.querySelector("#picker .play").getBoundingClientRect();
+      const here = document.querySelector("#levels .current").getBoundingClientRect(), box = list.getBoundingClientRect(), bad = [];
+      if (here.top<box.top || here.bottom>box.bottom) bad.push("otwarta sprawa jest poza listą");
+      if (play.bottom>innerHeight || play.top<box.bottom || list.scrollWidth>list.clientWidth) bad.push("lista nie mieści się w oknie");
+      for (const b of list.querySelectorAll("button")) {
+        b.scrollIntoView({block:"nearest"});
+        const r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+        if (r.width<44 || r.height<44 || hit!==b || r.x<68 && r.y<56) bad.push("sprawa "+b.textContent);
+      }
+      return bad;
+    });
+    assert(!hidden.length,width+"×"+height+", lista: "+hidden);
     await g.close();
   }
 
   const problems = [];
-  await Promise.all([thinker(19,26),thinker(27,33),thinker(34,38),thinker(39,42),guesser(),hasty(),bulb(),oldSave(),layout(411,840),layout(360,740),layout(840,385)]
+  await Promise.all([curve(),...[0,1,2,3].map(treasures),thinker(19,26),thinker(27,33),thinker(34,38),thinker(39,42),guesser(),hasty(),bulb(),oldSaves(),
+    layout(411,840),layout(360,740),layout(840,385)]
     .map(part => part.catch(error => problems.push(String(error.message).split("\n")[0]))));
   assert(!problems.length,"\n    "+[...new Set(problems)].join("\n    "));
-  return "24 sprawy dotykiem, każdy zestaw pytań, strzał ze śladem, podpowiedzi, stary zapis, 3 układy";
+  return "łagodna trasa 58 spraw, 22 układy skarbów i 24 sprawy z sową dotykiem, każdy zestaw pytań, strzał ze śladem, podpowiedzi, 2 stare zapisy, 3 ekrany";
 }

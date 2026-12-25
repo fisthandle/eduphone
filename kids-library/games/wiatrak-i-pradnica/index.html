@@ -54,11 +54,13 @@ small{font-size:11px;display:block}
 dialog{background:#fff5df;color:inherit;border:3px solid #d5bd90;border-radius:24px;width:min(94%,600px);padding:12px;max-height:94%;text-align:center}
 dialog::backdrop{background:#113342a6}
 h2{font-size:19px;margin:0 0 10px}
-#legend,#grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:12px}
-#grid{grid-template-columns:repeat(4,minmax(0,1fr))}
-#grid button:last-child{grid-column:span 4}
-#legend button,#grid button{font-size:13px;overflow-wrap:anywhere;min-width:0}
-#legend b,#grid b{display:block;font-size:18px}
+#legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:12px}
+#legend button{font-size:13px;overflow-wrap:anywhere;min-width:0}
+#legend b{display:block;font-size:18px}
+#grid{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+.chapter{flex:1;display:flex;align-items:center;gap:5px;padding:4px;border-radius:15px;background:#ebdcb8}
+.chapter span{font-size:20px}
+.chapter button{flex:1;font-size:15px;padding:4px 1px;white-space:nowrap}
 #legend .active,#grid .active{outline:3px solid #f1a71b}
 #play,#close{min-width:45%;margin-left:4px}
 @media(max-width:600px){#heading{visibility:hidden}}
@@ -70,16 +72,15 @@ h2{font-size:19px;margin:0 0 10px}
  #meters{padding:5px 1px}
  #chart{height:42px}
  #say{font-size:12px;padding:4px 7px;min-height:64px}
- #legend,#grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #legend{grid-template-columns:repeat(6,minmax(0,1fr))}
  dialog{width:min(94%,760px);padding:9px}
- #legend button,#grid button{font-size:12px;padding:2px}
- #grid button:last-child{grid-column:span 2}
+ #legend button{font-size:12px;padding:2px}
 }
 </style>
 </head>
 <body>
 <header>
- <button class="pill" id="levels">1/17</button><span id="heading"></span>
+ <button class="pill" id="levels"></button><span id="heading"></span>
  <button class="pill" id="lang">PL</button><button class="pill" id="hint">💡2</button>
  <button class="pill" id="reset">↺</button><button class="pill" id="help" aria-label="Jak grać?">?</button>
 </header>
@@ -177,8 +178,8 @@ const LINES = {
     solar: "Dotknij dachu, żeby dodać albo zdjąć panele.",
     gate: "Dotykaj tamy. Dwie fale to szybki przepływ, jedna to wolny. Księżyc otwiera tamę wieczorem.",
     battery: "Dotknij akumulatora. Zielone pole pokazuje zapas energii. Duży zajmuje dwa miejsca.",
-    up: "Lewy słup zmienia napięcie wysyłane do linii. Linia wytrzyma tysiąc woltów.",
-    down: "Prawy słup zmienia napięcie przed domkami. Potrzebują dwustu trzydziestu woltów.",
+    up: "Lewy słup zmienia napięcie wysyłane do linii. Linia wytrzyma najwyżej cztery.",
+    down: "Prawy słup zmienia napięcie przed domkami. Domki potrzebują jedynki.",
     weather: "Dotykaj paska z pogodą, żeby zmieniać prognozę.",
     m1: "Rozświetl domek pełnym blaskiem!",
     m2: "Wypróbuj obie cewki. Czy domek zaświeci?",
@@ -197,6 +198,7 @@ const LINES = {
     m15: "Susza! Mało wody, dużo słońca. Nocą potrzeba więcej prądu.",
     m16: "Dwa osiedla za długą linią. Utrzymaj światło całą dobę. Cztery miejsca.",
     m17: "Zmieniaj pogodę i budowle. Porównaj moc, straty i pobór na wykresie.",
+    m19: "Niech światła świecą też po zachodzie słońca!",
     h1: "Prowadź palec po jasnym okręgu. Szybszy ruch daje wyższe napięcie.",
     h2: "Przy takim samym ruchu więcej zwojów daje wyższe napięcie.",
     h3: "Długie łopaty zbierają wiatr z większego koła.",
@@ -246,8 +248,8 @@ const LINES = {
     solar: "Tap the roof to add or remove panels.",
     gate: "Tap the dam. Two waves mean fast flow and one means slow. A moon opens the gate at dusk.",
     battery: "Tap the battery. Green shows the stored energy. A large battery takes two spaces.",
-    up: "The left tower changes the voltage sent down the line. The line can handle a thousand volts.",
-    down: "The right tower changes the voltage at the homes. They need two hundred and thirty volts.",
+    up: "The left tower changes the voltage sent down the line. The line can handle up to four.",
+    down: "The right tower changes the voltage at the homes. The homes need exactly one.",
     weather: "Tap the weather strip to change the forecast.",
     m1: "Make the house shine brightly!",
     m2: "Test both coils. Can you light the house?",
@@ -266,6 +268,7 @@ const LINES = {
     m15: "Drought! Little water, lots of sun. We need more power at night.",
     m16: "Power two distant districts day and night. Four spaces.",
     m17: "Change the weather and buildings. Compare power, heat loss and use on the graph.",
+    m19: "Keep the lights on after sunset too!",
     h1: "Follow the bright circle. Faster motion gives more voltage.",
     h2: "At the same speed, more turns give more voltage.",
     h3: "Long blades collect wind from a larger circle.",
@@ -307,28 +310,63 @@ const manual=s=>s.level<=2;
 const sun=[1,1,0,0], calm=[0,0,0,0], storm=[14,14,0,0];
 const sites=["wind","solar","gate","battery"];
 const grid=[...sites,"up","down"];
+// Numer planszy zostaje na zawsze, bo pod nim są zaliczenia i zużyte podpowiedzi. Kolejność ustala CHAPTERS.
+//   tools: co się buduje i przestawia; initial: co już stoi; limit: ile jest miejsc; choices: co po czym przy dotykaniu
+//   practice: plansza „zobacz”, na której prąd płynie od razu, jeszcze przed próbą; pair: prawy słup sam idzie za lewym
+//   goal i hints: polecenie i podpowiedzi, gdy są wspólne z inną planszą; place: fabryka, wyspa albo dwa osiedla
 const missions=[
   null,
-  {tools:[]},
-  {tools:["coil"]},
-  {tools:["wind"],wind:[4],sun:[.6],load:600,initial:{wind:1}},
-  {tools:["wind"],wind:[14],sun:[.2],load:4500,initial:{wind:2}},
+  {tools:[],practice:true},
+  {tools:["coil"],practice:true},
+  {tools:["wind"],wind:[4],sun:[.6],load:600,initial:{wind:1},choices:{wind:[1,2]},practice:true},
+  {tools:["wind"],wind:[14],sun:[.2],load:4500,initial:{wind:2},choices:{wind:[2,1,3]},practice:true},
   {tools:["wind","solar"],limit:1,wind:[0],sun:[1],load:3000},
   {tools:["wind","solar","battery"],limit:2,load:1600},
-  {tools:["gate"],initial:{solar:1},load:1500,lake:1728},
-  {tools:["up","down"],initial:{solar:1},wind:[0],sun:[1],load:5500},
-  {tools:["up","down"],initial:{solar:1,up:.25,down:4},wind:[0],sun:[.8],load:4000},
+  {tools:["gate"],initial:{solar:1},load:1500,lake:1728,practice:true},
+  {tools:["up","down"],initial:{solar:1},wind:[0],sun:[1],load:5500,choices:{up:[1,2,4,10],down:[1,.5,.25,.1]}},
+  {tools:["up","down"],initial:{solar:1,up:.25,down:4},wind:[0],sun:[.8],load:4000,choices:{up:[1,4,.25,10],down:[1,4,.25,10]}},
   {tools:sites,limit:2,wind:[7,7,0,0],sun:[.12,.1,0,0],load:1500,lake:864},
   {tools:[...sites,"roof"],limit:3,wind:[3,4,0,0],load:2200,lake:648},
   {tools:sites,limit:3,wind:[0,14,0,0],sun:[.65,.08,0,0],load:1800,lake:180},
   {tools:["wind","gate","battery"],initial:{solar:1},limit:2,wind:[6,6,6,6],
-   sun:[.5,.5,0,0],load:[1500,1500,5600,1500],lake:864,capacity:12000},
-  {tools:grid,limit:4,wind:storm,sun:[.12,.12,0,0],load:1750,lake:288},
-  {tools:sites,limit:4,wind:[2,2,0,0],load:[2700,2700,3300,3300],lake:288,capacity:18000},
-  {tools:grid,limit:4,wind:[4,14,0,3],sun:[1,.8,0,0],load:2180,lake:540,capacity:30000},
+   sun:[.5,.5,0,0],load:[1500,1500,5600,1500],lake:864,capacity:12000,place:"factory"},
+  {tools:grid,limit:4,wind:storm,sun:[.12,.12,0,0],load:1750,lake:288,place:"island"},
+  {tools:sites,limit:4,wind:[2,2,0,0],load:[2700,2700,3300,3300],lake:288,capacity:18000,choices:{battery:[0,1,2]}},
+  {tools:grid,limit:4,wind:[4,14,0,3],sun:[1,.8,0,0],load:2180,lake:540,capacity:30000,place:"estates"},
   {tools:[...grid,"weather"],load:[1500,2100,3900,1800],lake:1400,
-   initial:{wind:1,solar:1,battery:1,up:4,down:.25}}
+   initial:{wind:1,solar:1,battery:1,up:4,down:.25},choices:{battery:[0,1,2],up:[1,4,.25,10],down:[1,4,.25,10]}},
+  {tools:["solar"],initial:{wind:2},wind:[0],sun:[1],load:3000,goal:"m5",hints:["solar","h5"],practice:true},
+  {tools:["wind"],initial:{solar:1},wind:[0,0,8,8],load:1500,goal:"m19",hints:["wind","h3"],practice:true},
+  {tools:["wind","solar"],limit:1,wind:[6,6,6,6],load:1500,goal:"m19",hints:["wind","h3"]},
+  {tools:["gate"],initial:{solar:1},load:1500,lake:3500,goal:"m19",hints:["gate","h7"],practice:true},
+  {tools:["gate"],initial:{solar:1},load:1500,lake:900,goal:"m7",hints:["gate","h13"]},
+  {tools:["battery"],initial:{solar:1},load:1500,goal:"m19",hints:["battery","h6"],practice:true},
+  {tools:["wind","solar","battery"],limit:2,wind:storm,sun:[.12,.1,0,0],load:1500,goal:"m10",hints:["wind","h10"]},
+  {tools:["solar","gate","battery"],limit:2,load:1500,lake:900,capacity:12000,goal:"m6",hints:["gate","h11"]},
+  {tools:["gate"],initial:{wind:2,solar:1},wind:[6,6,6,6],sun:[.5,.5,0,0],load:[1500,1500,5600,1500],lake:3500,
+   place:"factory",goal:"m13",hints:["gate","h13"],practice:true},
+  {tools:["battery"],initial:{solar:1},load:[1500,1500,2700,2700],capacity:18000,choices:{battery:[0,1,2]},
+   goal:"m15",hints:["battery","h6"],practice:true},
+  {tools:["up"],initial:{solar:1},pair:true,wind:[0],sun:[1],load:4500,choices:{up:[1,2,4,10]},goal:"m8",hints:["up","h8"],practice:true},
+  {tools:["down"],initial:{solar:1,up:4},wind:[0],sun:[1],load:5500,choices:{down:[1,.5,.25,.1]},goal:"down",hints:["h8","h9"]},
+  {tools:["solar","gate","up","down"],limit:4,load:1500,lake:900,place:"estates",goal:"m16",hints:["up","h11"]}
 ];
+const CHAPTERS=[
+  ["🔄",[1]], ["🧲",[2]],         // korba, cewka
+  ["💨",[3,4]],                  // łopaty wiatraka
+  ["☀️",[18]], ["🏘️",[5]],       // panele, jedno miejsce na budowlę
+  ["🌙",[19,20]],                // noc
+  ["🌊",[21,7,22]],              // tama i oszczędzanie wody
+  ["🔋",[23,6,24,25]],           // zapas na noc
+  ["🏙️",[10,11,12]],            // wszystkie budowle do wyboru
+  ["🏭",[26,13]],                // wieczorem potrzeba więcej
+  ["🔋🔋",[27,15]],              // duży akumulator
+  ["⚡",[28,29,8,9,30]],         // długa linia: lewy słup, prawy, oba, a potem z budowlami
+  ["🏝️",[14,16]]                // wszystko naraz
+];
+const PATH=CHAPTERS.flatMap(([,ids])=>ids), FREE=17;
+const stepOf=n=>PATH.indexOf(n)+1;
+const free=s=>s.level===FREE;
 const forecasts=[
   {wind:[6,8,3,4],sun},
   {wind:storm,sun:[.15,.1,0,0]},
@@ -341,20 +379,10 @@ function setup(level) {
     battery:0,gate:0,up:1,down:1,weather:0,...m.initial,
     energy:0,lake:m.lake||0,time:0,step:0,running:false,fault:"",won:false};
 }
-function options(s,key) {
-  switch(key) {
-    case "coil": return [20,80];
-    case "wind": return s.level===3?[1,2]:s.level===4?[2,1,3]:[0,1,2,3];
-    case "gate": return [0,1,2,3,4];
-    case "battery": return [15,17].includes(s.level)?[0,1,2]:[0,1];
-    case "weather": return [0,1,2,3];
-    case "up": case "down":
-      if(s.level===9 || s.level===17) return [1,4,.25,10];
-      if(s.level===8) return key==="up"?[1,2,4,10]:[1,.5,.25,.1];
-      return key==="up"?[1,4]:[1,.25];
-    default: return [0,1];
-  }
-}
+const choices={coil:[20,80],wind:[0,1,2,3],solar:[0,1],roof:[0,1],gate:[0,1,2,3,4],battery:[0,1],up:[1,4],down:[1,.25],weather:[0,1,2,3]};
+const options=(s,key)=>s.m.choices?.[key]||choices[key];
+const wired=s=>s.m.tools.some(k=>k==="up"||k==="down");
+const lowering=s=>s.m.pair?1/s.up:s.down;
 function cost(s) {
   return s.m.tools.reduce((sum,k)=>sum+(k==="battery"?s.battery:
     k==="up"||k==="down"?Number(s[k]!==1):Number(!!s[k])),0);
@@ -363,7 +391,7 @@ const capacity=s=>s.battery*(s.m.capacity||22000);
 const duration=s=>(s.m.sun||sun).length;
 const period=2.4, steps=120, hours=6/steps;
 function forecast(s,i) {
-  const m=s.level===17?forecasts[s.weather]:s.m;
+  const m=free(s)?forecasts[s.weather]:s.m;
   return {speed:(m.wind||calm)[i],sun:(m.sun||sun)[i],
     demand:Array.isArray(s.m.load)?s.m.load[i]:s.m.load};
 }
@@ -392,8 +420,8 @@ function simulate(s) {
   const litres=s.gate>=3 && s.time<2?0:Math.min(gate,s.lake/(hours*3.6));
   const water=.8*9.81*10*litres;
   const generated=wind+solar+water;
-  const voltage=230*s.up, ratio=s.up*s.down;
-  const resistance=s.m.tools.includes("up")?6:0;
+  const voltage=230*s.up, ratio=s.up*lowering(s);
+  const resistance=wired(s)?6:0;
   const fault=hot?"hot":!generated?"":voltage>1000?"line":ratio>1?"fuse":ratio<1?"low":"";
   // A tripped circuit is open. At low voltage limit current before the
   // resistive drop consumes the entire source voltage.
@@ -423,7 +451,7 @@ function tick() {
   s.energy=clamp(s.energy+power.flow*hours,0,capacity(s));
   s.step++;
   const reason=failure(s,power);
-  if(s.level===17) {
+  if(free(s)) {
     s.fault=power.fault;
     if(s.step%5===0) history.push([power.generated,power.loss,power.used]);
   } else if(reason) {
@@ -432,7 +460,7 @@ function tick() {
   }
   if(s.step===duration(s)*steps) {
     s.running=false;
-    if(s.level===17) buildUI();
+    if(free(s)) buildUI();
     else complete();
   }
 }
@@ -441,11 +469,11 @@ const $=id=>document.getElementById(id);
 const saved=KB.load() || {};
 const store={
   lang:saved.lang==="en"?"en":"pl",
-  level:Number.isInteger(saved.level)?clamp(saved.level,1,17):1,
-  done:[...new Set(Array.isArray(saved.done)?saved.done.filter(n=>Number.isInteger(n)&&n>=1&&n<=16):[])],
+  level:missions[saved.level]?saved.level:PATH[0],
+  done:[...new Set(Array.isArray(saved.done)?saved.done.filter(n=>PATH.includes(n)):[])],
   hints:{...saved.hints},hintsAtWin:saved.hintsAtWin,courseSig:saved.courseSig
 };
-const course=KidsCourse.track(store,16,store.done);
+const course=KidsCourse.track(store,PATH,store.done);
 const tr=(pl,en)=>store.lang==="pl"?pl:en;
 const phrase=key=>LINES[store.lang][key];
 function speak(key) { KB.speak(phrase(key),window.KIDS_STUDIO_CFG.lang); }
@@ -463,7 +491,10 @@ const names=[
   ["",""],["Korbka","Crank"],["Cewka","Coil"],["Wietrzyk","Breeze"],["Wichura","Gale"],
   ["Słońce","Sun"],["Noc","Night"],["Jezioro","Lake"],["Linia","Cable"],["Pułapka","Trap"],
   ["Chmury","Clouds"],["Miasto","Town"],["Burza","Storm"],["Fabryka","Factory"],
-  ["Wyspa","Island"],["Susza","Drought"],["Dwa osiedla","Districts"],["🛠️ Wolna Elektrownia","🛠️ Free power station"]
+  ["Wyspa","Island"],["Susza","Drought"],["Dwa osiedla","Districts"],["🛠️ Wolna Elektrownia","🛠️ Free power station"],
+  ["Panele","Solar panels"],["Wiatr nocą","Night wind"],["Dzień i noc","Day and night"],["Tama","Dam"],["Woda na noc","Water for the night"],
+  ["Akumulator","Battery"],["Wichura na zapas","Storing the gale"],["Mała bateria","Small battery"],["Wieczorna zmiana","Evening shift"],
+  ["Duży akumulator","Large battery"],["Gorące przewody","Hot wires"],["Za wysokie napięcie","Too many volts"],["Osiedla i jezioro","Districts and lake"]
 ];
 const label=k=>tr(labels[k][1],labels[k][2]);
 const scene=$("scene"),ctx=scene.getContext("2d"),graph=$("chart").getContext("2d");
@@ -476,6 +507,7 @@ function tell(key,voice=true) {
   if(voice) speak(key);
 }
 const remind=key=>tell(key,KidsVoice.remind(phrase(key)));
+const goal=()=>s.m.goal||"m"+s.level;
 function action(key,data={}) { KB.logAction(key,{level:s.level,...data}); }
 function button(host,html,fn) {
   const b=document.createElement("button");
@@ -487,24 +519,24 @@ function buildUI() {
   document.documentElement.lang=store.lang;
   window.KIDS_STUDIO_CFG.lang=tr("pl-PL","en-US");
   document.title=phrase("title");
-  $("levels").textContent=s.level+"/17";
-  $("levels").classList.toggle("free",s.level===17);
+  $("levels").textContent=free(s)?"🛠️":stepOf(s.level)+"/"+PATH.length;
+  $("levels").classList.toggle("free",free(s));
   $("heading").textContent=tr(...names[s.level]);
   $("lang").textContent=store.lang.toUpperCase();
-  $("hint").hidden=s.level===17;
+  $("hint").hidden=free(s);
   $("hint").textContent="💡"+(MAX_HINTS-hints);
   $("hint").classList.toggle("spent",hints===MAX_HINTS);
   $("hint").disabled=s.running || s.won;
   $("dial").hidden=!manual(s);
   $("meters").hidden=manual(s);
-  $("chart").hidden=s.level!==17;
+  $("chart").hidden=!free(s);
   $("next").hidden=!s.won;
   $("run").hidden=manual(s)||s.won;
   $("run").classList.toggle("stop",s.running);
   $("run").textContent=s.running?"■  Stop":"▶  "+tr("Sprawdź","Test");
   $("say").textContent=phrase(message);
   for(const k of ["help","reset","levels","lang","hint","next","run"]) $(k).setAttribute("aria-label",label(k));
-  scene.setAttribute("aria-label",phrase("m"+s.level));
+  scene.setAttribute("aria-label",phrase(goal()));
   if(W && H) draw();
   updateReadings();
 }
@@ -515,9 +547,10 @@ function load(level) {
   hints=clamp(store.hints[level]|0,0,MAX_HINTS);
   moves=misses=played=0; guard.reset(); rewind();
   power=manual(s)?lamp(s):simulate(s);
-  message="m"+level;
+  message=goal();
   buildUI();
-  action("level_start",{scored:level!==17});
+  const practice=!!s.m.practice;
+  action("level_start",free(s)?{scored:false}:{step:stepOf(level),scored:!practice,practice});
   if(KidsVoice.changedGoal(message)) speak(message);
 }
 function complete() {
@@ -526,9 +559,9 @@ function complete() {
   const helpUsed=KidsHints.finish(store,s.level,hints,true);
   save();
   KB.logLevel(s.level,true,misses,helpUsed,moves,played);
-  KB.report(store.done.length,store.done.length===16);
+  KB.report(store.done.length,store.done.length===PATH.length);
   guard.recordWin();
-  const result=manual(s)?"lit":s.level===16?"final":"win";
+  const result=manual(s)?"lit":s.level===PATH.at(-1)?"final":"win";
   tell(result,result!=="win" || KidsVoice.praise());
   buildUI();
 }
@@ -547,7 +580,7 @@ function operate(key) {
   s[key]=values[(values.indexOf(s[key])+1)%values.length];
   moves++; action("switch",{tool:key,value:s[key]});
   power=manual(s)?lamp(s):simulate(s);
-  tell("m"+s.level,false); buildUI();
+  tell(goal(),false); buildUI();
 }
 $("run").onclick=()=>{
   if(manual(s)||s.won) return;
@@ -559,17 +592,17 @@ $("run").onclick=()=>{
     if(s.m.limit && cost(s)>s.m.limit) {fail("budget");return;}
     s.running=true;
   } else action("stop");
-  tell("m"+s.level,false); buildUI();
+  tell(goal(),false); buildUI();
 };
 function hint() {
-  if(s.level===17 || s.running || s.won) return;
+  if(free(s) || s.running || s.won) return;
   drag?.cancel();
   if(hints>=MAX_HINTS) { action("hint_blocked",{hintsUsed:hints}); return; }
   store.hints[s.level]=++hints; save();
   $("hint").classList.remove("guide"); action("hint",{hintsUsed:hints});
   const first=["","spin","coil","wind","wind","solar","battery","gate","up","down",
     "wind","battery","wind","gate","up","battery","down"];
-  tell(hints===1?first[s.level]:"h"+s.level); buildUI();
+  tell((s.m.hints||[first[s.level],"h"+s.level])[hints-1]); buildUI();
 }
 function openHelp() {
   drag?.cancel();
@@ -577,7 +610,7 @@ function openHelp() {
   $("legend").replaceChildren();
   const keys=["levels","lang","reset","help","say","play","close",...s.m.tools.filter(k=>k!=="roof")];
   if(!manual(s)) keys.push("run");
-  if(s.level!==17) keys.push("hint","next");
+  if(!free(s)) keys.push("hint","next");
   if(manual(s)) keys.unshift("spin");
   for(const k of keys) {
     const b=button($("legend"),"<b>"+labels[k][0]+"</b>"+label(k),()=>{
@@ -598,16 +631,24 @@ $("levels").onclick=()=>{
   drag?.cancel(); KB.stopSpeak(); $("grid").replaceChildren();
   $("pickTitle").textContent=tr("Wybierz zadanie","Choose a mission");
   $("close").textContent="× "+label("close");
-  for(let n=1;n<=17;n++) {
-    const b=button($("grid"),"<b>"+n+(store.done.includes(n)?" ✓":"")+"</b>"+tr(...names[n]),()=>{
-      $("picker").close(); load(n); action("level_pick");
-    });
-    b.classList.toggle("done",store.done.includes(n)); b.classList.toggle("active",s.level===n);
+  for(const [icon,ids] of [...CHAPTERS,["",[FREE]]]) {
+    const row=document.createElement("div"); row.className="chapter";
+    if(icon) row.innerHTML='<span aria-hidden="true">'+icon+"</span>";
+    for(const n of ids) {
+      const done=store.done.includes(n),name=tr(...names[n]);
+      const b=button(row,n===FREE?name:stepOf(n)+(done?" ✓":""),()=>{
+        $("picker").close(); load(n); action("level_pick");
+      });
+      if(n!==FREE) b.ariaLabel=stepOf(n)+" "+name;
+      b.classList.toggle("done",done); b.classList.toggle("active",s.level===n);
+    }
+    $("grid").append(row);
   }
   $("picker").showModal();
+  $("grid").querySelector(".active").scrollIntoView({block:"center"});
 };
 $("close").onclick=()=>$("picker").close();
-$("next").onclick=()=>{ if(s.won) load(course.next(s.level) ?? s.level+1); };
+$("next").onclick=()=>{ if(s.won) load(course.next(s.level) ?? PATH[stepOf(s.level)] ?? FREE); };
 $("help").onclick=openHelp;
 $("lang").onclick=()=>{
   drag?.cancel(); store.lang=tr("en","pl"); save(); buildUI(); speak(message); action("lang_toggle",{lang:store.lang});
@@ -616,18 +657,23 @@ $("reset").onclick=()=>{action("reset"); load(s.level);};
 $("say").onclick=()=>speak(message);
 $("hint").onclick=hint;
 
-function watts(x) {
-  return x>=1000 ? (x/1000).toFixed(2)+" kW" : (x<10?x.toFixed(1):Math.round(x))+" W";
-}
+// Na planszy ⚡ to 500 W, a napięcie liczymy w wielokrotnościach tego, czego chcą domki. Wychodzą małe liczby.
+// Źródła zaokrąglamy w dół: gdy na liczniku jest ich nie mniej niż potrzeby, prądu naprawdę wystarcza.
+const UNIT=500;
+const spare=x=>"⚡ "+Math.floor(x/UNIT+.001);
+const wanted=x=>"⚡ "+Math.round(x/UNIT);
+const share=x=>({.25:"¼",.5:"½",.1:"⅒"})[x]||x;
+// Na planszy „zobacz” prąd płynie od razu, na pozostałych dopiero w czasie próby.
+const live=()=>s.running || s.step>0 || s.won || !!s.m.practice;
 
 function updateReadings() {
-  const p=power, active=s.running || s.step>0;
+  const p=power, active=live();
   // Przy korbie nie ma jeszcze woltów ani watów: wskazówka idzie od ciemnego okna do jasnego tak, jak rośnie napięcie.
   $("needle").style.rotate=160*Math.sqrt(p.light)-80+"deg";
   const readings=
-    [[tr("Źródła","Sources"),watts(p.generated)],
-     s.m.tools.includes("up")?[tr("Ciepło","Heat"),watts(active?p.loss:0)]:[tr("Zużycie","Use"),watts(active?p.used:0)],
-     s.level===17?[tr("Pobór","In use"),watts(active?p.used:0)]:[tr("Potrzeba","Demand"),watts(p.demand)]];
+    [[tr("Źródła","Sources"),spare(p.generated)],
+     wired(s)?[tr("Ciepło","Heat"),wanted(active?p.loss:0)]:[tr("Zużycie","Use"),wanted(active?p.used:0)],
+     free(s)?[tr("Pobór","In use"),wanted(active?p.used:0)]:[tr("Potrzeba","Demand"),wanted(p.demand)]];
   for(let i=0;i<3;i++) {
     const cell=$("meters").children[i];
     cell.firstElementChild.textContent=readings[i][0];
@@ -635,12 +681,12 @@ function updateReadings() {
   }
   $("status").textContent=manual(s)?"↻  "+label("spin"):
     s.m.limit?"Plan "+cost(s)+" / "+s.m.limit:
-    s.m.tools.includes("up")?p.voltage+" V · max 1000 V":"➜ "+p.speed+" m/s";
+    wired(s)?label("up")+" "+share(s.up)+" · max 4":"➜ "+p.speed+" m/s";
   $("clock").textContent=manual(s)?Math.floor(s.cells)+" / 4 🔋":
     s.won?"✓":s.fault?"⚠":s.running?tr(["Rano","Południe","Wieczór","Noc"],["Morning","Noon","Dusk","Night"])[s.time]:
     duration(s)===4?"24 h":"6 h";
   $("track").style.transform="scaleX("+(manual(s)?s.cells/4:s.step/(duration(s)*steps))+")";
-  if(s.level===17) plot();
+  if(free(s)) plot();
 }
 function plot() {
   const w=$("chart").width,h=$("chart").height;
@@ -927,7 +973,7 @@ function dam(x,y,width) {
     path([[-16,0],[-8,-89],[24,-89],[49,0]],"#9eadab","#415d65",2);
     for(let i=0;i<4;i++) path([[-6,-75+i*19],[27+i*5,-75+i*19]],null,"#768f92",1.6);
     box(-16,-94,50,9,2,"#eef0d3","#557780",2);
-    const open=power.litres>0 && s.running;
+    const open=power.litres>0 && live();
     box(-7,-57,26,17,2,"#204356");
     if(open) {
       const a=power.litres/40;
@@ -994,7 +1040,7 @@ function wire(x1,y1,x2,y2,sag,hot=0,live=true) {
 }
 function transformer(x,y,r,up) {
   local(x,y,r/22,()=>{
-    const ratio=up?s.up:s.down;
+    const ratio=up?s.up:lowering(s);
     box(-21,-20,42,40,6,ratio===1?"#d1d6c6":"#134b60","#233b48",2);
     for(const z of [-1,1]) {
       const turns=(z===1)===(ratio>1)?Math.min(Math.max(ratio,1/ratio),5):1;
@@ -1086,7 +1132,7 @@ function workshop() {
       for(let j=0;j<n;j++)
         box(-21+j*41/n,-19,38/n,38,3,gradient(-19,38,"#ffb547","#ffea9d","#cc5523"),"#a44321",1);
     });
-    tag(cx,cy+32,"× "+s.coil);
+    tag(cx,cy+32,"× "+s.coil/20);
     target("coil",cx,cy+4,80,84);
     for(const side of [-1,1]) target("coil",x+side*.58*r,y,.32*r,.84*r);
   }
@@ -1099,10 +1145,11 @@ function weatherStrip() {
     const x=(W-width)/2+unit*(i+.5),y=49;
     const f=forecast(s,i);
     const icon=i>=2?"☾":f.sun<.5?"☁":"☀";
+    const varied=Array.isArray(s.m.load);
     box(x-unit/2+1,y-13,unit-2,26,10,i===s.time?"#133e58":"#e7f7ffdf");
-    textAt(icon+"  ➜ "+f.speed,x,y,14,i===s.time?"#fff2a1":"#31586b");
+    textAt(varied?icon+" ➜"+f.speed+" "+wanted(f.demand):icon+"  ➜ "+f.speed,x,y,varied?12:14,i===s.time?"#fff2a1":"#31586b");
   }
-  if(s.level===17) {
+  if(free(s)) {
     tag(W*.57,20,"↻ ☀");
     target("weather",W/2,34,W-16,56);
   }
@@ -1122,7 +1169,7 @@ function factory(x,y,u,active) {
 }
 function valley() {
   const has=k=>s.m.tools.includes(k);
-  const line=has("up"),battery=has("battery");
+  const line=wired(s),battery=has("battery");
   const sources=["wind","solar","roof","gate"].filter(k=>has(k)||s[k]);
   const slot=W/sources.length, compact=H<380;
   const base=H*.49+18;
@@ -1130,9 +1177,10 @@ function valley() {
   const left=line?W*.12:W*.17,right=line?W*.63:W*.67;
   const bottom=H-(compact?34:50),pole=Math.min(105,H*.235);
   const wireY=bottom-.76*pole;
-  const active=s.running || s.step>0 || s.won;
+  const active=live();
   const lit=active?power.light:0;
-  if(s.level===14) {
+  const island=s.m.place==="island";
+  if(island) {
     box(0,H*.61,W,H*.39,0,gradient(H*.61,H*.39,"#458fb4","#18557c"));
     for(let i=0;i<35;i++) {
       const x=(i*67+t*8)%W,y=H*(.66+.31*(i%9)/9);
@@ -1146,16 +1194,16 @@ function valley() {
   wire(right,wireY,townX,bottom-25,10,0,lit>.01);
   for(const x of [left,right]) tower(x,bottom,pole);
   const home=Math.min(W*.16,H*.19);
-  if(s.level===16) {
+  if(s.m.place==="estates") {
     for(let j=0;j<2;j++) {
       const x=W*(.78+j*.13);
       house(x,bottom-24,home*.68,[lit,lit],j);
       house(x-5,bottom+10,home*.78,[lit,lit],j+1);
     }
   } else {
-    if(s.level===14) beacon(W*.94,bottom,.7*home/60,lit>.85);
-    if(s.level===13) factory(W*.63,bottom,home*1.23,s.time===2 && lit>.95);
-    house(townX-(s.level===14?12:0),bottom,home*1.18,[lit,lit],0);
+    if(island) beacon(W*.94,bottom,.7*home/60,lit>.85);
+    if(s.m.place==="factory") factory(W*.63,bottom,home*1.23,s.time===2 && lit>.95);
+    house(townX-(island?12:0),bottom,home*1.18,[lit,lit],0);
   }
   if(s.fault==="fuse"||s.fault==="line") tag(townX,bottom-home-9,"⚡ !");
   for(const [i,key] of sources.entries()) {
@@ -1172,14 +1220,15 @@ function valley() {
       const hub=base-size*.56;
       turbine(x,hub,size*(s.wind===1?.27:.42),blade,size*.44);
       value=["＋","↔ 2 m","↔ 4 m","4 m ⏸"][s.wind];
-      if(s.fault==="hot") {glow(x,hub,34,"#ff4924");value="⚠";}
+      if(s.fault==="hot") value="⚠";
+      if(s.fault==="hot" || active && power.fault==="hot") glow(x,hub,34,"#ff4924");
     } else if(key==="gate") {
       dam(x,base,size);
       value=["＋","≈≈","≈","☾ ≈","☾ ≈≈"][s.gate];
     } else {
       house(x,base,size*.8,[0,0],1);
       panel(x,base-size*.23,size*(key==="roof"?.68:.86));
-      value=enabled?(key==="roof"?"20 m²":"30 m²"):"＋";
+      value=enabled?spare(200*power.sun*(key==="roof"?20:30)):"＋";
     }
     ctx.restore();
     if(has(key)) {
@@ -1189,8 +1238,9 @@ function valley() {
   }
   if(line) for(const [key,x] of [["up",left],["down",right]]) {
     const y=bottom-17;
+    const ratio=key==="up"?s.up:lowering(s);
     transformer(x,y,23,key==="up");
-    tag(x,bottom+17,ratioLabel(s[key]),s[key]!==1);
+    tag(x,bottom+17,ratioLabel(ratio),ratio!==1);
     target(key,x,bottom-pole*.35,Math.min(76,W*.21),pole*.7+52);
   }
   if(battery) {
@@ -1200,7 +1250,7 @@ function valley() {
     box(x-w*.55,y-26,w*1.1,52,5,"#dbbf8b","#345564",2);
     box(x-w*.6,y-32,w*1.2,9,2,"#335668");
     storage(x,y,w*.87);
-    tag(x,bottom+17,s.battery?(s.battery===2?"×2 ":"")+Math.round(s.energy/capacity(s)*100)+"%":"＋",!!s.battery);
+    tag(x,bottom+17,s.battery?(s.battery===2?"×2 ":"")+spare(s.energy/6):"＋",!!s.battery);
     target("battery",x,y+3,w+8,88);
   }
   weatherStrip();

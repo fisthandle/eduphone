@@ -11,7 +11,8 @@ export async function natureFlow(browser, {attachKidsEnv, startGame, assert}) {
     const advance=async (frames)=>{
       for(let i=0;i<frames;i++)await page.clock.fastForward(80);
     };
-    const {events,persistedState}=await attachKidsEnv(page,{stateBox:{raw:JSON.stringify({level:8,done:[1,2,3,4,5,6,7],seenHelp:true})}});
+    // Brakuje tylko plansz 8 i 10, więc gra otwiera 8, gdziekolwiek stoi na trasie.
+    const {events,persistedState}=await attachKidsEnv(page,{stateBox:{raw:JSON.stringify({level:8,done:[...Array(99).keys()].filter(id=>id!==8&&id!==10),seenHelp:true})}});
     await page.goto("https://kids.local/fabryka-pogody/index.html");
     await startGame(page);
     const cdp=await ctx.newCDPSession(page);
@@ -52,7 +53,7 @@ export async function natureFlow(browser, {attachKidsEnv, startGame, assert}) {
     await replay.close();
 
     await page.click("#btnLevels");
-    await page.locator("#pickerGrid button").nth(9).click();
+    await page.locator("#pickerGrid button").nth(await page.evaluate(()=>PATH.indexOf(10))).click();
     await weather("temp",2);
     await advance(25);
     await weather("temp",26);

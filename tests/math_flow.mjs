@@ -44,7 +44,9 @@ export async function mathFlow(browser, {attachKidsEnv, startGame, goNext, asser
     await scale.page.waitForSelector("#status.ok");
     assert(cheers().length===1, "Brak pojedynczej pochwały za pierwszą bezbłędną próbę");
 
-    const farm = await open("policz-zwierzatka", {farm:{level:14},hintsUsed:{14:2},hintsAtWin:{14:2}});
+    // Na farmie zostaje do zaliczenia tylko jedna plansza.
+    const only = level => ({farm:{level}, solved:Array.from({length:33},(_,i) => i+1).filter(id => id!==level)});
+    const farm = await open("policz-zwierzatka", {...only(14),hintsUsed:{14:2},hintsAtWin:{14:2}});
     const {page} = farm;
     assert(await page.textContent("#hintBtn")==="💡0", "Farma odnowiła zużyty limit");
     await page.getByLabel("Stodoła 2").tap();
@@ -67,7 +69,7 @@ export async function mathFlow(browser, {attachKidsEnv, startGame, goNext, asser
     await page.waitForSelector("#result");
     assert(farm.events.levels.some(e=>e.level===14 && e.success && e.hints===0), "Poprawne mnożenie nie zaliczyło poziomu");
 
-    const share = await open("policz-zwierzatka", {farm:{level:15}});
+    const share = await open("policz-zwierzatka", only(15));
     const rabbits = share.page.locator(".rabbit");
     for (let i=0;i<12;i++) await rabbits.nth(i%3).tap();
     assert(await share.page.isDisabled("#check"), "Sam rozdział nie wystarczy do zaliczenia");
@@ -84,8 +86,8 @@ export async function mathFlow(browser, {attachKidsEnv, startGame, goNext, asser
       assert(clock.events.levels.some(e=>e.level===1 && e.success && e.hints===expectedHints),
         "Zegar powinien policzyć wskazówki tylko od ostatniego rozwiązania");
     }
-    // Koło kalendarza (id 30–159) jest przed zegarem, więc zapis ma je już zaliczone.
-    const clock = await open("zegar-i-dzien", {seenHelp:true,done:Array.from({length:130},(_,i) => 30+i)});
+    // Koło kalendarza (id 30–161) jest przed zegarem, więc zapis ma je już zaliczone.
+    const clock = await open("zegar-i-dzien", {seenHelp:true,done:Array.from({length:132},(_,i) => 30+i)});
     await clock.page.tap("#hintBtn");
     await threeOClock(clock,1);
     const clockReplay = await open("zegar-i-dzien", JSON.parse(clock.stateBox.raw));
@@ -107,7 +109,7 @@ export async function mathFlow(browser, {attachKidsEnv, startGame, goNext, asser
     assert(resume.events.levels.some(e=>e.level===1 && e.success && e.hints===1),
       "Po wznowieniu wzoru zniknęła użyta podpowiedź");
 
-    const first = await open("przeprawa-rzeka", {curLevel:5, maxUnlocked:13, solved:[...Array(44).keys()].filter(i => ![5,6].includes(i))});
+    const first = await open("przeprawa-rzeka", {curLevel:5, maxUnlocked:13, solved:[...Array(52).keys()].filter(i => ![5,6].includes(i))});
     await first.page.tap("#hintBtn");
     await first.page.tap("#resetBtn");
     assert(await first.page.textContent("#hintBtn")==="💡1", "Reset odnowił podpowiedź");
@@ -148,7 +150,7 @@ export async function mathFlow(browser, {attachKidsEnv, startGame, goNext, asser
     await cross(0,1);
     await goNext(boat,"#nextBtn");
     await boat.tap("#lvlLabel");
-    await boat.locator("#lvlPickerGrid button").nth(27).tap();
+    await boat.locator("#lvlPickerGrid button").nth(await boat.evaluate(() => stepOf(5)-1)).tap();
     assert(await boat.textContent("#hintBtn")==="💡0", "Wygrana odnowiła limit podpowiedzi");
     await boat.tap("#hintBtn");
     await cross(0,2);
@@ -159,8 +161,8 @@ export async function mathFlow(browser, {attachKidsEnv, startGame, goNext, asser
     assert(wins.length===2 && wins[0].hints===2 && wins[1].hints===0,
       "Podpowiedzi sprzed resetu należą do pierwszej próby, a nie do samodzielnej powtórki");
     await boat.tap("#lvlLabel");
-    await boat.locator("#lvlPickerGrid button").nth(41).tap();
-    assert((await boat.textContent("#rules")).includes("13 min"), "Na moście nadal liczymy czas");
+    await boat.locator("#lvlPickerGrid button").nth(await boat.evaluate(() => stepOf(13)-1)).tap();
+    assert((await boat.textContent("#rules")).includes("14 min"), "Na moście nadal liczymy czas");
     for (const {events} of [scale,replay,farm,share,clock,clockReplay,pattern,resume,first,river]) assert(!events.pageErrors.length, events.pageErrors.join(" "));
     return "równowaga, grupowanie, równe porcje i granica udźwigu";
   } finally {

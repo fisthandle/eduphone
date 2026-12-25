@@ -1,15 +1,23 @@
-// Krótkie plansze „Wykop”: przekrój ziemi ma 5 kolumn i 4 rzędy, górny rząd leży nad ziemią.
+// Krótkie plansze „Wykop”: przekrój ziemi ma 5 kolumn i 4 rzędy, górny rząd leży nad ziemią. Kolejność jest w missions.js.
 // s = piasek, g = glina, k = kamień, * = to, co trzeba wydobyć, r = rura, p = przewód, w = drzewo z korzeniami, m = stary mur, # = skała.
 // fuel: na ile nabrań starczy paliwa. Na wejściu w nową zasadę jest jedno w zapasie, dalej tylko tam, gdzie nie wystarcza
 // kopanie na ślepo (reguły w tests/digging_flow.mjs). wide: jest też szeroka łyżka, pond: kształt stawu,
 // high: wywrotka z wysoką burtą, load: ile klocków uniesie wywrotka. Skarb ma wtedy najkrótszą drogę za ciężką,
-// a bez skarbu wywrotkę ładuje się do pełna.
+// a bez skarbu wywrotkę ładuje się do pełna. show: gest bez słów prowadzi do kamienia.
+// practice: nie da się tu przegrać albo wystarcza kopanie na ślepo, więc plansza liczy się tylko do trasy.
 const DIGS = {
   // I. Nabierz i wsyp
-  14:{ground:"..*../ggggg/ggggg/#gggg"},
-  15:{ground:"..s../gg*gg/ggggg/#gggg"},
-  16:{ground:"...../sssgg/ss*gg/#gggg", high:true},
-  17:{ground:"...../sssgg/ggsgg/#g*gg"},
+  14:{ground:"..*../ggggg/ggggg/#gggg", practice:true},
+  15:{ground:"..s../gg*gg/ggggg/#gggg", practice:true},
+  16:{ground:"...../sssgg/ss*gg/#gggg", high:true, practice:true},
+  17:{ground:"...../sssgg/ggsgg/#g*gg", practice:true},
+  // Z boku: dół jest gotowy, a kamienie tkwią w jego ścianach
+  44:{ground:"...../gg.gg/gg.gg/#g.*g", show:true, practice:true},
+  45:{ground:"...../gg.gg/g*.gg/#g.*g", practice:true},
+  46:{ground:"gg.gg/gg.gg/gg.gg/#*g*g", practice:true},
+  // Paliwo
+  47:{ground:"..g../g.*g*/ggggg/#gggg", fuel:4, practice:true},
+  65:{ground:"g..s./g.ggs/ggggs/#g*gg", fuel:5, practice:true},   // piasek z górki zsuwa się na kamień i zjada paliwo
   18:{ground:"ss.../sssgs/ggggg/#gg*g", fuel:5},
   19:{ground:"ss.gg/ssggg/sgg**/#gggg", fuel:5},
   20:{ground:"...../.g.gg/.gggg/#*g*g", fuel:5},
@@ -19,7 +27,7 @@ const DIGS = {
   23:{ground:"...ww/.gsss/ggggg/#**gg", fuel:5},
   24:{ground:"gggg./gmggg/g*ggg/#gggg", fuel:4},
   25:{ground:"ss.../sss../sp*gg/#gg*g", fuel:4},
-  26:{ground:"gggss/gg*gg/m*gpp/#gggg", fuel:4},
+  26:{ground:"ggg.s/ggggg/m**pp/#gggg", fuel:5},
   27:{ground:"...gg/ggggp/gmgg*/#gggg", fuel:4},
   28:{ground:"wwggg/ggppg/ggggg/#gg*g", fuel:5, high:true},
   29:{ground:".gg../gpgm./gg*mg/#gg*g", fuel:5},
@@ -38,12 +46,8 @@ const DIGS = {
   40:{ground:"...../.s..w/kkkkk/#kkks", load:8},
   41:{ground:"...../ms.../*sksp/#s*ss", load:5},
   42:{ground:"kkkkw/kkkkk/kkksg/#ksgg", load:11},
-  43:{ground:"..sg./kwsgg/k*kr*/#kkkk", load:9, high:true},
-  // Ruch w bok, przed pierwszym kanistrem
-  44:{ground:"...../gg.gg/gg.gg/#g.*g"}
+  43:{ground:"..sg./kwsgg/k*kr*/#kkkk", load:9, high:true}
 };
-// Numer w trasie jest pozycją, a w zapisie i dzienniku zostaje stałe id planszy.
-const PATH = [14,15,16,44,17, 1,2, 18,19, 3, 20,21, 4, 22,23, 5, 24,25,26, 6, 27,28, 7, 29,30,31, 8, 32,33,34, 9, 35,36,37, 10, 38,39, 11, 40,41, 12, 42,43];
 
 const COLS = 5, ROWS = 4;
 // Ile klocków waży porcja. Wszystko, co ma wagę, da się nabrać.

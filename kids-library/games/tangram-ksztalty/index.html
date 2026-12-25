@@ -12,6 +12,7 @@
 html,body { margin:0; width:100%; height:100%; overflow:hidden; color:#47331f; font:700 16px system-ui,sans-serif }
 main { height:100%; display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:10px; padding:7px 8px 10px }
 header,footer,.row { display:flex; align-items:center; gap:7px; justify-content:center }
+footer { min-height:50px }
 header { padding-left:72px; justify-content:space-between }
 button { min-width:44px; min-height:44px; padding:3px 8px; border:none; border-radius:14px; background:#fffdf6;
   color:inherit; font:850 16px system-ui,sans-serif; cursor:pointer; touch-action:manipulation;
@@ -29,6 +30,8 @@ button:disabled { opacity:.53; cursor:default }
 footer button { flex:1; min-height:50px; font-size:18px; max-width:380px }
 #btnTurn { background:#fffdf9 }
 #btnFlip { background:#d4ede6; color:#165c55 }
+@keyframes call { 50% { box-shadow:inset 0 0 0 4px #f4a31c,0 3px #71461e55 } }
+#btnTurn.call,#btnFlip.call { animation:call 1.3s ease-in-out infinite }
 #btnNext { background:#328046; color:white }
 .overlay { position:fixed; inset:0; padding:54px 10px 12px; background:#183d39bd; display:flex; justify-content:center; align-items:center }
 .cardbox { width:min(100%,560px); max-height:100%; overflow:auto; background:#fff7e7; border:3px solid #e8c89b;
@@ -39,7 +42,7 @@ h2 { font-size:21px; margin:0 0 10px }
 #helpLegend span { display:block; font-size:22px; color:#14625d }
 #helpLegend .speaking { background:#c7e9ff }
 .row button { flex:1 }
-#pickerGrid { grid-template-columns:repeat(4,minmax(0,1fr)) }
+#pickerGrid { grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px }
 #pickerGrid button { min-width:0; display:grid; justify-items:center; font-size:12px; padding:4px 0 }
 #pickerGrid canvas { height:40px; width:54px }
 #pickerGrid .done { background:#d1edd5 }
@@ -53,23 +56,24 @@ h2 { font-size:21px; margin:0 0 10px }
   main { gap:7px; padding:5px 8px 8px; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:44px minmax(0,1fr) }
   header { grid-row:1; grid-column:1; justify-content:flex-start; gap:10px }
   #scene { grid-row:2; grid-column:1/-1 }
-  footer { grid-row:1; grid-column:2 }
+  footer { grid-row:1; grid-column:2; min-height:0 }
   footer button { white-space:nowrap; min-height:44px; font-size:16px; padding:4px 12px }
   .overlay { padding:8px 14px 10px 72px }
   .cardbox { width:min(100%,740px); padding:8px }
   #helpLegend { grid-template-columns:repeat(6,minmax(0,1fr)) }
-  #pickerGrid { grid-template-columns:repeat(10,minmax(0,1fr)) }
+  #pickerGrid { grid-template-columns:repeat(11,minmax(0,1fr)) }
 }
 @media (orientation:landscape) and (max-width:620px) {
   header { gap:4px }
   footer button { padding:3px; font-size:13px }
 }
+@media (prefers-reduced-motion:reduce) { #btnTurn.call,#btnFlip.call { animation:none; box-shadow:inset 0 0 0 4px #f4a31c } }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <button id="btnLevels">1/20</button>
+    <button id="btnLevels">1/31</button>
     <button id="btnLang">PL</button>
     <button id="btnHint">💡2</button>
     <button id="btnReset">↺</button>
@@ -143,16 +147,18 @@ const LINES = {
   pl: {
     title: "Tangram — Kształty ze Świata",
     intro: "Przeciągnij klocki na cień. Wypełnij go bez luk. Dotknij klocka, a potem strzałki, żeby go obrócić. Te same kształty możesz zamienić miejscami!",
-    first: "Wypełnij klockami cień domku.",
+    first: "Wypełnij klockami cień liska.",
     match: "Ułóż obrazek taki jak na wzorze.",
     m1: "Domek", m2: "Łódka", m3: "Rakieta", m4: "Rybka", m5: "Choinka",
     m6: "Kotek", m7: "Piesek", m8: "Kaczuszka", m9: "Samolot", m10: "Ciężarówka",
     m11: "Łabędź", m12: "Biegacz", m13: "Lis", m14: "Wieloryb", m15: "Zamek",
     m16: "Żółw", m17: "Helikopter", m18: "Dinozaur", m19: "Kwadrat Mistrza", m20: "Swobodny Tangram",
+    m21: "Lisek", m22: "Cukierek", m23: "Latawiec", m24: "Prezent", m25: "Motylek", m26: "Czajniczek",
+    m27: "Krasnoludek", m28: "Robot", m29: "Tulipan", m30: "Domek z kominem", m31: "Statek", m32: "Zajączek",
     pick: "Wybierz obrazek", turn: "Obróć", flip: "Odbij", next: "Dalej", reset: "Od nowa",
     help: "Jak grać?", hint: "Podpowiedź", play: "GRAJ!", listen: "Posłuchaj", close: "Zamknij",
     language: "Język", drag: "Przesuń", back: "Wróć", free: "Twórz",
-    leg_pick: "Dotknij numeru poziomu, żeby wybrać obrazek. Pod numerem dwadzieścia jest wolna plansza.",
+    leg_pick: "Dotknij obrazka, żeby go wybrać. Na końcu listy jest wolna plansza.",
     leg_drag: "Dotknij klocka i przesuń go na cień. Żeby go odłożyć, przeciągnij go na drewnianą tackę.",
     leg_turn: "Ta strzałka obraca wybrany klocek o czterdzieści pięć stopni. Osiem kliknięć to pełny obrót.",
     leg_flip: "Wybierz równoległobok. Strzałki odwrócą go na drugą stronę, jak w lustrze.",
@@ -173,16 +179,18 @@ const LINES = {
   en: {
     title: "Tangram — Shapes of the World",
     intro: "Drag the pieces onto the shadow. Fill it without gaps. Tap a piece, then tap the arrow to turn it. Pieces of the same shape and size can trade places!",
-    first: "Fill the house shape with pieces.",
+    first: "Fill the fox shape with pieces.",
     match: "Build a picture matching the model.",
     m1: "House", m2: "Sailboat", m3: "Rocket", m4: "Fish", m5: "Fir tree",
     m6: "Kitten", m7: "Puppy", m8: "Duckling", m9: "Airplane", m10: "Truck",
     m11: "Swan", m12: "Runner", m13: "Fox", m14: "Whale", m15: "Castle",
     m16: "Turtle", m17: "Helicopter", m18: "Dinosaur", m19: "Master Square", m20: "Free Tangram",
+    m21: "Little fox", m22: "Candy", m23: "Kite", m24: "Present", m25: "Butterfly", m26: "Teapot",
+    m27: "Gnome", m28: "Robot", m29: "Tulip", m30: "House with a chimney", m31: "Ship", m32: "Bunny",
     pick: "Choose a picture", turn: "Turn", flip: "Flip", next: "Next", reset: "Start over",
     help: "How to play", hint: "Hint", play: "PLAY!", listen: "Listen", close: "Close",
     language: "Language", drag: "Move", back: "Back", free: "Create",
-    leg_pick: "Tap the level number to choose a picture. Number twenty is a blank board.",
+    leg_pick: "Tap a picture to choose it. The last one is a blank board.",
     leg_drag: "Touch a piece and slide it onto the shadow. Drag it back to the wooden tray to put it away.",
     leg_turn: "This arrow turns your piece forty-five degrees. Eight taps make a full turn.",
     leg_flip: "Choose the parallelogram. These arrows flip it over, like a mirror.",
@@ -217,31 +225,58 @@ const SHAPES = {
 };
 const L = (x,y,r) => ["L",x,y,r], M = (x,y,r) => ["M",x,y,r], S = (x,y,r) => ["S",x,y,r];
 const SQ = (x,y,r=1) => ["SQ",x,y,r], P = (x,y,r,flip=false) => ["P",x,y,r,flip];
+// Numer obrazka to jego id w zapisie, więc nowy dopisz na końcu i wstaw w CHAPTERS tam, gdzie pasuje.
 const DESIGNS = [
-  // Domek, Łódka, Rakieta, Rybka, Choinka
+  // 1–5: Domek, Łódka, Rakieta, Rybka, Choinka
   [L(1,-2,1), M(0,0,0), S(1,1,7), S(1,1,1)],
   [P(0,0,0), S(3,1,5), M(2,0,4), S(2,0,6)],
   [M(0,-q,1), SQ(-q/2,0,0), S(-q/2,q,4), S(q/2,q,6)],
   [L(0,-2,1), L(0,2,5), M(2,0,7)],
   [S(0,-1,1), L(0,0,1), SQ(-q/2,2,0)],
-  // Kotek, Piesek, Kaczuszka, Samolot, Ciężarówka
+  // 6–10: Kotek, Piesek, Kaczuszka, Samolot, Ciężarówka
   [SQ(0,-2), S(0,-2,3), S(0,-2,7), L(0,0,1), L(0,0,7), P(2,2,6)],
   [L(0,-2,1), L(0,2,5), SQ(-1.5,-2.5), S(-2.5,-1.5,3), S(1,1,7), P(2,0,6), M(-2,2,6)],
   [L(0,2,5), M(-2,0,6), P(0,0,6), SQ(0,-4), S(2,-3,3)],
   [L(0,0,0), L(0,0,6), P(-3,-.5,0), S(-3,-.5,6), S(-2,.5,0)],
   [L(0,0,0), L(2*q,2*q,4), M(2*q,q,6), SQ(2*q,q,0), S(.95,2*q+1,5), S(3.35,2*q+1,5)],
-  // Łabędź, Biegacz, Lis, Wieloryb, Zamek
+  // 11–15: Łabędź, Biegacz, Lis, Wieloryb, Zamek
   [L(0,2,5), L(-2,-2,1), M(2,0,4), P(2,0,6), SQ(2,-4), S(4,-3,3), S(-3,1,5)],
   [SQ(.5,-3.5), L(0,-2,1), P(0,0,0), M(3,1,2), S(-4,0,3), L(-2,2,5), S(1,-1,7)],
   [L(0,2,5), S(-1,-1,1), S(1,-1,1), SQ(0,2), L(2,4,5), M(4,2,6), P(6,2,6,true)],
   [L(0,-2,1), L(0,2,5), M(-2,-2,0), P(0,2,0,true), SQ(3,-1), S(4,0,7), S(3,-1,5)],
   [L(0,0,0), L(2*q,2*q,4), M(2*q,2*q,6), SQ(-q,q,0), S(-1,q-1,1), S(2*q+1,2*q-3,1), P(0,0,0,true)],
-  // Żółw, Helikopter, Dinozaur, Kwadrat Mistrza
+  // 16–19: Żółw, Helikopter, Dinozaur, Kwadrat Mistrza, a potem klocki na wolnej planszy
   [L(0,-2,1), L(0,2,5), M(2,-2,2), S(-1,1,3), SQ(3,-2), P(-2,0,4), S(1,1,7)],
   [L(0,-2,1), L(0,2,5), M(-2,0,4), P(-1.5,-3,0), S(-4,0,4), S(1.5,-2,5), SQ(2,-2)],
   [L(0,-2,1), L(0,2,5), M(-2,0,4), P(1,-1,6,true), SQ(1,-5), S(-1,1,3), S(1,1,7)],
-  [L(2,2,3), L(2,2,5), M(4,4,4), S(1,3,1), S(2,2,7), SQ(2,2), P(4,0,2)]
+  [L(2,2,3), L(2,2,5), M(4,4,4), S(1,3,1), S(2,2,7), SQ(2,2), P(4,0,2)],
+  [L(0,0,0), L(0,0,2), M(0,0,4), S(0,0,0), S(0,0,6), SQ(0,0,0), P(0,0,0)],
+  // 21–26: Lisek, Cukierek, Latawiec, Prezent, Motylek, Czajniczek
+  [L(0,2,5), S(-1,-1,1), S(1,-1,1)],
+  [SQ(-q/2,-q/2,0), S(-q/2,0,3), S(q/2,0,7)],
+  [L(0,-2,1), L(0,2,5), S(0,2,1), S(0,3,1)],
+  [L(0,0,0), L(2*q,2*q,4), S(q,-1,3), S(q,-1,7)],
+  [L(0,0,3), L(0,0,7), S(0,0,1), S(0,0,5)],
+  [L(0,0,0), L(2*q,2*q,4), S(q,-1,1), S(2*q,q/2,0), P(-q,-q/4,1)],
+  // 27–32: Krasnoludek, Robot, Tulipan, Domek z kominem, Statek, Zajączek
+  [L(0,0,1), S(0,0,5), SQ(0,-3), S(0,-4,1)],
+  [SQ(q/2,-q,0), L(0,0,0), L(2*q,2*q,4), S(0,0,2), S(2*q,0,0)],
+  [L(0,2,5), S(-1,-1,1), S(1,-1,1), P(-1,5,6), M(0,3,0)],
+  [L(0,-2,1), SQ(-q/2,0,0), P(1.5,-.5,6,true)],
+  [S(1,-1,3), P(0,0,0,true), SQ(2-q/2,-1-q,0), S(2,-2-q,1)],
+  [SQ(0,-1), P(1,0,6,true), L(0,1+2*q,6), S(2*q,1+2*q,6), S(0,1+2*q,4)]
 ];
+// Rozdział dokłada jedną rzecz: klocek na swoim miejscu, jeden do obrócenia, kilka do obrócenia, cień bez kresek,
+// dużo klocków, cień bez kropek, odbicie. W ostatnim jest wszystko naraz. Numer 20 to wolna plansza.
+const CHAPTERS=[[21,1,2],[4,5,3],[22,23,24],[25,26,8,9],[6,10,7],[27,28,29,11,12],[30,31,32,13,15,14],[17,16,18,19]];
+const PATH=CHAPTERS.flat(), FREE=20;
+const SEAMS=[...CHAPTERS.slice(0,3).flat(),30,31], DOTS=[...CHAPTERS.slice(3,5).flat(),32];
+// Pierwsze plansze z obracaniem i z odbiciem: klocek, który leży inaczej niż na cieniu, sam pokazuje ten ruch.
+const LESSONS={[CHAPTERS[1][0]]:"sway", [CHAPTERS[6][0]]:"peek"};
+const PRACTICE=[4,22,30]; // trzy klocki: jedną trzecią takich plansz wygrywa ktoś, kto kładzie je gdzie popadnie
+// O ile kroków w lewo jest obrócony klocek na tacce, w kolejności z DESIGNS. Starsze duże obrazki liczy wzór.
+const TURNS={3:[0,1],4:[0,1],5:[0,1],22:[1,1],23:[0,1,1,1],24:[1,1,1,1],25:[1,0,1],26:[0,1,1,2],
+  27:[0,1,1,1],28:[1,0,1,1,2],29:[2,1,0,1,2],31:[0,1,0,1],32:[0,1,1,2]};
 function rotate([x,y], r) {
   const c = Math.cos(r*STEP), s = Math.sin(r*STEP);
   return [x*c-y*s, x*s+y*c];
@@ -314,22 +349,26 @@ const state={
   hintsAtWin:{...saved.hintsAtWin},
   courseSig:saved.courseSig,
   hints:saved.hints && typeof saved.hints==="object" ? {...saved.hints} : {},
-  done:Array.isArray(saved.done) ? [...new Set(saved.done.filter(n=>Number.isInteger(n)&&n>=1&&n<=19))] : [],
-  level:Number.isInteger(saved.level)&&saved.level>=1&&saved.level<=20 ? saved.level : 1
+  done:Array.isArray(saved.done) ? [...new Set(saved.done.filter(n=>PATH.includes(n)))] : [],
+  level:PATH.includes(saved.level) || saved.level===FREE ? saved.level : PATH[0]
 };
-const course=KidsCourse.track(state,19,state.done);
+const course=KidsCourse.track(state,PATH,state.done);
 let pieces=[], targets=[], outlines=[], selected, drag, hint, won, startTime, moves, mistakes, hintsUsed;
 let view, frame, flash, animation, background;
-let picked, series, nudged=false;
-const MOTION={turn:185,flip:185,shake:420,sway:1100};
-const free=()=>state.level===20;
+let picked, series;
+const MOTION={turn:185,flip:360,shake:420,sway:1100,peek:1700};
+const free=()=>state.level===FREE;
+const stepOf=level=>PATH.indexOf(level)+1;
+const stage=()=>CHAPTERS.findIndex(list=>list.includes(state.level));
+const canFlip=()=>free() || stage()>=6;
 const tr=key=>LINES[state.lang][key];
 const locale=()=>state.lang==="en" ? "en-US" : "pl-PL";
 const speak=key=>KB.speak(tr(key),locale());
-const goal=()=>free() ? "leg_free" : state.level===1 ? "first" : "m"+state.level;
+const goal=()=>free() ? "leg_free" : state.level===PATH[0] ? "first" : "m"+state.level;
 const action=(name,detail={})=>KB.logAction(name,{level:state.level,...detail});
 const guard=window.KidsAdaptive.createConfidenceGuard({onBounceBack(){
-  speak("tryTurn");
+  if (canFlip() && askew(selected) && selected.type==="P") speak("leg_flip");
+  else if (stage()) speak("tryTurn");
   action("adapt",{reason:"wider_snap"});
   generous=true;
 }});
@@ -427,15 +466,20 @@ function magnet(piece,pose,wanted) {
 }
 
 function initialRotation(piece,i,level) {
-  if (free()) return [0,2,4,0,6,0,0][i];
-  if (level<=2) return piece.r;
-  const turns=level<=5 ? Number(i===1) : 1+(i+level)%Math.min(4,Math.floor(level/4));
+  const turns=level>5 && level<FREE ? 1+(i+level)%Math.min(4,Math.floor(level/4)) : TURNS[level]?.[i] || 0;
   return (piece.r+8-turns)%8;
 }
+// Czy klocek leży inaczej niż wszystkie takie same na cieniu. Kwadrat po ćwierci obrotu, a równoległobok po połowie wygląda tak samo.
+function askew(p) {
+  const period={SQ:2,P:4}[p.type] || 8;
+  return !free() && !targets.some(t=>t.type===p.type && t.flip===p.flip && (t.r-p.r)%period===0);
+}
+const lesson=p=>askew(p) && LESSONS[state.level];
+function move(piece,kind) { if (kind) animation={piece,start:performance.now(),kind}; }
 function loadLevel(level,announce=true) {
   drag?.handle.cancel();
   state.level=level;
-  targets=makeTarget(DESIGNS[level-1] || DESIGNS[18]);
+  targets=makeTarget(DESIGNS[level-1]);
   outlines=free() ? [] : targets.map(vertices);
   pieces=targets.map((p,i)=>({
     ...p,placed:false,x:0,y:0,flip:false,
@@ -443,14 +487,21 @@ function loadLevel(level,announce=true) {
   }));
   // Kolejność na tacce jest stała, niezależna od kolejności rysowania sylwetki.
   pieces.sort((a,b)=>Object.keys(palette).indexOf(a.id)-Object.keys(palette).indexOf(b.id));
-  selected=pieces[0]; picked=false; won=0; hint=flash=animation=null;
+  selected=pieces.find(lesson) || pieces[0]; picked=false; won=0; hint=flash=animation=null;
   moves=mistakes=0; hintsUsed=free() ? 0 : Math.min(MAX_HINTS, Number(state.hints[level]) || 0); generous=false; guard.reset(); startTime=performance.now();
   KB.save(state);
   resize(); syncUi();
-  action("level_start",{sandbox:free(),scored:!free()});
+  const practice=PRACTICE.includes(level);
+  action("level_start",free() ? {sandbox:true,scored:false} : {step:stepOf(level),practice,scored:!practice});
   if (announce) {
-    const cue = free() || level === 1 ? goal() : "match";
-    speak(KidsStart.goal(tr(cue),locale()) ? cue : goal());
+    const cue = free() || level===PATH[0] ? goal() : "match", rule = {1:"tryTurn",6:"leg_flip"}[stage()];
+    const teach = () => {
+      if (!rule || !KidsVoice.introduce(rule,level)) return false;
+      speak(rule);
+      return true;
+    };
+    if (KidsStart.goal(tr(cue),locale(),teach)) speak(cue);
+    else if (!teach()) speak(goal());
   }
 }
 function checkWin() {
@@ -461,7 +512,7 @@ function checkWin() {
   const attemptHints=KidsHints.finish(state,state.level,hintsUsed,true);
   KB.save(state);
   KB.logLevel(state.level,true,mistakes,attemptHints,moves,(won-startTime)/1000);
-  KB.report(state.done.length,state.done.length===19);
+  KB.report(state.done.length,state.done.length===PATH.length);
   sound("win");
   if (state.level===19) speak("winSquare");
   else if (KidsVoice.praise()) speak("win");
@@ -476,6 +527,7 @@ function place(piece,pose,snap) {
     if (snap) flash={time:performance.now(),point:screen(center(poly))};
   } else if (!free()) {
     mistakes++; guard.recordMiss();
+    move(piece,lesson(piece));
   }
   sound(fit && snap ? "snap" : "drop");
   action("piece_drop",{piece:piece.id,valid,fit,snap});
@@ -498,11 +550,7 @@ function transformPiece(flip) {
 function choose(p) {
   selected=p; picked=true;
   speak(p.type); action("select",{piece:p.id});
-  // Na pierwszej planszy z obracaniem wybrany klocek raz sam pokazuje, że się kręci.
-  if (state.level===3 && !p.placed && !nudged) {
-    nudged=true;
-    animation={piece:p,start:performance.now(),kind:"sway"};
-  }
+  if (!p.placed) move(p,lesson(p));
 }
 // Wybrany klocek ma zakryć dotknięte miejsce. Kolejne dotknięcia pokazują tam jego następne ułożenia.
 function tapBoard(x,y,near) {
@@ -520,7 +568,7 @@ function tapBoard(x,y,near) {
     place(p,pose,true);
     return;
   }
-  animation={piece:p,start:performance.now(),kind:"shake"};
+  move(p,lesson(p) || "shake");
   sound("drop");
   action("piece_drop",{piece:p.id,valid:false,fit:false,snap:false});
   // Klocek z tacki w złej luce to próba. Gdy już leży na macie albo palec jest poza cieniem, tylko się trzęsie.
@@ -659,7 +707,7 @@ scene.addEventListener("pointerdown",e=>{
       drag=null;
       if (!d.moved) {
         if (near || (p.placed && p===prev)) tapBoard(x,y,near && p);
-        else if (!p.placed && p===prev && picked && state.level>2) transformPiece(false);
+        else if (!p.placed && p===prev && picked && stage()) transformPiece(false);
         else choose(p);
       } else {
         moves++; picked=true;
@@ -746,10 +794,10 @@ function bakeBoard() {
       g.lineWidth=width; g.strokeStyle=color; g.fillStyle=color;
       for (const poly of polys) { path(g,poly); g.stroke(); g.fill(); }
     }
-    if (state.level<=5) {
+    if (SEAMS.includes(state.level)) {
       g.strokeStyle="#c2efdbab"; g.setLineDash([6,6]); g.lineWidth=1.6;
       for (const poly of polys) { path(g,poly); g.stroke(); }
-    } else if (state.level<=10) {
+    } else if (DOTS.includes(state.level)) {
       for (const poly of polys) for (const [x,y] of poly) disk(g,x,y,3,"#d8f8cd");
     }
   }
@@ -772,7 +820,12 @@ function drawPiece(p,pose,scale,x,y,lift,now) {
   g.save(); g.translate(x,y);
   if (animation?.piece===p) {
     const {kind,start}=animation, t=Math.min(1,(now-start)/MOTION[kind]), wave=Math.sin(t*6*Math.PI)*(1-t);
-    if (kind==="flip") g.scale(1,Math.max(.05,Math.abs(Math.cos(t*Math.PI))));
+    if (kind==="flip" || kind==="peek") {
+      // Klocek przewraca się przez swój długi bok jak kartka. W podglądzie zagląda na drugą stronę i wraca.
+      const over=x=>Math.cos(Math.PI*Math.max(0,Math.min(1,x)));
+      const side=kind==="flip" ? -over(t) : t<.5 ? over(t/.35) : -over((t-.65)/.35);
+      g.rotate(pose.r*STEP); g.scale(1,Math.abs(side)<.05 ? .05 : side); g.rotate(-pose.r*STEP);
+    }
     else if (kind==="turn") g.rotate(-STEP*(1-t)**3);
     else if (kind==="shake") g.translate(wave*9,0);
     else g.rotate(wave*.34);
@@ -803,15 +856,22 @@ function drawPiece(p,pose,scale,x,y,lift,now) {
   }
   g.restore(); g.restore();
 }
-// Znak ↻ nad klockiem, który się kołysze.
-function turnSign(cell,t) {
+// Znak z przycisku nad klockiem, który pokazuje swój ruch: ↻ przy kołysaniu, ⇄ przy zaglądaniu na drugą stronę.
+function lessonSign(cell,t,kind) {
   const g=ctx, x=cell.x+cell.w/2, y=cell.y+cell.h/2, r=Math.min(cell.w,cell.h)/2-8, end=-.2*Math.PI;
   const tx=x+r*Math.cos(end), ty=y+r*Math.sin(end);
   g.save();
   g.globalAlpha=Math.max(0,Math.min(1,7*t,7*(1-t))); g.lineCap=g.lineJoin="round";
   for (const [width,color] of [[11,"#fffdf2"],[5,"#1d6f64"]]) {
-    g.beginPath(); g.arc(x,y,r,-.8*Math.PI,end);
-    g.moveTo(tx-13,ty-3); g.lineTo(tx,ty); g.lineTo(tx+1,ty-13);
+    g.beginPath();
+    if (kind==="sway") {
+      g.arc(x,y,r,-.8*Math.PI,end);
+      g.moveTo(tx-13,ty-3); g.lineTo(tx,ty); g.lineTo(tx+1,ty-13);
+    } else for (const [dir,row] of [[1,y-9],[-1,y+9]]) {
+      const mid=cell.x+Math.min(32,cell.w/4);
+      g.moveTo(mid-22*dir,row); g.lineTo(mid+22*dir,row);
+      g.moveTo(mid+14*dir,row-7); g.lineTo(mid+22*dir,row); g.lineTo(mid+14*dir,row+7);
+    }
     g.lineWidth=width; g.strokeStyle=color; g.stroke();
   }
   g.restore();
@@ -824,12 +884,13 @@ function shine(point,t) {
 }
 function decorate(now) {
   const eyes={4:[-1,0],6:[0,-1],7:[-1.5,-1.5],8:[0,-3],11:[2,-3],12:[.5,-2.5],
-    13:[0,.55],14:[-1,-.65],16:[3,-1],18:[1,-4]};
-  const face=eyes[state.level];
-  const size=Math.min(11,view.scale*.2);
+    13:[0,.55],14:[-1,-.65],16:[3,-1],18:[1,-4],21:[0,.55],25:[0,-.68],27:[0,-2.1],28:[q,-q*.55],32:[-.3,-.1]};
+  const windows={1:[1,1],15:[1,1],30:[0,q/2],31:[2,-1-q/2]};
+  const face=eyes[state.level], pane=windows[state.level];
+  const size=Math.min(17,view.scale*.2);
   if (face) {
     const [x,y]=screen(face);
-    const both=[6,13].includes(state.level);
+    const both=[6,13,21,25,27,28].includes(state.level);
     for (const dx of both ? [-size*1.68,size*1.68] : [0]) {
       disk(ctx,x+dx,y,size*1.15,"#fff8dc");
       disk(ctx,x+dx,y,size*.8,"#28202a");
@@ -839,8 +900,8 @@ function decorate(now) {
       ctx.beginPath(); ctx.arc(x,y+size*.95,size*.6,0,Math.PI);
       ctx.strokeStyle="#402d29"; ctx.lineWidth=2; ctx.stroke();
     }
-  } else if (state.level===1 || state.level===15) {
-    const [x,y]=screen([1,1]);
+  } else if (pane) {
+    const [x,y]=screen(pane);
     round(ctx,{x:x-size*1.8,y:y-size*1.8,w:size*3.6,h:size*3.6},4,"#582e20");
     ctx.fillStyle="#fff4b1";
     for (const dx of [-1,1]) for (const dy of [-1,1])
@@ -888,7 +949,10 @@ function draw(now) {
       drawPiece(p,p,home.scale,home.x,home.y,false,now);
     }
   }
-  if (animation?.kind==="sway") turnSign(cells[pieces.indexOf(animation.piece)],(now-animation.start)/MOTION.sway);
+  if (animation?.kind==="sway" || animation?.kind==="peek") {
+    const {piece:p,start,kind}=animation;
+    lessonSign(p.placed ? bounds(vertices(p).map(screen)) : cells[pieces.indexOf(p)],(now-start)/MOTION[kind],kind);
+  }
   if (won) decorate(now);
   ctx.restore();
   if (hint) {
@@ -907,7 +971,7 @@ function syncUi() {
   document.documentElement.lang=state.lang;
   document.title=tr("title");
   window.KIDS_STUDIO_CFG.lang=locale();
-  $("btnLevels").textContent=state.level+"/20";
+  $("btnLevels").textContent=free() ? "🛠️" : stepOf(state.level)+"/"+PATH.length;
   $("btnLevels").classList.toggle("free",free());
   $("btnLang").textContent=state.lang.toUpperCase();
   $("btnHint").textContent="💡"+(MAX_HINTS-hintsUsed);
@@ -916,9 +980,12 @@ function syncUi() {
   $("btnHint").setAttribute("aria-disabled", String(hintsUsed>=MAX_HINTS));
   $("btnTurn").textContent="↻ "+tr("turn");
   $("btnFlip").textContent="⇄ "+tr("flip");
-  $("btnTurn").hidden=!!won;
-  $("btnFlip").hidden=!!won || !pieces.some(p=>p.type==="P");
+  // Przycisk pojawia się dopiero w rozdziale, który uczy tego ruchu.
+  $("btnTurn").hidden=!!won || !stage();
+  $("btnFlip").hidden=!!won || !canFlip() || !pieces.some(p=>p.type==="P");
   $("btnFlip").disabled=selected.type!=="P";
+  $("btnTurn").classList.toggle("call",lesson(selected)==="sway");
+  $("btnFlip").classList.toggle("call",lesson(selected)==="peek");
   $("btnNext").hidden=!won;
   $("btnNext").textContent=tr("next")+" ▶";
   for (const [id,key] of Object.entries({Levels:"pick",Help:"help",Lang:"language",Hint:"hint",Reset:"reset"}))
@@ -932,7 +999,7 @@ function openHelp() {
   $("btnHelpPlay").textContent="▶ "+tr("play");
   const legend=$("helpLegend");
   legend.replaceChildren();
-  for (const [key,icon] of Object.entries({drag:"✋",turn:"↻",flip:"⇄",pick:"1/20",language:"PL/EN",hint:"💡",
+  for (const [key,icon] of Object.entries({drag:"✋",turn:"↻",flip:"⇄",pick:"1/"+PATH.length,language:"PL/EN",hint:"💡",
     reset:"↺",help:"?",next:"▶",free:"🛠️",back:"✕",play:"▶"})) {
     const btn=document.createElement("button"), chip=document.createElement("span");
     chip.textContent=icon; btn.append(chip,tr(key));
@@ -950,11 +1017,11 @@ function openPicker() {
   $("pickerTitle").textContent=tr("pick");
   $("btnPickerClose").textContent="✕ "+tr("close");
   const grid=$("pickerGrid"); grid.replaceChildren();
-  for (let n=1;n<=20;n++) {
+  for (const n of [...PATH,FREE]) {
     const btn=document.createElement("button"), cv=document.createElement("canvas");
     cv.width=108; cv.height=80;
     const g=cv.getContext("2d");
-    if (n===20) {
+    if (n===FREE) {
       g.font="56px system-ui"; g.textAlign="center"; g.fillText("🛠️",54,61);
     } else {
       const polys=makeTarget(DESIGNS[n-1]).map(vertices), b=bounds(polys.flat());
@@ -965,8 +1032,8 @@ function openPicker() {
     }
     btn.classList.toggle("current",state.level===n);
     btn.classList.toggle("done",state.done.includes(n));
-    btn.setAttribute("aria-label",n+" "+tr("m"+n));
-    btn.append(cv,n+(state.done.includes(n)?" ✓":""));
+    btn.setAttribute("aria-label",(stepOf(n) || "")+" "+tr("m"+n));
+    btn.append(cv,(stepOf(n) || "+")+(state.done.includes(n)?" ✓":""));
     btn.onclick=()=>{
       $("pickerOverlay").hidden=true;
       action("level_pick",{to:n});
@@ -985,6 +1052,7 @@ $("btnHelpListen").onclick=()=>speak("intro");
 $("btnHelpPlay").onclick=()=>{
   KB.stopSpeak(); $("helpOverlay").hidden=true;
   action("intro_close");
+  KidsStart.resume();
 };
 $("btnLang").onclick=()=>{
   state.lang=state.lang==="pl" ? "en" : "pl";
@@ -994,7 +1062,7 @@ $("btnReset").onclick=()=>{ action("reset"); loadLevel(state.level,false); };
 $("btnTurn").onclick=()=>transformPiece(false);
 $("btnFlip").onclick=()=>transformPiece(true);
 $("btnHint").onclick=giveHint;
-$("btnNext").onclick=()=>{ if (won) loadLevel(course.next(state.level) ?? state.level+1); };
+$("btnNext").onclick=()=>{ if (won) loadLevel(course.next(state.level) ?? PATH[stepOf(state.level)] ?? FREE); };
 loadLevel(course.gap ?? state.level);
 new ResizeObserver(resize).observe(scene);
 </script>

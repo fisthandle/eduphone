@@ -484,10 +484,15 @@ function solves(b,i,goal) {
 // Każdy zapis to legalna partia od pustej planszy, naprzemiennie dziecko i Miś.
 // Cyfry od zera oznaczają pola w 3×3 albo kolumny w 6×7.
 const CHAPTERS = [
-  {pl:"Małe plansze", en:"Small boards", icon:"×○×", puzzles:[
+  {pl:"Dokończ linię", en:"Finish the line", icon:"××.", puzzles:[
     {id:0, goal:"win", seed:"1627", small:true},
     {id:1, goal:"win", seed:"0245", small:true},
-    {id:2, goal:"block", seed:"3215", small:true}
+    {id:62, goal:"win", seed:"2084", small:true}
+  ]},
+  {pl:"Zatrzymaj Misia", en:"Stop Bear", icon:"○○.", puzzles:[
+    {id:2, goal:"block", seed:"3215", small:true},
+    {id:63, goal:"block", seed:"0648", small:true},
+    {id:64, goal:"block", seed:"1254", small:true}
   ]},
   {pl:"Dokończ i zatrzymaj", en:"Finish and block", icon:"rrr.", puzzles:[
     {id:18, goal:"win", seed:"445232"},
@@ -526,7 +531,9 @@ const CHAPTERS = [
     {id:49, goal:"win", seed:"2604132023660332"}
   ]},
   {pl:"Łatwe pułapki", en:"Easy traps", icon:".rrr.", puzzles:[
+    {id:58, goal:"fork", seed:"1354", small:true},
     {id:3, goal:"fork", seed:"3760", small:true},
+    {id:59, goal:"fork", seed:"0126", small:true},
     {id:50, goal:"fork", seed:"403306"},
     {id:51, goal:"fork", seed:"3161434553"},
     {id:52, goal:"fork", seed:"464420"},
@@ -540,7 +547,6 @@ const CHAPTERS = [
     {id:4, goal:"fork", seed:"335531"},
     {id:5, goal:"fork", seed:"1030150226"},
     {id:6, goal:"fork", seed:"1406456556"},
-    {id:7, goal:"stack", seed:"55241620465614"},
     {id:8, goal:"fork", seed:"431231361002"},
     {id:9, goal:"fork", seed:"31320300451214"},
     {id:10, goal:"fork", seed:"45664233203501430446"},
@@ -549,12 +555,18 @@ const CHAPTERS = [
     {id:13, goal:"fork", seed:"323301344265"},
     {id:14, goal:"fork", seed:"563165556243"},
     {id:15, goal:"fork", seed:"341341522462"}
+  ]},
+  {pl:"Żeton na żetonie", en:"Disc on disc", icon:"rgr", puzzles:[
+    {id:60, goal:"stack", seed:"3221333623"},
+    {id:61, goal:"stack", seed:"321030013300"},
+    {id:7, goal:"stack", seed:"55241620465614"}
   ]}
 ];
 const PATH = CHAPTERS.flatMap(({puzzles}) => puzzles.map(({id}) => id));
 const LEVELS = [];
 for (const {choice,puzzles} of CHAPTERS) for (const level of puzzles) LEVELS[level.id] = {...level,choice};
 const stepOf = id => PATH.indexOf(id)+1;
+const FIRST_LARGE = PATH.find(id => !LEVELS[id].small);
 
 
 // Geometria w jednostkach jednego pola, niezależna od orientacji ekranu.
@@ -756,7 +768,7 @@ function knock(strength) {
 }
 
 // Swobodny spadek w polach/s². Małe kroki zachowują oba odbicia przy wolniejszej klatce.
-function animate(i,side,done) {
+function animate(i,side,done,landings=3) {
   cancelAnimationFrame(frame);
   const target = Math.floor(i/rule.cols)+.5, drop = rule === LARGE;
   const g = 82, bounce = .33;
@@ -769,7 +781,7 @@ function animate(i,side,done) {
     let dt = Math.min(.05,(now-prev)/1000);
     prev = now;
     if (drop) {
-      while (dt>0 && hits<3) {
+      while (dt>0 && hits<landings) {
         const step = Math.min(dt,1/240);
         token.y += v*step + g*step*step/2;
         v += g*step;
@@ -779,7 +791,7 @@ function animate(i,side,done) {
         dt -= step;
       }
     } else token.scale = 1-.85*Math.exp(-t*24)*Math.cos(22*t);
-    if (drop ? hits===3 : t>=.19) {
+    if (drop ? hits===landings : t>=.19) {
       if (!drop) knock(.7);
       moving = []; b[i] = side; last = i; done();
     } else {
@@ -788,6 +800,11 @@ function animate(i,side,done) {
     }
   }
   frame = requestAnimationFrame(tick);
+}
+// Pierwsza duża plansza powstaje na oczach dziecka: żetony wpadają górą, lecą na dół i stają jeden na drugim.
+function deal(n=0) {
+  if (n===puzzle.seed.length) { busy = false; last = -1; return render(); }
+  animate(landing(b,Number(puzzle.seed[n])),n%2 ? -1 : 1,() => deal(n+1),1);
 }
 // Żetony schodzą z planszy. Nic nie blokują: następny ruch przerywa ten.
 function leave(tokens,seconds,pose) {
@@ -842,7 +859,7 @@ function openingGoal() {
 }
 function intro() {
   if (!puzzle) return rule === SMALL ? "match3" : "match4";
-  const own = "m"+(idx+1)+"_intro";
+  const own = puzzle.small && puzzle.goal!=="win" ? puzzle.goal==="block" ? "m3_intro" : "m4_intro" : "m"+(idx+1)+"_intro";
   if (!historyStack.length) return own in LINES.pl ? own : openingGoal();
   return puzzle.goal === "stack" ? "finishStack" : "finishFork";
 }
@@ -926,8 +943,11 @@ function start(newMode,index,review) {
   KB.save(state);
   // Jedną dobrą kolumnę da się znaleźć po kolei, więc zagadka na jeden ruch uczy, ale nie liczy się do opanowania.
   const practice = ["win","block"].includes(puzzle?.goal);
-  KB.logAction("level_start",{level:levelNumber(),mode,strength:record?.strength,...(practice && {scored:false,practice})});
+  KB.logAction("level_start",{level:levelNumber(),step:puzzle ? stepOf(idx) : undefined,mode,strength:record?.strength,...(practice && {scored:false,practice})});
+  const falling = puzzle && idx===FIRST_LARGE && !state.solved.includes(idx);
+  if (falling) { b.fill(0); busy = true; }
   resize(); render();
+  if (falling && !KidsStart.goal(LINES[state.lang][message],window.KIDS_STUDIO_CFG.lang,() => deal())) deal();
   const fresh = KidsVoice.introduce(message,levelNumber());
   if (KidsVoice.changedGoal(message) || fresh) speak(message);
 }
@@ -1000,7 +1020,7 @@ function play(i) {
   if (busy || ended || retry || i<0 || b[i]) return;
   preview = hint = -1;
   const right = puzzle && solves(b,i,goal());
-  if (puzzle && idx<3 && !right) {
+  if (puzzle?.small && puzzle.goal!=="fork" && !right) {
     mistakes++;
     KB.logAction("mistake",{level:levelNumber(),i,failed:true});
     reject(i);
@@ -1131,6 +1151,7 @@ $("listen").onclick = () => speak("intro");
 $("play").onclick = () => {
   KB.stopSpeak(); $("helpOverlay").hidden = true;
   KB.logAction("intro_close",{});
+  KidsStart.resume();
 };
 $("level").onclick = () => puzzle ? openPicker() : speak("rank");
 $("task").onclick = () => speak(ended || retry ? message : intro());

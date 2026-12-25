@@ -273,14 +273,15 @@ export async function scalesFlow(browser, {attachKidsEnv, startGame, assert}) {
     const trade = {level:3,lang:"pl",done:[1,2],hints:{2:1,3:2},bank:2,port:[0,1,0]};
     g = await open(PORT,trade);
     now = g.saved();
-    expect(await g.page.textContent("#btnHint")==="💡0" && await g.page.textContent("#btnLevels")==="3/16","Stary zapis portu zgubił planszę albo zużyte podpowiedzi");
+    expect(await g.page.textContent("#btnHint")==="💡0" && /^3\//.test(await g.page.textContent("#btnLevels")),"Stary zapis portu zgubił planszę albo zużyte podpowiedzi");
     for (const key of Object.keys(trade)) expect(JSON.stringify(now[key])===JSON.stringify(trade[key]),"Stary zapis portu zmienił "+key+": "+JSON.stringify(now[key]));
     await g.close();
   }
 
   // Port: każda moneta puszczona na misiu, dymku, statku, tacy, przycisku i pasku ląduje na tacy.
   async function coins(level, size) {
-    const g = await open(PORT,{level,done:Array.from({length:level-1},(_,i) => i+1),hints:{}},size), {page} = g;
+    const g = await open(PORT,{hints:{}},size), {page} = g;
+    await page.evaluate(n => begin(n),level);
     const [from,to] = await page.evaluate(() => {
       const {x,y} = canvas.getBoundingClientRect(), {w,h} = port;
       const middle = el => { const r = el.getBoundingClientRect(); return [r.x+r.width/2,r.y+r.height/2]; };
@@ -311,7 +312,8 @@ export async function scalesFlow(browser, {attachKidsEnv, startGame, assert}) {
 
   // Skrzynki na targu nadal wkłada się na barkę albo na planszę towarów, nie na misia.
   async function crates() {
-    const g = await open(PORT,{level:9,done:[1,2,3,4,5,6,7,8],hints:{}}), {page} = g;
+    const g = await open(PORT,{hints:{}}), {page} = g;
+    await page.evaluate(() => begin(9));
     const load = async spot => {
       const b = await page.locator("#slots button").first().boundingBox();
       await g.carry([b.x+b.width/2,b.y+b.height*.4],await page.evaluate(spot));

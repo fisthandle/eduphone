@@ -68,7 +68,7 @@ footer button { flex:1; font-size:17px }
 <body>
 <main>
   <div class="hud">
-    <button id="btnLevels">1/46</button>
+    <button id="btnLevels"></button>
     <button id="btnLang">PL</button>
     <button id="btnHint" data-tool="hint">💡2</button>
     <button id="btnReset" data-tool="reset">↺</button>
@@ -280,25 +280,37 @@ const LINES = {
 // Local x points towards the water, even on a mirrored quay. Masses in t,
 // arms in m, wind as an equivalent overturning moment in t·m (torque / g).
 const MODEL = { base:4, arm:4.2, spans:[1, 1.8, 2.4], start:1.5, end:6.4 };
-const MISSIONS = [
-  { loads:[1], slots:[3.95] },
-  { loads:[1], slots:[4.25], buoy:true },
-  { loads:[2], slots:[4.7] },
-  { loads:[3], slots:[5.25] },
-  { loads:[3], slots:[5.5], wall:true },
-  { loads:[4], slots:[6], rail:true },
-  { loads:[4], slots:[6.25] },
-  { loads:[6], slots:[6.35] },
-  { loads:[5], slots:[5.75], left:true },
-  { loads:[5], slots:[5.35], left:true, rail:true },
-  { loads:[4], slots:[5.7], wall:true, wind:2, gust:1 },
-  { loads:[5], slots:[5.6], wall:true, wind:-1.5, gust:.75 },
-  { loads:[4,2], slots:[4,6.35], wind:1, gust:.8 },
-  { loads:[2,5], slots:[4,6.35], left:true, wind:-1, gust:1 },
-  { loads:[6], slots:[4.55], rail:true, wind:1, gust:1.1, brake:true },
-  { loads:[6], slots:[5.7], rail:true, left:true, wind:0, gust:2.2, brake:true },
-  { loads:[3], slots:[4,6.35], sandbox:true }
-];
+// Misje dźwigu. Numer zostaje na zawsze, bo jest w zapisie; 18–47 i 56 to krótkie kursy (yard.js), a kolejność trasy trzyma CHAPTERS.
+//   gear   co już można ustawiać: 0 nic, 1 nogi, bez tego pola nogi i przeciwwagę
+//   call   co lektor raz objaśnia na planszy, która otwiera rozdział: przeciwwagę (cw) albo odczepianie (release)
+//   goal   cel lektora wspólny z inną misją (bez niego: m5)
+const MISSIONS = {
+  1:{ loads:[1], slots:[3.95], gear:0 },
+  2:{ loads:[1], slots:[4.25], buoy:true, gear:0 },
+  3:{ loads:[2], slots:[4.7], gear:1 },
+  4:{ loads:[3], slots:[5.25], gear:1 },
+  5:{ loads:[3], slots:[5.5], wall:true },
+  6:{ loads:[4], slots:[6], rail:true },
+  7:{ loads:[4], slots:[6.25] },
+  8:{ loads:[6], slots:[6.35] },
+  9:{ loads:[5], slots:[5.75], left:true },
+  10:{ loads:[5], slots:[5.35], left:true, rail:true },
+  11:{ loads:[4], slots:[5.7], wall:true, wind:2, gust:1 },
+  12:{ loads:[5], slots:[5.6], wall:true, wind:-1.5, gust:.75 },
+  13:{ loads:[4,2], slots:[4,6.35], wind:1, gust:.8 },
+  14:{ loads:[2,5], slots:[4,6.35], left:true, wind:-1, gust:1 },
+  15:{ loads:[6], slots:[4.55], rail:true, wind:1, gust:1.1, brake:true },
+  16:{ loads:[6], slots:[5.7], rail:true, left:true, wind:0, gust:2.2, brake:true },
+  17:{ loads:[3], slots:[4,6.35], sandbox:true },
+  48:{ loads:[2], slots:[6.1], left:true, gear:1, goal:"m9" },
+  49:{ loads:[4], slots:[5.2], call:"cw", goal:"m1" },
+  50:{ loads:[4], slots:[6], wind:2.5, goal:"m11" },
+  51:{ loads:[6], slots:[5.7], rail:true, brake:true, call:"cw", goal:"m15" },
+  52:{ loads:[5], slots:[5], brake:true, call:"release", goal:"m15" },
+  53:{ loads:[3,2], slots:[4,6.35], left:true, goal:"m14" },
+  54:{ loads:[4], slots:[6.2], left:true, brake:true, goal:"m15" },
+  55:{ loads:[6], slots:[6.2], left:true, wall:true, wind:1.5, brake:true, goal:"m15" }
+};
 function balance(x, load, span, ballast, wind) {
   const total = MODEL.base + ballast + load;
   const moment = load*x - ballast*MODEL.arm + wind;
@@ -326,9 +338,9 @@ let phase, elapsed, angle, omega, swing, swingV, lastX, danger, unstableFor;
 let drag, moves, mistakes, started, flash, highlight, highlightUntil;
 // Krótki kurs (yard.js): held to skrzynia na haku, want ta, po którą jedzie, aim cel wózka, a pull znaczy, że wózek goni palec.
 let yard = null, held, want, aim, pull, groan;
-const goalKey = () => !yard ? "m"+level : yard.line ? "line" : yard.mast ? "even" : "course";
-// Krótkie kursy mają numery od 18, więc pytanie „od której misji” dotyczy tylko misji.
-const since = n => !yard && level>=n;
+const goalKey = () => !yard ? mission.goal || "m"+level : yard.line ? "line" : yard.mast ? "even" : "course";
+const LEGS = 1, IRON = 2;
+const rigged = part => !yard && (mission.gear ?? IRON)>=part;
 const animated = { catching:.48, lifting:.68, lowering:.85, returning:.68, releasing:.58, rolling:1.3 };
 const busy = () => phase in animated || phase === "done";
 const onDeck = () => ["contact","releasing","rolling","done"].includes(phase);
@@ -357,6 +369,13 @@ function say(key) {
   caption(key);
   KB.speak(LINES[lang][key], lang === "en" ? "en-US" : "pl-PL");
 }
+// Na planszy, która otwiera rozdział, lektor raz mówi, co robi nowa rzecz. Dalej wystarcza podpis.
+let told;
+function explain(key) {
+  if (mission.call !== key || told === level) return caption(key);
+  told = level;
+  say(key);
+}
 function sync() {
   const en = lang === "en";
   document.documentElement.lang = lang;
@@ -367,8 +386,8 @@ function sync() {
   const remaining = Math.max(0,2-(store.hints[level] || 0));
   $("btnHint").textContent = "💡"+remaining;
   $("btnHint").classList.toggle("exhausted",!remaining);
-  $("btnLegs").hidden = !since(3);
-  $("btnCw").hidden = !since(5);
+  $("btnLegs").hidden = !rigged(LEGS);
+  $("btnCw").hidden = !rigged(IRON);
   $("btnLegs").textContent = ["↔","▏↔▕","⟵⟶"][leg];
   $("btnCw").textContent = "⚖ "+ballast;
   $("btnLift").hidden = phase === "done";
@@ -420,7 +439,7 @@ function start(n,silent=false) {
   const past = n===level && phase!=="done" ? yard : null;
   level = n;
   yard = YARD[n] ? openYard(YARD[n],past) : null;
-  mission = yard ? {loads:yard.set,slots:yard.at,wind:yard.wind,left:yard.left} : MISSIONS[n-1];
+  mission = yard ? {loads:yard.set,slots:yard.at,wind:yard.wind,left:yard.left} : MISSIONS[n];
   dir = mission.left ? -1 : 1;
   wind = mission.wind || 0;
   mass = mission.loads[0];
@@ -430,7 +449,7 @@ function start(n,silent=false) {
   KB.save(store);
   resetRig();
   if (W) resize();
-  KB.logAction("level_start",{level,mode:mission.sandbox?"sandbox":"puzzle",scored:!mission.sandbox});
+  KB.logAction("level_start",{level,step:stepOf(level),mode:mission.sandbox?"sandbox":"puzzle",scored:!mission.sandbox});
   // Kolejne krótkie kursy mają ten sam cel, więc lektor mówi go tylko wtedy, gdy się zmienił.
   const fresh = KidsVoice.changedGoal(goalKey());
   if (silent || yard && !fresh) caption(goalKey());
@@ -448,8 +467,8 @@ function hint() {
   KB.save(store);
   const [clue,mark] = yard ? yardCue(used) : [];
   const key = yard ? clue : danger < 0 ? "empty" : danger > 0 ? "front" : phase === "empty" ? "pickup" :
-    phase === "contact" ? "release" : level < 3 ? (phase==="parked" ? "lift" : "move") :
-    level < 5 ? (used ? "legs" : "balance") : (used ? "cw" : "lever");
+    phase === "contact" ? "release" : !rigged(LEGS) ? (phase==="parked" ? "lift" : "move") :
+    !rigged(IRON) ? (used ? "legs" : "balance") : (used ? "cw" : "lever");
   highlight = yard ? mark : ["cw","empty","lever"].includes(key) ? "cw" : ["legs","balance"].includes(key) ? "legs" : "load";
   highlightUntil = time+4;
   KB.logAction("hint",{level,key,hintsUsed:used+1});
@@ -457,7 +476,7 @@ function hint() {
   sync();
 }
 function legs(value) {
-  if (!since(3) || busy()) return;
+  if (!rigged(LEGS) || busy()) return;
   if (value === 2 && (mission.rail || mission.wall)) {
     if (time<flash) return;
     flash = time+1.5;
@@ -481,7 +500,7 @@ function cycleLegs() {
   legs((leg+1)%3);
 }
 function weight(value) {
-  if (!since(5) || busy() || ballast === value) return;
+  if (!rigged(IRON) || busy() || ballast === value) return;
   ballast = value;
   moves++;
   playSfx("iron");
@@ -566,7 +585,7 @@ function advance() {
       break;
     case "lifting":
       enter("carrying");
-      caption(level===1 ? "move" : "m"+level);
+      caption(level===1 ? "move" : goalKey());
       break;
     case "returning": enter("parked"); break;
     case "lowering":
@@ -577,7 +596,7 @@ function advance() {
         caption("trim");
       } else if (mission.brake) {
         enter("contact");
-        caption("release");
+        explain("release");
       } else enter("releasing");
       break;
     case "rolling": resetRig(); break;
@@ -597,7 +616,8 @@ function update(dt) {
     if (danger) {
       playSfx("creak");
       KB.logAction("tilt",{level,side:danger,x,phase});
-      if (!(mission.buoy && visited)) caption(danger<0 ? "empty" : "front");
+      if (danger>0 && mission.call==="cw") explain("cw");
+      else if (!(mission.buoy && visited)) caption(danger<0 ? "empty" : "front");
     }
   }
   // Torque about the loaded foot, with a damped return once both feet carry load.
@@ -995,11 +1015,11 @@ function drawCrane(r) {
   // Telescoping hydraulic jacks, folding lattice and suspension stays.
   box(left-5,ground-38,right-left+10,13,"#7898a3",ink);
   for (const fx of [left,right]) {
-    glow(fx,ground-23,since(3) && (active("legs") || leg===0 || danger!==0));
+    glow(fx,ground-23,rigged(LEGS) && (active("legs") || leg===0 || danger!==0));
     box(fx-6,ground-24,12,22,"#deecf2",ink,2);
     box(fx-15,ground-8,30,8,ink,null,2);
-    box(fx-12,ground-43,24,27,since(3) ? "#ffcd32" : "#71919c",ink,5);
-    if (since(3)) label("↔",fx,ground-31,17);
+    box(fx-12,ground-43,24,27,rigged(LEGS) ? "#ffcd32" : "#71919c",ink,5);
+    if (rigged(LEGS)) label("↔",fx,ground-31,17);
   }
   if (yard?.irons.length) drawClamps([left,right]);
   box(cx-15,ground-52,30,27,"#175466",ink);
@@ -1034,9 +1054,9 @@ function drawCrane(r) {
   line(a,boom+11,b,boom+11,ink,3);
   if (yard) drawRack();
   if (yard && active("legs")) drawSpan(left,right);
-  if(since(5)) {
+  if(rigged(IRON)) {
     const wx=X(-MODEL.arm);
-    glow(wx,boom+42,active("cw") || (level===5 && ballast===0) || danger<0);
+    glow(wx,boom+42,active("cw") || mission.call==="cw" && !ballast || danger<0);
     // Open steel hanging rack so empty vs loaded iron blocks are unmistakable
     line(wx-21,boom+10,wx-21,boom+68,ink,3);
     line(wx+21,boom+10,wx+21,boom+68,ink,3);
@@ -1065,7 +1085,7 @@ function drawCrane(r) {
   }
   const tx=X(x);
   // Zaproszenie na pierwszych planszach: pociągnij wózek, a nad polem dotknij skrzyni.
-  const guide=yard ? yard.guide && phase==="carrying" && near(x)<0 : level<=2;
+  const guide=yard ? yard.guide && phase==="carrying" && near(x)<0 : !rigged(LEGS);
   glow(tx,boom+7,guide || active("load"));
   box(tx-22,boom-10,44,30,"#0c847c",ink,7);
   for(const dx of [-13,13]) { dot(tx+dx,boom-7,6,ink); dot(tx+dx,boom-7,3,"#d1e4e6"); }
@@ -1077,7 +1097,7 @@ function drawCrane(r) {
   ctx.restore();
   // The span changes with reach. Both vertical arrows use the same force
   // scale: moving a crate away from the tower does not make it heavier.
-  if(since(3)) {
+  if(rigged(LEGS)) {
     const center=r.point(0,boom-15);
     const force=(u,weight,color)=>{
       if(!weight) return;
@@ -1110,7 +1130,7 @@ function drawCrane(r) {
     drawCrateBox(crate.x,crate.y-20,mass);
     if(guide && phase==="parked") label("↑",crate.x+33,crate.y+Math.sin(time*5)*5,29,"#086956");
   }
-  if(since(5)) {
+  if(rigged(IRON)) {
     for(const [pt,sign,enabled,color] of [[r.cwBtnMinus,"−",ballast>0,"#c14f2b"],[r.cwBtnPlus,"+",ballast<8,"#0b806d"]]) {
       dot(pt.x,pt.y,21,enabled ? color : "#d5dfe3");
       ctx.strokeStyle=ink; ctx.lineWidth=2; ctx.stroke();
@@ -1136,10 +1156,10 @@ canvas.addEventListener("pointerdown",ev=>{
   if (yard) return yardDown(ev,px,py);
   const hits=(point,rad=28)=>Math.abs(point.x-px)<=rad && Math.abs(point.y-py)<=rad;
   const foot=r.feet.find(pt=>hits(pt));
-  const hitCwMinus = since(5) && hits(r.cwBtnMinus, 26);
-  const hitCwPlus = since(5) && hits(r.cwBtnPlus, 26);
+  const hitCwMinus = rigged(IRON) && hits(r.cwBtnMinus, 26);
+  const hitCwPlus = rigged(IRON) && hits(r.cwBtnPlus, 26);
   const kind=hitCwMinus ? "cwMinus" : hitCwPlus ? "cwPlus" :
-    since(5) && (hits(r.cw, 32) || hits({x:r.cw.x,y:r.cw.y-30}, 28)) ? "cw" : since(3) && foot ? "foot" :
+    rigged(IRON) && (hits(r.cw, 32) || hits({x:r.cw.x,y:r.cw.y-30}, 28)) ? "cw" : rigged(LEGS) && foot ? "foot" :
     hits(r.trolley) || hits(r.end) || hits(r.crate) ? "hook" : null;
   if (!kind) return;
   const initial={leg,ballast,x,visited,angle,omega,unstableFor,danger,moves};
@@ -1186,7 +1206,7 @@ canvas.addEventListener("pointerdown",ev=>{
   });
 });
 const legend=[
-  ["level","1/46","Poziom","Level"],["move","◀ ↔ ▶","Wózek","Trolley"],["lift","⬆","Podnieś","Lift"],
+  ["level","1/"+PATH.length,"Poziom","Level"],["move","◀ ↔ ▶","Wózek","Trolley"],["lift","⬆","Podnieś","Lift"],
   ["lower","⬇","Postaw","Lower"],["release","🔓","Odczep","Unhook"],["legs","↔","Podpory","Feet"],
   ["cw","⚖","Odważniki","Weights"],["hint","💡","Wskazówka","Clue"],["reset","↺","Powtórka","Retry"],
   ["lang","PL / EN","Język","Language"],["next","⭐ ▶","Dalej","Next"],["help","?","Pomoc","Help"],
@@ -1283,7 +1303,7 @@ function frame(ts) {
   }
   requestAnimationFrame(frame);
 }
-start(course.gap ?? clamp(Math.trunc(Number(store.missionIdx)||0)+1,1,47));
+start(course.gap ?? ([...PATH,17].includes(store.missionIdx+1) ? store.missionIdx+1 : PATH[0]));
 resize();
 new ResizeObserver(resize).observe(canvas);
 requestAnimationFrame(frame);

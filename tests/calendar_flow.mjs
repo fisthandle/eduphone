@@ -3,9 +3,11 @@
 // O dobrą odpowiedź nigdy nie pyta gry.
 import fs from "node:fs";
 import vm from "node:vm";
+import {levelList} from "./clock_flow.mjs";
+import {gentleCurve} from "./curve.mjs";
 
 const read = (file,what) => vm.runInNewContext(fs.readFileSync(new URL("../kids-library/games/zegar-i-dzien/"+file,import.meta.url),"utf8")+";"+what);
-const FIRST = 30, CLOCKS = [1,2,18,19,20,21,3,4,22,23,24,25,26,27,28,29,5,6,7,8,9,10,11,12,13,14,15,16];
+const FIRST = 30;
 const WEEK = ["poniedziałek","wtorek","środa","czwartek","piątek","sobota","niedziela"];
 const YEAR = ["styczeń","luty","marzec","kwiecień","maj","czerwiec","lipiec","sierpień","wrzesień","październik","listopad","grudzień"];
 // Kiedy co się dzieje: godziny od–do, także przez północ, i miesiące od 1. To wiedza testu, a nie kopia z gry.
@@ -42,9 +44,10 @@ function agrees([kind,a,b,k],where,n) {
   return kind==="on" ? where[a]===b : b.includes(where[a])===(kind==="in");
 }
 // Wszystkie dobre ułożenia. O dzisiejszy dzień chodzi tylko wtedy, gdy mówi o nim któraś karta.
-function solutions(board) {
+const aboutToday = ({clues = []}) => clues.flat().includes("now");
+function solutions(board,anyDay = aboutToday(board)) {
   const {cards,pin = {},clues = []} = board, n = spots(board).length, found = [];
-  const today = clues.flat().includes("now") ? range(0,n-1) : [board.now];
+  const today = anyDay ? range(0,n-1) : [board.now];
   (function put(where,[card,...rest]) {
     if (!card) return found.push(...today.map(now => ({...where,now})).filter(all => clues.every(clue => agrees(clue,all,n))));
     for (const i of natural(board,card)) if (!Object.values(where).includes(i)) put({...where,[card]:i},rest);
@@ -52,9 +55,22 @@ function solutions(board) {
   return found;
 }
 
+// Co trzeba umieć na planszy. Karta liczy się tylko wtedy, gdy bez niej dobrych ułożeń robi się więcej. Koła tygodnia nie ma
+// na liście, bo jest nim pierwsza karta o „dziś”, a przypięty obrazek i obrót koła to jedno: bez przypiętego nie ma po co obracać.
+const LOOKS = {plain:"pora tylko z okna",shade:"sam cień",months:"nazwy miesięcy",clock:"zegar na kole"};
+const rules = ([kind,a,b,k]) => kind!=="step" ? [{near:"dzień obok dnia",on:"kolor dnia",in:"weekend",off:"nie w weekend"}[kind]] :
+  [a==="now" || b==="now" ? "dziś" : "obrazek po obrazku", k && `skok o ${k}`].filter(Boolean);
+const turned = board => aboutToday(board) && !solutions(board).some(all => all.now===board.now);
+function things(board) {
+  const {wheel,look,at = [],cards,clues = []} = board, today = aboutToday(board), all = solutions(board).length;
+  const needed = rule => solutions({...board,clues:clues.filter(clue => !rules(clue).includes(rule))},today).length>all;
+  return [wheel==="day" && "koło dnia", wheel==="year" && "koło roku", LOOKS[look], cards[0].startsWith("photo") && "zdjęcia",
+    at.some(t => t%1) && "połówki", turned(board) && "obrót koła", ...new Set(clues.flatMap(rules).filter(needed))].filter(Boolean);
+}
+
 // Plansze i niebo bez przeglądarki: rozwiązania, granie na oślep, długość dnia i strona cienia.
 function boardsAreSound(boards,assert) {
-  assert(boards.length===130 && new Set(boards.map(b => JSON.stringify(b))).size===130,"Trasa kalendarza powinna mieć 130 różnych plansz");
+  assert(boards.length===132 && new Set(boards.map(b => JSON.stringify(b))).size===132,"Trasa kalendarza powinna mieć 132 różne plansze");
   let seed = 7;
   const random = n => {
     seed = seed+0x6d2b79f5|0;
@@ -64,9 +80,9 @@ function boardsAreSound(boards,assert) {
   };
   boards.forEach((board,i) => {
     const {cards,pin = {},clues = [],show = clues.map((_,k) => k)} = board, id = FIRST+i, good = solutions(board), n = spots(board).length;
-    const plan = id>=64 && id<=95 || id>=116 && id<=147, usesNow = clues.flat().includes("now");
+    const plan = id>=64 && id<=95 || id>=116 && id<=147 || id===161, usesNow = aboutToday(board);
     assert(plan ? good.length===1 : good.length,`Plansza ${id} ma ${good.length} rozwiązań`);
-    if (i<4) return;
+    if (i<4 || board.practice) return;
     const wins = (order,start,way,now) => {
       const free = range(0,n-1).map(k => mod(start+way*k,n)).filter(k => !Object.values(pin).includes(k));
       return good.some(all => order.every((card,k) => all[card]===free[k]) && all.now===now);
@@ -171,8 +187,9 @@ function understand(words,cards) {
 
 export async function calendarFlow(browser,{attachKidsEnv,startGame,goNext,assert}) {
   const contexts = [];
-  let boards;
-  const boardOf = id => boards[id-FIRST];
+  // Zakładki listy plansz, a z nich obie trasy: koło i zegar (17 to swobodna zabawa).
+  let boards, tabs, WHEEL, CLOCKS;
+  const boardOf = id => boards[id-FIRST], upTo = id => WHEEL.slice(0,WHEEL.indexOf(id));
 
   async function game({width = 411,height = 840,state,stateBox = {raw:state ? JSON.stringify(state) : ""}} = {}) {
     const ctx = await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true});
@@ -197,6 +214,7 @@ export async function calendarFlow(browser,{attachKidsEnv,startGame,goNext,asser
       sounds:() => page.evaluate(() => sounds),
       starts:() => events.actions.filter(a => a.action==="level_start").map(a => JSON.parse(a.detail).level),
       at:() => g.starts().at(-1),
+      opened:() => JSON.parse(events.actions.findLast(a => a.action==="level_start").detail),
       // Stuknięcie, w trakcie którego gra rysuje dalej, albo palec idący przez kolejne punkty.
       finger:(first,...path) => Promise.all(path.length ? [send("touchStart",first),...path.map(point => send("touchMove",point)),send("touchEnd")] :
         [page.touchscreen.tap(...first),g.wait(60)]),
@@ -244,7 +262,7 @@ export async function calendarFlow(browser,{attachKidsEnv,startGame,goNext,asser
       },
       async pick(id) {
         await g.tap("#lvlLabel");
-        const tab = await page.evaluate(() => document.querySelector("#chapters [aria-pressed=true]").dataset.tab), at = id<FIRST ? 6 : [46,64,96,116,148,160].findIndex(end => id<end);
+        const tab = await page.evaluate(() => document.querySelector("#chapters [aria-pressed=true]").dataset.tab), at = tabs.findIndex(tab => tab.flat().some(b => b.id===id));
         if (+tab!==at) await page.tap(`#chapters [data-tab="${at}"]`);
         await page.tap(`#choices [data-level="${id}"]`);
         assert(g.at()===id,"Lista nie otwiera planszy "+id);
@@ -272,6 +290,8 @@ export async function calendarFlow(browser,{attachKidsEnv,startGame,goNext,asser
         await g.wait(800); // tyle koło broni nagrody przed drugim dotknięciem
         await goNext(page,"#action");
         assert(g.at()===id,`${why}: powinna być plansza ${id}, jest ${g.at()}`);
+        const {step} = g.opened(), route = id<FIRST ? CLOCKS : WHEEL;
+        assert(step===route.indexOf(id)+1,`Plansza ${id} ma w raporcie numer ${step}, a na liście ${route.indexOf(id)+1}`);
       },
       done() {
         // Karta dźwiękowa zajętego komputera gubi czasem strumień. To nie jest błąd gry.
@@ -281,13 +301,52 @@ export async function calendarFlow(browser,{attachKidsEnv,startGame,goNext,asser
     return g;
   }
 
+  // Trasa z listy plansz i krzywa: jedna nowa rzecz naraz. Ruchy to obrazki do położenia i obrót koła.
+  async function curve() {
+    const g = await game();
+    tabs = await levelList(g.page);
+    WHEEL = tabs.slice(0,-1).flat(2).map(b => b.id);
+    CLOCKS = tabs.at(-1).flat().map(b => b.id).filter(id => id!==17);
+    boards = read("calendar-levels.js","CALENDAR_LEVELS");
+    gentleCurve(assert,"Koło",tabs.slice(0,-1).flat().map(part => part.map(b => boardOf(b.id))),
+      {uses:things,effort:board => board.practice ? undefined : board.cards.length+turned(board),fewer:{"dziś":1,"kolor dnia":2}});
+    boardsAreSound(boards,assert);
+    g.done();
+  }
+
+  // Tydzień zaczyna się od jednego obrazka, a obracanie koła od jednego przypiętego.
+  async function firstWeek() {
+    const g = await game({state:{done:[...CLOCKS,...upTo(160)]}}), {practice,scored} = g.opened(), today = g.now(await g.look());
+    assert(g.at()===160 && practice && !scored,"Pierwsza karta tygodnia: "+JSON.stringify(g.opened()));
+    await g.put("scooter",(today+1)%7);
+    assert(!(await g.check()).success,"Jutro przeszło jako dziś");
+    await g.put("scooter",today);
+    assert((await g.check()).success,"Dzisiejszy obrazek pod wskaźnikiem nie przechodzi");
+    for (const id of [46,47,48,161]) {
+      await g.next(id,"Po pierwszej karcie tygodnia");
+      if (id!==161) await g.win();
+    }
+    const spins = [], [{now,bike}] = solutions(boardOf(161));
+    for (const ms of [0,3200,1500]) {
+      await g.wait(ms);
+      spins.push((await g.look()).wheel.spin);
+    }
+    assert(Math.abs(spins[1]-spins[0])>3 && Math.abs(spins[2]-spins[0])<.1,"Nic nie zaprasza do obrócenia tygodnia: "+spins);
+    // „Jutro” policzone od miejsca, w którym koło stoi na początku.
+    await g.put("bike",(g.now(await g.look())+1)%7);
+    assert(!(await g.check()).success,"Plansza 161 przechodzi bez obracania koła");
+    await g.turnTo(now);
+    await g.put("bike",bike);
+    assert((await g.check()).success,"Obrócone koło z dobrym jutrem nie przechodzi");
+    await g.next(49,"Po pierwszym obrocie tygodnia");
+    g.done();
+  }
+
   // Pierwsza plansza: koło obraca niebo i cień, a pomyłka zaznacza tylko zły obrazek.
   async function firstDay() {
     const g = await game(), {page,events} = g, GOAL = "Ułóż cały dzień na kole.";
     assert(g.card===GOAL,"Nowa gra powinna zacząć się od koła dnia, a zaczyna się od: "+g.card);
     assert((await g.said()).flat().join()===GOAL,"Na starcie słychać co innego niż na karcie: "+await g.said());
-    boards = read("calendar-levels.js","CALENDAR_LEVELS");
-    boardsAreSound(boards,assert);
 
     // Zaproszenie: póki nikt niczego nie ruszy, koło samo się kołysze i wraca na miejsce.
     const spins = [];
@@ -346,7 +405,7 @@ export async function calendarFlow(browser,{attachKidsEnv,startGame,goNext,asser
 
   // Zdjęcia, plany i zegary bez podglądania danych: z okna, ze słuchu i z tarczy.
   async function byEyeAndEar() {
-    const g = await game({state:{done:range(30,159)}}), {page,events} = g;
+    const g = await game({state:{done:WHEEL}}), {page,events} = g;
 
     // Zdjęcie: kręcę kołem, aż za oknem jest to samo.
     await g.pick(40);
@@ -441,11 +500,9 @@ export async function calendarFlow(browser,{attachKidsEnv,startGame,goNext,asser
 
   // Zaliczony zegar włącza obie trasy na zmianę od razu, a stary zapis niczego nie traci.
   async function oldSave() {
-    const g = await game({state:OLD}), {page,events} = g;
-    const route = [30,21,31,3,32,4,33];
+    const g = await game({state:OLD}), {page} = g, clocks = CLOCKS.filter(id => !OLD.done.includes(id));
     assert(g.at()===30,"Stary zapis otwiera "+g.at()+" zamiast pierwszej planszy koła");
-    for (const id of route.slice(1)) {
-      if (g.at()===21) assert(await page.textContent("#hintBtn")==="💡1","Plansza 21 odzyskała zużytą podpowiedź");
+    for (const id of [clocks[0],31,clocks[1],32,clocks[2],33]) {
       await g.win();
       await g.next(id,"Trasy na zmianę");
     }
@@ -453,22 +510,18 @@ export async function calendarFlow(browser,{attachKidsEnv,startGame,goNext,asser
     const now = JSON.parse(g.stateBox.raw);
     assert(OLD.done.every(id => now.done.includes(id)) && [2,19,21].every(id => now.hints[id]===OLD.hints[id]) && Object.keys(now).sort().join()===Object.keys(OLD).sort().join(),
       "Stary zapis zmienił kształt albo coś zgubił: "+g.stateBox.raw);
-    // Lista: sześć rozdziałów koła i zegar, każda trasa z własnymi numerami.
-    await g.tap("#lvlLabel");
-    const list = [];
-    for (const tab of await page.locator("#chapters button").all()) {
-      await tab.tap();
-      list.push(await page.locator("#choices button").evaluateAll(all => all.map(b => [+b.dataset.level,b.textContent])));
-    }
-    const done = id => now.done.includes(id) ? " ✓" : "";
-    assert(list.slice(0,6).flat().every(([id,text],i) => id===FIRST+i && text===i+1+done(id)) && list.slice(0,6).flat().length===130,"Lista koła: "+JSON.stringify(list));
-    assert(list[6].slice(0,28).every(([id,text],i) => id===CLOCKS[i] && text===i+1+done(id)),"Lista zegara zgubiła numery albo zaliczenia: "+list[6]);
+    // Lista: sześć zakładek koła i zegar, każda trasa z własnymi numerami. Tu są wszystkie plansze, także te dopisane później.
+    const list = await levelList(page), numbered = rows => rows.every(({id,text},i) => text===i+1+(now.done.includes(id) ? " ✓" : ""));
+    assert(list.length===7 && numbered(list.slice(0,6).flat(2)) && [...WHEEL].sort((a,b) => a-b).join()===range(FIRST,FIRST+boards.length-1).join(),"Lista koła: "+JSON.stringify(list.slice(0,6)));
+    assert(numbered(list[6].flat().filter(b => b.id!==17)),"Lista zegara zgubiła numery albo zaliczenia: "+JSON.stringify(list[6]));
+    await g.pick(21);
+    assert(await page.textContent("#hintBtn")==="💡1","Plansza 21 odzyskała zużytą podpowiedź");
     g.done();
   }
 
   // Bez zaliczonego zegara druga trasa dochodzi po dwunastu planszach koła. Obrazek przełącza trasy od razu.
   async function twoRoutes() {
-    const g = await game({state:{done:range(30,39)}}), {page} = g;
+    const g = await game({state:{done:upTo(40)}}), {page} = g;
     await g.win();
     await g.next(41,"Po jedenastu planszach koła");
     await g.win();
@@ -480,7 +533,7 @@ export async function calendarFlow(browser,{attachKidsEnv,startGame,goNext,asser
     assert(g.at()===1 && await icon()===before,"Obrazek trasy nie wraca do zegara: "+g.at());
     g.done();
     // Ostatni brak kończy całą grę.
-    const last = await game({state:{done:[...CLOCKS,...range(30,158)]}});
+    const last = await game({state:{done:[...CLOCKS,...WHEEL.slice(0,-1)]}});
     await last.win();
     assert(last.events.progress.at(-1).done===true,"Po ostatniej planszy gra nie jest skończona");
     last.done();
@@ -488,7 +541,7 @@ export async function calendarFlow(browser,{attachKidsEnv,startGame,goNext,asser
 
   // Dwie podpowiedzi na planszę: od czego zacząć i co stoi źle. Reset i wyjście z gry ich nie oddają.
   async function bulb() {
-    const g = await game({state:{done:range(30,71)}}), {page,events} = g, id = g.at(), [{now,...where}] = solutions(boardOf(id));
+    const g = await game({state:{done:upTo(72)}}), {page,events} = g, id = g.at(), [{now,...where}] = solutions(boardOf(id));
     // Terminy powtórek (reviews) dopisuje wspólna trasa, nie kalendarz.
     const fields = () => Object.keys(JSON.parse(g.stateBox.raw)).filter(k => k!=="reviews").sort().join();
     const bare = fields(), seen = await g.look(), sentences = [];
@@ -525,9 +578,9 @@ export async function calendarFlow(browser,{attachKidsEnv,startGame,goNext,asser
   // Trzy ekrany: wszystko widać, każdy przycisk ma 44 px i nic na siebie nie nachodzi.
   async function screens() {
     for (const [width,height] of [[411,840],[360,740],[840,385]]) {
-      const g = await game({width,height,state:{lang:"en",done:range(30,159)}}), {page} = g;
+      const g = await game({width,height,state:{lang:"en",done:WHEEL}}), {page} = g;
       let card, target;
-      for (const id of [30,42,107,123,138,159]) {
+      for (const id of [30,42,160,161,107,123,138,159]) {
         await g.pick(id);
         card = boardOf(id).cards[0];
         target = solutions(boardOf(id))[0][card];
@@ -585,11 +638,11 @@ export async function calendarFlow(browser,{attachKidsEnv,startGame,goNext,asser
   }
 
   try {
-    await firstDay();
-    const parts = await Promise.allSettled([byEyeAndEar(),oldSave().then(twoRoutes),bulb().then(screens)]);
+    await curve();
+    const parts = await Promise.allSettled([firstDay().then(firstWeek),byEyeAndEar(),oldSave().then(twoRoutes),bulb().then(screens)]);
     assert(parts.every(part => !part.reason),parts.map(part => part.reason?.message).filter(Boolean).join("; "));
   } finally {
     await Promise.all(contexts.map(ctx => ctx.close()));
   }
-  return "130 plansz policzonych, 11 kart i zdjęć rozwiązanych ze słuchu i z okna, stary zapis, trzy ekrany";
+  return "132 plansze policzone, karty i zdjęcia rozwiązane ze słuchu i z okna, stary zapis, trzy ekrany";
 }

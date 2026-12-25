@@ -62,9 +62,12 @@ h2 { font-size:19px; margin:0 0 8px; text-align:center }
 #legend button { min-width:0; font-size:12px; padding:4px 1px }
 #legend b { display:block; font-size:21px }
 #legend .playing { background:#d2edff }
-#choices { display:grid; grid-template-columns:repeat(auto-fill,minmax(46px,1fr)); gap:6px }
-#choices button { position:relative; min-width:0; padding:3px 1px }
-#choices b { display:block; font-size:19px; line-height:1.15 }
+#pickerOverlay[open] { display:flex; flex-direction:column }
+#choices { display:grid; gap:5px 14px; padding:3px 3px 6px; overflow-y:auto; overscroll-behavior:contain; outline:0 }
+.chapter { display:grid; grid-template-columns:minmax(52px,1fr) repeat(5,minmax(44px,1fr)); gap:6px; align-items:center }
+.chapter b { font-size:20px; text-align:center; white-space:nowrap }
+.chapter button:nth-child(5n+7) { grid-column:2 }
+#choices button { position:relative; min-width:0; padding:3px 1px; font-size:16px }
 #choices .solved:not(.current) { background:#cdefb9 }
 #choices .solved::after { content:'✓'; position:absolute; top:1px; right:4px; font-size:12px }
 
@@ -85,6 +88,7 @@ footer button { flex:1 }
   dialog { width:min(88vw,740px); padding:7px 10px }
   #legend { grid-template-columns:repeat(5,minmax(0,1fr)) }
   #legend b { font-size:17px }
+  #choices { grid-template-columns:repeat(2,minmax(0,1fr)) }
 }
 button[aria-disabled="true"] { opacity:.45 }
 </style>
@@ -178,7 +182,7 @@ const LINES = {
     listen: "Posłuchaj od początku, jak grać.",
     play: "Zielony przycisk kończy opowieść i otwiera mapę.",
     closePicker: "Zamknij wybór wypraw i wróć na mapę.",
-    intro: "Wybierz górę lub kilof i przesuwaj palec po mapie. Kolejny ruch dodaje kolejną warstwę. Od czwartej wyprawy ziemia z wykopu trafia do wiaderka. Tylko z niej możesz budować!",
+    intro: "Wybierz górę lub kilof i przesuwaj palec po mapie. Kolejny ruch dodaje kolejną warstwę. Ziemia z wykopu trafia do wiaderka. Gdy widzisz wiaderko, budujesz tylko z jego ziemi!",
     m1_intro: "Zbuduj dużą wyspę dla latarni!",
     m2_intro: "Czy z jednego domku do drugiego da się przejść suchą nogą przez morze?",
     m3_intro: "Żaglówka chce przepłynąć przez ląd do flagi na drugim morzu.",
@@ -196,11 +200,14 @@ const LINES = {
     m15_intro: "Śnieżny szczyt, rzeka do zatoki i droga dla statku. Czy wioska zostanie sucha?",
     both_intro: "Przepuść statek, a domki połącz drogą.",
     hollow_intro: "Przepuść statek, ale nie zalej wioski.",
+    wall_intro: "Zbuduj wysoki wał. Osłoń wioskę przed falami!",
+    bay_intro: "Wykop głęboką zatokę dla portu!",
     m16_intro: "Twój świat bez ograniczeń! Jak zmieni się krajobraz, gdy pojawią się nowe źródła?",
     h1: "Jak dużo miejsca jest wokół latarni? Wąska skała to za mało.",
     h2: "Mokry kawałek drogi zatrzyma wędrowców.",
     h3: "Spójrz na dno. Żaglówka nie przepłynie przez mieliznę.",
     h4: "Zatoka ma brzegi po bokach. Wał chroni domy od strony fal.",
+    h4bay: "Zatoka ma brzegi po bokach.",
     h5: "Którędy woda dostaje się do wioski? Niski brzeg ją przepuszcza.",
     h6: "Śnieg zostaje wysoko nad morzem. Czy szczyt ma szerokie ramiona?",
     h7: "Morze potrafi ominąć nawet wysoki wał, jeśli znajdzie w nim przerwę.",
@@ -212,6 +219,7 @@ const LINES = {
     h13: "Płytsze morze odsłania ląd, ale wieloryb może utknąć na dnie.",
     h14: "Które miejsca na brzegu krateru są najniższe?",
     h15: "Co łączy wszystkie trzy zadania? Ziemia z jednego miejsca przyda się w innym.",
+    joined: "Gdzie wyspa łączy się jeszcze z lądem?",
     w1: "Morze otacza ląd. To wyspa!",
     w2: "Wąski pas lądu łączy wyspy. To przesmyk!",
     w3: "Dwa morza łączy wąska cieśnina!",
@@ -227,6 +235,7 @@ const LINES = {
     w13: "Mamuty przechodzą po lądzie, a wieloryb swobodnie pływa!",
     w14: "Wysoki brzeg zatrzymał wodę w kraterze!",
     w15: "Wioska ocalała! Znasz już tajemnice gór, rzek i mórz.",
+    bay_win: "Morze wcina się w ląd. To zatoka!",
     raise: "Dotknij ziemi lub przeciągnij palec, żeby podnieść teren o warstwę.",
     dig: "Kilof obniża teren. Zebrana ziemia trafia do wiaderka.",
     rain: "Kropla otwiera lub zamyka źródła. W kreatorze dotknij mapy, żeby dodać lub usunąć źródło.",
@@ -252,7 +261,7 @@ const LINES = {
     listen: "Listen to the instructions again.",
     play: "The green button stops the story and opens the map.",
     closePicker: "Close the mission list and return to the map.",
-    intro: "Pick the mountain or the pickaxe and drag on the map. Each stroke adds another layer. From mission four, digging fills your bucket. You can only build with that soil!",
+    intro: "Pick the mountain or the pickaxe and drag on the map. Each stroke adds another layer. Digging fills your bucket. When you see the bucket, you can only build with its soil!",
     m1_intro: "Build a big island for the lighthouse!",
     m2_intro: "Can you walk from one house to the other without getting your feet wet?",
     m3_intro: "The sailboat needs a passage through the land to the flag in the other sea.",
@@ -270,11 +279,14 @@ const LINES = {
     m15_intro: "Snowy peak, river to the bay, passage for the ship. Keep the village dry!",
     both_intro: "Let the ship pass. Connect the houses.",
     hollow_intro: "Let the ship pass. Keep everyone dry.",
+    wall_intro: "Build a high wall against the waves!",
+    bay_intro: "Dig a deep bay for the port!",
     m16_intro: "Your own world without limits! How will new springs change the landscape?",
     h1: "How much room is there around the lighthouse? A narrow rock is too small.",
     h2: "Even one wet spot can stop the walkers.",
     h3: "Look at the seabed. The boat cannot sail over a sandbank.",
     h4: "A bay has land on both sides. A sea wall faces the waves.",
+    h4bay: "A bay has land on both sides.",
     h5: "Where does water enter the village? Low banks let it through.",
     h6: "Snow stays high above the sea. Does the peak have wide shoulders?",
     h7: "The sea can get around even a tall wall if there is a gap.",
@@ -286,6 +298,7 @@ const LINES = {
     h13: "A shallower sea uncovers land, but the whale might get stuck.",
     h14: "Which parts of the crater rim are lowest?",
     h15: "What connects the three tasks? Soil from one place can help somewhere else.",
+    joined: "Where is the island still joined to the shore?",
     w1: "Sea surrounds the land. It’s an island!",
     w2: "A narrow strip of land joins the islands. It’s an isthmus!",
     w3: "A narrow strait connects two seas!",
@@ -301,6 +314,7 @@ const LINES = {
     w13: "Mammoths cross on land and the whale can swim freely!",
     w14: "The high rim held the water inside the crater!",
     w15: "The village is safe! You know the secrets of mountains, rivers and seas.",
+    bay_win: "The sea curves into the land. It’s a bay!",
     raise: "Tap or drag to raise the land by one layer.",
     dig: "The pickaxe lowers the ground. The soil goes into your bucket.",
     rain: "The drop turns springs on or off. In the builder, tap the map to add or remove a spring.",
@@ -331,9 +345,14 @@ const around=(i,r)=>cells.filter(j=>Math.hypot(X(j)-X(i),Y(j)-Y(i))<=r);
 const rim=cells.filter(edge);
 // Nowe plansze (maps.js) powtarzają pomysł jednej z pierwszych piętnastu: te same cele i zdania, inny ląd.
 let level,idea,seaLevel,bucket,sources,flowing,houses,targets,ship,lamp,locked,coast,map;
-const limited=()=>level>=4 && level!==16;
+// Wyprawa z jednym narzędziem (góra, kilof albo suwak morza) i rozgrzewka, której nie da się naprawdę przegrać.
+// Wyprawy 17 i dalsze mają to w maps.js.
+const WARMUP={1:'raise',2:'raise',3:'dig',13:'sea'};
+let only,practice;
 // Samo wiaderko bez kilofa: ziemi jest tyle, ile na jeden dobry pomysł.
 const scarce=()=>!!MAPS[level]?.soil;
+// Kilof napełnia wiaderko i tylko z niego można budować. Bez kilofa ziemia jest za darmo, chyba że `soil` każe oszczędzać.
+const limited=()=>level!==16 && only!=='sea' && (only!=='raise' || scarce());
 const riverLevel=()=>level!==16 && sources.length>0;
 // Goła skała: kilof niżej nie zejdzie, ale ziemię można na nią sypać.
 const bare=i=>floor[i]>-8 && height[i]===floor[i];
@@ -342,7 +361,7 @@ const bare=i=>floor[i]>-8 && height[i]===floor[i];
 const trapped=new Float32Array(N);
 let mill=null;
 function terrain(n) {
-  level=n; idea=MAPS[n]?.like ?? n; seaLevel=0; bucket=0; flowing=true;
+  level=n; idea=MAPS[n]?.like ?? n; only=WARMUP[n] ?? null; practice=n in WARMUP; seaLevel=0; bucket=0; flowing=true;
   trapped.fill(-Infinity); mill=null;
   sources=[]; houses=[]; targets=[]; ship=[]; lamp=null;
   floor.fill(-8); coast=rim;
@@ -434,6 +453,7 @@ function readMap(m) {
   sources=spots(m.springs); houses=spots(m.houses); targets=spots(m.targets); ship=spots(m.ship);
   if (m.lamp) lamp=at(...m.lamp);
   seaLevel=m.sea || 0; bucket=m.soil || 0; flowing=!m.closed;
+  only=m.only ?? (m.soil?'raise':null); practice=!!m.practice;
   // Domek stoi z podwórkiem: kopiec na samym domku nie zastąpi wału ani tamy.
   locked=new Set([...sources,...(idea===4?[]:targets),...ship,...([6,7].includes(idea)?[]:houses.flatMap(i=>around(i,1.5)))]);
   updateMap();
@@ -548,9 +568,11 @@ function updateMap() {
       const port=targets[0], bay=ocean[port] && around(port,2).filter(i=>ocean[i]).length>=6;
       if (level!==4) {
         // Zatoka ma ląd z trzech stron. Sztormowa fala wlewa się każdą przerwą niższą niż 3.
-        surge=flood(coast,i=>height[i]<3);
-        goal('⚓',bay && [1,-1,W,-W].filter(step=>[1,2,3,4].some(k=>dry(port+k*step))).length>=3);
-        goal('🧱',!houses.some(i=>surge[i]));
+        if (targets.length) goal('⚓',bay && [1,-1,W,-W].filter(step=>[1,2,3,4].some(k=>dry(port+k*step))).length>=3);
+        if (houses.length) {
+          surge=flood(coast,i=>height[i]<3);
+          goal('🧱',!houses.some(i=>surge[i]));
+        }
         break;
       }
       goal('⚓',bay && [8,9,10,11].every(x=>dry(at(x,3)) && dry(at(x,9))) && dry(at(14,6)));
@@ -967,8 +989,33 @@ document.addEventListener('visibilitychange',()=>{
 const state=KB.load() || {};
 let lang=state.lang==='en'?'en':'pl', tool, done, moves, mistakes, started, spoken;
 let active=null, hints=0, tideTimer, pumpTimer;
-// Trasa rośnie trudnością. W zapisie i dzienniku zostaje stały numer planszy, na ekranie widać krok.
-const ORDER=[1,2,3,19,23,20,24,4,21,5,17,22,31,6,26,32,7,29,37,33,8,36,25,9,30,10,35,38,11,42,27,41,39,12,43,18,13,40,44,14,46,47,45,48,28,15,49,34,16];
+// Rozdział zaczyna się od wyprawy, na której działa tylko jego nowość, a potem miesza ją z tym, co już znane.
+// W zapisie i dzienniku zostaje stały numer planszy, na ekranie widać krok.
+const CHAPTERS=[
+  ['🏝️',[1,50]],
+  ['🥾',[2,51]],
+  ['⛏️',[52,17]],
+  ['⛵',[3,55]],
+  ['⛏️🪣',[53,54,22]],        // z wykopanej ziemi można budować
+  ['🪣',[20,21,19]],           // samo wiaderko, więc ziemi jest mało
+  ['🪨',[56,67,68]],           // kilof nie bierze skały
+  ['🏠',[57,24,23]],           // domek niżej niż morze
+  ['❄️',[58,6,32,33]],
+  ['💧',[59,31,29,5]],
+  ['🍎',[60,8,30]],
+  ['↙️↘️',[61,10,42]],
+  ['🦣',[13,46,44,45]],        // suwak morza
+  ['🌊',[37,36,35,7]],         // morze przypływa samo
+  ['🧱',[62,63]],              // wysoka fala
+  ['⚓',[64,4,26,27]],         // zatoka, potem razem z wałem
+  ['🌋',[43,11,41]],
+  ['⛵⚓',[65,12,28]],          // falochron
+  ['💧🟤',[66,9,38,39,40]],
+  ['🕳️',[49,14,69]],
+  ['🏆',[25,18,47,48,34,15]],   // najdłuższe, z samych znanych rzeczy
+  ['🛠️',[16]]                  // kreator świata bez zadania
+];
+const ORDER=CHAPTERS.flatMap(([,boards])=>boards);
 const SCORED=ORDER.slice(0,-1), stepOf=n=>ORDER.indexOf(n)+1;
 const completed=new Set((Array.isArray(state.done)?state.done:[]).filter(n=>SCORED.includes(n)));
 const course=KidsCourse.track(state,SCORED,completed);
@@ -984,8 +1031,6 @@ const names=[
   ['Mistrz geografii','Geography master'],['🛠️ Wolny Kreator Świata','🛠️ Free World Builder']
 ];
 const nameOf=n=>tr(...(MAPS[n]?.name ?? names[n-1]));
-// Znaczek pomysłu na kafelku wyprawy.
-const ICONS=[,'🏝️','🥾','⛵','🧱','💧','❄️','🌊','🍎','⛰️','↘️','🌋','⚓','🦣','🕳️','🏆','🛠️'];
 const legend=[
   ['raise','⛰️','Usyp','Build'],['dig','⛏️','Kop','Dig'],['rain','💧','Źródło','Spring'],
   ['sea','🌊','Morze','Sea'],['checkSea','▶','Sprawdź','Test'],
@@ -1032,8 +1077,9 @@ function sync() {
   $('next').hidden=!done;
   $('next').textContent=tr('Dalej','Next')+' ➜';
   $('ocean').hidden=idea!==13 && level!==16;
-  $('brushes').hidden=level===13;
-  $('dig').hidden=scarce();
+  $('brushes').hidden=only==='sea';
+  $('raise').hidden=only==='dig';
+  $('dig').hidden=only==='raise';
   $('rain').hidden=!riverLevel() && level!==16;
   $('sea').value=seaLevel;
   $('sea').disabled=done;
@@ -1042,7 +1088,7 @@ function sync() {
   $('checkSea').disabled=done;
   $('checkSea').textContent=tr('▶ Sprawdź','▶ Test');
   $('balance').hidden=level===16;
-  $('bucket').hidden=!limited() || level===13;
+  $('bucket').hidden=!limited();
   $('tide').hidden=idea!==7;
   for (const [id,,pl,en] of legend) {
     $(id).setAttribute('aria-label',tr(pl,en));
@@ -1065,12 +1111,12 @@ function hint() {
   if (hints>=MAX_HINTS) { KB.logAction('hint_blocked',{level}); say('hint_done',false); return; }
   hints++; state.hints[level]=hints; save(); clearGuide();
   const plan=MAPS[level];
-  const id=idea===13 && (!plan || hints===1)?'sea':level<3 || scarce()?'raise':!flowing && !plan?.closed?'rain':
-    bucket>0 && hints===2 && idea!==10?'raise':'dig';
+  const id=idea===13 && (!plan || hints===1)?'sea':only ?? (!flowing && !plan?.closed?'rain':
+    bucket>0 && hints===2 && idea!==10?'raise':'dig');
   $(id).classList.add('guide');
   // Druga wskazówka pokazuje miejsce, o które chodzi. Ruch zostaje do wymyślenia.
   if (plan && hints===2) marker={i:at(...plan.look),until:performance.now()+8000};
-  say(scarce() && idea<3 && hints===1?'shoal':'h'+idea);
+  say(scarce() && idea<3 && hints===1?'shoal':plan?.hint ?? 'h'+idea);
   KB.logAction('hint',{level,hints,tool:id}); sync();
 }
 function loadMission(n) {
@@ -1078,14 +1124,14 @@ function loadMission(n) {
   if (n!==level || done) ghost=[]; else if (trail.length) ghost=trail;
   trail=[];
   terrain(n); sectionY=C; dirty=true; sailingSince=null; done=false;
-  tool=n<3 || n===16 || scarce()?'raise':'dig';
+  tool=n===16 || only==='raise'?'raise':'dig';
   moves=0; mistakes=0; started=Date.now();
   hints=clamp(Number(state.hints[n])||0,0,MAX_HINTS);
   sync(); save();
   const goal=instruction();
   say(goal,KidsVoice.changedGoal(goal));
   if (n<=2) marker={i:at(12,12),until:performance.now()+8000};
-  KB.logAction('level_start',{level:n,step:stepOf(n),mode:n===16?'sandbox':'puzzle',scored:n!==16});
+  KB.logAction('level_start',{level:n,step:stepOf(n),mode:n===16?'sandbox':'puzzle',scored:n!==16 && !practice,practice});
 }
 function win() {
   const helpUsed=KidsHints.finish(state,level,hints,true);
@@ -1158,7 +1204,7 @@ function point(e,offsets) {
   return at(x,clamp(Math.floor(y+offsets[at(x,row)]),0,W-1));
 }
 function beginStroke(e) {
-  if (active || e.isPrimary===false || e.button!==0 || level===13 || done) return;
+  if (active || e.isPrimary===false || e.button!==0 || only==='sea' || done) return;
   clearTimeout(tideTimer);
   const before=height.slice(), stock=bucket, mode=tool, previousY=sectionY;
   const painted=new Float32Array(N), path=[];
@@ -1226,19 +1272,24 @@ function picker() {
   $('choose').textContent=tr('Wybierz wyprawę','Choose a mission');
   $('closePicker').textContent=tr('✕ Wróć','✕ Back');
   const host=$('choices'); host.replaceChildren();
-  ORDER.forEach(n=>{
-    const b=document.createElement('button'),icon=document.createElement('b');
-    b.textContent=stepOf(n); b.dataset.level=n;
-    icon.textContent=ICONS[MAPS[n]?.like ?? n]; b.append(icon);
-    b.setAttribute('aria-label',nameOf(n));
-    b.classList.toggle('current',n===level);
-    b.classList.toggle('solved',completed.has(n));
-    b.onclick=()=>{
-      $('pickerOverlay').close(); KB.logAction('level_pick',{level:n}); loadMission(n);
-    };
-    host.append(b);
-  });
+  for (const [icon,boards] of CHAPTERS) {
+    const row=document.createElement('div');
+    row.className='chapter'; row.append(document.createElement('b')); row.firstChild.textContent=icon;
+    for (const n of boards) {
+      const b=document.createElement('button');
+      b.textContent=stepOf(n); b.dataset.level=n;
+      b.setAttribute('aria-label',nameOf(n));
+      b.classList.toggle('current',n===level);
+      b.classList.toggle('solved',completed.has(n));
+      b.onclick=()=>{
+        $('pickerOverlay').close(); KB.logAction('level_pick',{level:n}); loadMission(n);
+      };
+      row.append(b);
+    }
+    host.append(row);
+  }
   $('pickerOverlay').showModal();
+  host.querySelector('.current').scrollIntoView({block:'center'});
 }
 canvas.addEventListener('pointerdown',beginStroke);
 document.addEventListener('pointerdown',e=>{

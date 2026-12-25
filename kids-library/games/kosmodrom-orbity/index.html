@@ -37,6 +37,8 @@ footer button { pointer-events:auto; background:#182d4e; border:1px solid #8ccfe
 #start,.play { min-height:54px; min-width:154px; font-size:19px; color:white; background:linear-gradient(#47c66a,#159150);
   border:2px solid #95fba8; border-radius:20px; box-shadow:0 4px 0 #09603e; margin-bottom:4px }
 #start:disabled { opacity:.86; background:#143761; border-color:#4a86bf; box-shadow:0 4px 0 #071632 }
+#start.burn { background:linear-gradient(#ffa63d,#dd5a1b); border-color:#ffe08a; box-shadow:0 4px 0 #80300c; animation:burn .55s ease-in-out infinite alternate }
+@keyframes burn { to { box-shadow:0 4px 0 #80300c,0 0 0 9px #ffb34d70; border-color:#fff } }
 #tools { display:flex; gap:5px }
 #tools button { font-size:21px }
 #tools button[aria-pressed=true] { border-color:#77eadc; background:#146274 }
@@ -47,7 +49,11 @@ dialog::backdrop { background:#020b20bb }
 dialog h2 { font-size:20px; padding:2px 0 10px }
 .grid { display:grid; gap:7px; grid-template-columns:repeat(4,minmax(0,1fr)); margin-bottom:12px }
 .grid button { min-width:0; padding:4px; font-size:18px; border:2px solid #dcc59c }
-#levels button:last-child { grid-column:span 4; font-size:14px }
+#picker[open] { display:flex; flex-direction:column; align-items:center }
+#levels { grid-template-columns:minmax(0,1fr); gap:4px; width:100%; min-height:0; overflow-y:auto }
+#levels div { display:grid; grid-template-columns:26px repeat(6,minmax(44px,1fr)); gap:4px; align-items:center }
+#levels span { font-size:20px }
+#levels button { flex-shrink:0; padding:0; font-size:15px; white-space:nowrap }
 #legend { grid-template-columns:repeat(3,minmax(0,1fr)) }
 #legend button { font-size:12px; line-height:1.15 }
 #legend b { display:block; font-size:20px; margin-bottom:3px }
@@ -56,6 +62,8 @@ dialog h2 { font-size:20px; padding:2px 0 10px }
   .hud { gap:4px; padding-left:68px }
   .hud button { padding:0 5px }
   #level { padding:0 5px }
+  #picker { max-width:none }
+  #levels div { gap:2px }
 }
 @media (max-height:490px) {
   body { grid-template-columns:58px minmax(0,1fr); grid-template-rows:minmax(0,1fr) }
@@ -72,8 +80,7 @@ dialog h2 { font-size:20px; padding:2px 0 10px }
   #start { min-width:130px; min-height:46px; font-size:17px }
   dialog { padding:8px; width:min(94vw,690px) }
   #legend { grid-template-columns:repeat(6,minmax(0,1fr)) }
-  #levels { grid-template-columns:repeat(7,minmax(0,1fr)) }
-  #levels button:last-child { grid-column:span 3 }
+  #levels { grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:14px }
 }
 </style>
 </head>
@@ -201,6 +208,13 @@ const LINES = {
     m16_hint: "Porównaj ślad przy drugiej stacji z ruchem Księżyca.",
     m16_win: "Dwie stacje, skały i Księżyc. Slalom ukończony!",
     m17_intro: "Wysyłaj satelity i komety. Porównaj różne światy!",
+    m18_intro: "Skocz do obręczy i wróć!",
+    m18_win: "Udany skok! Grawitacja ściągnęła rakietę z powrotem.",
+    m21_intro: "Okrąż całą Ziemię!",
+    m22_intro: "Doleć do obręczy!",
+    m25_intro: "Wyląduj na Księżycu!",
+    m27_intro: "Zbliż się powoli do stacji.",
+    m34_intro: "Włącz dopalacz i doleć do stacji!",
     aim: "Strzałka idzie za palcem. Dłuższa strzałka to szybszy lot.",
     level: "Dotknij numeru, żeby wybrać misję. Narzędzia otwierają swobodny kosmodrom.",
     lang: "Tu możesz zmienić język między polskim a angielskim.",
@@ -278,6 +292,13 @@ const LINES = {
     m16_hint: "Compare your trail at the second station with the moving Moon.",
     m16_win: "Two stations, rocks and the Moon. Slalom complete!",
     m17_intro: "Launch satellites and comets. Compare different worlds!",
+    m18_intro: "Jump to the ring and come back!",
+    m18_win: "Great jump! Gravity pulled the rocket back down.",
+    m21_intro: "Fly all the way around Earth!",
+    m22_intro: "Reach the ring!",
+    m25_intro: "Land on the Moon!",
+    m27_intro: "Approach the station slowly.",
+    m34_intro: "Use the booster to reach the station!",
     aim: "The arrow follows your finger. A longer arrow means a faster flight.",
     level: "Tap a number to choose a mission. The tools open the free spaceport.",
     lang: "Switch between Polish and English here.",
@@ -322,67 +343,167 @@ const worlds = {
 function body(kind, r=1, x=0, y=0) {
   return { kind, r, x, y, mu:worlds[kind].mu };
 }
-// reach: promień obręczy, band: połowa szerokości pasa orbity. Tymi samymi liczbami liczy się lot i rysuje cel.
+// say: z której misji są zdania lektora [cel, wskazówka, wygrana].
+// goal: co kończy misję. flag: lądowanie przy fladze, rings: wszystkie obręcze, lap: pełne okrążenie, zone: strefa Księżyca,
+// loop: obręcz dopiero po zakręcie wokół Księżyca, home: obręcz i powrót na ziemię, circle: koło w pasie po dopalaczu, eight: ósemka.
+// guide: prowadnica strzałki, "x" w bok albo "y" w górę. Bez niej strzałka chodzi we wszystkie strony. max: najdłuższa strzałka.
+// engine: silnik na jedno dotknięcie w locie. adrift: rakieta już krąży, a dziecko tylko włącza silnik.
+// span, tall, lift: ile świata mieści ekran i o ile przesunięty jest w dół. up: jak długa strzałka w górę ma się zmieścić.
+// reach: promień obręczy, island: promień lądowiska, band: połowa szerokości pasa orbity. Tymi samymi liczbami liczy się lot i rysuje cel.
 function mission(id, kind="earth") {
-  const m = { id, bodies:[body("earth")], x:0, y:-1.7, initial:[.54,0], rings:[], reach:.3, rocks:[], rate:2.1, limit:16 };
+  const m = { id, say:[id,id,id], bodies:[body("earth")], x:0, y:-1.7, initial:[.54,0], rings:[], reach:.3, rocks:[], rate:2.1, limit:16, span:5.5, lift:0 };
   switch (id) {
     case 1:
-      Object.assign(m,{base:[.73,-.68],initial:[.19,0],ideal:[.43,0],rate:1.05});
+      Object.assign(m,{goal:"flag",guide:"x",tower:true,base:[.73,-.68],island:.235,initial:[.19,0],ideal:[.43,0],rate:1.05,span:3.5,lift:.32});
       break;
     case 2:
-      Object.assign(m,{y:-1.5,initial:[1.21,0],ideal:[.78,0],rings:[[0,1.26]],rate:1.55});
+      Object.assign(m,{goal:"rings",guide:"x",tower:true,y:-1.5,initial:[1.21,0],ideal:[.78,0],rings:[[0,1.26]],rate:1.55});
       break;
     case 3: case 4: {
       const r=id===3 ? 1.43 : 2.12;
-      Object.assign(m,{y:-r,initial:[id===3 ? .62 : .84,0],ideal:[Math.sqrt(1/r),0],
-        radius:r,band:id===3 ? .35 : .5,rate:2.55,limit:26});
+      Object.assign(m,{goal:"lap",guide:"x",tower:true,y:-r,initial:[id===3 ? .62 : .84,0],ideal:[Math.sqrt(1/r),0],
+        radius:r,band:id===3 ? .35 : .5,rate:2.55,limit:26,span:id===3 ? 4.1 : 5.5});
       break;
     }
     case 5:
-      Object.assign(m,{y:-1.28,initial:[.84,0],ideal:[1,0],rings:[[0,2.28]],rate:3.2,limit:23});
+      Object.assign(m,{goal:"lap",y:-1.28,initial:[.84,0],ideal:[1,0],rings:[[0,2.28]],rate:3.2,limit:23});
       break;
     case 6:
-      Object.assign(m,{initial:[-.59,.09],ideal:[-.76,0],rings:[[-1.68,0],[.94,1.36]],rate:2.55});
+      Object.assign(m,{goal:"rings",initial:[-.59,.09],ideal:[-.76,0],rings:[[-1.68,0],[.94,1.36]],rate:2.55,peek:1.8,station:true});
       break;
     case 7:
-      Object.assign(m,{x:-1.85,y:0,initial:[.29,-.61],ideal:[.1,-.8],rings:[[2.19,-1.06]],
+      Object.assign(m,{goal:"rings",x:-1.85,y:0,initial:[.29,-.61],ideal:[.1,-.8],rings:[[2.19,-1.06]],station:true,gentle:1,up:.9,
         rocks:[[-.74,-1.17,.17],[-.43,-1.31,.14],[-.11,-1.38,.16],[.27,-1.42,.13],[.65,-1.39,.18]]});
       break;
     case 8: case 9: case 15:
       Object.assign(m,{x:-1.25,y:-1.15,bodies:[body("earth",.72,-1.25),{...body("moon",.24,1.15),mu:.32}],
         initial:[.79,-.08],rate:id===8?1.1:1.65});
-      if (id===8) Object.assign(m,{ideal:[1.12,-.17],zone:.54});
-      if (id===9) Object.assign(m,{ideal:[1.18,-.34],rings:[[.56,1.92]],reach:.55,zone:.65});
-      if (id===15) Object.assign(m,{initial:[1.16,-.37],ideal:[.98,-.16],rings:[[1.99,-.37]],reach:.5});
+      if (id===8) Object.assign(m,{goal:"zone",ideal:[1.12,-.17],zone:.54,gentle:1.44});
+      if (id===9) Object.assign(m,{goal:"loop",ideal:[1.18,-.34],rings:[[.56,1.92]],station:true,reach:.55,zone:.65,peek:1.8});
+      if (id===15) Object.assign(m,{goal:"home",initial:[1.16,-.37],ideal:[.98,-.16],rings:[[1.99,-.37]],reach:.5,peek:1.8});
       break;
     case 10: case 16:
-      Object.assign(m,{y:-1.32,bodies:[body("earth",.81),body("moon",.22)],
-        moving:true,phase:id===10? -2.35 : -1.05,zone:.46,rate:1.45,limit:10,
+      Object.assign(m,{goal:"zone",y:-1.32,bodies:[body("earth",.81),body("moon",.22)],
+        moving:true,phase:id===10? -2.35 : -1.05,zone:.46,rate:1.45,limit:10,span:5.85,
         initial:id===10?[.62,.12]:[-.77,-.18],ideal:id===10?[1.08,-.13]:[-1,.08]});
+      if (id===10) m.gentle=1.05;
       if (id===16) {
         m.rings=[[-1.46,-.19],[-1.19,1.52]];
         m.rocks=[[-.95,.36,.13],[-1.18,.54,.15],[-1.86,.94,.13],[-2.15,1.1,.17],[-2.4,1.3,.14]];
+        m.peek=1.8;
+        m.station=true;
       }
-      positionMoon(m);
       break;
     case 11:
-      Object.assign(m,{y:-1.32,initial:[.91,0],ideal:[.98,0],rings:[[0,2.28]],reach:.5,radius:2.28,band:.45,rate:2.35,limit:34});
+      Object.assign(m,{goal:"circle",engine:"boost",kick:.1,y:-1.32,initial:[.91,0],ideal:[.98,0],rings:[[0,2.28]],reach:.5,
+        radius:2.28,band:.45,rate:2.35,limit:34,peek:2.45});
       break;
     case 12:
-      Object.assign(m,{y:-1.65,initial:[.78,0],ideal:[.78,0],base:[-.21,.98],rate:1.55});
+      Object.assign(m,{goal:"flag",engine:"brake",kick:.82,y:-1.65,initial:[.78,0],ideal:[.78,0],base:[-.21,.98],island:.32,corridor:.56,
+        rate:1.55,peek:1.05});
       break;
     case 13:
-      Object.assign(m,{x:0,y:0,bodies:[body("earth",.44,-1.14),{...body("jupiter",.49,1.14),mu:1.28}],
-        initial:[.48,-.77],ideal:[.73,-1.02],rate:1.55,limit:12});
+      Object.assign(m,{goal:"eight",x:0,y:0,bodies:[body("earth",.44,-1.14),{...body("jupiter",.49,1.14),mu:1.28}],
+        initial:[.48,-.77],ideal:[.73,-1.02],rate:1.55,limit:12,tall:3.3,up:1.08});
       break;
     case 14:
-      Object.assign(m,{y:-1.9,initial:[.82,.05],ideal:[.64,.15],rings:[[-1.01,1.02]],rate:1.65});
+      Object.assign(m,{goal:"rings",y:-1.9,initial:[.82,.05],ideal:[.64,.15],rings:[[-1.01,1.02]],station:true,rate:1.65,fuel:.86});
       break;
     case 17:
       Object.assign(m,{bodies:[body(kind)],initial:[Math.sqrt(1/1.7),0],rate:2.45,limit:Infinity});
+      break;
+    case 18:
+      Object.assign(m,{say:[18,1,18],goal:"home",guide:"y",tower:true,y:-1.12,initial:[0,-.5],ideal:[0,-.94],rings:[[0,-1.95]],reach:.35,limit:18,span:3.5,lift:1.2,up:1.65});
+      break;
+    case 19:
+      Object.assign(m,{say:[18,1,18],goal:"home",guide:"y",tower:true,y:-.92,bodies:[body("moon",.8)],initial:[0,-.8],ideal:[0,-.423],rings:[[0,-1.65]],reach:.35,rate:3,limit:30,span:3.5,lift:1.2,up:1.65});
+      break;
+    case 20:
+      Object.assign(m,{say:[1,1,1],goal:"flag",guide:"x",tower:true,y:-1.55,base:[-.707,-.707],island:.5,initial:[-.15,0],ideal:[-.41,0],rate:1,span:3.8,lift:.25});
+      break;
+    case 21:
+      Object.assign(m,{say:[21,2,3],goal:"lap",guide:"x",tower:true,y:-1.6,initial:[.5,0],ideal:[.81,0],rate:2.8,limit:26,practice:true});
+      break;
+    case 22:
+      Object.assign(m,{say:[22,1,2],goal:"rings",tower:true,initial:[.4,0],ideal:[.95,-.735],rings:[[.95,-2.3]],reach:.5,rate:1.6,lift:.6,up:.9,practice:true});
+      break;
+    case 23:
+      Object.assign(m,{say:[22,1,2],goal:"rings",x:1.5,y:0,bodies:[body("mars",.8)],initial:[.3,0],ideal:[-1.07,-.875],rings:[[-1.3,-1.1]],reach:.5,rate:1.6,span:4.6});
+      break;
+    case 24:
+      Object.assign(m,{say:[1,1,1],goal:"flag",x:-.62,y:0,bodies:[body("earth",1,.5)],base:[-.074,-.819],island:.5,initial:[-.3,-.1],ideal:[-.735,-.42],rate:1.4,span:3.8});
+      break;
+    case 25:
+      Object.assign(m,{say:[25,8,8],goal:"flag",x:-1.25,y:-1.15,bodies:[body("earth",.72,-1.25),{...body("moon",.42,1.25),mu:.32}],base:[.886,-.21],island:.5,
+        initial:[.79,-.08],ideal:[1.435,.07],rate:1.3,limit:14});
+      break;
+    case 26:
+      Object.assign(m,{say:[9,9,9],goal:"loop",x:-1.25,y:-1.15,bodies:[body("earth",.72,-1.25),{...body("moon",.24,1.15),mu:.32}],zone:.65,
+        initial:[.79,-.08],ideal:[1.12,.06],rings:[[1.7,.65]],reach:.55,rate:1.65,peek:1.8,station:true});
+      break;
+    case 27:
+      Object.assign(m,{say:[27,1,7],goal:"rings",y:-1.12,initial:[.2,-.3],ideal:[.77,-.72],rings:[[1.4,-1.6]],reach:.5,gentle:.9,rate:1.6,span:4.4,lift:.4,up:.9,station:true});
+      break;
+    case 28:
+      Object.assign(m,{say:[7,7,7],goal:"rings",y:-1.6,initial:[.4,-.1],ideal:[1.2,-.035],rings:[[1.8,-1]],reach:.5,rocks:[[.95,-1.15,.22]],rate:1.6,station:true});
+      break;
+    case 29:
+      Object.assign(m,{say:[7,7,7],goal:"rings",y:-1.6,initial:[-.4,-.1],ideal:[-1.435,.175],rings:[[-1.9,-.6]],reach:.5,rocks:[[-.9,-1.15,.2],[-.95,-1.95,.25]],rate:1.6,station:true});
+      break;
+    case 30:
+      Object.assign(m,{say:[6,6,6],goal:"rings",y:-1.5,initial:[.4,-.1],ideal:[1.015,.175],rings:[[1.1,-1.4],[1.7,-.3]],reach:.5,rate:1.8,peek:1.8,station:true});
+      break;
+    case 31:
+      Object.assign(m,{say:[6,6,6],goal:"rings",y:-1.5,initial:[.4,-.1],ideal:[.77,-.18],rings:[[1.4,-.6],[1,1.2]],reach:.55,rate:1.8,peek:1.8,station:true});
+      break;
+    case 32:
+      Object.assign(m,{say:[10,10,10],goal:"zone",y:-1.32,bodies:[body("earth",.81),body("moon",.22)],moving:true,phase:2.6,zone:.7,initial:[1.05,-.3],ideal:[1.05,-.3],
+        rate:1.45,limit:8,span:6.2,practice:true});
+      break;
+    case 33:
+      Object.assign(m,{say:[10,10,10],goal:"zone",y:-1.32,bodies:[body("earth",.81),body("moon",.22)],moving:true,phase:0,zone:.7,initial:[-.3,-.3],ideal:[-.88,-.27],
+        rings:[[-1.2,-1.4]],reach:.6,rate:1.45,limit:4.5,span:6.2});
+      break;
+    case 34:
+      Object.assign(m,{say:[34,11,2],goal:"rings",engine:"boost",kick:.12,adrift:true,y:-1.35,initial:[Math.sqrt(1/1.35),0],rings:[[-2.4,0]],reach:.5,rate:1.5,
+        limit:Infinity,span:6.1,station:true,practice:true});
+      break;
+    case 35:
+      Object.assign(m,{say:[34,11,2],goal:"rings",engine:"boost",kick:.13,max:.9,y:-1.3,initial:[.6,0],ideal:[.87,0],rings:[[2.5,0]],reach:.5,rate:1.4,limit:30,
+        span:6.1,station:true});
+      break;
+    case 36:
+      Object.assign(m,{say:[12,12,12],goal:"flag",engine:"brake",kick:.6,adrift:true,y:-1.5,initial:[Math.sqrt(1/1.5),0],base:[-.94,.342],island:.75,rate:1.2,
+        limit:Infinity,practice:true});
+      break;
+    case 37:
+      Object.assign(m,{say:[12,12,12],goal:"flag",engine:"brake",kick:.6,y:-1.6,initial:[-.4,0],ideal:[-.8,0],rings:[[0,1.7]],reach:.6,
+        base:[.866,-.5],island:.6,rate:1.6,limit:20});
+      break;
+    case 38:
+      Object.assign(m,{say:[22,14,2],goal:"rings",y:-1.6,initial:[-1.1,0],ideal:[-.826,.105],rings:[[-1.5,.8]],reach:.45,fuel:.95,rate:1.7});
   }
+  if (m.moving) positionMoon(m);
   return m;
 }
+// Numer misji zostaje w zapisie i raportach (17 to Wolny Kosmodrom), więc nowe dopisujemy na końcu, a kolejność podają rozdziały.
+// Każdy rozdział zaczyna się misją, w której działa jedna nowa rzecz.
+const CHAPTERS = [
+  ["🚀", [18,19]],            // siła startu: im mocniej, tym wyżej
+  ["🏝️", [20,1]],             // rzut w bok i lądowanie
+  ["🔄", [21,2,3,4]],         // za wolno spada, za szybko ucieka, w sam raz krąży
+  ["🎯", [22,24,23,5]],       // strzałka we wszystkie strony
+  ["🌒", [25,26,15]],         // drugi świat też przyciąga
+  ["🐢", [8,27]],             // cel przyjmuje tylko wolną rakietę
+  ["🪨", [28,29]],            // skały na drodze
+  ["🛰️", [30,31]],            // dwie stacje w jednym locie
+  ["🌙", [32,33,10]],         // Księżyc się rusza, liczy się chwila startu
+  ["🔥", [34,35]],            // dopalacz: włączony po drugiej stronie podnosi tor
+  ["🛑", [36,37,12]],         // hamulec
+  ["⛽", [38,14]],            // mało paliwa
+  ["🏆", [13,7,9,6,11,16]]    // ósemka wokół dwóch światów i najtrudniejsze z samych znanych rzeczy
+];
+const PATH = CHAPTERS.flatMap(([,ids]) => ids);
 // Kołowa orbita Księżyca w polu Ziemi. Ta sama faza przy celowaniu i w locie.
 const moonRadius=2.32, moonSpeed=Math.sqrt(1/moonRadius**3);
 function positionMoon(m) {
@@ -417,9 +538,9 @@ function verlet(p,bodies) {
 function near(p, [x,y], r) {
   return (p.x-x)**2 + (p.y-y)**2 <= r*r;
 }
-function impulse(p,id) {
-  if (p.burn || (id!==11 && id!==12)) return;
-  const factor=id===11 ? 1+.10/Math.max(.01,Math.hypot(p.vx,p.vy)) : .82;
+function impulse(p,m) {
+  if (p.burn || !m.engine) return;
+  const factor=m.engine==="boost" ? 1+m.kick/Math.max(.01,Math.hypot(p.vx,p.vy)) : m.kick;
   p.burn={turn:p.turn,steps:p.steps,x:p.x,y:p.y};
   p.vx*=factor;
   p.vy*=factor;
@@ -440,15 +561,14 @@ function step(p,m) {
   if (other && !m.moving) p.otherTurn+=swept(x,y,p,other);
   const r=Math.hypot(p.x-earth.x,p.y-earth.y);
   // Korytarz powrotu zaczyna się nad lądowiskiem. Hamulec musi zadziałać przed wejściem.
-  if (m.id===12 && r<=1.1 && p.entry===undefined) {
-    p.entry=!!p.burn && near(p,m.base,.56);
+  if (m.corridor && r<=1.1 && p.entry===undefined) {
+    p.entry=!!p.burn && near(p,m.base,m.corridor);
   }
   for (const b of m.bodies) {
     if ((p.x-b.x)**2 + (p.y-b.y)**2 > b.r*b.r) continue;
     p.landed=b;
-    if (m.id===1 && near(p,m.base,.235)) return "win";
-    if (m.id===12 && p.entry && near(p,m.base,.32) && Math.abs(p.x*p.vx+p.y*p.vy)<.44) return "win";
-    if (m.id===15 && b===earth && p.hits && Math.abs(p.otherTurn)>Math.PI) return "win";
+    if (m.goal==="flag" && p.hits===m.rings.length && near(p,m.base,m.island) && (!m.corridor || p.entry && Math.abs(p.x*p.vx+p.y*p.vy)<.44)) return "win";
+    if (m.goal==="home" && b===earth && p.hits && (!other || Math.abs(p.otherTurn)>Math.PI)) return "win";
     return "impact";
   }
   for (const rock of m.rocks) if (near(p,rock,rock[2])) return "rock";
@@ -456,29 +576,30 @@ function step(p,m) {
   const all=p.hits===m.rings.length;
   if (m.zone && Math.hypot(p.x-other.x,p.y-other.y)<=m.zone) {
     p.flyby=true;
-    if (m.id===8 || m.id===10) {
+    if (m.goal==="zone" && all) {
       const w=m.moving ? moonSpeed : 0;
-      const speed=Math.hypot(p.vx+w*other.y,p.vy-w*other.x);
-      return speed < (m.moving ? 1.05 : 1.44) ? "win" : "fast";
+      return Math.hypot(p.vx+w*other.y,p.vy-w*other.x)<(m.gentle ?? Infinity) ? "win" : "fast";
     }
-    if (m.id===16 && all) return "win";
   }
-  if (m.id===9 && all && p.flyby && Math.abs(p.otherTurn)>Math.PI) return "win";
-  if (m.id===7 && all && Math.hypot(p.vx,p.vy)>1) return "fast";
-  if (m.id===14 && all && p.speed>.86) return "fuel";
-  if ([2,6,7,14].includes(m.id) && all) return "win";
-  // W misji 11 pas orbity liczy się dopiero od dopalacza.
-  if (m.radius && (m.id!==11 || p.burn) && Math.abs(r-m.radius)>m.band) p.offCircle=true;
+  if (m.goal==="loop" && all && p.flyby && Math.abs(p.otherTurn)>Math.PI) return "win";
+  if (m.goal==="rings" && all) {
+    if (Math.hypot(p.vx,p.vy)>m.gentle) return "fast";
+    return p.speed>m.fuel ? "fuel" : "win";
+  }
+  // Z dopalaczem pas orbity liczy się dopiero od jego włączenia.
+  if (m.radius && (!m.engine || p.burn) && Math.abs(r-m.radius)>m.band) p.offCircle=true;
   const turn=Math.abs(p.turn);
-  if (turn>=TAU && [3,4,5].includes(m.id)) return all && !p.offCircle ? "win" : "miss";
-  if (m.id===11 && p.burn) {
+  if (turn>=TAU && m.goal==="lap") return all && !p.offCircle ? "win" : "miss";
+  if (m.goal==="circle" && p.burn) {
     if (p.offCircle || !near(p.burn,m.rings[0],m.reach)) return "miss";
     if (all && Math.abs(p.turn-p.burn.turn)>=TAU) return "win";
   }
-  if (m.id===13 && p.turn*p.otherTurn<0 && Math.min(turn,Math.abs(p.otherTurn))>TAU-.23 &&
+  if (m.goal==="eight" && p.turn*p.otherTurn<0 && Math.min(turn,Math.abs(p.otherTurn))>TAU-.23 &&
       Math.hypot(p.x,p.y)<.26) return "win";
   if (p.x*p.x+p.y*p.y>4.5**2) return "wide";
-  if (p.steps>=m.limit/DT || (turn>=TAU && ![13,15,17].includes(m.id) && !p.burn)) return "miss";
+  // Po włączeniu silnika okrążenie liczy się od nowa. Kto już krąży (adrift), może czekać na dobrą chwilę.
+  if (m.goal==="rings" && p.burn && Math.abs(p.turn-p.burn.turn)>=TAU) return "miss";
+  if (p.steps>=m.limit/DT || (turn>=TAU && m.goal && !["eight","home"].includes(m.goal) && !p.burn && !m.adrift)) return "miss";
   return "";
 }
 // Udział długości łuku, nie czasu. Symulacja próbna nie porusza Księżyca na planszy.
@@ -487,11 +608,7 @@ function predict(m,v) {
   const p=projectile(model,v), path=[[p.x,p.y]];
   let distance=0;
   // Limit przed pierwszą bramką i manewrem zapobiega pokazaniu całego podejścia.
-  let cap=m.id<=4 ? 8 : 2.8;
-  if (m.rings.length===2 || m.id===9 || m.id===15) cap=1.8;
-  if (m.id===11) cap=2.45;
-  if (m.id===12) cap=1.05;
-  const share=m.id<=4 ? .5 : .23;
+  const flat=m.guide==="x", cap=m.peek ?? (flat ? 8 : 2.8), share=flat ? .5 : .23;
   while (distance*share<cap && p.steps<30/DT) {
     const x=p.x,y=p.y;
     const result=step(p,model);
@@ -517,8 +634,9 @@ function predict(m,v) {
 const $ = id => document.getElementById(id);
 const canvas = $("scene"), ctx = canvas.getContext("2d");
 const saved = KB.load() || {};
-const done = new Set((Array.isArray(saved.done) ? saved.done : []).filter(n=>Number.isInteger(n) && n>=1 && n<=16));
-const course = KidsCourse.track(saved,16,done);
+const FREE = 17, stepOf = id => PATH.indexOf(id)+1;
+const done = new Set((Array.isArray(saved.done) ? saved.done : []).filter(n=>PATH.includes(n)));
+const course = KidsCourse.track(saved,PATH,done);
 let lang = saved.lang === "en" ? "en" : "pl";
 const tr = (pl,en) => lang === "pl" ? pl : en;
 const names = [
@@ -538,11 +656,32 @@ const names = [
   ["Oszczędny lot","Fuel saver"],
   ["Misja Apollo","Apollo mission"],
   ["Wielki slalom","Grand slalom"],
-  ["Wolny Kosmodrom","Free spaceport"]
+  ["Wolny Kosmodrom","Free spaceport"],
+  ["Pierwszy skok","First jump"],
+  ["Skok na Księżycu","Moon jump"],
+  ["Skok na wyspę","Island hop"],
+  ["Dookoła Ziemi","Around Earth"],
+  ["W górę i w bok","Up and sideways"],
+  ["Nad Marsem","Above Mars"],
+  ["Z boku Ziemi","From Earth’s side"],
+  ["Lądowanie na Księżycu","Moon landing"],
+  ["Za Księżycem","Behind the Moon"],
+  ["Dokowanie","Docking"],
+  ["Skała na drodze","Rock in the way"],
+  ["Skalna brama","Rocky gate"],
+  ["Od stacji do stacji","Station to station"],
+  ["Stacje dookoła","Stations all around"],
+  ["Goń Księżyc","Catch the Moon"],
+  ["Obręcz i Księżyc","Ring and Moon"],
+  ["Dopalacz","Booster"],
+  ["Wyższa orbita","Higher orbit"],
+  ["Hamulec","Brake"],
+  ["Dookoła i na ziemię","Around and down"],
+  ["Mały bak","Small tank"]
 ];
 const legend = [
   ["🔊","intro","Posłuchaj","Listen"],["👆","aim","Celuj","Aim"],["▶","start","Start","Launch"],
-  ["1/17","level","Misje","Missions"],["PL/EN","lang","Język","Language"],["💡","hint","Podpowiedź","Hint"],
+  ["1/"+PATH.length,"level","Misje","Missions"],["PL/EN","lang","Język","Language"],["💡","hint","Podpowiedź","Hint"],
   ["↺","reset","Od nowa","Reset"],["🌍","planet","Światy","Worlds"],["☄️","craft","Pojazd","Craft"],
   ["〰","trails","Ślady","Trails"],["↘","gravity","Grawitacja","Gravity"],["🪐","model","Model","Model"],
   ["🔥","burn","Silnik","Engine"],["?","help","Pomoc","Help"],["▶","play","Graj","Play"]
@@ -550,11 +689,16 @@ const legend = [
 let m, aim, drag, preview, state, feedback, finalPose, ghost, moves, mistakes, started;
 let trails=true, gravity=false, comet=false, flights=[], effects=[], elapsed=0, zoom=1;
 let star=saved.star===true;
-const hints = Array.from({length:18},(_,i)=>Math.min(MAX_HINTS,Math.max(0,saved.hints?.[i]|0)));
-const sandbox = () => m.id === 17;
+const hints = Array.from({length:names.length+1},(_,i)=>Math.min(MAX_HINTS,Math.max(0,saved.hints?.[i]|0)));
+const sandbox = () => m.id === FREE;
 const paused = () => $("picker").open || $("helpOverlay").open;
-const intro = () => "m"+m.id+"_intro";
+const intro = () => "m"+m.say[0]+"_intro";
+const canBurn = () => state==="flying" && m.engine && !flights[0].burn;
+// Podpowiedź działa przed startem, a w misji, w której rakieta już krąży, przed włączeniem silnika.
+const waiting = () => state==="ready" || m.adrift && canBurn();
 function speak(key) { KB.speak(LINES[lang][key],window.KIDS_STUDIO_CFG.lang); }
+// Misje z tym samym celem stoją obok siebie: cel słychać raz.
+function announce() { if (KidsVoice.changedGoal(LINES[lang][intro()])) speak(intro()); }
 function log(action, data={}) { KB.logAction(action,{level:m.id,...data}); }
 function save() { KB.save({lang,courseSig:saved.courseSig,done:[...done],level:m.id,hints,hintsAtWin:saved.hintsAtWin,star}); }
 function refreshPath() {
@@ -564,24 +708,23 @@ function updateMeter() {
   const p = flights[0] || finalPose;
   let value = tr(...worlds[m.bodies[0].kind].name);
   if (m.rings.length) value="◎ "+(p?.hits||0)+"/"+m.rings.length;
-  if (m.radius || m.id===5) {
+  if (m.goal==="lap" || m.goal==="circle") {
     const turn=Math.abs((p?.turn||0)-(p?.burn?.turn||0));
     value=(m.rings.length ? value+" · " : "")+Math.min(100,Math.floor(turn*100/TAU))+"%";
   }
   if (sandbox()) value = "🛰 "+flights.length;
-  if (m.id===8 || m.id===10) value="🌍 → 🌒";
-  if (m.id===13) value="🌍 ∞ 🪐";
-  if (m.id===14) value=(star?"⭐ ":"")+"⛽ "+Math.round(100*Math.hypot(...aim)/.86)+"%";
+  if (m.bodies[1] && !m.rings.length) value=m.goal==="eight" ? "🌍 ∞ 🪐" : "🌍 → 🌒";
+  if (m.fuel) value=(m.id===14 && star ? "⭐ " : "")+"⛽ "+Math.round(100*Math.hypot(...aim)/m.fuel)+"%";
   if ($("meter").textContent !== value) $("meter").textContent = value;
 }
 function ui() {
   document.documentElement.lang = lang;
   window.KIDS_STUDIO_CFG.lang = tr("pl-PL","en-US");
-  $("level").textContent = (sandbox()?"🛠️ ":"")+m.id+"/17";
+  $("level").textContent = sandbox() ? "🛠️" : stepOf(m.id)+"/"+PATH.length;
   $("level").classList.toggle("free",sandbox());
   $("lang").textContent = lang.toUpperCase();
   $("hint").hidden = sandbox();
-  $("hint").disabled = state!=="ready";
+  $("hint").disabled = !waiting();
   $("count").textContent = MAX_HINTS-hints[m.id];
   $("title").textContent = tr(...names[m.id-1]);
   $("tools").hidden = !sandbox();
@@ -589,10 +732,11 @@ function ui() {
   $("craft").textContent = comet ? "☄️" : "🛰️";
   $("trails").setAttribute("aria-pressed",trails);
   $("gravity").setAttribute("aria-pressed",gravity);
-  const canBurn=state==="flying" && (m.id===11 || m.id===12) && !flights[0].burn;
-  $("start").disabled = state==="flying" && !canBurn;
+  const burn=canBurn();
+  $("start").disabled = state==="flying" && !burn;
+  $("start").classList.toggle("burn",!!burn);
   $("start").textContent = state==="won" ? tr("Dalej ➜","Next ➜") :
-    canBurn ? (m.id===11 ? tr("🔥 DOPALACZ","🔥 BOOST") : tr("🛑 HAMULEC","🛑 BRAKE")) :
+    burn ? (m.engine==="boost" ? tr("🔥 DOPALACZ","🔥 BOOST") : tr("🛑 HAMULEC","🛑 BRAKE")) :
     state==="flying" ? tr("W locie","Flying") : "🚀 START";
   $("note").textContent = (feedback==="star" ? "⭐ " : "")+LINES[lang][feedback || intro()];
   for (const [,id,pl,en] of legend) {
@@ -613,6 +757,7 @@ function resetBoard(v=m.initial) {
   zoom=1;
   aim=v.slice();
   refreshPath();
+  if (m.adrift) launch();
   ui();
 }
 function choose(id) {
@@ -621,7 +766,7 @@ function choose(id) {
   moves=mistakes=0;
   started=performance.now();
   resetBoard();
-  log("level_start",{scored:!sandbox()});
+  log("level_start",{...(sandbox() ? {} : {step:stepOf(id)}),scored:!sandbox() && !m.practice,practice:!!m.practice});
 }
 function showHelp() {
   drag?.cancel();
@@ -655,10 +800,10 @@ $("level").onclick=()=>{
   KB.stopSpeak();
   $("picker").querySelector("h2").textContent=tr("Wybierz misję","Pick a mission");
   $("levels").replaceChildren();
-  names.forEach((name,i)=>{
-    const id=i+1, btn=document.createElement("button");
-    btn.textContent=id===17 ? "🛠️ "+tr(...name) : id+(id===14 && star?" ⭐":done.has(id)?" ✓":"");
-    btn.setAttribute("aria-label",id+" "+tr(...name));
+  const tile=(row,id,text)=>{
+    const btn=document.createElement("button");
+    btn.textContent=text;
+    btn.setAttribute("aria-label",[stepOf(id),tr(...names[id-1])].filter(Boolean).join(" "));
     if (m.id===id) btn.className="selected";
     btn.onclick=()=>{
       $("picker").close();
@@ -666,19 +811,27 @@ $("level").onclick=()=>{
       log("level_pick");
       speak(intro());
     };
-    $("levels").append(btn);
-  });
+    row.append(btn);
+  };
+  for (const [icon,ids] of CHAPTERS) {
+    const row=document.createElement("div");
+    row.innerHTML='<span aria-hidden="true">'+icon+"</span>";
+    for (const id of ids) tile(row,id,stepOf(id)+(id===14 && star?" ⭐":done.has(id)?" ✓":""));
+    $("levels").append(row);
+  }
+  tile($("levels"),FREE,"🛠️ "+tr(...names[FREE-1]));
   $("picker").showModal();
+  $("levels").querySelector(".selected").scrollIntoView({block:"center"});
   log("picker_open");
 };
 $("hint").onclick=()=>{
-  if (sandbox() || state!=="ready") return;
+  if (sandbox() || !waiting()) return;
   if (hints[m.id]>=MAX_HINTS) {
     log("hint_blocked");
     feedback="hint_done";
   } else {
     hints[m.id]++;
-    feedback=hints[m.id]===1 ? "m"+m.id+"_hint" : ghost ? "trace" : "experiment";
+    feedback=hints[m.id]===1 ? "m"+m.say[1]+"_hint" : ghost ? "trace" : "experiment";
     save();
     log("hint",{used:hints[m.id]});
   }
@@ -699,7 +852,7 @@ $("reset").onclick=()=>{
 };
 $("planet").onclick=()=>{
   const keys=Object.keys(worlds);
-  m=mission(17,keys[(keys.indexOf(m.bodies[0].kind)+1)%keys.length]);
+  m=mission(FREE,keys[(keys.indexOf(m.bodies[0].kind)+1)%keys.length]);
   resetBoard(aim);
   log("planet",{world:m.bodies[0].kind});
 };
@@ -734,35 +887,39 @@ const colors=["#69f6ff","#ffcb63","#bc95ff","#81f9a2","#ff96cc"];
 $("start").onclick=()=>{
   if (drag) return;
   if (state==="flying") {
+    if (!canBurn()) return;
     const p=flights[0];
-    if (p.burn || (m.id!==11 && m.id!==12)) return;
-    impulse(p,m.id);
+    impulse(p,m);
     log("burn",p.burn);
     sound("launch");
     ui();
     return;
   }
   if (state==="won") {
-    choose(course.next(m.id) ?? m.id+1);
+    choose(course.next(m.id) ?? PATH[stepOf(m.id)] ?? FREE);
     save();
-    speak(intro());
+    announce();
     return;
   }
   if (flights.length>=12) { feedback="full"; ui(); speak(feedback); return; }
   KB.stopSpeak();
   sound("launch");
+  finalPose=null;
+  feedback="";
+  const p=launch();
+  ui();
+  log("launch",{vx:p.vx,vy:p.vy,comet:p.comet,world:m.bodies[0].kind});
+};
+function launch() {
   const p=projectile(m,aim);
   p.path=[[p.x,p.y]];
   p.color=colors[moves%colors.length];
   p.comet=sandbox() && comet;
   flights.push(p);
   moves++;
-  finalPose=null;
-  feedback="";
   if (!sandbox()) state="flying";
-  ui();
-  log("launch",{vx:p.vx,vy:p.vy,comet:p.comet,world:m.bodies[0].kind});
-};
+  return p;
+}
 function finish(p,result) {
   log("flight_end",{result,steps:p.steps,hits:p.hits,turn:p.turn});
   if (p.landed) {
@@ -777,7 +934,7 @@ function finish(p,result) {
     finalPose=p;
     ghost=null;
     state="won";
-    feedback="m"+m.id+"_win";
+    feedback="m"+m.say[2]+"_win";
     if (m.id===14 && p.speed<=.68) {
       feedback="star";
       star=true;
@@ -788,7 +945,7 @@ function finish(p,result) {
     save();
     sound("win");
     KB.logLevel(m.id,true,mistakes,helpUsed,moves,(performance.now()-started)/1000);
-    KB.report(done.size,done.size===16);
+    KB.report(done.size,done.size===PATH.length);
   } else {
     state="ready";
     mistakes++;
@@ -796,9 +953,11 @@ function finish(p,result) {
     feedback=result;
     refreshPath();
     log("mistake",{result,mistakes,failed:true});
+    if (m.adrift) launch();
   }
   ui();
-  speak(feedback);
+  // Zdanie po wygranej wspólne dla kilku misji słychać najwyżej na dwóch.
+  if (result!=="win" || KidsVoice.introduce(feedback,m.id)) speak(feedback);
 }
 function advance(dt) {
   effects=effects.filter(e=>(e.age+=dt)<.92);
@@ -815,7 +974,7 @@ function advance(dt) {
       if (p.hits!==before) { sound("ring"); log("ring",{hits:p.hits}); }
       if (p.steps%6===0 || result) {
         p.path.push([p.x,p.y]);
-        if (sandbox() && p.path.length>1100) p.path.splice(0,200);
+        if ((sandbox() || m.adrift) && p.path.length>1100) p.path.splice(0,200);
       }
       if (result) {
         flights.splice(i,1);
@@ -1042,21 +1201,19 @@ function resize() {
 function camera() {
   const short=H<440, top=short?32:60, bottom=short?66:(sandbox()?204:147);
   const h=H-top-bottom;
+  scale=Math.min(W/m.span,h/(m.tall ?? m.span))/zoom;
   cx=W/2;
-  cy=top+h/2;
-  const span=m.id===1?3.5:m.id===3?4.1:m.moving?5.85:5.5;
-  scale=Math.min(W/span,h/(m.id===13?3.3:span))/zoom;
-  if (m.id===1) cy+=.32*scale;
+  cy=top+h/2+m.lift*scale;
   unit=Math.min(146,(W/2-20)/1.22);
-  if (m.id===7) unit=Math.min(unit,(H/2-42)/.9);
-  if (m.id===13) unit=Math.min(unit,(cy-20)/1.08);
+  if (m.up) unit=Math.min(unit,(Y(m.y)-20)/m.up);
 }
 let steered=false; // czy w tej wizycie dziecko przesunęło już strzałkę
 let touch;         // ostatnie dotknięcie nieba, które niczego nie przesunęło
 function setAim(vx,vy) {
-  // Pierwsze cztery misje mają poziomą prowadnicę. Potem oba wymiary są swobodne.
-  if (m.id<=4) vy=0;
-  const ratio=Math.max(1,Math.hypot(vx,vy)/1.65), tip=[vx/ratio,vy/ratio];
+  // Pierwsze rozdziały mają prowadnicę: strzałka chodzi tylko w górę albo tylko w bok.
+  if (m.guide==="x") vy=0;
+  if (m.guide==="y") { vx=0; vy=Math.min(0,vy); }
+  const ratio=Math.max(1,Math.hypot(vx,vy)/(m.max ?? 1.65)), tip=[vx/ratio,vy/ratio];
   // Po trzech porażkach strzałka tuż obok rozwiązania sama do niego doskakuje.
   const close=mistakes>=3 && m.ideal && Math.hypot(tip[0]-m.ideal[0],tip[1]-m.ideal[1])*unit<=4;
   aim=close ? m.ideal : tip;
@@ -1173,24 +1330,25 @@ function tower() {
   ctx.restore();
 }
 function base(t) {
-  const b=m.bodies.at(-1), [x,y]=m.base;
+  const b=m.bodies.at(-1), [x,y]=m.base, isle=b.kind==="earth" && !m.engine;
+  const angle=Math.atan2(y-b.y,x-b.x), half=2*Math.asin(m.island/b.r/2);
+  // Lądowisko jest tak szerokie, jak liczy je step(): wyspa na wodzie albo świecący pas gruntu.
+  for (const [color,width,grow] of isle ? [["#ffdb8d",9,0],["#60b958",5,-.035]] : [["#ffe076",4,0]]) {
+    ctx.beginPath();
+    ctx.arc(X(b.x),Y(b.y),b.r*scale,angle-half-grow,angle+half+grow);
+    ctx.strokeStyle=color;
+    ctx.lineWidth=width;
+    ctx.stroke();
+  }
   ctx.save();
   ctx.translate(X(x),Y(y));
-  ctx.rotate(Math.atan2(y-b.y,x-b.x)+Math.PI/2);
+  ctx.rotate(angle+Math.PI/2);
   const a=Math.min(1,scale/69);
   ctx.scale(a,a);
   halo(ctx,0,-12,33,"#ffdd45cc");
-  if (m.id===1) {
-    for (const [w,h,color] of [[22,8,"#ffdb8d"],[18,6,"#60b958"]]) {
-      ctx.fillStyle=color;
-      ctx.beginPath();
-      ctx.ellipse(0,3,w,h,0,0,TAU);
-      ctx.fill();
-    }
-  }
   line(-14,0,14,0,"#13283d",9);
   line(-13,-2,13,-2,"#fbd461",5);
-  if (m.id===1) { ctx.translate(-10,0); ctx.scale(.78,.78); }
+  if (isle) { ctx.translate(-10,0); ctx.scale(.78,.78); }
   line(0,-3,0,-33,"#f7f9ff",3);
   ctx.fillStyle="#ff5b36";
   ctx.beginPath();
@@ -1221,6 +1379,8 @@ function station(x,y,radius) {
   disk(ctx,0,0,4,"#063c60");
   ctx.restore();
 }
+// Przy skoku w górę rakieta opada tak, jak stała: dziobem do góry.
+const heading = p => m.guide==="y" ? -TAU/4 : Math.atan2(p.vy,p.vx);
 function ship(x,y,angle,comet,fire,size=1) {
   ctx.save();
   ctx.translate(x,y);
@@ -1272,19 +1432,26 @@ function ship(x,y,angle,comet,fire,size=1) {
 }
 function launchPad(t) {
   const x=X(m.x),y=Y(m.y),dx=aim[0]*unit,dy=aim[1]*unit;
+  if (m.fuel) {
+    // Bak: strzałka, która wychodzi poza kreskowane koło, zużywa za dużo paliwa.
+    ctx.save();
+    ctx.setLineDash([6,7]);
+    circle(x,y,m.fuel*unit,"#ffd45ec0",2);
+    ctx.restore();
+  }
   disk(ctx,x,y,29,"#14497983");
   circle(x,y,29,"#a5eaff9f",1.7);
   circle(x,y,24,"#b5f9ff4f",1);
-  if (dx || dy) arrow(x,y,dx,dy,"#75fff2",4.4);
+  if (dx || dy) arrow(x,y,dx,dy,Math.hypot(...aim)>m.fuel ? "#ff9a5c" : "#75fff2",4.4);
   circle(x+dx,y+dy,drag ? 16 : 10,"#86fff7ac",drag ? 3 : 1.6);
   ship(x,y,dx||dy ? Math.atan2(dy,dx) : Math.PI/2,sandbox() && comet,false);
   // Zaproszenie: uchwyt kołysze się przy czubku we wszystkie dozwolone strony, więc nie zdradza właściwej.
   if (!drag && (!steered || touch && t-touch.at<1.6)) {
-    const sides=m.id<=4 ? 2 : 4;
-    const u=x+dx+26*Math.sin(3*t), v=y+dy+(sides===4 ? 26*Math.cos(3*t) : 0);
+    const sides=m.guide ? 2 : 4, turn=m.guide==="y" ? TAU/4 : 0;
+    const u=x+dx+(turn ? 0 : 26*Math.sin(3*t)), v=y+dy+(m.guide==="x" ? 0 : 26*Math.cos(3*t));
     disk(ctx,u,v,18,"#ffffff38");
     circle(u,v,18,"#ffffffd0",2);
-    for (let i=0;i<sides;i++) arrow(u,v,14*Math.cos(TAU*i/sides),14*Math.sin(TAU*i/sides),"#fff",2.6);
+    for (let i=0;i<sides;i++) arrow(u,v,14*Math.cos(turn+TAU*i/sides),14*Math.sin(turn+TAU*i/sides),"#fff",2.6);
   }
 }
 // Pas orbity: dokładnie tak szeroki, jak liczy go step(). Zmienia barwę, gdy rakieta z niego wypadnie.
@@ -1311,7 +1478,7 @@ function markers(t) {
     circle(x,y,m.zone*scale,"#ffe37ac9",2);
     if (m.moving) arrow(x,y,-b.y*13,b.x*13,"#fff8cd",2);
   }
-  if (m.id===12) {
+  if (m.corridor) {
     const angle=Math.atan2(m.base[1],m.base[0]);
     circle(cx,cy,scale*1.1,"#86ddff66",2);
     ctx.beginPath();
@@ -1332,7 +1499,7 @@ function markers(t) {
     const hit=i<(active?.hits||0);
     const color=hit?"#56ffb7":"#ffe076";
     const px=X(x),py=Y(y),radius=Math.max(11,scale*m.reach);
-    if ([6,7,9,14,16].includes(m.id)) station(px,py,radius);
+    if (m.station) station(px,py,radius);
     halo(ctx,px,py,24,hit?"#42ffadad":"#ffb73a99");
     circle(px,py,radius+Math.sin(3*t),color,2.7);
     if (m.rings.length>1 || hit) {
@@ -1350,7 +1517,7 @@ function render(t) {
   ctx.drawImage(sky,0,0,W,H);
   for (const b of m.bodies) planet(b);
   if (m.radius) orbitBand();
-  if (m.id<=4) tower();
+  if (m.tower) tower();
   if (ghost) {
     trajectory(ghost.path,"#b5c5ee",true,.62,2.2);
     circle(X(ghost.x),Y(ghost.y),5,"#d4ddffa1");
@@ -1362,14 +1529,14 @@ function render(t) {
   for (const p of flights) {
     if (!sandbox() || trails) trajectory(p.path,p.color,false,.93,2.6);
     if (sandbox() && gravity) gravityArrow(p);
-    ship(X(p.x),Y(p.y),Math.atan2(p.vy,p.vx),p.comet,(p.steps-(p.burn?.steps||0))*DT<m.rate*.49,.78);
+    ship(X(p.x),Y(p.y),heading(p),p.comet,(p.steps-(p.burn?.steps||0))*DT<m.rate*.49,.78);
   }
   if (state==="ready") {
     if (sandbox() && gravity) gravityArrow(projectile(m,aim));
     launchPad(t);
   } else if (finalPose) {
     const p=finalPose;
-    ship(X(p.x),Y(p.y),Math.atan2(p.vy,p.vx),false,false,.76);
+    ship(X(p.x),Y(p.y),heading(p),false,false,.76);
   }
   for (const e of effects) {
     ctx.save();
@@ -1400,7 +1567,8 @@ function frame(now) {
     }
     if (!drag) {
       let target=1;
-      for (const p of flights) target=Math.max(target,Math.abs(p.x)/2.45,Math.abs(p.y)/2.35);
+      const side=.445*m.span, half=.427*m.span;
+      for (const p of flights) target=Math.max(target,Math.abs(p.x)/side,-p.y/(half+m.lift),p.y/(half-m.lift));
       zoom+=(target-zoom)*Math.min(1,dt*9);
       camera();
     }
@@ -1412,10 +1580,10 @@ document.addEventListener("visibilitychange",()=>{
   if (document.hidden) { drag?.cancel(); KB.stopSpeak(); }
   previous=performance.now();
 });
-choose(course.gap ?? (Number.isInteger(saved.level) && saved.level>=1 && saved.level<=17 ? saved.level : 1));
+choose(course.gap ?? (names[saved.level-1] ? saved.level : PATH[0]));
 resize();
 new ResizeObserver(resize).observe(canvas);
-speak(intro());
+announce();
 requestAnimationFrame(frame);
 </script>
 </body>

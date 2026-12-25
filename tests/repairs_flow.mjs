@@ -1,9 +1,8 @@
-// „Warsztat Elektryka”, naprawy: 30 obwodów z brakującymi częściami. Trasa idzie prawdziwym dotykiem,
-// rzeczy mają działać naprawdę, pułapki szkodzić, a zgadywanie przegrywać.
-const COUNT = 30, FIRST = 18; // stare plansze zachowują numery 1–17, więc naprawy mają numery od 18
+// „Warsztat Elektryka”, naprawy: obwody z brakującymi częściami pod latarnią, dzwonkiem, choinką, lodówką i wiatraczkiem.
+// Trasa idzie prawdziwym dotykiem, rzeczy mają działać naprawdę, pułapki szkodzić, a zgadywanie przegrywać.
+import {readBoards} from "./circuits.mjs";
 const SIGNS = {bend:"└┌┐┘", tee:"├┬┤┴", wire:"─│", battery:"B↓←↑", copper:"Cc", foil:"Ff", pencil:"Pp", wood:"X", rubber:"R"};
-const BURNING = {nr:7,hole:11,part:"←"}, WEAK = {nr:6,hole:7,part:"P"}, SHORT = {nr:20,hole:7,part:"─"};
-const before = nr => ({levelIdx:FIRST+nr-2, done:[1,2,3,4,5,...Array.from({length:nr-1},(_,i) => FIRST+i)]});
+const BURNING = [{nr:24,hole:11,part:"←"},{nr:51,hole:9,part:"B"}], WEAK = {nr:23,hole:7,part:"P"}, SHORT = {nr:37,hole:7,part:"─"};
 const holes = view => view.open.flatMap((open,i) => open ? [i] : []);
 const lever = view => view.parts.findIndex(p => p?.kind==="switch");
 
@@ -88,23 +87,21 @@ export async function repairsFlow(browser,{attachKidsEnv,startGame,goNext,assert
       volume:kind => page.evaluate(kind => volumes.get(hums[kind]?.gain) || 0,kind)};
   }
 
-  // Z 5. planszy przez wszystkie naprawy do 6. Trasa idzie w trzech kawałkach naraz.
-  async function route(from,to) {
-    const g = await open(from===1 ? {levelIdx:4,done:[1,2,3,4]} : before(from));
-    let view = await g.look(), games = 0;
-    if (from===1) {
-      await g.press(view.spots[7],600); // zwarcie z 5. planszy
-      await g.press(view.spots[view.parts.findIndex(p => p?.kind==="battery")]);
-      await g.wait(800);
-      games++;
-      await goNext(g.page,"#btnNext");
-    }
-    for (let nr=from; nr<=to; nr++) {
+  const reader = await open({}), {boards,route} = await readBoards(reader.page), repairs = route.filter(id => boards[id-1].place);
+  await reader.close();
+  // Zapis, z którym na trasie brakuje tylko podanych plansz, więc gra otwiera pierwszą z nich.
+  const only = (...list) => ({levelIdx:list[0]-1,done:route.filter(id => !list.includes(id))});
+
+  // Wszystkie naprawy w kolejności trasy, w trzech kawałkach naraz. Plansze na stole przechodzi wiring_flow.mjs.
+  async function walk(list) {
+    const g = await open(only(...list));
+    let view, games = 0;
+    for (const nr of list) {
       view = await g.look();
       const name = "Naprawa "+nr+" ("+view.place+")";
-      assert(view.nr===FIRST+nr-1 && view.place,"Zamiast naprawy "+nr+" otwiera się plansza "+view.nr);
-      const {level,step,scored} = JSON.parse(g.events.actions.filter(a => a.action==="level_start").at(-1).detail);
-      assert(level===view.nr && step===5+nr && scored===nr>4,name+": zły wpis w dzienniku: "+[level,step,scored]);
+      assert(view.nr===nr && view.place,"Zamiast naprawy "+nr+" otwiera się plansza "+view.nr);
+      const {level,step,scored,practice} = JSON.parse(g.events.actions.findLast(a => a.action==="level_start").detail), enough = view.missing.length>2;
+      assert(level===nr && step===route.indexOf(nr)+1 && scored===enough && practice===!enough,name+": zły wpis w dzienniku: "+[level,step,scored,practice]);
       const night = ["lantern","tree","fridge"].includes(view.place);
       await g.run(250); // części dorastają do pełnego rozmiaru
       const [dark] = await g.watch();
@@ -130,8 +127,8 @@ export async function repairsFlow(browser,{attachKidsEnv,startGame,goNext,assert
       assert(last?.level===view.nr && last.success && ++games===g.events.levels.length,name+": poprawny obwód nie daje wygranej");
       await goNext(g.page,"#btnNext");
     }
-    view = await g.look();
-    assert(view.nr===(to===COUNT ? 6 : FIRST+to),"Po naprawie "+to+" otwiera się plansza "+view.nr);
+    const {nr} = await g.look(), after = route[route.indexOf(list.at(-1))+1];
+    assert(nr===after,"Po naprawie "+list.at(-1)+" zamiast "+after+" otwiera się "+nr);
     // Lektor: zdanie o rzeczy najwyżej na dwóch planszach, pochwała pierwsza i potem co trzecia.
     const said = g.events.speaks.map(s => s.text), goals = said.filter(text => text.includes("Napraw"));
     assert(goals.length && goals.every(text => goals.filter(t => t===text).length<=2),"Lektor powtarza cel naprawy: "+goals.join(" | "));
@@ -142,8 +139,8 @@ export async function repairsFlow(browser,{attachKidsEnv,startGame,goNext,assert
 
   // Cały zestaw: ile czego brakuje, podpisy bez powtórek, samo stukanie wystarcza, a strategie bez myślenia nie.
   async function thinking() {
-    const g = await open(before(1));
-    const list = await g.page.evaluate(({FIRST,SIGNS}) => {
+    const g = await open({});
+    const list = await g.page.evaluate(SIGNS => {
       KB.save = KB.logAction = KB.speak = playSfx = chime = syncUi = buildPalette = buildStage = () => {};
       const random = seed => n => { // mulberry32
         let t = seed += 0x6d2b79f5;
@@ -157,7 +154,7 @@ export async function repairsFlow(browser,{attachKidsEnv,startGame,goNext,assert
         const cells = board.flatMap((_,i) => socket(i) ? [i] : []), gaps = cells.filter(i => !board[i]), tray = Object.keys(stock);
         const levers = cells.filter(i => board[i] && isLever(board[i])), size = Object.values(stock).reduce((a,b) => a+b,0);
         const near = gaps.filter(i => [[-1,0],[1,0],[0,-1],[0,1]].some(([x,y]) => (i%lv.cols+x+lv.cols)%lv.cols===i%lv.cols+x && gaps.includes(i+x+y*lv.cols)));
-        const sign = [cells.length,gaps.length,near.length,...tray.map(k => k+stock[k]).sort()].join(), count = things().length;
+        const sign = [cells.length,gaps.length,near.length,...tray.map(k => k+stock[k]).sort()].join(), scored = !practice;
         // Pasuje, gdy każdy koniec trafia w koniec sąsiada albo w pustą dziurę.
         const fits = i => board[i]?.ports.every(d => { const j = i+directions[d][0]+directions[d][1]*lv.cols; return !loose(i,d) || gaps.includes(j) && !board[j]; });
         const turnOn = () => { for (const i of levers) if (!valid && !board[i].on) edit(i,null,"tap"); };
@@ -193,33 +190,32 @@ export async function repairsFlow(browser,{attachKidsEnv,startGame,goNext,assert
             else edit(i,selectedTool,"tap");
           }
         });
-        return [{nr:lv.id-FIRST+1,sign,gaps:gaps.length,spare:size-lv.missing.replace(" ","").length,count,tapping,shape,most,inTurn,lucky:100*wins/games}];
+        return [{nr:lv.id,scored,sign,gaps:gaps.length,spare:size-lv.missing.replace(" ","").length,tapping,shape,most,inTurn,lucky:100*wins/games}];
       });
-    },{FIRST,SIGNS});
-    assert(list.length===COUNT,"Napraw powinno być "+COUNT+", jest "+list.length);
-    assert(new Set(list.map(r => r.sign)).size===COUNT,"Dwie naprawy mają ten sam podpis");
-    for (const {nr,gaps,spare,count,tapping,shape,most,inTurn,lucky} of list) {
-      const [low,high] = nr<5 ? [1,2] : nr<13 ? [3,3] : nr<23 ? [4,4] : [5,5];
-      assert(gaps>=low && gaps<=high && spare===Number(nr>4) && count===(nr<23 ? 1 : 2),"Naprawa "+nr+": dziur "+gaps+", zbędnych części "+spare+", rzeczy "+count);
+    },SIGNS);
+    assert(list.length===repairs.length && new Set(list.map(r => r.sign)).size===list.length,"Brakuje napraw albo dwie mają ten sam podpis");
+    for (const {nr,scored,gaps,spare,tapping,shape,most,inTurn,lucky} of list) {
+      assert(scored ? gaps>2 && gaps<6 && spare===1 : gaps && gaps<3 && spare<2,"Naprawa "+nr+": dziur "+gaps+", zbędnych części "+spare);
       assert(tapping,"Naprawy "+nr+" nie da się skończyć samym stukaniem");
-      if (nr>4) assert(!shape && !most && !inTurn,"Naprawę "+nr+" wygrywa "+(shape ? "pierwsza pasująca część" : most ? "wszystkie baterie naraz" : "stukanie po kolei"));
-      if (nr>4) assert(lucky<=10,"Naprawę "+nr+" losowe klikanie wygrywa w "+lucky.toFixed(0)+"% prób");
+      if (!scored) continue;
+      assert(!shape && !most && !inTurn,"Naprawę "+nr+" wygrywa "+(shape ? "pierwsza pasująca część" : most ? "wszystkie baterie naraz" : "stukanie po kolei"));
+      assert(lucky<=10,"Naprawę "+nr+" losowe klikanie wygrywa w "+lucky.toFixed(0)+"% prób");
     }
     await g.close();
-    return Math.max(...list.slice(4).map(r => r.lucky));
+    return Math.max(...list.filter(r => r.scored).map(r => r.lucky));
   }
 
   // Druga bateria pali lampki, grafit dusi wiatraczek, a skrót wybija bezpiecznik. Każdą pułapkę da się naprawić.
-  async function burning() {
-    const g = await open(before(BURNING.nr)), start = await g.look(), {hole} = BURNING, bulb = start.parts.findIndex(p => p?.kind==="bulb");
-    await g.build(start,{[hole]:BURNING.part});
+  async function burning({nr,hole,part}) {
+    const g = await open(only(nr)), start = await g.look(), bulb = start.parts.findIndex(p => p?.kind==="bulb");
+    await g.build(start,{[hole]:part});
     await g.run(400);
     let view = await g.look();
-    assert(view.parts[bulb].burnt && view.alarm && !view.works && view.mistakes===1,"Sześć woltów nie pali lampek na choince");
+    assert(view.parts[bulb].burnt && view.alarm && !view.works && view.mistakes===1,"Sześć woltów nie pali lampek na planszy "+nr);
     await g.run(1500);
     const [black] = await g.watch();
     await g.press(start.things[0]);
-    assert(!(await g.look()).parts[bulb].burnt,"Dotknięcie choinki nie wymienia lampek");
+    assert(!(await g.look()).parts[bulb].burnt,"Dotknięcie rzeczy nie wymienia lampek na planszy "+nr);
     await g.run(400);
     view = await g.look();
     assert(view.parts[bulb].burnt && view.mistakes===2,"Nowe lampki przy dwóch bateriach powinny znów się spalić");
@@ -229,13 +225,13 @@ export async function repairsFlow(browser,{attachKidsEnv,startGame,goNext,assert
     assert(!(await g.look()).works,"Spalone lampki świecą");
     await g.press(start.things[0]);
     await g.run(300);
-    assert((await g.look()).works && (await g.watch())[0].light>black.light+15,"Po wymianie baterii i lampek choinka nie świeci");
+    assert((await g.look()).works && (await g.watch())[0].light>black.light+15,"Po wymianie baterii i lampek nie świeci plansza "+nr);
     await g.wait(600);
     assert(g.events.levels.at(-1)?.mistakes===2,"Wygrana nie pamięta dwóch spalonych kompletów lampek");
     await g.close();
   }
   async function weak() {
-    const g = await open(before(WEAK.nr)), start = await g.look();
+    const g = await open(only(WEAK.nr)), start = await g.look();
     await g.build(start,{[WEAK.hole]:WEAK.part});
     await g.run(900);
     await g.watch();
@@ -245,7 +241,7 @@ export async function repairsFlow(browser,{attachKidsEnv,startGame,goNext,assert
     await g.close();
   }
   async function shorted() {
-    const g = await open(before(SHORT.nr)), start = await g.look(), {hole} = SHORT, battery = start.parts.findIndex(p => p?.kind==="battery");
+    const g = await open(only(SHORT.nr)), start = await g.look(), {hole} = SHORT, battery = start.parts.findIndex(p => p?.kind==="battery");
     await g.build(start,{[hole]:SHORT.part});
     await g.run(500);
     const view = await g.look();
@@ -258,8 +254,8 @@ export async function repairsFlow(browser,{attachKidsEnv,startGame,goNext,assert
 
   // Po naprawie można dzwonić i zamykać lodówkę, ale obwodu nie da się już zepsuć.
   async function afterwards() {
-    for (const nr of [2,13]) {
-      const g = await open(before(nr)), start = await g.look(), at = lever(start), bell = start.place==="bell";
+    for (const nr of [19,30]) {
+      const g = await open(only(nr)), start = await g.look(), at = lever(start), bell = start.place==="bell";
       await g.build(start);
       if (bell) await g.press(start.things[0]);
       await g.run(900);
@@ -280,7 +276,7 @@ export async function repairsFlow(browser,{attachKidsEnv,startGame,goNext,assert
 
   // Podpowiedź wskazuje jedną dziurę i nic nie układa. Limit dwóch przeżywa reset i ponowne uruchomienie.
   async function hints() {
-    let g = await open(before(9));
+    let g = await open(only(26));
     const start = await g.look(), first = holes(start)[0];
     const pictures = () => g.page.evaluate(list => list.map(i => {
       const k = canvas.width/cw, x = offX+(i%level.cols)*scale, y = offY+Math.floor(i/level.cols)*scale;
@@ -317,8 +313,8 @@ export async function repairsFlow(browser,{attachKidsEnv,startGame,goNext,assert
 
     // Bateria odwrotnie niż we wzorze też jest dobra, więc podpowiedź wskazuje źle obrócone kolanko. A po spaleniu
     // lampek wskazuje drugą baterię, nie choinkę.
-    for (const [nr,swap,guilty] of [[9,{10:"↑",14:"└"},14],[BURNING.nr,{[BURNING.hole]:BURNING.part},BURNING.hole]]) {
-      g = await open(before(nr));
+    for (const [nr,swap,guilty] of [[26,{10:"↑",14:"└"},14],...BURNING.map(({nr,hole,part}) => [nr,{[hole]:part},hole])]) {
+      g = await open(only(nr));
       await g.build(await g.look(),swap);
       await g.run(1500);
       assert(!(await g.look()).works,"Zły układ naprawy "+nr+" działa");
@@ -327,37 +323,56 @@ export async function repairsFlow(browser,{attachKidsEnv,startGame,goNext,assert
       assert(at===guilty,"W naprawie "+nr+" podpowiedź wskazuje pole "+at+" zamiast "+guilty);
       await g.close();
     }
+
+    // Wiatr ma zawiać w lewo, a potem w prawo. Bateria obrócona już na tacy od razu daje wiatr w prawo i leży jak we wzorze,
+    // więc podpowiedź świeci na niej: trzeba ją jeszcze obrócić.
+    g = await open(only(61));
+    const sails = await g.look(), [battery] = holes(sails);
+    // Niebieski kanał ramki pola: złota ma go mało, zwykła dużo.
+    const frame = () => g.page.evaluate(i => {
+      const k = canvas.width/cw, x = offX+(i%level.cols+.5)*scale, y = offY+(Math.floor(i/level.cols)+.03)*scale;
+      return ctx.getImageData(Math.round(x*k),Math.round(y*k),1,1).data[2];
+    },battery);
+    for (const point of [sails.tools.battery,sails.tools.rotate,sails.tools.rotate,sails.spots[battery]]) await g.press(point);
+    await g.run(700);
+    const before = await frame();
+    await g.button("#btnHint");
+    await g.run(48);
+    assert(before>120 && await frame()<80 && !(await g.look()).works,"Na planszy z wiatrem podpowiedź niczego nie wskazuje: ramka "+before+" → "+await frame());
+    for (let n=0; n<4; n++) await g.press(sails.spots[battery]);
+    await g.run(900);
+    assert(g.events.levels.at(-1)?.success && g.events.levels.at(-1).hints===1,"Obrócona bateria nie kończy planszy z wiatrem");
+    await g.close();
   }
 
-  // Zapis sprzed napraw: zaliczenia i podpowiedzi zostają, gra otwiera pierwszą naprawę, a numery starych plansz się nie zmieniają.
+  // Zapis sprzed napraw: zaliczenia i podpowiedzi zostają, a gra otwiera pierwszą planszę trasy, bo jej brakuje.
   async function saved() {
-    const done = [1,2,3,4,5,6,7,8,9,10,12];
+    const done = [1,2,3,4,5,6,7,8,9,10,12], first = route[0];
     const old = {hints:{1:1,4:2,6:1},hintsAtWin:{1:1,6:1},lang:"pl",courseSig:"16:lq4y9c",levelIdx:10,done};
     const g = await open(old), view = await g.look();
-    assert(view.nr===FIRST,"Stary zapis zamiast pierwszej naprawy otwiera planszę "+view.nr);
+    assert(view.nr===first,"Stary zapis zamiast planszy "+first+" otwiera "+view.nr);
     await g.build(view);
     await g.run(900);
     const now = JSON.parse(g.stateBox.raw);
-    assert(now.done.join()===[...done,FIRST].join() && JSON.stringify(now.hints)===JSON.stringify(old.hints),"Zapis zgubił zaliczenia albo podpowiedzi: "+g.stateBox.raw);
-    // Na liście stoją najpierw stare plansze 1–5, potem naprawy, a za nimi dawna szósta z tym samym zużyciem podpowiedzi.
+    assert(now.done.join()===[...done,first].join() && JSON.stringify(now.hints)===JSON.stringify(old.hints),"Zapis zgubił zaliczenia albo podpowiedzi: "+g.stateBox.raw);
     await g.button("#btnLevels");
-    const stars = await g.page.$$eval("#pickerGrid button",list => list.flatMap((b,i) => b.matches(".done") ? [i+1] : []));
-    assert(stars.join()===[1,2,3,4,5,6,36,37,38,39,40,42].join(),"Gwiazdki stoją przy złych planszach: "+stars);
-    await g.page.locator("#pickerGrid button").nth(35).tap();
-    assert((await g.look()).nr===6 && await g.page.textContent("#btnHint")==="💡1","Pozycja 36 na liście nie jest dawną planszą 6");
+    const stars = await g.page.$$eval("#pickerGrid button",list => list.flatMap((b,i) => b.matches(".done") ? [i] : []));
+    assert(stars.join()===route.flatMap((id,i) => now.done.includes(id) ? [i] : []).join(),"Gwiazdki stoją przy złych planszach: "+stars);
+    await g.page.locator("#pickerGrid button").nth(route.indexOf(6)).tap();
+    assert((await g.look()).nr===6 && await g.page.textContent("#btnHint")==="💡1","Na liście nie ma dawnej planszy 6 z jej podpowiedzią");
     await g.close();
   }
 
   // Każda naprawa mieści się na ekranie razem z rzeczą, pola są duże, a napisy na tacy nieucięte.
   async function fitting(size,lang) {
-    const g = await open({...before(1),lang},size);
+    const g = await open({lang},size);
     await g.look();
-    const wrong = await g.page.evaluate(async FIRST => {
+    const wrong = await g.page.evaluate(async () => {
       const list = [];
       for (const [at,lv] of LEVELS.entries()) if (lv.place) {
         loadLevel(at);
         if (canvas.clientWidth!==cw || canvas.clientHeight!==ch) await new Promise(done => new ResizeObserver(done).observe(canvas));
-        const say = (bad,what) => { if (bad) list.push((lv.id-FIRST+1)+": "+what); };
+        const say = (bad,what) => { if (bad) list.push(lv.id+": "+what); };
         say(scale<52,"pole ma "+scale.toFixed(0)+" px");
         say(offX<0 || offX+lv.cols*scale>cw || offY+lv.rows*scale>ch,"obwód wystaje");
         say(ground-332*zoom<0 || things().some(i => cellX(i)<60*zoom || cellX(i)>cw-60*zoom),"rzecz wystaje");
@@ -366,17 +381,18 @@ export async function repairsFlow(browser,{attachKidsEnv,startGame,goNext,assert
         for (const el of document.querySelectorAll("#palette button")) { const r = el.getBoundingClientRect(); say(r.width<44 || r.height<44 || r.right>innerWidth || r.bottom>innerHeight,"mały albo ucięty przycisk "+el.id); }
       }
       return list;
-    },FIRST);
+    });
     assert(!wrong.length,wrong.slice(0,4).join(", ")+(wrong.length>4 ? " i "+(wrong.length-4)+" dalszych" : ""));
     await g.close();
   }
 
-  const parts = {"naprawy 1–10":() => route(1,10),"naprawy 11–20":() => route(11,20),"naprawy 21–30":() => route(21,COUNT),"bez myślenia":thinking,
-    "spalone lampki":burning,"za słaby prąd":weak,skrót:shorted,"po naprawie":afterwards,podpowiedzi:hints,"stary zapis":saved,
+  const third = Math.ceil(repairs.length/3);
+  const parts = {"pierwsze naprawy":() => walk(repairs.slice(0,third)),"dalsze naprawy":() => walk(repairs.slice(third,2*third)),"ostatnie naprawy":() => walk(repairs.slice(2*third)),
+    "bez myślenia":thinking,"spalone lampki":() => Promise.all(BURNING.map(burning)),"za słaby prąd":weak,skrót:shorted,"po naprawie":afterwards,podpowiedzi:hints,"stary zapis":saved,
     "411×840":() => fitting({width:411,height:840},"pl"),"360×740":() => fitting({width:360,height:740},"pl"),
     "360×740 EN":() => fitting({width:360,height:740},"en"),"840×385":() => fitting({width:840,height:385},"pl")};
   const results = await Promise.allSettled(Object.values(parts).map(part => part()));
   const wrong = results.flatMap((r,i) => r.status==="rejected" ? [Object.keys(parts)[i]+": "+String(r.reason?.message || r.reason).split("\n")[0]] : []);
   assert(!wrong.length,wrong.join("\n  "));
-  return "30 napraw prawdziwym dotykiem, 3 pułapki, podpowiedzi, stary zapis, 4 układy ekranu; losowe klikanie wygrywa najwyżej "+results[3].value.toFixed(0)+"%";
+  return repairs.length+" napraw prawdziwym dotykiem, 3 pułapki, podpowiedzi, stary zapis, 4 układy ekranu; losowe klikanie wygrywa najwyżej "+results[3].value.toFixed(0)+"%";
 }

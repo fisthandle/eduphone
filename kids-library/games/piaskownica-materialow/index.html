@@ -60,6 +60,10 @@ h2 { margin:0; font-size:20px; text-align:center }
 @media (orientation:portrait) { dialog { max-height:calc(100% - 88px) } .grid { row-gap:4px } }
 .grid button { display:flex; align-items:center; text-align:left; gap:5px; font-size:13px; line-height:1.15 }
 .grid b { font-size:16px; flex:none; text-align:center; min-width:24px }
+.chapter { grid-column:1/-1; display:grid; grid-template-columns:44px repeat(4,minmax(44px,1fr)); gap:6px; align-items:center }
+.chapter button { justify-content:center; font-size:16px }
+.chapter button:only-of-type { grid-column:2/-1 }
+.chapter .icon { width:44px; font-size:24px }
 footer { display:flex; gap:8px }
 footer button { flex:1 }
 @media (max-width:430px) {
@@ -92,7 +96,7 @@ footer button { flex:1 }
 <body>
 <main>
   <header>
-    <button class="pill" id="levels">1/15 ▾</button>
+    <button class="pill" id="levels"></button>
     <button class="pill" id="language">PL</button>
     <button class="pill" id="hint">💡<small></small></button>
     <button class="pill" id="reset">↺</button>
@@ -200,6 +204,38 @@ const LINES = {
     b13: "Gdy krople spadną na dno, schłodź je ponownie.",
     a14: "Najpierw zaplanuj drogi obu strumieni. Uważaj na kratki.",
     b14: "Zakończ każdy zjazd nad najbliższym kwiatkiem. Potem stop lód.",
+    m16_intro: "Nasyp piasku na wywrotkę!",
+    a16: "Narzędzie działa tam, gdzie trzymasz palec.",
+    b16: "Przytrzymaj palec w żółtym kółku.",
+    m17_intro: "Podlej kwiaty w ogrodzie!",
+    m18_intro: "Wytrzyj korek w klepsydrze!",
+    b18: "Pocieraj palcem pomarańczowy korek.",
+    m19_intro: "Napełnij basen kaczki. Wybierz korek!",
+    a19: "Popatrz, dokąd prowadzi każda rynna.",
+    b19: "Jedna rynna kończy się nad basenem.",
+    fill: "Dodaj oba materiały i patrz na dno!",
+    hit: "Trafna prognoza! Na dnie leży to, co cięższe.",
+    miss: "Popatrz na dno! Leży tam to, co cięższe.",
+    b20: "Dodaj także drugi materiał.",
+    m22_intro: "Doprowadź wodę do kwiatka!",
+    a22: "Popatrz, gdzie ucieka woda.",
+    b22: "Połącz rynny kamieniem.",
+    b23: "Poprowadź skos od strumienia do doniczki.",
+    m26_intro: "Zamroź wodę w foremkach!",
+    m27_intro: "Zrób ślizgawkę, ale zostaw rybkom wodę!",
+    m28_intro: "Zrób wiosnę! Roztop śnieg.",
+    m29_intro: "Podlej kwiatek, ale nie roztop bałwanów!",
+    b29: "Ogrzej lodową tamę nad kwiatkiem.",
+    m30_intro: "Podlej kwiatek, ale nie zalej domków!",
+    m31_intro: "Napełnij balon parą!",
+    m32_intro: "Chmury są ciepłe. Zrób deszcz!",
+    m33_intro: "Podlej kwiatek, ale zostaw rybce wodę!",
+    a33: "Lód może zatrzymać wodę.",
+    b33: "Zamroź przejście. Potem wytrzyj korek.",
+    m36_intro: "Podlej oba kwiaty z jednego kranu!",
+    fish: "Za mało wody dla ryb!",
+    empty: "Zapas się skończył. Spróbuj jeszcze raz.",
+    again: "Spróbuj jeszcze raz",
     flood: "Woda dotarła do domów. Spróbuj jeszcze raz.",
     dirty: "W zbiorniku jest olej. Spróbuj jeszcze raz.",
     stone: "Kamień tworzy ściany. Pasek pokazuje zapas. Gumka odzyskuje kamień.",
@@ -273,6 +309,38 @@ const LINES = {
     b13: "When drops reach the bottom, cool them again.",
     a14: "Plan paths for both streams first. Watch the drains.",
     b14: "End each slide above the nearest flower. Then melt the ice.",
+    m16_intro: "Fill the dump truck with sand!",
+    a16: "The tool works where you hold your finger.",
+    b16: "Hold your finger in the yellow circle.",
+    m17_intro: "Water the garden flowers!",
+    m18_intro: "Wipe away the plug in the hourglass!",
+    b18: "Rub the orange plug with your finger.",
+    m19_intro: "Fill the duck’s pool. Choose a plug!",
+    a19: "See where each gutter leads.",
+    b19: "One gutter ends above the pool.",
+    fill: "Add both materials and watch the bottom!",
+    hit: "Good prediction! The heavier one lies at the bottom.",
+    miss: "Look at the bottom! The heavier one is there.",
+    b20: "Add the other material too.",
+    m22_intro: "Bring water to the flower!",
+    a22: "See where the water escapes.",
+    b22: "Join the gutters with stone.",
+    b23: "Draw a slope from the stream to the pot.",
+    m26_intro: "Freeze the water in the moulds!",
+    m27_intro: "Make an ice rink, but leave water for the fish!",
+    m28_intro: "Make it spring! Melt the snow.",
+    m29_intro: "Water the flower, but don’t melt the snowmen!",
+    b29: "Warm the ice dam above the flower.",
+    m30_intro: "Water the flower, but keep the houses dry!",
+    m31_intro: "Fill the balloon with steam!",
+    m32_intro: "The clouds are warm. Make it rain!",
+    m33_intro: "Water the flower, but keep water for the fish!",
+    a33: "Ice can hold water back.",
+    b33: "Freeze the gap. Then wipe away the plug.",
+    m36_intro: "Water both flowers from one tap!",
+    fish: "The fish need more water!",
+    empty: "The tank is empty. Try again.",
+    again: "Try again",
     flood: "Water reached the houses. Try again.",
     dirty: "Oil reached the tank. Try again.",
     stone: "Stone makes walls. The bar shows your supply. Erase to recover stone.",
@@ -307,8 +375,7 @@ const cells = new Uint8Array(N), temp = new Int16Array(N), moved = new Uint8Arra
 const fixed = new Uint8Array(N), trace = new Uint8Array(N), grain = new Uint8Array(N);
 const density = [0,99,5,4,3,99,1,99,99,99];
 const index = (x,y) => y*W+x;
-let tick, level, taps, zones, pots, plants, failure, drawn, lid;
-const stoneLimit={2:730,5:730,9:710,12:720,14:630};
+let tick, level, board, taps, zones, pots, plants, failure, drawn, lid;
 let drains, village, prediction;
 let randomState = 7919;
 function random() {
@@ -336,64 +403,122 @@ function bowl(x,y,w,h) {
 function zone(x,y,w,h,m,need,icon) {
   zones.push({x,y,w,h,m,need,icon,score:0});
 }
-function pot(x) {
-  bowl(x-18,86,37,23);
-  put(index(x,104),SEED);
-  pots.push(index(x,104));
-  zone(x-14,85,29,20,FLOWER,1,"✿");
+function pot(x,y=86) {
+  bowl(x-18,y,37,23);
+  put(index(x,y+18),SEED);
+  pots.push(index(x,y+18));
+  zone(x-14,y-1,29,20,FLOWER,1,"✿");
 }
 function dam(x) {
   bowl(x-18,2,37,29);
   rect(x-14,6,29,21,WATER);
   rect(x-7,27,15,4,ICE);
 }
-function setup(n) {
-  level=n; tick=drawn=lid=prediction=0; failure="";
-  taps=[]; zones=[]; pots=[]; plants=[]; drains=[]; village=null;
-  cells.fill(AIR); temp.fill(20); moved.fill(0); trace.fill(0);
-  rect(0,0,W,1); rect(0,H-1,W,1); rect(0,0,1,H); rect(W-1,0,1,H);
-  switch(n) {
-    case 1:
+// A column counts only after settling with at least three cells of each layer.
+function layers(rim) {
+  const {x,y,w,h}=zones[0];
+  for(const z of zones) z.score=0;
+  for(let a=x;a<x+w;a++) {
+    let b=y+h-1, complete=true;
+    for(let j=zones.length-1;j>=0;j--) {
+      const bottom=b;
+      while(b>=rim && cells[index(a,b)]===zones[j].m) b--;
+      if(bottom-b<3) complete=false;
+      if(complete) zones[j].score++;
+    }
+  }
+}
+// Dopóki coś w naczyniu spada albo spływa, warstwy się nie liczą: przy wygranej mają już leżeć płasko.
+function calmLayers(rim) {
+  const {x,y,w,h}=zones[0];
+  layers(rim);
+  for(let b=rim;b<y+h;b++) for(let a=x;a<x+w;a++) {
+    const i=index(a,b), under=i+W;
+    if(cells[i] && cells[i]!==STONE && !(cells[under-1] && cells[under] && cells[under+1])) zones[0].score=0;
+  }
+}
+// Nad suchym kwiatkiem nie ma już ani kropli, ani lodu do stopienia.
+function dry() {
+  const [seed]=pots, above={x:seed%W-18,y:1,w:37,h:118};
+  if(cells[seed]===SEED && !count(above,WATER) && !count(above,ICE)) failure="empty";
+}
+// Basen do grzania po lewej, pochyła pokrywa i pusta misa po prawej.
+function still(m,need,icon) {
+  rect(76,38,7,81); rect(1,89,75,30,WATER);
+  // A sloping lid carries buoyant vapour into the condenser.
+  for(let x=1;x<110;x++) rect(x,1,1,1+Math.floor((110-x)*0.3));
+  zone(87,93,68,26,m,need,icon);
+}
+// Doświadczenia. Numer zostaje na zawsze, bo jest w zapisie dziecka i w telemetrii; kolejność trasy trzyma CHAPTERS.
+//   title, tools   nazwa i kafelki w skrzynce
+//   guide          ślad palca do pierwszej i drugiej podpowiedzi
+//   goal, hints    teksty lektora wspólne dla kilku plansz (bez nich: m7_intro, a7, b7)
+//   build, judge   ustawia scenę; dolicza to, czego nie widać po samym materiale w polu
+//   draw           rysunek na scenie: rybka, kaczka, bałwan
+//   coldest        najniższa temperatura chłodnicy: powyżej zera krople deszczu nie zamarzną w powietrzu
+//   practice       da się przejść na ślepo albo dopiero pokazuje nowość: liczy się do trasy, ale nie do oceny
+//   touch          kółko „tu zacznij”, dopóki dziecko niczego nie zrobi
+//   pour, apart    środki pól do sypania i najniższy wiersz sypania; ściana, przez którą palec nie sięga
+//   gate           liczy się tylko piasek, który przeleciał przez ten wiersz
+//   stone          zapas kamienia
+//   lid            zimna pokrywa: liczą się tylko krople skroplonej pary
+//   plugs          korki [x,y,w,h]; gumka bierze wtedy sam kamień
+//   steady         ułatwienie nie poszerza pędzla: szeroki grzejnik wygotowałby całą wodę
+//   forecast       najpierw prognoza, potem lanie; teksty: co robić, trafiona i nietrafiona prognoza
+const FREE = 15;
+const BOARDS = {
+  1:{title:["Dwa lejki","Twin funnels"], tools:[SAND,ERASE], guide:[[40,17],[120,17]], touch:[40,17], pour:[[40,120],42], apart:80, gate:72,
+    build() {
       rect(78,1,4,118);
       for(const x of [40,120]) {
         wall(x-36,34,x-6,64); wall(x+36,34,x+6,64);
         bowl(x-31,87,62,28);
         zone(x-26,88,52,23,SAND,180,"▼");
       }
-      break;
-    case 2:
+    }},
+  2:{title:["Woda szuka drogi","Water finds a way"], tools:[STONE,ERASE], guide:[[12,23],[4,21,130,77]], touch:[20,23], stone:730,
+    build() {
       taps=[20]; pot(130);
       drains=[[1,42,42]];
       rect(101,1,58,54);
-      break;
-    case 3:
+    }},
+  3:{title:["Gęstość • 3 warstwy","Density • 3 layers"], tools:[SAND,WATER,OIL,ERASE], guide:[[80,33],[80,54]], forecast:["pour","match","discover"], practice:true,
+    build() {
       bowl(38,23,84,92);
       for(const m of [OIL,WATER,SAND]) zone(53,45,54,66,m,12,"");
-      break;
-    case 4:
+    },
+    judge() { layers(24); }},
+  4:{title:["Most z lodu","Ice bridge"], tools:[COOL,SAND,ERASE], guide:[[46,63,110,63],[80,22]], pour:[[80],53], practice:true,
+    build() {
       bowl(15,46,130,69); rect(19,63,122,48,WATER);
       zone(33,43,94,26,SAND,22,"❄");
-      break;
-    case 5:
+    },
+    judge() {
+      const z=zones[0];
+      z.score=0;
+      for(let x=33;x<127;x++) for(let y=44;y<69;y++) {
+        const i=index(x,y);
+        if(cells[i]===SAND && cells[i+W]===ICE) z.score++;
+      }
+    }},
+  5:{title:["Dwie tamy","Two dams"], tools:[STONE,HEAT,ERASE], guide:[[77,29],[5,38,130,79]], stone:730,
+    build() {
       dam(21); dam(77); pot(130);
       drains=[[1,56,41]];
       rect(102,1,57,60);
       village={x:55,y:101,w:45,h:18};
-      break;
-    case 6:
+    }},
+  6:{title:["Zamarznięty komin","Frozen chimney"], tools:[HEAT,COOL], guide:[[80,49],[80,103]], practice:true,
+    build() {
       rect(1,33,66,34); rect(93,33,66,34);
       rect(67,44,26,10,ICE);
       rect(1,91,158,28,WATER);
       zone(36,2,88,30,STEAM,95,"↑");
-      break;
-    case 7: case 13:
-      rect(76,38,7,81); rect(1,89,75,30,WATER);
-      if(n===13) rect(1,78,75,11,OIL);
-      // A sloping lid carries buoyant vapour into the condenser.
-      for(let x=1;x<110;x++) rect(x,1,1,1+Math.floor((110-x)*0.3));
-      zone(87,93,68,26,n===7?WATER:ICE,n===7?24:60,n===7?"♦":"❄");
-      break;
-    case 8:
+    }},
+  7:{title:["Skraplanie","Condensation"], tools:[HEAT,COOL], guide:[[40,100],[117,8,145,8]], lid:true, practice:true,
+    build() { still(WATER,24,"♦"); }},
+  8:{title:["Oddziel olej od wody","Separate oil and water"], tools:[ERASE,COOL,HEAT], guide:[[38,96],[73,105,89,105]], plugs:[[77,51,7,10],[77,100,7,10]],
+    build() {
       rect(77,8,7,111);
       // Tyle wody, żeby po spuszczeniu olej został nad przejściem. Przy mniejszej ilości kilka kropel uciekało losowo.
       rect(1,30,76,89,WATER);
@@ -401,13 +526,19 @@ function setup(n) {
         if ((x+y)%4===0) put(index(x,y),OIL);
       zone(90,86,64,33,WATER,180,"♦");
       zone(70,98,19,14,ICE,38,"❄");
-      break;
-    case 9:
+    },
+    judge() {
+      if(count({x:84,y:1,w:75,h:118},OIL)) failure="dirty";
+      if(leaks()) zones[1].score=0;
+    }},
+  9:{title:["Podwójny ogródek","Double garden"], tools:[STONE,ERASE], guide:[[27,76,80,21],[80,21,132,76]], stone:710,
+    build() {
       taps=[80]; pot(27); pot(132);
       drains=[[63,42,35]];
       rect(1,1,49,49); rect(111,1,48,49);
-      break;
-    case 10:
+    }},
+  10:{title:["Kaskada","Cascade"], tools:[HEAT,COOL], guide:[[89,77],[89,35]], practice:true,
+    build() {
       // The short left bank spills into the village if the upper tank empties too soon.
       bowl(54,2,71,35); rect(58,6,63,27,WATER); rect(81,33,17,4,ICE);
       bowl(44,49,91,30); rect(131,38,4,36);
@@ -415,30 +546,226 @@ function setup(n) {
       bowl(53,83,105,36);
       zone(57,85,97,30,WATER,2450,"♦");
       village={x:1,y:99,w:52,h:20};
-      break;
-    case 11:
+    }},
+  11:{title:["Trzy stany skupienia","Three states of matter"], tools:[COOL,HEAT], guide:[[26,100],[132,100]], practice:true,
+    build() {
       rect(52,1,4,118); rect(104,1,4,118);
       for(const x of [1,56,108]) rect(x,84,x===56?48:51,35,WATER);
       zone(4,82,45,37,ICE,90,"❄");
       zone(58,82,44,37,WATER,90,"♦");
       zone(111,1,45,36,STEAM,70,"↑");
-      break;
-    case 12:
+    }},
+  12:{title:["Lodowisko","Ice rink"], tools:[STONE,COOL,ERASE], guide:[[145,25,90,54],[32,99]], stone:720,
+    build() {
       taps=[140]; drains=[[117,42,42]];
       rect(1,1,58,54);
       bowl(8,84,49,29); zone(12,86,41,23,ICE,140,"❄");
-      break;
-    case 14:
+    }},
+  13:{title:["Destylacja i mróz","Distil and freeze"], tools:[HEAT,COOL], guide:[[40,102,120,7],[120,112]], lid:true, practice:true,
+    build() { still(ICE,60,"❄"); rect(1,78,75,11,OIL); }},
+  14:{title:["Górska wioska","Mountain village"], tools:[STONE,HEAT,ERASE], guide:[[12,38,54,78],[148,38,105,78]], stone:630,
+    build() {
       dam(21); dam(138); pot(60); pot(99);
       drains=[[1,57,33],[126,57,33]];
       rect(49,1,62,53);
       rect(73,84,14,2);
       village={x:73,y:70,w:14,h:14};
-      break;
-  }
+    }},
+  16:{title:["Wywrotka","Dump truck"], tools:[SAND], hints:["a16","b16"], guide:[[80,40],[80,40]], touch:[80,40], practice:true,
+    build() {
+      bowl(40,74,84,30); rect(126,80,24,24);
+      zone(44,75,76,25,SAND,650,"▼");
+    },
+    draw() {
+      for(const [x,y,w,h] of [[40,74,4,30],[120,74,4,30],[40,100,84,4]]) box(x*sx,y*sy,w*sx,h*sy,"#f0b429d8","",2);
+      box(125*sx,80*sy,26*sx,24*sy,"#e4572e","#8c2f17",8);
+      box(133*sx,83*sy,13*sx,9*sy,"#bfe8ff","#8c2f17",4);
+      for(const x of [56,104,138]) { disc(x*sx,107*sy,17,"#26323a"); disc(x*sx,107*sy,7,"#c9d3d8"); }
+    }},
+  17:{title:["Ogródek na półkach","Garden on shelves"], tools:[WATER], hints:["a16","b16"], guide:[[28,30],[132,42]], touch:[28,30], practice:true,
+    build() { pot(28,46); pot(80,86); pot(132,60); },
+    draw() { for(const [x,y] of [[28,69],[80,109],[132,83]]) box((x-24)*sx,y*sy,48*sx,8,"#b9753f","#6b3d1d",4); }},
+  18:{title:["Klepsydra","Hourglass"], tools:[ERASE], hints:["erase","b18"], guide:[[80,60],[80,60]], plugs:[[74,56,13,9]], practice:true,
+    build() {
+      for(let y=16;y<56;y++) { const x=38+Math.max(0,Math.round((y-28)*1.2)); rect(x,y,161-2*x,1,SAND); }
+      for(const q of [-1,1]) {
+        wall(80+q*44,8,80+q*44,28); wall(80+q*44,28,80+q*8,58);
+        wall(80+q*8,62,80+q*44,92); wall(80+q*44,92,80+q*44,112);
+      }
+      rect(34,112,93,4); rect(74,56,13,9);
+      zone(42,90,77,22,SAND,1300,"▼");
+    }},
+  19:{title:["Basen kaczki","Duck pool"], tools:[ERASE], guide:[[50,62,50,108],[122,32]], plugs:[[32,30,13,4],[74,30,13,4],[116,30,13,4]],
+    build() {
+      // Korek tuż nad basenem prowadzi obok, a najdalszy prosto do niego.
+      bowl(14,8,132,26); rect(18,20,124,10,WATER);
+      wall(52,42,14,58); wall(92,42,52,58); wall(134,42,104,56);
+      bowl(60,84,50,32); zone(64,86,42,26,WATER,900,"♦");
+    },
+    // Tyle wody obok basenu, że już się nie napełni.
+    judge() { if(count({x:1,y:84,w:158,h:35},WATER)-count({x:64,y:84,w:42,h:28},WATER)>300) failure="empty"; },
+    draw() { duck(71,111); }},
+  20:{title:["Akwarium","Aquarium"], tools:[SAND,WATER,ERASE], goal:"m3_intro", hints:["a3","b20"], guide:[[80,36],[80,36]], forecast:["fill","hit","miss"], practice:true,
+    build() {
+      bowl(46,50,68,65);
+      for(const m of [WATER,SAND]) zone(53,60,54,51,m,12,"");
+    },
+    judge() { calmLayers(51); },
+    // Im więcej wody, tym więcej rybek.
+    draw() { fish(66,90,"#ff8f3f"); fish(94,81,"#ff6f91"); fish(67,71,"#ffd23f"); fish(93,61,"#ff8f3f"); }},
+  21:{title:["Olej w butelce","Oil in a bottle"], tools:[OIL,WATER,ERASE], goal:"m3_intro", hints:["a3","b20"], guide:[[80,24],[80,24]], forecast:["fill","hit","miss"], practice:true,
+    build() {
+      for(const q of [-1,1]) { wall(80+q*22,8,80+q*22,26); wall(80+q*22,26,80+q*46,48); }
+      bowl(32,48,97,67);
+      for(const m of [OIL,WATER]) zone(50,60,61,51,m,20,"");
+    },
+    judge() { calmLayers(30); }},
+  22:{title:["Dziura w rynnie","Gap in the gutter"], tools:[STONE], guide:[[62,42],[62,42,90,54]], practice:true,
+    build() {
+      taps=[20]; pot(134);
+      wall(5,28,60,44); wall(90,54,122,64);
+    },
+    // Kamień odciął kwiatek od kranu, a gumki tu nie ma.
+    judge() { if(cells[pots[0]]===SEED && !joined(pots[0]-W,i=>Math.abs(i-index(20,9))<4)) failure="again"; }},
+  23:{title:["Zjeżdżalnia","Water slide"], tools:[STONE,ERASE], goal:"m22_intro", hints:["a22","b23"], guide:[[142,26],[142,26,42,72]],
+    build() { taps=[132]; pot(30); }},
+  24:{title:["Kratka po drodze","Drain in the way"], tools:[STONE,ERASE], goal:"m22_intro", hints:["a2","b23"], guide:[[52,26],[52,26,120,53]],
+    build() { taps=[60]; pot(136); drains=[[24,62,88]]; }},
+  25:{title:["Parasol i kratki","Umbrella and drains"], tools:[STONE,ERASE], goal:"m22_intro", hints:["a2","b23"], guide:[[132,48],[132,48,90,71]],
+    build() {
+      taps=[80]; pot(80); drains=[[8,60,40],[112,60,40]];
+      wall(80,26,46,38); wall(80,26,114,38);
+    },
+    draw() { trail([46,38,80,26,114,38],"#d8465ed0"); }},
+  26:{title:["Lody na patyku","Ice lollies"], tools:[COOL], hints:["a16","b16"], guide:[[28,76],[28,76,132,76]], practice:true,
+    build() {
+      for(const x of [28,80,132]) { bowl(x-16,58,33,38); rect(x-12,64,25,28,WATER); zone(x-12,64,25,28,ICE,300,"❄"); }
+    },
+    draw() {
+      zones.forEach(({x,score,need},j)=>{
+        box((x+10)*sx,94*sy,5*sx,15*sy,"#e3b877","#9c6b35",3);
+        if(score>=need) box(x*sx,64*sy,25*sx,28*sy,["#ff5d8f80","#ffc93c80","#58c96b80"][j],"",9);
+      });
+    }},
+  27:{title:["Ślizgawka nad rybkami","Skating over fish"], tools:[COOL], hints:["cool","a4"], guide:[[30,52],[30,52,130,52]],
+    build() {
+      bowl(6,44,148,72); rect(10,52,140,60,WATER);
+      zone(20,52,120,8,ICE,800,"❄"); zone(20,84,120,26,WATER,2700,"♦");
+    },
+    judge() { if(zones[1].score<zones[1].need) failure="fish"; },
+    draw() { fish(46,92,"#ff8f3f"); fish(84,103,"#ffd23f"); fish(116,91,"#ff6f91"); }},
+  28:{title:["Wiosna","Spring"], tools:[HEAT], hints:["a16","b16"], guide:[[28,96],[28,96,132,96]], practice:true,
+    build() { for(const x of [28,80,132]) { rect(x-14,86,29,18,ICE); pot(x); } },
+    draw() {
+      const x=134*sx, y=17*sy;
+      over.strokeStyle="#ffd23f"; over.lineWidth=4;
+      for(let j=0;j<8;j++) { const a=j*Math.PI/4; over.beginPath(); over.moveTo(x+24*Math.cos(a),y+24*Math.sin(a)); over.lineTo(x+33*Math.cos(a),y+33*Math.sin(a)); over.stroke(); }
+      over.lineWidth=1.6; disc(x,y,18,"#ffd23f");
+    }},
+  29:{title:["Bałwany i kwiatek","Snowmen and a flower"], tools:[HEAT], hints:["heat","b29"], guide:[[80,28],[80,28]], steady:true,
+    build() {
+      dam(80); pot(80);
+      for(const x of [26,134]) {
+        rect(x-18,110,37,4);
+        for(const [y,w,h] of [[101,15,9],[86,12,7],[74,9,6]]) for(let b=-h;b<=h;b++) for(let a=-w;a<=w;a++)
+          if((a/w)**2+(b/h)**2<=1) put(index(x+a,y+b),ICE);
+        zone(x-15,58,31,52,ICE,760,"❄");
+      }
+    },
+    judge() { dry(); if(zones.some(z=>z.m===ICE && z.score<z.need)) failure="again"; },
+    draw() { for(const {x,score,need} of zones.slice(1)) if(score>=need) snowman(x+15); }},
+  30:{title:["Domki pod tamą","Houses under the dam"], tools:[HEAT], hints:["a5","b29"], guide:[[80,60,80,104],[24,28]], steady:true,
+    build() {
+      dam(24); dam(80); dam(136); pot(24);
+      village={x:58,y:99,w:100,h:20};
+    },
+    judge() { dry(); }},
+  31:{title:["Balon","Hot-air balloon"], tools:[HEAT], hints:["heat","b16"], guide:[[80,103],[80,103]], practice:true,
+    build() {
+      // Kosz jest węższy od otworu, więc para z każdego miejsca trafia do czaszy.
+      bowl(62,88,36,28); rect(66,92,28,20,WATER);
+      for(const q of [-1,1]) { wall(80+q*22,76,80+q*36,52); wall(80+q*36,52,80+q*36,22); wall(80+q*36,22,80+q*18,8); }
+      wall(62,8,98,8);
+      zone(48,12,64,36,STEAM,380,"↑");
+    },
+    draw() {
+      trail([58,76,64,90],"#d9b382",2); trail([102,76,96,90],"#d9b382",2);
+      trail([58,76,44,52,44,22,62,8,98,8,116,22,116,52,102,76],"#e4572ed8");
+      trail([64,90,64,114,96,114,96,90],"#9a6334d8");
+    }},
+  32:{title:["Deszcz z chmur","Rain clouds"], tools:[COOL], hints:["steam","b16"], guide:[[28,10],[22,10,138,10]], coldest:8, practice:true,
+    build() {
+      rect(1,1,158,9,STEAM);
+      // Każda doniczka ma własną chmurę, więc deszcz nie spadnie cały w jednym miejscu.
+      rect(52,1,4,16); rect(104,1,4,16);
+      pot(28); pot(80); pot(132);
+    },
+    draw() {
+      for(const {x} of zones) {
+        over.globalAlpha=count({x:x-10,y:1,w:48,h:16},STEAM)/432;
+        over.beginPath();
+        for(const [a,h] of [[-1,9],[8,13],[20,12],[29,8]]) { over.moveTo((x+a)*sx,0); over.ellipse((x+a)*sx,5*sy,9*sx,h*sy,0,0,2*Math.PI); }
+        over.fillStyle="#dcebf2b0"; over.fill();
+      }
+      over.globalAlpha=1;
+    }},
+  33:{title:["Rybka za lodem","Fish behind the ice"], tools:[COOL,ERASE,HEAT], guide:[[68,69],[68,69]], plugs:[[98,78,13,4]],
+    build() {
+      bowl(8,28,122,54); rect(12,40,114,38,WATER); rect(64,20,8,40); rect(98,78,13,4);
+      pot(104,88);
+      zone(16,42,44,16,WATER,520,"♦"); zone(60,59,16,20,ICE,120,"❄");
+    },
+    judge() { dry(); if(zones[1].score<zones[1].need) failure="fish"; },
+    draw() { fish(37,50,"#ff8f3f"); }},
+  34:{title:["Słój z olejem","Jar of oil"], tools:[ERASE,COOL,HEAT], goal:"m8_intro", hints:["oil","b8"], guide:[[63,104],[63,104]], plugs:[[61,98,5,12]],
+    build() {
+      rect(61,8,5,111); rect(66,110,93,9);
+      rect(1,48,60,71,WATER); rect(1,32,60,16,OIL);
+      zone(74,90,80,20,WATER,180,"♦"); zone(54,96,19,14,ICE,38,"❄");
+    },
+    judge() {
+      if(count({x:66,y:1,w:93,h:118},OIL)) failure="dirty";
+      if(leaks()) zones[1].score=0;
+    }},
+  35:{title:["Dwa zbiorniki i misa","Two tanks and a bowl"], tools:[ERASE], goal:"m10_intro", hints:["a10","b10"], guide:[[84,68],[84,28]], plugs:[[80,26,8,4],[80,66,8,4],[126,110,10,4]],
+    build() {
+      // Dolny zbiornik jest prawie pełny: woda z górnego przeleje się lewym brzegiem na domy. Woda z misy też tam spłynie.
+      bowl(58,4,54,26); rect(62,7,46,19,WATER); rect(80,26,8,4);
+      bowl(48,44,72,26); rect(116,34,4,36); rect(52,46,64,20,WATER); rect(80,66,8,4);
+      bowl(52,82,100,32); zone(56,84,92,26,WATER,1700,"♦");
+      village={x:1,y:99,w:50,h:20};
+    }},
+  36:{title:["Pół dachu","Half a roof"], tools:[STONE,ERASE], hints:["a9","b23"], guide:[[82,38],[80,38,122,66]],
+    build() { taps=[80]; pot(30); pot(130); wall(80,30,42,60); }},
+  [FREE]:{title:["Wolne Terrarium","Free terrarium"], tools:[STONE,SAND,WATER,OIL,ICE,STEAM,SEED,HEAT,COOL,ERASE,SIZE], build() {}}
+};
+// Rozdział wprowadza jedną nową rzecz i ćwiczy ją, zanim dojdzie następna. Nowe plansze dostają numery większe od wszystkich użytych.
+const CHAPTERS = [
+  ["⏳",[16,17]],        // palec sypie i leje
+  ["🧽",[18,1,19]],      // gumka i korek
+  ["🐠",[20,21,3]],      // co opadnie na dno
+  ["🛝",[22,23]],        // kamień prowadzi wodę
+  ["🕳️",[24,25]],        // kratka
+  ["❄️",[26,27,4]],      // mróz
+  ["🪨",[2,12]],         // kamienia jest tylko trochę
+  ["🔥",[28,29]],        // ciepło
+  ["🏠",[30,5]],         // wioska ma zostać sucha
+  ["🎈",[31,6,11]],      // para
+  ["🌧️",[32,7,13]],      // z pary robią się krople
+  ["🧊",[33,34,8]],      // lodowa zapora
+  ["🔢",[35,10]],        // kolejność
+  ["🌷",[36,9,14]]       // dwa kwiaty; na końcu wszystko naraz
+];
+const PATH=CHAPTERS.flatMap(([,boards])=>boards);
+const stepOf=n=>PATH.indexOf(n)+1;
+function setup(n) {
+  level=n; board=BOARDS[n]; tick=drawn=lid=prediction=0; failure="";
+  taps=[]; zones=[]; pots=[]; plants=[]; drains=[]; village=null;
+  cells.fill(AIR); temp.fill(20); moved.fill(0); trace.fill(0);
+  rect(0,0,W,1); rect(0,H-1,W,1); rect(0,0,1,H); rect(W-1,0,1,H);
+  board.build();
   for(let i=0;i<N;i++) fixed[i]=+(cells[i]===STONE || cells[i]===SEED);
-  if(n===8) for(const y of [51,100]) for(let b=y;b<y+10;b++)
-    for(let x=77;x<84;x++) fixed[index(x,b)]=0;
+  for(const [x,y,w,h] of board.plugs ?? []) for(let b=y;b<y+h;b++) fixed.fill(0,index(x,b),index(x+w,b));
 }
 function swap(i,j) {
   const m=cells[i], t=temp[i], a=trace[i];
@@ -524,7 +851,7 @@ function step() {
       if(m===ICE) continue;
       const gas=m===STEAM, dy=gas?-W:W, below=i+dy, weight=density[m];
       if(density[cells[below]]<weight && (!cells[below] || !moved[below])) {
-        if(level===1 && m===SAND && y===72) trace[i]=1;
+        if(m===SAND && y===board.gate) trace[i]=1;
         let dest=below;
         const hit=cells[below];
         // Sinking through a lighter fluid (e.g. water in oil, or liquid over steam) passes multiple cells cleanly.
@@ -541,7 +868,7 @@ function step() {
       let target=below+d;
       if(density[cells[target]]>=weight || moved[target] && cells[target]) target=below-d;
       if(density[cells[target]]<weight && (!cells[target] || !moved[target])) {
-        if(level===1 && m===SAND && y===72) trace[i]=1;
+        if(m===SAND && y===board.gate) trace[i]=1;
         swap(i,target); continue;
       }
       if(m===SAND) continue;
@@ -561,7 +888,7 @@ function step() {
         if(cells[upDiag]===WATER && !moved[upDiag]) { swap(i,upDiag); continue; }
       }
       // Seek a free edge or displace a lighter fluid, without jumping walls or swapping same-density parcels.
-      let side=i+(gas && (level===7 || level===13) && i%W<115 ? 1 : d);
+      let side=i+(gas && board.lid && i%W<115 ? 1 : d);
       if(!canDisplaceSide(side,weight,gas)) side=i-(side-i);
       if(!canDisplaceSide(side,weight,gas)) continue;
       const dx=side-i, displaced=cells[side];
@@ -588,23 +915,22 @@ function step() {
   }
 }
 function brush(x,y,tool,r) {
-  if(level===1 && tool===SAND && y>42) return;
-  if(level===4 && tool===SAND && y>53) return;
-  if((level===7 || level===13) && tool===COOL && x>=86 && y<=25) { lid=300; worked=true; return; }
+  if(board.pour && tool===SAND && y>board.pour[1]) return;
+  if(board.lid && tool===COOL && x>=86 && y<=25) { lid=300; worked=true; return; }
   if(tool===SEED) r=1;
   for(let b=Math.max(1,y-r);b<=Math.min(H-2,y+r);b++) {
     for(let a=Math.max(1,x-r);a<=Math.min(W-2,x+r);a++) {
       if((a-x)**2+(b-y)**2>r*r) continue;
       const i=index(a,b), m=cells[i];
-      if(fixed[i] || (level===1 && (a<80)!==(x<80))) continue;
-      if(tool===STONE && drawn>=(stoneLimit[level] ?? Infinity)) continue;
+      if(fixed[i] || board.apart && (a<board.apart)!==(x<board.apart)) continue;
+      if(tool===STONE && drawn>=(board.stone ?? Infinity)) continue;
       if(tool===HEAT || tool===COOL) {
         if(m!==WATER && m!==STEAM && m!==ICE) continue;
-        temp[i]=Math.max(-24,Math.min(125,temp[i]+(tool===HEAT?6:-5)));
+        temp[i]=Math.max(board.coldest ?? -24,Math.min(125,temp[i]+(tool===HEAT?6:-5)));
         changePhase(i);
       } else if(tool===ERASE) {
-        if(!m || level===8 && m!==STONE) continue;
-        if(level!==15 && m!==STONE && m!==SAND && level!==3) continue;
+        if(!m || board.plugs && m!==STONE) continue;
+        if(level!==FREE && !board.forecast && m!==STONE && m!==SAND) continue;
         if(m===STONE && drawn>0) drawn--;
         put(i,AIR);
       } else if(!m || (tool===STONE && m===WATER)) {
@@ -623,54 +949,26 @@ function count(z,m=z.m,tag=0) {
   }
   return total;
 }
-// Zapora działa, gdy z prawego zbiornika nie da się dojść do lewego. Nie musi stać dokładnie w otworze.
-function leaks() {
-  const seen=new Uint8Array(N), todo=[index(120,40)];
+// Czy między dwoma miejscami jest przejście? Zamyka je kamień i lód.
+function joined(from,goal) {
+  const seen=new Uint8Array(N), todo=[from];
   while(todo.length) {
     const i=todo.pop();
     if(seen[i] || i<8*W || cells[i]===ICE || cells[i]===STONE) continue;
-    if(i%W<50) return true;
+    if(goal(i)) return true;
     seen[i]=1;
     todo.push(i-W,i+W,i+1,i-1);
   }
   return false;
 }
+// Zapora działa, gdy z prawego zbiornika nie da się dojść do lewego. Nie musi stać dokładnie w otworze.
+function leaks() { return joined(index(120,40),i=>i%W<50); }
 function measure() {
-  if(level===15 || failure) return false;
-  for(const z of zones) z.score=count(z);
+  if(level===FREE || failure) return false;
+  for(const z of zones) z.score=count(z,z.m,board.gate ? 1 : board.lid ? 2 : 0);
   if(village && count(village,WATER)>=8) failure="flood";
-  const z=zones[0];
-  switch(level) {
-    case 1:
-      for(const q of zones) q.score=count(q,SAND,1);
-      break;
-    case 3:
-      // A column counts only after settling with at least three cells of each layer.
-      for(const q of zones) q.score=0;
-      for(let x=53;x<107;x++) {
-        let y=110, complete=true;
-        for(let j=2;j>=0;j--) {
-          const bottom=y;
-          while(y>=24 && cells[index(x,y)]===zones[j].m) y--;
-          if(bottom-y<3) complete=false;
-          if(complete) zones[j].score++;
-        }
-      }
-      break;
-    case 4:
-      z.score=0;
-      for(let x=33;x<127;x++) for(let y=44;y<69;y++) {
-        const i=index(x,y);
-        if(cells[i]===SAND && cells[i+W]===ICE) z.score++;
-      }
-      break;
-    case 7: case 13: z.score=count(z,z.m,2); break;
-    case 8:
-      if(count({x:84,y:1,w:75,h:118},OIL)) failure="dirty";
-      if(leaks()) zones[1].score=0;
-      break;
-  }
-  return !failure && zones.every(q=>q.score>=q.need);
+  board.judge?.();
+  return !failure && zones.every(z=>z.score>=z.need);
 }
 
 // Presentation
@@ -678,15 +976,7 @@ const $ = id=>document.getElementById(id);
 const scene=$("scene"), ctx=scene.getContext("2d"), image=ctx.createImageData(W,H);
 const rgba=new Uint32Array(image.data.buffer);
 const marks=$("marks").getContext("2d"), over=$("overlay").getContext("2d");
-const tools=[[],[SAND,ERASE],[STONE,ERASE],[SAND,WATER,OIL,ERASE],[COOL,SAND,ERASE],
-  [STONE,HEAT,ERASE],[HEAT,COOL],[HEAT,COOL],[ERASE,COOL,HEAT],[STONE,ERASE],
-  [HEAT,COOL],[COOL,HEAT],[STONE,COOL,ERASE],[HEAT,COOL],[STONE,HEAT,ERASE],
-  [STONE,SAND,WATER,OIL,ICE,STEAM,SEED,HEAT,COOL,ERASE,SIZE]];
 const keys=["","stone","sand","water","oil","ice","steam","seed","","","heat","cool","erase","size"];
-const titles={
-  pl:["","Dwa lejki","Woda szuka drogi","Gęstość • 3 warstwy","Most z lodu","Dwie tamy","Zamarznięty komin","Skraplanie","Oddziel olej od wody","Podwójny ogródek","Kaskada","Trzy stany skupienia","Lodowisko","Destylacja i mróz","Górska wioska","Wolne Terrarium"],
-  en:["","Twin funnels","Water finds a way","Density • 3 layers","Ice bridge","Two dams","Frozen chimney","Condensation","Separate oil and water","Double garden","Cascade","Three states of matter","Ice rink","Distil and freeze","Mountain village","Free terrarium"]
-};
 const labels={
   pl:["","Kamień","Piasek","Woda","Olej","Lód","Para","Nasionko","","","Grzejnik","Chłodnica","Gumka","Pędzel"],
   en:["","Stone","Sand","Water","Oil","Ice","Steam","Seed","","","Heater","Cooler","Eraser","Brush"]
@@ -704,7 +994,7 @@ const art={
 };
 for(const [key,fill,edge] of [["water","#39bafa","#1465a5"],["oil","#ffcd25","#a96306"]])
   art[key]='<path fill="'+fill+'" stroke="'+edge+'" stroke-width="2" d="M20 2C17 8 8 15 8 21a12 11 0 0 0 24 0C32 15 23 8 20 2Z"/><path d="M13 21q0 4 4 5" stroke="white" stroke-linecap="round" stroke-width="3" fill="none"/>';
-const symbols={heat:"🔥",cool:"❄️",erase:"🧽",levels:"1/15",language:"PL",hint:"💡",reset:"↺",help:"?",goal:'<i class="hear"></i>',next:"▶",play:"✓"};
+const symbols={heat:"🔥",cool:"❄️",erase:"🧽",levels:"1/"+PATH.length,language:"PL",hint:"💡",reset:"↺",help:"?",goal:'<i class="hear"></i>',next:"▶",play:"✓"};
 function icon(key) {
   const shape=art[key];
   const content=shape?'<svg viewBox="0 0 40 35">'+shape+'</svg>':key==="size"?["•","●","⬤"][size]:symbols[key];
@@ -772,9 +1062,46 @@ function drawTap(x) {
   box(u-w/2,-8,w,h+6,g,"#61361f",3);
   box(u-w*.65,h-8,w*1.3,10,g,"#633519",3);
 }
+function disc(x,y,r,fill) {
+  over.beginPath(); over.arc(x,y,r,0,2*Math.PI);
+  over.fillStyle=fill; over.fill();
+}
+// Linia przez punkty w kratkach: czasza balonu i sznurki, parasol.
+function trail(points,color,width=14) {
+  over.beginPath();
+  for(let j=0;j<points.length;j+=2) over.lineTo(points[j]*sx,points[j+1]*sy);
+  over.lineWidth=width; over.lineJoin=over.lineCap="round"; over.strokeStyle=color; over.stroke();
+  over.lineWidth=1.6; over.lineCap="butt";
+}
+// Rybka pływa tylko w wodzie: gdy jej kawałek wyschnie albo zamarznie, znika.
+function fish(x,y,color) {
+  const turn=tick/80+x, side=Math.cos(turn)<0?-1:1, a=x+7*Math.sin(turn), u=a*sx, v=y*sy;
+  if(cells[index(Math.round(a),y)]!==WATER) return;
+  over.fillStyle=color;
+  over.beginPath(); over.moveTo(u-side*8,v); over.lineTo(u-side*22,v-9); over.lineTo(u-side*22,v+9); over.fill();
+  over.beginPath(); over.ellipse(u,v,14,8,0,0,2*Math.PI); over.fill();
+  disc(u+side*6,v-2,3,"#fff"); disc(u+side*7,v-2,1.5,"#14303f");
+}
+// Kaczka siedzi na wodzie i podnosi się razem z nią.
+function duck(x,floor) {
+  let y=floor;
+  while(cells[index(x,y)]===WATER) y--;
+  const u=x*sx, v=(y+1)*sy;
+  over.beginPath(); over.ellipse(u,v-6,18,11,0,0,2*Math.PI); over.fillStyle="#ffd23f"; over.fill();
+  disc(u+12,v-20,9,"#ffd23f"); disc(u+14,v-22,1.8,"#3a2a18");
+  over.beginPath(); over.moveTo(u+20,v-22); over.lineTo(u+30,v-18); over.lineTo(u+20,v-15); over.fillStyle="#f0812b"; over.fill();
+}
+function snowman(x) {
+  const u=x*sx, v=74*sy;
+  box(u-14,v-6*sy-4,28,6,"#d9483b","#7c2118",3); box(u-9,v-6*sy-19,18,16,"#d9483b","#7c2118",3);
+  for(const side of [-1,1]) disc(u+side*5,v-5,2.2,"#23323a");
+  over.beginPath(); over.moveTo(u,v-1); over.lineTo(u+15,v+3); over.lineTo(u,v+5); over.fillStyle="#f0812b"; over.fill();
+  for(const y of [84,89,98]) disc(u,y*sy,2.4,"#23323a");
+}
 function drawOverlay() {
   over.clearRect(0,0,cw,ch);
   over.lineWidth=1.6;
+  board.draw?.();
   for(const x of taps) drawTap(x);
   for(const [x,y,w] of drains) {
     box(x*sx,y*sy-4,w*sx,10,"#17212b","#b0bec3",4);
@@ -792,22 +1119,22 @@ function drawOverlay() {
       over.fillStyle="#ec744c"; over.fill();
     }
   }
-  if((level===1 || level===4) && tool===SAND && !won) {
+  if(board.pour && tool===SAND && !won) {
     const now=performance.now(), glow=now<callUntil ? .3+.25*Math.sin(now/80) : .08;
-    for(const x of level===1?[40,120]:[80]) {
+    for(const x of board.pour[0]) {
       over.setLineDash([6,5]);
       box((x-30)*sx,6*sy,60*sx,22*sy,"rgba(255,207,111,"+glow+")","#ffdf97",14);
       over.setLineDash([]);
     }
   }
-  if(level<=2 && !moves && !pen) {
+  if(board.touch && !moves && !pen) {
     over.strokeStyle="#ffdf97"; over.lineWidth=2;
-    over.beginPath(); over.arc((level===1?40:20)*sx,(level===1?17:23)*sy,23+4*Math.sin(tick/10),0,2*Math.PI); over.stroke();
+    over.beginPath(); over.arc(board.touch[0]*sx,board.touch[1]*sy,23+4*Math.sin(tick/10),0,2*Math.PI); over.stroke();
   }
-  if(level===3) {
+  if(board.forecast) {
     if(!prediction) badge(80,54,"?","#ffd56d",46);
     else if(won) {
-      for(let j=0;j<3;j++) box(6*sx,(59+j*20)*sy-8,26*sx,16,["#ffd52a","#43c8ff","#efaa65"][j],"#fff9",6);
+      zones.forEach((z,j)=>box(6*sx,(59+j*20)*sy-8,26*sx,16,{[OIL]:"#ffd52a",[WATER]:"#43c8ff",[SAND]:"#efaa65"}[z.m],"#fff9",6));
     }
   } else {
     for(const z of zones) {
@@ -821,8 +1148,8 @@ function drawOverlay() {
       if(z.score) box(z.x*sx+6,(z.y+z.h)*sy-6,width*Math.min(1,z.score/z.need),4,c);
     }
   }
-  if(level===8) for(const y of [51,100]) box(77*sx,y*sy,7*sx,10*sy,"#ef93443b","#ffc683",3);
-  if(level===7 || level===13) {
+  for(const [x,y,w,h] of board.plugs ?? []) box(x*sx,y*sy,w*sx,h*sy,"#ef93443b","#ffc683",3);
+  if(board.lid) {
     box(97*sx,sy,56*sx,6,lid?"#8af5ff":"#91a7af","#ecffff",3);
     badge(126,13,"❄",lid?"#7cffff":"#fff");
   }
@@ -842,7 +1169,7 @@ function drawOverlay() {
     }
   }
   if(hintUntil>tick && !won && !failure) {
-    const pts=guides[level][hints-1];
+    const pts=board.guide[hints-1];
     over.beginPath();
     for(let j=0;j<pts.length;j+=2) over.lineTo(pts[j]*sx,pts[j+1]*sy);
     over.setLineDash([4,7]); over.lineWidth=4; over.strokeStyle="#ffdc50"; over.stroke(); over.setLineDash([]);
@@ -863,20 +1190,11 @@ function drawOverlay() {
   }
 }
 
-const guides=[
-  [], [[40,17],[120,17]], [[12,23],[4,21,130,77]],
-  [[80,33],[80,54]], [[46,63,110,63],[80,22]],
-  [[77,29],[5,38,130,79]], [[80,49],[80,103]],
-  [[40,100],[117,8,145,8]], [[38,96],[73,105,89,105]],
-  [[27,76,80,21],[80,21,132,76]], [[89,77],[89,35]], [[26,100],[132,100]],
-  [[145,25,90,54],[32,99]], [[40,102,120,7],[120,112]],
-  [[12,38,54,78],[148,38,105,78]]
-];
 const state=KB.load();
 let lang=state.lang==="en"?"en":"pl";
-const done=new Set((Array.isArray(state.done)?state.done:[]).filter(n=>Number.isInteger(n) && n>0 && n<15));
-const course=KidsCourse.track(state,14,done);
-const used=Array.from({length:16},(_,n)=>Math.min(MAX_HINTS,Math.max(0,(state.hints ?? state.used)?.[n]|0)));
+const done=new Set((Array.isArray(state.done)?state.done:[]).filter(n=>PATH.includes(n)));
+const course=KidsCourse.track(state,PATH,done);
+const used=Array.from(state.hints ?? state.used ?? [],n=>Math.min(MAX_HINTS,Math.max(0,n|0)));
 const guard=window.KidsAdaptive.createConfidenceGuard({threshold:3});
 let tool, hints, moves, mistakes, started, speech, won, hintUntil, assisted, stable, size=1;
 let pen=null, drag=null, audio, lastSound=0;
@@ -918,8 +1236,8 @@ function nudge() {
   callUntil=performance.now()+1500;
 }
 function radius() {
-  if(level===15) return [2,6,12][size];
-  if(tool===HEAT || tool===COOL) return assisted?18:14;
+  if(level===FREE) return [2,6,12][size];
+  if(tool===HEAT || tool===COOL) return assisted && !board.steady ? 18 : 14;
   return tool===STONE?2:tool===ERASE?8:6;
 }
 function makeButton(parent,content,action) {
@@ -930,18 +1248,19 @@ function makeButton(parent,content,action) {
 function updateSupply() {
   const meter=$("palette").querySelector(".supply");
   if(!meter) return;
-  meter.firstChild.style.transform="scaleX("+(1-drawn/stoneLimit[level])+")";
-  meter.classList.toggle("empty",drawn>=stoneLimit[level]);
+  meter.firstChild.style.transform="scaleX("+(1-drawn/board.stone)+")";
+  meter.classList.toggle("empty",drawn>=board.stone);
 }
 function objective() {
-  return level===3 && prediction ? "pour" : "m"+level+"_intro";
+  return board.forecast && prediction ? board.forecast[0] : board.goal ?? "m"+level+"_intro";
 }
+const titleOf=n=>BOARDS[n].title[lang==="en" ? 1 : 0];
 function updateGoal() {
-  $("goal").querySelector("strong").textContent=titles[lang][level];
+  $("goal").querySelector("strong").textContent=titleOf(level);
   $("goal").querySelector("span").textContent=LINES[lang][speech];
   $("next").hidden=!won;
   $("next").textContent=names[lang].next+" ▶";
-  $("hint").hidden=level===15 || won || !!failure;
+  $("hint").hidden=level===FREE || won || !!failure;
   $("hint").setAttribute("aria-disabled",String(hints>=MAX_HINTS));
   $("hint").querySelector("small").textContent=MAX_HINTS-hints;
   $("reset").classList.toggle("call",!!failure);
@@ -950,20 +1269,20 @@ function updateUI() {
   document.documentElement.lang=lang;
   document.title=LINES[lang].title;
   window.KIDS_STUDIO_CFG.lang=lang==="en"?"en-US":"pl-PL";
-  $("levels").textContent=level+"/15 ▾";
-  $("levels").classList.toggle("active",won || level===15);
+  $("levels").textContent=(level===FREE ? "🌱" : stepOf(level)+"/"+PATH.length)+" ▾";
+  $("levels").classList.toggle("active",won || level===FREE);
   $("language").textContent=lang.toUpperCase();
   for(const id of ["levels","language","hint","help","reset","goal"])
     $(id).ariaLabel=names[lang][id];
   updateGoal();
   const palette=$("palette");
   palette.replaceChildren();
-  palette.style.setProperty("--cols",Math.min(6,tools[level].length));
-  palette.classList.toggle("many",level===15);
-  const guessing=level===3 && !prediction;
+  palette.style.setProperty("--cols",Math.min(6,board.tools.length));
+  palette.classList.toggle("many",level===FREE);
+  const guessing=!!board.forecast && !prediction, guesses=board.tools.filter(m=>m!==ERASE);
   palette.classList.toggle("forecast",guessing);
-  if(guessing) palette.style.setProperty("--cols",3);
-  for(const m of guessing?[SAND,WATER,OIL]:tools[level]) {
+  if(guessing) palette.style.setProperty("--cols",guesses.length);
+  for(const m of guessing?guesses:board.tools) {
     const b=makeButton(palette,icon(keys[m])+labels[lang][m],()=>{
       drag?.cancel();
       if(guessing) {
@@ -979,7 +1298,7 @@ function updateUI() {
     });
     b.className="tool"; b.dataset.tool=keys[m];
     if(!guessing && m!==SIZE) b.setAttribute("aria-pressed",m===tool);
-    if(m===STONE && stoneLimit[level]) b.insertAdjacentHTML("beforeend",'<span class="supply"><i></i></span>');
+    if(m===STONE && board.stone) b.insertAdjacentHTML("beforeend",'<span class="supply"><i></i></span>');
   }
   updateSupply();
 }
@@ -991,26 +1310,28 @@ function record(success) {
 function start(n,easier=false) {
   drag?.cancel();
   setup(n);
-  tool=tools[n][0];
-  hints=used[n]; moves=mistakes=stable=hintUntil=0;
+  tool=board.tools[0];
+  hints=used[n] ?? 0; moves=mistakes=stable=hintUntil=0;
   assisted=easier; won=false; started=performance.now();
-  speech="m"+n+"_intro";
+  speech=objective();
   updateUI(); save(); render(); drawOverlay();
-  log("level_start",{assisted,sandbox:n===15,mode:n===15?"sandbox":"puzzle",scored:n!==15});
-  if(KidsVoice.changedGoal(speech)) say(speech);
+  log("level_start",{step:stepOf(n),assisted,sandbox:n===FREE,mode:n===FREE?"sandbox":"puzzle",scored:n!==FREE && !board.practice,practice:!!board.practice});
+  // Pytanie o dno brzmi tak samo na kilku planszach, ale bez niego nie wiadomo, co wybrać.
+  if(KidsVoice.changedGoal(board.forecast ? speech+n : speech)) say(speech);
 }
 function check() {
-  if(won || failure || level===15) return;
+  if(won || failure || level===FREE) return;
   const ok=measure();
   stable=ok?stable+1:0;
   if(drag) return;
   if(failure) { showFailure(); return; }
   if(stable<3 || !moves) return;
-  won=true; speech=level===3?(prediction===SAND?"match":"discover"):"win"; done.add(level);
-  if(level===3) log("prediction_result",{correct:prediction===SAND});
+  const foreseen=prediction===zones.at(-1).m; // na dole listy pól jest dno
+  won=true; speech=board.forecast?board.forecast[foreseen?1:2]:"win"; done.add(level);
+  if(board.forecast) log("prediction_result",{correct:foreseen});
   const helpUsed=record(true);
   guard.recordWin();
-  KB.report(done.size,done.size===14);
+  KB.report(done.size,done.size===PATH.length);
   save(); sound("win"); log("level_complete",{moves,hints:helpUsed});
   updateUI(); drawOverlay();
   if(speech!=="win" || KidsVoice.praise()) say(speech);
@@ -1026,7 +1347,7 @@ function help() {
   const dialog=$("helpOverlay"), grid=dialog.querySelector(".grid"), text=names[lang];
   dialog.querySelector("h2").textContent=text.help;
   grid.replaceChildren();
-  const entries=tools[15].map(m=>[keys[m],labels[lang][m]]);
+  const entries=BOARDS[FREE].tools.map(m=>[keys[m],labels[lang][m]]);
   for(const key of ["levels","language","hint","reset","help","goal","next","play"]) entries.push([key,text[key]]);
   for(const [key,label] of entries) {
     const b=makeButton(grid,icon(key)+label,()=>{
@@ -1048,14 +1369,20 @@ $("levels").onclick=()=>{
   const dialog=$("pickerOverlay"), grid=dialog.querySelector(".grid");
   dialog.querySelector("h2").textContent=names[lang].levels;
   grid.replaceChildren();
-  for(let n=1;n<=15;n++) {
-    const b=makeButton(grid,"<b>"+n+(done.has(n)?"✓":"")+"</b>"+titles[lang][n],()=>{
-      dialog.close(); log("level_pick",{to:n}); guard.reset(); start(n);
-    });
-    b.classList.toggle("active",n===level);
+  for(const [picture,boards] of [...CHAPTERS,["🌱",[FREE]]]) {
+    const row=document.createElement("div");
+    row.className="chapter"; row.innerHTML='<span class="icon" aria-hidden="true">'+picture+'</span>';
+    grid.append(row);
+    for(const n of boards) {
+      const b=makeButton(row,n===FREE ? titleOf(n) : "<b>"+stepOf(n)+"</b>"+(done.has(n)?"✓":""),()=>{
+        dialog.close(); log("level_pick",{to:n}); guard.reset(); start(n);
+      });
+      b.ariaLabel=titleOf(n);
+      b.classList.toggle("active",n===level);
+    }
   }
   dialog.querySelector(".go").textContent="✕ "+names[lang].close;
-  dialog.showModal(); log("picker_open");
+  dialog.showModal(); grid.querySelector(".active").scrollIntoView({block:"center"}); log("picker_open");
 };
 $("pickerOverlay").querySelector(".go").onclick=()=>$("pickerOverlay").close();
 $("help").onclick=help;
@@ -1064,18 +1391,18 @@ $("language").onclick=()=>{
   lang=lang==="pl"?"en":"pl";
   updateUI(); save(); log("lang_toggle",{lang}); say(speech);
 };
-$("next").onclick=()=>{ if(won) start(course.next(level) ?? level+1); };
+$("next").onclick=()=>{ if(won) start(course.next(level) ?? PATH[stepOf(level)] ?? FREE); };
 $("reset").onclick=()=>{
-  if(level!==15 && !won && (moves || failure)) record(false);
-  const easier=level!==15 && !won && moves>0 && guard.recordMiss().bounceBack;
+  if(level!==FREE && !won && (moves || failure)) record(false);
+  const easier=level!==FREE && !won && moves>0 && guard.recordMiss().bounceBack;
   log("reset",{easier}); start(level,easier || assisted);
 };
 $("hint").onclick=()=>{
-  if(level===15 || won || failure) return;
+  if(level===FREE || won || failure) return;
   drag?.cancel();
   if(hints>=MAX_HINTS) { log("hint_blocked"); if(KidsVoice.remind(LINES[lang].hint_done)) say("hint_done"); return; }
   used[level]=++hints; hintUntil=tick+360;
-  speech=(hints===1?"a":"b")+level;
+  speech=board.hints?.[hints-1] ?? (hints===1?"a":"b")+level;
   save(); updateGoal(); say(speech); log("hint",{hints});
 };
 function locate(e) {
@@ -1101,7 +1428,7 @@ scene.onpointerdown=e=>{
   }
   const startPoint=locate(e);
   if(!inside(startPoint)) return;
-  if(level===3 && !prediction) { nudge(); log("dead_tap",startPoint); return; }
+  if(board.forecast && !prediction) { nudge(); log("dead_tap",startPoint); return; }
   const before={cells:cells.slice(),temp:temp.slice(),trace:trace.slice(),plants:plants.map(p=>({...p})),tick,drawn,lid,randomState};
   pen=startPoint; worked=false;
   brush(pen.x,pen.y,tool,radius());
@@ -1149,7 +1476,7 @@ function loop(time) {
     }
     if(dirty) {
       render();
-      if(stoneLimit[level] && (pen || tick%6===0)) updateSupply();
+      if(board.stone && (pen || tick%6===0)) updateSupply();
       if(pen || tick%3===0 || failure) drawOverlay();
     }
   }
@@ -1162,7 +1489,7 @@ window.addEventListener("pagehide",()=>{
   log("exit",{moves,won});
 });
 new ResizeObserver(()=>{ drag?.cancel(); resize(); }).observe(scene);
-start(course.gap ?? (Number.isInteger(state.level) && state.level>=1 && state.level<=15?state.level:1));
+start(course.gap ?? (BOARDS[state.level] ? state.level : PATH[0]));
 resize();
 requestAnimationFrame(loop);
 </script>
