@@ -1782,16 +1782,14 @@ function getBottlePose(idx, now) {
       const lipTargetX = dst.x - dir * (dst.neckW * 0.32 + 12);
       const lipTargetY = Math.max(44, dst.topY - 20);
       const fit = fitTiltedPose(b, lipTargetX, lipTargetY, dir, rawTilt);
-      const fitStart = fitTiltedPose(b, lipTargetX, lipTargetY, dir, startTilt);
-      const fitEnd   = fitTiltedPose(b, lipTargetX, lipTargetY, dir, endTilt);
       if (p < 0.22) {
-        angle = lerp(0, fitStart.angle, enter);
-        x = lerp(b.x, fitStart.ox, enter);
-        y = lerp(b.baseY, fitStart.oy, enter);
+        angle = lerp(0, fit.angle, enter);
+        x = lerp(b.x, fit.ox, enter);
+        y = lerp(b.baseY, fit.oy, enter);
       } else if (p > 0.78) {
-        angle = lerp(fitEnd.angle, 0, exit);
-        x = lerp(fitEnd.ox, b.x, exit);
-        y = lerp(fitEnd.oy, b.baseY, exit);
+        angle = lerp(fit.angle, 0, exit);
+        x = lerp(fit.ox, b.x, exit);
+        y = lerp(fit.oy, b.baseY, exit);
       } else {
         angle = fit.angle;
         x = fit.ox;
@@ -2055,7 +2053,7 @@ function drawBottle(idx, pose, now) {
   ctx.restore();
 }
 
-function drawWaterStream(now) {
+function drawWaterStream(now, poses) {
   if (!anim) return;
   if (anim.t < 0.21 || anim.t > 0.80) return;
 
@@ -2064,10 +2062,10 @@ function drawWaterStream(now) {
   const widthScale = Math.min(fadeIn, fadeOut);
   if (widthScale <= 0.02) return;
 
+  const pose = poses[anim.i];
+  const b = layout.bottles[anim.i];
   let sx, sy, cx, cy, ex, ey;
   if (anim.type === "fill" && layout.faucet) {
-    const b = layout.bottles[anim.i];
-    const pose = getBottlePose(anim.i, now);
     const waterTopY = pose.y - layout.baseH - dispVols[anim.i] * layout.pxPerL;
     sx = layout.faucet.spoutX;
     sy = layout.faucet.spoutY + 2;
@@ -2076,8 +2074,6 @@ function drawWaterStream(now) {
     cx = (sx + ex) * 0.5;
     cy = (sy + ey) * 0.5;
   } else if (anim.type === "empty" && layout.drain) {
-    const b = layout.bottles[anim.i];
-    const pose = getBottlePose(anim.i, now);
     const dir = (b.x <= layout.drain.basinX) ? 1 : -1;
     const lip = getWorldLip(anim.i, pose, dir);
     sx = lip.x; sy = lip.y;
@@ -2085,11 +2081,9 @@ function drawWaterStream(now) {
     cx = sx + dir * 18;
     cy = sy + 10;
   } else if (anim.type === "pour") {
-    const bSrc = layout.bottles[anim.i];
     const bDst = layout.bottles[anim.j];
-    const poseA = getBottlePose(anim.i, now);
-    const dir = (bSrc.x < bDst.x) ? 1 : -1;
-    const lip = getWorldLip(anim.i, poseA, dir);
+    const dir = (b.x < bDst.x) ? 1 : -1;
+    const lip = getWorldLip(anim.i, pose, dir);
     const waterTopY = bDst.baseY - layout.baseH - dispVols[anim.j] * layout.pxPerL;
     sx = lip.x; sy = lip.y;
     ex = bDst.x; ey = Math.max(bDst.topY + 10, waterTopY);
@@ -2111,19 +2105,13 @@ function drawWaterStream(now) {
   ctx.stroke();
 
   // Rdzeń strumienia
-  ctx.beginPath();
-  ctx.moveTo(sx, sy);
-  ctx.quadraticCurveTo(cx, cy, ex, ey);
   ctx.strokeStyle = "#1AA6E8";
   ctx.lineWidth = 6.5 * widthScale;
   ctx.stroke();
 
   // Płynące białe refleksy wzdłuż krzywej
-  ctx.beginPath();
   ctx.setLineDash([8, 12]);
   ctx.lineDashOffset = -(now * 0.14);
-  ctx.moveTo(sx, sy);
-  ctx.quadraticCurveTo(cx, cy, ex, ey);
   ctx.strokeStyle = "rgba(255, 255, 255, 0.82)";
   ctx.lineWidth = 2.4 * widthScale;
   ctx.stroke();
@@ -2318,7 +2306,7 @@ function loop(now) {
   for (let i = 0; i < layout.bottles.length; i++) {
     if (i !== topIdx) drawBottle(i, poses[i], now);
   }
-  drawWaterStream(now);
+  drawWaterStream(now, poses);
   if (topIdx >= 0 && topIdx < layout.bottles.length) {
     drawBottle(topIdx, poses[topIdx], now);
   }
