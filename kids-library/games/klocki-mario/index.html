@@ -568,6 +568,7 @@ function loadLevel(idx) {
   document.getElementById("lvlLabel").textContent = stepOf(levelIdx) + "/" + PATH.length;
   KB.logAction("level_start", { level: levelIdx + 1, step: stepOf(levelIdx), scored: !practice, practice, rows: cur.rows, cols: cur.cols, pieces: pieces.length });
   render();
+  fitGrid();
 }
 
 // Własne pola klocka się nie liczą, bo leżący klocek może się tylko przesunąć.
@@ -797,14 +798,17 @@ function tapCell(r, c, y, x) {
   render();
 }
 
-// motion: jednorazowy ruch wybranego klocka ("refuse", "sway") albo całej tacki ("hop").
-function render(errCell = null, motion = "") {
-  drag?.cancel();
+function fitGrid() {
   const maxW = Math.max(160, wrapEl.clientWidth - 32 - (cur.cols - 1) * 4);
   const maxH = Math.max(160, wrapEl.clientHeight - 32 - (cur.rows - 1) * 4);
   const tile = Math.max(36, Math.min(130, Math.floor(Math.min(maxW / cur.cols, maxH / cur.rows))));
   gridEl.style.gridTemplateColumns = `repeat(${cur.cols}, ${tile}px)`;
   gridEl.style.gridTemplateRows = `repeat(${cur.rows}, ${tile}px)`;
+}
+
+// motion: jednorazowy ruch wybranego klocka ("refuse", "sway") albo całej tacki ("hop").
+function render(errCell = null, motion = "") {
+  drag?.cancel();
   gridEl.innerHTML = "";
   for (let r = 0; r < cur.rows; r++) {
     for (let c = 0; c < cur.cols; c++) {
@@ -934,11 +938,14 @@ document.getElementById("lvlLabel").onclick = () => {
   openLevelPicker();
 };
 document.getElementById("nextBtn").onclick = () => loadLevel(state.curLevel);
-window.addEventListener("resize", () => render());
-if (window.ResizeObserver) new ResizeObserver(() => render()).observe(wrapEl);
+new ResizeObserver(() => {
+  drag?.cancel();
+  clearGhost();
+  gridEl.querySelector(".err")?.classList.remove("err");
+  fitGrid();
+}).observe(wrapEl);
 
 loadLevel(levelIdx);
-requestAnimationFrame(() => render());
 
 
 
