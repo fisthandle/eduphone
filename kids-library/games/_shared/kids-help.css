@@ -1,0 +1,69 @@
+/* === Spójny przycisk Pomoc ? i głosowy ekran Jak grać === */
+.btn-help, #helpBtn {
+  background: #2D88D8 !important; color: #fff !important;
+  box-shadow: 0 3px 0 #1B5A94 !important; border: none !important;
+}
+.btn-help:active, #helpBtn:active { transform: scale(0.94); }
+.v-intro {
+  position: fixed; inset: 0; background: rgba(255,246,224,0.97);
+  display: none; align-items: center; justify-content: center;
+  padding: 52px 12px 12px; z-index: 80;
+}
+.v-intro.show { display: flex; }
+.v-card {
+  background: #fff; border: 4px solid #E5CFA2; border-radius: 26px;
+  padding: 14px 16px; max-width: 480px; width: 96%; max-height: 100%;
+  overflow-y: auto; display: flex; flex-direction: column; align-items: center;
+  gap: 10px; text-align: center; box-shadow: 0 7px 0 #D8BE8C;
+}
+.v-head {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  width: 100%; background: #FFF8E6; border: 3px dashed #E5CFA2;
+  border-radius: 18px; padding: 8px 14px;
+}
+.v-demo { font-size: 36px; line-height: 1.1; display: flex; align-items: center; gap: 6px; }
+.v-demo svg { width: 40px; height: 40px; }
+.v-title { font-size: 22px; font-weight: 900; color: #3E2A14; }
+.v-legend {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; width: 100%;
+}
+.v-item {
+  border: 2px solid #E5D4B3; border-radius: 16px; background: #FFFDF8;
+  padding: 7px 4px; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 4px; cursor: pointer;
+  box-shadow: 0 3px 0 #E2CCA2; transition: transform 0.1s;
+}
+.v-item:active, .v-item.speaking {
+  transform: scale(0.96); border-color: #2D88D8; background: #EAF4FF;
+}
+.v-chip {
+  min-width: 42px; height: 34px; padding: 0 9px; border-radius: 11px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: 900; box-shadow: 0 2px 0 rgba(0,0,0,0.16);
+}
+.v-lbl { font-size: 12px; font-weight: 800; color: #5A4123; line-height: 1.1; }
+.v-actions { display: flex; gap: 10px; width: 100%; justify-content: center; margin-top: 2px; }
+.v-speak {
+  border: none; border-radius: 20px; padding: 13px 18px;
+  font-size: 20px; font-weight: 900; background: #2D88D8; color: #fff;
+  box-shadow: 0 4px 0 #1B5A94; display: flex; align-items: center; gap: 6px;
+}
+.v-play {
+  flex: 1; max-width: 240px; border: none; border-radius: 20px; padding: 13px 24px;
+  font-size: 24px; font-weight: 900; background: #43B047; color: #fff;
+  box-shadow: 0 4px 0 #267829;
+}
+.v-speak:active, .v-play:active { transform: translateY(2px); }
+@media (orientation: landscape) {
+  .v-intro { padding: 10px 14px 10px 70px; }
+  .v-card { max-width: 720px; padding: 10px 14px; gap: 7px; }
+  .v-head { padding: 6px 12px; }
+  .v-demo { font-size: 28px; }
+  .v-demo svg { width: 32px; height: 32px; }
+  .v-title { font-size: 20px; }
+  .v-legend { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 6px; }
+  .v-item { padding: 6px 3px; }
+  .v-chip { min-width: 36px; height: 30px; font-size: 16px; }
+  .v-lbl { font-size: 11px; }
+  .v-speak, .v-play { padding: 10px 18px; font-size: 20px; }
+}
