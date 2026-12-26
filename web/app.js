@@ -12,11 +12,6 @@
   let voiceManifestReady = false;
   let voiceManifestPromise = Promise.resolve();
   let activeGame = null;
-  let viewMode = "all"; // "all" (wszystkie gry jak Gość) | "shelf" (trzy gry jak półka Montessori)
-  let activeCat = "all";
-  let activeStage = 0;
-  let searchQuery = "";
-  let stageView = "desktop"; // "desktop" | "phone-port" | "phone-land"
   let voiceEnabled = true;
 
   // Stan postępów i telemetrii (1:1 z MasteryRules.java)
@@ -553,11 +548,12 @@
     const heading = document.getElementById("catalogHeading");
     const sub = document.getElementById("catalogSub");
 
-    document.querySelector(".hero").hidden = viewMode === "shelf";
-    document.querySelector(".expeditions-section").hidden = viewMode === "shelf";
-    grid.classList.toggle("shelf", viewMode === "shelf");
+    const shelf = document.getElementById("modeShelfBtn").ariaSelected === "true";
+    document.querySelector(".hero").hidden = shelf;
+    document.querySelector(".expeditions-section").hidden = shelf;
+    grid.classList.toggle("shelf", shelf);
     let list;
-    if (viewMode === "shelf") {
+    if (shelf) {
       list = computeShelfGames();
       filtersBar.hidden = true;
       searchWrap.hidden = true;
@@ -566,7 +562,9 @@
     } else {
       filtersBar.hidden = false;
       searchWrap.hidden = false;
-      const q = searchQuery.trim().toLowerCase();
+      const activeCat = document.querySelector("#catChips .active").dataset.cat;
+      const activeStage = Number(document.querySelector("#stageChips .active").dataset.stage);
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
       list = catalog.games.filter((g) => {
         if (activeCat !== "all" && g.category !== activeCat) return false;
         if (activeStage > 0 && g.stage !== activeStage) return false;
@@ -612,33 +610,12 @@
   // -------------------------------------------------------------------------
   // Ekran gry 1:1 (Pełny ekran / Ramka Pixel 8a Pion / Poziom)
   // -------------------------------------------------------------------------
-  function sizeDeviceFrame() {
-    const stage = document.getElementById("playerStage");
-    const shell = document.getElementById("deviceShell");
-    if (!stage || !shell) return;
-    if (stageView === "desktop") {
-      shell.style.width = "100%";
-      shell.style.height = "100%";
-      return;
-    }
-    const baseW = stageView === "phone-port" ? 411 : 840;
-    const baseH = stageView === "phone-port" ? 840 : 385;
-    const pad = 44;
-    const availW = Math.max(260, stage.clientWidth - pad);
-    const availH = Math.max(260, stage.clientHeight - pad);
-    const scale = Math.min(1, availW / (baseW + 28), availH / (baseH + 28));
-    shell.style.width = Math.round(baseW * scale + 28) + "px";
-    shell.style.height = Math.round(baseH * scale + 28) + "px";
-  }
-
   function setStageView(mode) {
-    stageView = mode;
     const stage = document.getElementById("playerStage");
     stage.className = "player-stage view-" + mode;
     for (const btn of document.querySelectorAll(".view-btn")) {
       btn.classList.toggle("active", btn.dataset.view === mode);
     }
-    sizeDeviceFrame();
   }
 
   function openGame(gameId, preferredView) {
@@ -660,13 +637,12 @@
 
     const overlay = document.getElementById("playerOverlay");
     overlay.hidden = false;
-    document.body.style.overflow = "hidden";
     if (preferredView) setStageView(preferredView);
-    else sizeDeviceFrame();
 
     const frame = document.getElementById("gameFrame");
     frame.src = g.entry;
-    pushEvent("game_start", g.id, `Uruchomiono grę (${stageView === "desktop" ? "pełny ekran" : "ramka telefonu"})`, "info");
+    const desktop = document.getElementById("viewDesktopBtn").classList.contains("active");
+    pushEvent("game_start", g.id, `Uruchomiono grę (${desktop ? "pełny ekran" : "ramka telefonu"})`, "info");
 
     // Adres prowadzi wprost do gry (link do udostępnienia). Gra ma jeden własny wpis w historii,
     // żeby „Wstecz” wracał do listy, a nie opuszczał stronę.
@@ -687,10 +663,9 @@
     empty.removeAttribute("src");
     frame.replaceWith(empty);
     overlay.hidden = true;
-    document.body.style.overflow = "";
     activeGame = null;
     // Nowe wyniki mogą zmienić skład dzisiejszej półki.
-    if (viewMode === "shelf") renderGames();
+    if (document.getElementById("gamesGrid").classList.contains("shelf")) renderGames();
     if (window.location.hash.startsWith("#game=")) {
       history.replaceState(history.state, "", window.location.pathname + window.location.search);
     }
@@ -836,22 +811,13 @@
     }
 
     // Zdarzenia UI
-    document.getElementById("modeShelfBtn").onclick = () => {
-      viewMode = "shelf";
-      document.getElementById("modeShelfBtn").classList.add("active");
-      document.getElementById("modeShelfBtn").setAttribute("aria-selected", "true");
-      document.getElementById("modeAllBtn").classList.remove("active");
-      document.getElementById("modeAllBtn").setAttribute("aria-selected", "false");
-      renderGames();
-    };
-    document.getElementById("modeAllBtn").onclick = () => {
-      viewMode = "all";
-      document.getElementById("modeAllBtn").classList.add("active");
-      document.getElementById("modeAllBtn").setAttribute("aria-selected", "true");
-      document.getElementById("modeShelfBtn").classList.remove("active");
-      document.getElementById("modeShelfBtn").setAttribute("aria-selected", "false");
-      renderGames();
-    };
+    const modes = document.querySelectorAll(".seg-btn");
+    for (const btn of modes) {
+      btn.onclick = () => {
+        for (const mode of modes) mode.ariaSelected = String(mode === btn);
+        renderGames();
+      };
+    }
 
     document.getElementById("musicBtn").onclick = () => Music.toggle();
     document.getElementById("playerMusicBtn").onclick = () => Music.toggle();
@@ -908,31 +874,22 @@
       renderMastery();
     };
 
-    for (const btn of document.querySelectorAll("#catChips .chip")) {
-      btn.onclick = () => {
-        activeCat = btn.dataset.cat;
-        for (const b of document.querySelectorAll("#catChips .chip")) b.classList.toggle("active", b === btn);
+    for (const group of document.querySelectorAll(".chip-group")) {
+      group.onclick = e => {
+        const chip = e.target.closest(".chip");
+        if (!chip) return;
+        group.querySelector(".active").classList.remove("active");
+        chip.classList.add("active");
         renderGames();
       };
     }
-    for (const btn of document.querySelectorAll("#stageChips .chip")) {
-      btn.onclick = () => {
-        activeStage = Number(btn.dataset.stage) || 0;
-        for (const b of document.querySelectorAll("#stageChips .chip")) b.classList.toggle("active", b === btn);
-        renderGames();
-      };
-    }
-    document.getElementById("searchInput").addEventListener("input", (e) => {
-      searchQuery = e.target.value || "";
-      renderGames();
-    });
+    document.getElementById("searchInput").addEventListener("input", renderGames);
 
     for (const btn of document.querySelectorAll(".view-btn")) {
       btn.onclick = () => setStageView(btn.dataset.view);
     }
     document.getElementById("nativeBackBtn").onclick = closePlayer;
     document.getElementById("playerCloseBtn").onclick = closePlayer;
-    window.addEventListener("resize", sizeDeviceFrame);
     window.addEventListener("pointerdown", () => {
       window.__MISIOFON_HOST__.unlockAudio();
     }, { capture: true, passive: true });

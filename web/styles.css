@@ -68,7 +68,7 @@ code {
   padding: 7px 12px; font-size: 13px; font-weight: 800; color: var(--ink-muted);
   transition: background 0.15s, color 0.15s;
 }
-.seg-btn.active {
+.seg-btn[aria-selected="true"] {
   background: var(--card); color: var(--ink);
   box-shadow: 0 2px 5px rgba(62, 42, 20, 0.12);
 }
@@ -303,6 +303,7 @@ code {
 .now-playing { display: inline-block; margin-left: 10px; color: var(--teal-dark); font-weight: 800; }
 
 /* Player Overlay (1:1 Game Stage) */
+body:has(> .player-overlay:not([hidden])) { overflow: hidden; }
 .player-overlay {
   position: fixed; inset: 0; z-index: 100;
   background: radial-gradient(circle at 50% 15%, #372A1E 0%, #1C150F 100%);
@@ -344,6 +345,7 @@ code {
 .bar-btn.close:hover { background: #CF4435; }
 
 .player-stage {
+  container-type: size;
   flex: 1; min-height: 0;
   display: flex; align-items: center; justify-content: center;
   padding: 12px; overflow: hidden;
@@ -366,9 +368,17 @@ code {
 .player-stage.view-desktop .device-shell { width: 100%; height: 100%; }
 .player-stage.view-desktop .device-camera { display: none; }
 
-/* Realistic Pixel 8a Chassis Frame Modes */
+/* Ramka telefonu. Poza paddingiem sceny zostawiamy jeszcze 20 px luzu. */
+.view-phone-port { --screen-w: 411; --screen-h: 840; }
+.view-phone-land { --screen-w: 840; --screen-h: 385; }
 .player-stage.view-phone-port .device-shell,
 .player-stage.view-phone-land .device-shell {
+  --frame: 28;
+  --unit: min(1px,
+    max(260px, round(100cqw, 1px) - 20px) / (var(--screen-w) + var(--frame)),
+    max(260px, round(100cqh, 1px) - 20px) / (var(--screen-h) + var(--frame)));
+  width: round(var(--screen-w) * var(--unit) + var(--frame) * 1px, 1px);
+  height: round(var(--screen-h) * var(--unit) + var(--frame) * 1px, 1px);
   background: linear-gradient(145deg, #2C2C30 0%, #141416 100%);
   border: 3px solid #4A4A52;
   border-radius: 38px;
