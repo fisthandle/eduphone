@@ -33,6 +33,7 @@
   .grid {
     display: grid; gap: 8px; width: 100%; height: 100%;
     max-width: 780px; max-height: 560px;
+    grid-template: repeat(var(--long), 1fr) / repeat(var(--short), 1fr);
   }
   .card {
     border: none; border-radius: 20px; background: #4A8FE7;
@@ -78,16 +79,10 @@
     }
     .pills { flex-direction: column; width: 100%; }
     .pill { width: 100%; padding: 8px 6px; font-size: 16px; }
+    .grid { grid-template: repeat(var(--short), 1fr) / repeat(var(--long), 1fr); }
     .card { font-size: 46px; }
     .grid.big .card { font-size: 36px; }
   }
-  .intro { position: fixed; inset: 0; background: rgba(255,246,224,0.97); display: none; flex-direction: column; align-items: center; justify-content: center; padding: 54px 16px 16px; z-index: 60; }
-  .intro.show { display: flex; }
-  .intro-card { background: #fff; border: 4px solid #E5CFA2; border-radius: 28px; padding: 18px 22px; max-width: 450px; width: 92%; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; box-shadow: 0 8px 0 #D8BE8C; }
-  .intro-demo { font-size: 44px; background: #FFF8E6; border: 3px dashed #E5CFA2; border-radius: 20px; padding: 10px 18px; width: 100%; }
-  .intro-title { font-size: 24px; font-weight: 900; }
-  .intro-text { font-size: 16px; font-weight: 700; color: #6B5030; line-height: 1.35; }
-  .intro-play { border: none; border-radius: 22px; padding: 14px 40px; font-size: 24px; font-weight: 900; background: #49A867; color: #fff; box-shadow: 0 5px 0 #2F7B47; }
 
 /* === UNIFIED_VOICE_CSS_START === */
   /* === Spójny przycisk Pomoc ? i głosowy ekran Jak grać === */
@@ -508,7 +503,7 @@ let startedAt = Date.now();
 let rounds = 0; // ukończone kolejno na bieżącym stopniu, bez powtórek
 let mismatchTimer = null;
 let winTimer = null;
-let seenIds = new Set();
+const grid = document.getElementById("grid");
 let audioCtx = null;
 
 function beep(freqs, dur = 0.1) {
@@ -582,7 +577,6 @@ function start() {
   matchedPairs = 0;
   misses = 0;
   flips = 0;
-  seenIds = new Set();
   startedAt = Date.now();
 
   if (skill >= 3 && !lastWasReview && Math.random() < 0.2) {
@@ -617,53 +611,48 @@ function start() {
     });
   }
   shuffle(cards);
-  render();
+  const short = size === 16 ? 4 : size === 12 ? 3 : 2;
+  grid.classList.toggle("big", size === 16);
+  grid.style.setProperty("--short", short);
+  grid.style.setProperty("--long", size / short);
+  grid.replaceChildren(...cards.map(cardButton));
 }
 
-function render() {
-  const land = window.innerWidth > window.innerHeight;
-  let cols, rows;
-  if (size === 6) { cols = land ? 3 : 2; rows = land ? 2 : 3; }
-  else if (size === 8) { cols = land ? 4 : 2; rows = land ? 2 : 4; }
-  else if (size === 10) { cols = land ? 5 : 2; rows = land ? 2 : 5; }
-  else if (size === 12) { cols = land ? 4 : 3; rows = land ? 3 : 4; }
-  else { cols = 4; rows = 4; }
-
-  const grid = document.getElementById("grid");
-  grid.className = "grid" + (size === 16 ? " big" : "");
-  grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
-  grid.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
-  grid.innerHTML = "";
-
-  cards.forEach((c, idx) => {
-    const btn = document.createElement("button");
-    btn.dataset.idx = String(idx);
-    btn.className = "card" + (c.matched ? " matched" : c.open ? " open" : "");
-    if (!c.open && !c.matched) {
-      btn.textContent = "⭐";
-      btn.style.fontSize = size === 16 ? "30px" : "38px";
-    } else if (c.kind === "dots") {
-      const wrap = document.createElement("div");
-      wrap.className = "dots-face";
-      for (let i = 0; i < c.val; i++) {
-        const p = document.createElement("span");
-        p.className = "dot-pip";
-        wrap.appendChild(p);
-      }
-      btn.appendChild(wrap);
-    } else {
-      btn.textContent = c.val;
+function cardButton(c, idx) {
+  const btn = document.createElement("button");
+  btn.dataset.idx = String(idx);
+  btn.className = "card" + (c.matched ? " matched" : c.open ? " open" : "");
+  if (!c.open && !c.matched) {
+    btn.textContent = "⭐";
+    btn.style.fontSize = size === 16 ? "30px" : "38px";
+  } else if (c.kind === "dots") {
+    const wrap = document.createElement("div");
+    wrap.className = "dots-face";
+    for (let i = 0; i < c.val; i++) {
+      const p = document.createElement("span");
+      p.className = "dot-pip";
+      wrap.appendChild(p);
     }
-    btn.onclick = () => tap(idx);
-    grid.appendChild(btn);
-  });
+    btn.appendChild(wrap);
+  } else {
+    btn.textContent = c.val;
+  }
+  btn.onclick = () => tap(idx);
+  return btn;
+}
+
+function refreshCard(idx) {
+  grid.children[idx].replaceWith(cardButton(cards[idx], idx));
 }
 
 // Różne karty widać 1,3 s albo do odkrycia następnej, więc szybkie dziecko nie czeka.
 function coverPair() {
   clearTimeout(mismatchTimer);
   mismatchTimer = null;
-  for (const i of flipped) cards[i].open = false;
+  for (const i of flipped) {
+    cards[i].open = false;
+    refreshCard(i);
+  }
   flipped = [];
 }
 
@@ -674,7 +663,6 @@ function tap(idx) {
   c.open = true;
   flipped.push(idx);
   beep([500], 0.06);
-  render();
 
   if (flipped.length === 2) {
     flips++;
@@ -686,7 +674,7 @@ function tap(idx) {
       KB.logAction("match", { level: effSkill, skill, mode, a, b, pairId: cards[a].id, flips });
       flipped = [];
       beep([523, 659, 784], 0.1);
-      render();
+      refreshCard(a);
       if (matchedPairs === size / 2) {
         const sec = (Date.now() - startedAt) / 1000;
         KB.logLevel(effSkill, true, misses, 0, flips, sec);
@@ -708,30 +696,17 @@ function tap(idx) {
         KB.logAction("miss", { level: effSkill, skill, mode, a, b, flips });
       }
       cards[a].seen = true; cards[b].seen = true;
-      seenIds.add(cards[a].id); seenIds.add(cards[b].id);
-      mismatchTimer = setTimeout(() => { coverPair(); render(); }, 1300);
+      mismatchTimer = setTimeout(coverPair, 1300);
     }
   }
+  refreshCard(idx);
 }
 
-function showIntro() {
-  let el = document.getElementById("introModal");
-  if (!el) {
-    el = document.createElement("div"); el.id = "introModal"; el.className = "intro";
-    el.innerHTML = '<div class="intro-card"><div class="intro-demo">🐶 = 🐶 · 3 = ●●●</div><div class="intro-title">Znajdź pary</div><div class="intro-text">Odkrywaj po dwie karty i zapamiętaj, gdzie leżą pary! Tryb 1·● łączy cyfrę z kropkami.</div><button class="intro-play" id="introPlayBtn">▶ GRAJ!</button></div>';
-    document.body.appendChild(el);
-    document.getElementById("introPlayBtn").onclick = () => { el.classList.remove("show"); if (!state.seenIntro) { state.seenIntro = true; KB.save(state); } };
-  }
-  el.classList.add("show");
-}
-
-document.getElementById("helpBtn").onclick = showIntro;
 const rhymeBtn = document.getElementById("rhymeBtn");
 // Kto nie zna rymów, po pierwszej wygranej w kartach sam do nich trafia: ucho na pasku łatwo przeoczyć.
 document.getElementById("againBtn").onclick = () => Rhymes.active() ? Rhymes.next() : state.rhymes ? start() : Rhymes.open();
 rhymeBtn.onclick = () => Rhymes.open();
 document.getElementById("memoryBtn").onclick = () => { Rhymes.close(); start(); };
-window.addEventListener("resize", render);
 
 // Kto zna już rymy, zaczyna od nich: gra stoi na półce w dniu czytania, a karty są pod 🎴.
 const inRhymes = !!state.rhymes;
@@ -804,10 +779,6 @@ if (!inRhymes) start();
       }
     } catch (e) {}
   }
-
-  // Usuń stare okno intro jeśli było tworzone wcześniej
-  const old = document.getElementById("introModal");
-  if (old) old.remove();
 
   const overlay = document.createElement("div");
   overlay.id = "voiceIntro";
