@@ -666,6 +666,9 @@ const share=x=>({.25:"¼",.5:"½",.1:"⅒"})[x]||x;
 // Na planszy „zobacz” prąd płynie od razu, na pozostałych dopiero w czasie próby.
 const live=()=>s.running || s.step>0 || s.won || !!s.m.practice;
 
+function reading(el,text) {
+  if(el.textContent!==text) el.textContent=text;
+}
 function updateReadings() {
   const p=power, active=live();
   // Przy korbie nie ma jeszcze woltów ani watów: wskazówka idzie od ciemnego okna do jasnego tak, jak rośnie napięcie.
@@ -676,15 +679,15 @@ function updateReadings() {
      free(s)?[tr("Pobór","In use"),wanted(active?p.used:0)]:[tr("Potrzeba","Demand"),wanted(p.demand)]];
   for(let i=0;i<3;i++) {
     const cell=$("meters").children[i];
-    cell.firstElementChild.textContent=readings[i][0];
-    cell.lastElementChild.textContent=readings[i][1];
+    reading(cell.firstElementChild,readings[i][0]);
+    reading(cell.lastElementChild,readings[i][1]);
   }
-  $("status").textContent=manual(s)?"↻  "+label("spin"):
+  reading($("status"),manual(s)?"↻  "+label("spin"):
     s.m.limit?"Plan "+cost(s)+" / "+s.m.limit:
-    wired(s)?label("up")+" "+share(s.up)+" · max 4":"➜ "+p.speed+" m/s";
-  $("clock").textContent=manual(s)?Math.floor(s.cells)+" / 4 🔋":
+    wired(s)?label("up")+" "+share(s.up)+" · max 4":"➜ "+p.speed+" m/s");
+  reading($("clock"),manual(s)?Math.floor(s.cells)+" / 4 🔋":
     s.won?"✓":s.fault?"⚠":s.running?tr(["Rano","Południe","Wieczór","Noc"],["Morning","Noon","Dusk","Night"])[s.time]:
-    duration(s)===4?"24 h":"6 h";
+    duration(s)===4?"24 h":"6 h");
   $("track").style.transform="scaleX("+(manual(s)?s.cells/4:s.step/(duration(s)*steps))+")";
   if(free(s)) plot();
 }

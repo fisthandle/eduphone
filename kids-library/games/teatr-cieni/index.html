@@ -2908,7 +2908,7 @@ function loop(ts) {
   drawScene(ts / 1000);
   if (ts - lastSyncTs > 220) {
     lastSyncTs = ts;
-    syncUi();
+    if (dragState) syncUi();
   }
   requestAnimationFrame(loop);
 }

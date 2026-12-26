@@ -635,7 +635,9 @@ function simulate(dt){
   const duration=s.plan?4*s.stages.length:s.live?4:1.55;
   dt=Math.min(dt,duration-s.elapsed);s.elapsed+=dt;
   if(s.plan){
-    s.round=Math.min(s.stages.length-1,Math.floor(s.elapsed/4));raceStep(dt);
+    const round=Math.min(s.stages.length-1,Math.floor(s.elapsed/4));
+    if(round!==s.round){s.round=round;refresh()}
+    raceStep(dt);
     s.failure ||= bodyProblem();
   }else if(s.live){
     liveStep(dt);
@@ -718,15 +720,18 @@ function refresh(){
   const dots=budget()===Infinity?"":"●".repeat(s.actions.length)+"○".repeat(budget()-s.actions.length);
   const route=s.plan?[...new Set(s.stages)].map(tr).join(" · "):badge;
   $("info").textContent=won||lost||s.level===FREE?"":s.plan&&!test?route:badge+"  "+dots;
-  const p=s.plan?s.elapsed/4/s.stages.length:s.live?(s.round+s.elapsed/4)/s.stages.length:(s.index+s.actions.length/budget())/s.order.length;
-  $("progress").style.transform="scaleX("+clamp(won?1:p)+")";
   $("btnHint").textContent="💡"+(MAX_HINTS-used());
   $("btnHint").setAttribute("aria-disabled",String(used()>=MAX_HINTS||won));
+  updateMeters();
+}
+function updateMeters(){
+  const p=s.plan?s.elapsed/4/s.stages.length:s.live?(s.round+s.elapsed/4)/s.stages.length:(s.index+s.actions.length/budget())/s.order.length;
+  $("progress").style.transform="scaleX("+clamp(s.phase==="won"?1:p)+")";
   for(const m of meters){
     const value=s[m.field]??0,bad=value<m.lo||value>m.hi;
     m.bar.style.left="calc("+clamp(value)*100+"% - 3px)";
     m.bar.style.background=bad?"#b33821":"#166a63";
-    m.bar.parentNode.parentNode.classList.toggle("bad",lost&&bad);
+    m.bar.parentNode.parentNode.classList.toggle("bad",s.phase==="lost"&&bad);
   }
 }
 function overlay(help){
@@ -1530,7 +1535,7 @@ function frame(now){
   const dt=Math.min(.08,(now-lastFrame)/1000);lastFrame=now;
   if(!paused()&&width&&height){
     animate(dt);
-    if(now-lastUI>100){refresh();lastUI=now}
+    if(now-lastUI>100){updateMeters();lastUI=now}
     c.save();c.translate(ox,oy);c.scale(scale,scale);c.lineJoin=c.lineCap="round";
     if(s.plant)garden();else anatomy();
     drawTools();c.restore();
