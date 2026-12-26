@@ -102,7 +102,9 @@ function lie(w,T,b,main,fn,[one,two]) {
 }
 
 export async function bulbFlow(browser,{attachKidsEnv,startGame,goNext,assert}) {
-  async function visit({save,view = {width:411,height:840}},play) {
+  // Scenariusze skaczą listą po całej trasie, a ta wpuszcza dalej dopiero po zaliczeniu drogi.
+  const ALL = Array.from({length:246},(_,id) => id);
+  async function visit({save = {solved:ALL},view = {width:411,height:840}},play) {
     const ctx = await browser.newContext({viewport:view,hasTouch:true});
     try {
       const stateBox = {raw:save ? JSON.stringify(save) : ""};
@@ -289,7 +291,7 @@ export async function bulbFlow(browser,{attachKidsEnv,startGame,goNext,assert}) 
 
   // Limit, zapis i wygrana: podpowiedzi nie wracają po ↺ ani po ponownym wejściu, a gotowego programu żarówka nie zdradza za darmo.
   const memory = () => {
-    const before = {courseSig:"starsza trasa",solved:[0,1,24],curLevel:24,maxUnlocked:2,hintsUsed:{1:2,198:1},hintsAtWin:{1:2},best:7};
+    const before = {courseSig:"starsza trasa",solved:ALL,curLevel:24,maxUnlocked:2,hintsUsed:{1:2,198:1},hintsAtWin:{1:2},best:7};
     return visit({view:{width:360,height:740},save:before},async (g,open) => {
       const s = g.saved(), T = await g.page.evaluate(() => LINES.pl);
       assert(before.solved.every(id => s.solved.includes(id)) && s.hintsUsed[1]===2 && s.hintsUsed[198]===1 && s.hintsAtWin[1]===2 && s.best===7,"stary zapis zgubił zaliczenia albo podpowiedzi: "+g.stateBox.raw);

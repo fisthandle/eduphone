@@ -41,7 +41,9 @@ function solve({rows,limit,repeat}) {
 const digest = text => createHash("sha256").update(text).digest("hex").slice(0,16);
 
 export async function repairFlow(browser,{attachKidsEnv,startGame,goNext,assert}) {
-  async function visit({save,view = {width:411,height:840},begin = startGame},play) {
+  // Scenariusze skaczą listą po całej trasie, a ta wpuszcza dalej dopiero po zaliczeniu drogi.
+  const ALL = {solved:Array.from({length:FIRST+36},(_,id) => id)};
+  async function visit({save = ALL,view = {width:411,height:840},begin = startGame},play) {
     const ctx = await browser.newContext({viewport:view,hasTouch:true});
     try {
       const stateBox = {raw:save ? JSON.stringify(save) : ""}, page = await ctx.newPage();
@@ -286,7 +288,8 @@ export async function repairFlow(browser,{attachKidsEnv,startGame,goNext,assert}
   };
 
   // Zasady naprawiania: pokaz, jedna podmiana naraz, cofanie po śladzie i dwie podpowiedzi.
-  const rules = () => visit({save:{courseSig:"starsza trasa",solved:OLD.concat(Array.from({length:12},(_,n) => FIRST+n))},
+  // Naprawy 223–227 są zaliczone, żeby lista wpuściła na następną lekcję (228).
+  const rules = () => visit({save:{courseSig:"starsza trasa",solved:OLD.concat(Array.from({length:18},(_,n) => FIRST+n).filter(id => id!==222))},
     begin:async page => {
       await page.clock.fastForward(3000);
       await page.tap("#kidsStartHelp");

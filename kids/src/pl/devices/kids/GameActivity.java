@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.Configuration;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
@@ -42,6 +43,7 @@ import java.nio.file.Files;
 import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -288,6 +290,10 @@ public class GameActivity extends Activity {
 
         root.addView(webView, new FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        // Gest Wstecz przerywał przeciąganie od krawędzi, a drugi z rzędu zamykał grę. Przy schowanych paskach system
+        // wyłącza go na całym ekranie (także w pasie wycięcia aparatu); z gry wychodzi się przez ⬅.
+        root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) ->
+            v.setSystemGestureExclusionRects(List.of(new Rect(0, 0, r - l, b - t))));
 
         // Zawsze dostępny natywny przycisk powrotu (kompaktowy, bez marnowania całej szerokości).
         TextView backBtn = Ui.floatingBackButton(this, () -> {

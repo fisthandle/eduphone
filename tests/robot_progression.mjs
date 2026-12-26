@@ -139,7 +139,7 @@ export async function robotProgression(browser, {attachKidsEnv, startGame, goNex
     // Gdy dochodzą nowe trasy, wracamy na pierwszy niezaliczony krok i połykamy już rozwiązane.
     const solved = Array.from({length:19},(_,i) => i);
     const save = {raw:JSON.stringify({curLevel:19,maxUnlocked:19,solved,hintsUsed:{19:2}})};
-    const {page:old, events:log} = await open(save);
+    let {page:old, events:log} = await open(save);
     assert(await old.evaluate(() => lvl===path[2] && L.step===3 && state.maxUnlocked===2),
       "Po dołożeniu tras nie cofnięto na pierwszy niezaliczony krok 3");
     for (let s = 3; s <= 6; s++) {
@@ -150,30 +150,73 @@ export async function robotProgression(browser, {attachKidsEnv, startGame, goNex
     }
     assert(await old.evaluate(() => L.step===8 && lvl===path[7]),
       "Gra nie połknęła wcześniej zaliczonego kroku 7 (id 2)");
-    // Sprawdź zachowanie gotowego wzoru F1 i trwałość limitu 2💡 na starej trasie 20 (id 19).
+    // Wracać wolno wszędzie, a do przodu najwyżej dwie plansze za pierwszym brakiem (krok 8).
     await tap(old,"#lvlBadge");
     const fnStep = await old.evaluate(() => firstPatternLesson*GROUP);
+    const open8 = await old.$$eval("#pickerGrid button",list => list.map(b => !b.disabled).join());
+    const solvedNow = JSON.parse(save.raw).solved;
+    assert(open8===whole.map((b,pos) => pos<=9 || solvedNow.includes(b.id)).join() && open8.split(",").includes("false"),
+      "Lista plansz wpuszcza dalej niż dwie plansze za krokiem 8 albo zamyka zaliczone: "+open8);
+    // Plansza na samej granicy: po wygranej „Dalej” wraca do pierwszego braku zamiast iść dalej.
+    const edge = [9,8].find(pos => !solvedNow.includes(whole[pos].id));
+    await old.locator("#pickerGrid button").nth(edge).tap();
+    const far = await old.evaluate(() => ({...L, id:lvl}));
+    assert(far.id===whole[edge].id, "Lista nie otworzyła kroku " + (edge+1));
+    // 🔀 zostaje w lekcji i omija zamknięte trasy.
+    const base = edge - edge%6, ring = [1,2,3,4,5].map(k => base + (edge-base+k)%6);
+    const sibling = ring.find(pos => pos<=9 || solvedNow.includes(whole[pos].id));
+    await tap(old,"#otherBtn");
+    assert(await old.evaluate(() => lvl)===whole[sibling].id, "🔀 z kroku " + (edge+1) + " nie otworzyło kroku " + (sibling+1));
+    await tap(old,"#lvlBadge");
+    await old.locator("#pickerGrid button").nth(edge).tap();
+    await play(old, far, solve(far));
+    await goNext(old, "#nextBtn");
+    assert(await old.evaluate(() => lvl===path[7]), "„Dalej” przeskoczyło za granicę zamiast wrócić na krok 8");
+    const firstLog = log;
+    await old.close();
+    // Zapamiętana plansza daleko z przodu (zapis sprzed limitu) nie otwiera się: gra zaczyna od pierwszego braku.
+    // Tak samo odłożony powrót ↩, a 🐢 z dalekiej zaliczonej planszy nie schodzi na zamkniętą lekcję.
+    const aheadSave = JSON.parse(save.raw), farDone = whole[60].id;
+    aheadSave.solved = [...aheadSave.solved, farDone];
+    const ahead = {raw:JSON.stringify({...aheadSave, curLevel:whole[40].id, returnTo:whole[41].id})};
+    const {page:back} = await open(ahead);
+    assert(await back.evaluate(() => lvl===path[7] && state.returnTo===undefined) && await back.isHidden("#backBtn"),
+      "Gra otworzyła zapamiętaną planszę albo powrót ↩ za granicą");
+    await tap(back,"#lvlBadge");
+    await back.locator("#pickerGrid button").nth(60).tap();
+    await tap(back,"#easyBtn");
+    const easyId = await back.evaluate(() => lvl), easyPos = whole.findIndex(b => b.id===easyId);
+    assert(easyPos<=9 || aheadSave.solved.includes(whole[easyPos].id), "🐢 otworzyło zamknięty krok " + (easyPos+1));
+    await back.close();
+    // Dalej gra rozgrzewka F1 (krok fnStep+1), a po niej trasa 20 (id 19), więc zapis dostaje zaliczoną drogę do nich.
+    const through = JSON.parse(save.raw), oldStepIdx = whole.findIndex(b => b.id===19);
+    assert(fnStep < oldStepIdx, "Rozgrzewka F1 stoi za trasą 20");
+    through.solved = [...new Set([...through.solved, ...whole.slice(0,oldStepIdx).filter((b,pos) => pos!==fnStep).map(b => b.id)])];
+    save.raw = JSON.stringify(through);
+    ({page:old, events:log} = await open(save));
+    // Sprawdź zachowanie gotowego wzoru F1 i trwałość limitu 2💡 na starej trasie 20 (id 19).
+    await tap(old,"#lvlBadge");
     await old.locator("#pickerGrid button").nth(fnStep).tap();
-    const warmup = await old.evaluate(() => L);
+    const warmup = await old.evaluate(() => L), warmupId = await old.evaluate(() => lvl);
     assert(warmup.fixed?.length===2 && !warmup.fixed.some(x=>x.length>1),"Brak rozgrzewki z gotowym wzorem");
     await tap(old,"#clearBtn");
     assert(await old.locator("#fn button.fixed:disabled").count()===2,"Reset usunął gotowy wzór");
     await play(old,warmup,solve(warmup));
     await goNext(old,"#nextBtn");
     await tap(old,"#lvlBadge");
-    const oldStepIdx = await old.evaluate(() => path.indexOf(19));
     await old.locator("#pickerGrid button").nth(oldStepIdx).tap();
     assert(await old.evaluate(() => lvl===19) && await old.isDisabled("#hintBtn"),"Utracony postęp lub limit 💡 trasy 20");
     await tap(old,"#easyBtn");
     await tap(old,"#otherBtn");
     const alt = await old.evaluate(() => lvl);
-    assert(alt!==19 && log.levels.length===5 && solved.every(i=>JSON.parse(save.raw).solved.includes(i)),
+    assert(alt!==19 && firstLog.levels.length+log.levels.length===6 && solved.every(i=>JSON.parse(save.raw).solved.includes(i)),
       "Zmiana poziomu dopisała ocenę lub zgubiła sukcesy");
     await old.close();
     const {page:again} = await open(save);
     assert(await again.evaluate(() => lvl)===alt,"Po ponownym otwarciu nie ma wybranego ćwiczenia");
     await tap(again,"#lvlBadge");
-    assert(await again.locator("#pickerGrid button.done").count()===24,"Brak znaczników rozwiązanych tras");
+    const done = new Set([...through.solved, warmupId].filter(id => whole.some(b => b.id===id))).size;
+    assert(await again.locator("#pickerGrid button.done").count()===done,"Brak znaczników rozwiązanych tras");
     await tap(again,"#closePicker");
     return course.length+" rozwiązań przez dotyk, powrót na pierwszy niezaliczony krok i połykanie zaliczonych";
   } finally { await ctx.close(); }

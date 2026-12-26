@@ -544,7 +544,6 @@ const COURSE_SIG = KidsCourse.signature(path);
 const $ = id => document.getElementById(id);
 const state = KB.load() || {};
 if (!Array.isArray(state.solved)) state.solved = [];
-// Pełna mapa jest dostępna również wtedy, gdy któraś zagadka jest za trudna.
 // solved, curLevel i hintsUsed przechowują niezmienne indeksy plansz.
 state.hintsUsed ||= {};
 let lvl = Math.min(LEVELS.length - 1, Math.max(0, (state.curLevel ?? state.maxUnlocked) | 0));
@@ -558,6 +557,26 @@ if (state.courseSig !== COURSE_SIG) {
   state.maxUnlocked = Math.min(LEVELS.length - 1, Math.max(0, state.maxUnlocked | 0));
 }
 KidsCourse.follow(path, () => state.solved);
+// Wrócić wolno na każdą planszę, a do przodu najwyżej dwie za pierwszą niezaliczoną.
+function reachable(id) {
+  return state.solved.includes(id) || path.indexOf(id) <= path.indexOf(KidsCourse.firstUnsolved(path, state.solved)) + 2;
+}
+const within = id => reachable(id) ? id : KidsCourse.firstUnsolved(path, state.solved);
+// 🔀: następna otwarta trasa z tej samej lekcji.
+function sibling() {
+  for (let k = 1; k < GROUP; k++) {
+    const id = path[L.lesson*GROUP + (L.step - 1 + k)%GROUP];
+    if (reachable(id)) return id;
+  }
+}
+// 🐢: najbliższa łatwiejsza lekcja, do której wolno już wejść (lekcja 0 zawsze jest otwarta).
+function easierOpen(index) {
+  let easier = easierLesson(index);
+  while (easier > 0 && !reachable(path[easier*GROUP])) easier = easierLesson(easier);
+  return easier;
+}
+lvl = within(lvl);
+if (state.returnTo != null && !reachable(state.returnTo)) delete state.returnTo;
 const custom = state.customLevel || {
   rows:5, cols:5, start:[4,0], goal:[0,4], rocks:[[2,1],[2,2]], stars:[[2,3]], minSteps:4
 };
@@ -791,7 +810,7 @@ function sync(message = "") {
   $("backBtn").hidden = !postponed;
   $("easyBtn").hidden = !story || postponed || L.lesson === 0;
   $("easyBtn").classList.toggle("suggest", mistakes >= 2 && !busy);
-  $("otherBtn").hidden = !story;
+  $("otherBtn").hidden = !story || sibling() == null;
   const maxRepeat = !story ? 4 : shelf === "fn" ? L.fnRepeat : L.repeat;
   const groupRepeat = story ? Math.max(L.repeat,L.fnRepeat) : 4;
   // Z jednym miejscem na półce zaczyna się od liczby.
@@ -929,7 +948,7 @@ function finish() {
     returnId = state.returnTo;
     delete state.returnTo;
     allSolved = path.every(id => state.solved.includes(id));
-    const nextId = KidsCourse.nextUnsolved(path, L.step - 1, state.solved);
+    const nextId = within(KidsCourse.nextUnsolved(path, L.step - 1, state.solved));
     state.curLevel = nextId;
     state.maxUnlocked = Math.max(state.maxUnlocked, LEVELS[nextId].step - 1);
     const hints = KidsHints.finish(state, lvl, state.hintsUsed[lvl], true);
@@ -1462,6 +1481,7 @@ function pick() {
     b.ariaLabel = level.step + " · " + level.title;
     b.classList.toggle("cur",i === lvl && mode === "story");
     b.classList.toggle("done",state.solved.includes(i));
+    b.disabled = !reachable(i);
     b.onclick = () => {
       $("pickerOverlay").hidden = true;
       KB.logAction("level_pick", { level:i+1 });
@@ -1521,10 +1541,10 @@ function jump(target, returnTo) {
   state.returnTo = returnTo;
   startStory(target);
 }
-$("easyBtn").onclick = () => jump(path[easierLesson(L.lesson)*GROUP], lvl);
+$("easyBtn").onclick = () => jump(path[easierOpen(L.lesson)*GROUP], lvl);
 $("backBtn").onclick = () => jump(state.returnTo);
 $("otherBtn").onclick = () => {
-  startStory(path[L.lesson*GROUP + L.step%GROUP]);
+  startStory(sibling());
 };
 $("buildBtn").onclick = () => {
   kbStop();
