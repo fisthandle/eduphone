@@ -213,7 +213,6 @@ def main() -> int:
     shutil.copy2(WEB_SRC / "index.html", out / "index.html")
     (out / "assets").mkdir(parents=True, exist_ok=True)
     shutil.copy2(WEB_SRC / "styles.css", out / "assets" / "styles.css")
-    shutil.copy2(WEB_SRC / "voice-key.js", out / "assets" / "voice-key.js")
     shutil.copy2(WEB_SRC / "app.js", out / "assets" / "app.js")
     (out / "games" / "_web").mkdir(parents=True, exist_ok=True)
     shutil.copy2(WEB_SRC / "voice-key.js", out / "games" / "_web" / "voice-key.js")
@@ -261,7 +260,7 @@ def main() -> int:
     # 5. Publiczny, zanonimizowany katalog JSON
     (out / "data").mkdir(parents=True, exist_ok=True)
     (out / "data" / "catalog.json").write_text(
-        json.dumps(catalog, ensure_ascii=False, indent=2) + "\n",
+        json.dumps(catalog, ensure_ascii=False, separators=(",", ":")) + "\n",
         encoding="utf-8",
     )
 
