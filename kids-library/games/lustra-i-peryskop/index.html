@@ -1232,10 +1232,6 @@ function sketch(box,height,draw) {
   draw();
   ctx=board;
 }
-// Między strzałkami leży wybrana część, narysowana jak na planszy i pod tym samym kątem. Stopnie nic by dziecku nie powiedziały.
-function paintPiece() {
-  sketch($("piece"),68,()=>at(0,0,chosen.a,()=>partArt(chosen)));
-}
 // Obrazek rozdziału na liście plansz: to, co jest w nim nowe, w kwadracie 80×80.
 const emblems = {
   turn() { beam([-40,12],[0,12],[0,-40]); dial(0,12,135); },
@@ -1281,7 +1277,12 @@ function drawKnob(o) {
 const inviting=()=>!shown && !won && !flight && (m.live || m.id===FIRST_SWITCH);
 // Świecąca plansza zaczyna się od przyrządu ze skrzynki, a gdy skrzynka jest pusta, od pierwszego.
 const opener=()=>m.live && m.parts.find(o=>o.y===TRAY) || m.parts[0];
-function paint(now=performance.now()) {
+// Między strzałkami leży wybrana część, narysowana jak na planszy i pod tym samym kątem. Stopnie nic by dziecku nie powiedziały.
+function paint() {
+  paintBoard(performance.now());
+  sketch($("piece"),68,()=>at(0,0,chosen.a,()=>partArt(chosen)));
+}
+function paintBoard(now) {
   ctx.lineJoin="round";ctx.lineCap="round";
   background();
   m.parts.forEach(drawPart);
@@ -1289,7 +1290,6 @@ function paint(now=performance.now()) {
   sourceArt();
   m.goals.forEach(drawGoal);
   m.parts.forEach(drawKnob);
-  paintPiece();
   const pulse=(p,r,rate=260,width=2.5)=>disk(p.x,p.y,r+4*Math.sin(now/rate),null,"#FFE273",width);
   const knob=o=>add(o,dir(o.a),ringRadius());
   if(calling(now)) for(const o of m.parts) pulse(knob(o),21,80,4.5);
@@ -1315,7 +1315,7 @@ function animate() {
       flight=null;
       evaluateShot();
     }
-    paint(now);
+    paintBoard(now);
     if(flight || inviting() || calling(now)) frame=requestAnimationFrame(tick);
   }
   tick(performance.now());
