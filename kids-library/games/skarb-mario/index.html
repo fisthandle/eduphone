@@ -165,6 +165,7 @@
 <link rel="stylesheet" href="/_shared/kids-help.css">
 <link rel="stylesheet" href="/_shared/kids-studio.css">
 <script src="/_shared/kids-start.js" data-pictures="📦 ⭐"></script>
+<script src="/_shared/kids-help.js"></script>
 </head>
 <body>
 <div class="app">
@@ -642,100 +643,9 @@ requestAnimationFrame(render);
 (function() {
   const FIRST_GOAL = "Każda skrzynka potrzebuje swojej gwiazdki.";
   const CFG = {"title": "Ukryty Skarb", "demo": "🔴 ➡ 📦 ➡ ⭐", "speech": "Popchnij każdy klocek na gwiazdkę. Pamiętaj, że klocka nie da się ciągnąć.", "legend": [{"icon": "1/40", "bg": "#FFFFFF", "fg": "#3E2A14", "label": "Poziomy", "say": "Wybierz poziom."}, {"icon": "⬆➡", "bg": "#43B047", "fg": "#FFFFFF", "label": "Ruch bohatera", "say": "Przesuń palcem albo dotknij strzałki."}, {"icon": "🐢", "bg": "#FFFFFF", "fg": "#3E2A14", "label": "Łatwiej", "say": "Żółw prowadzi do prostszej zabawy."}, {"icon": "↩", "bg": "#176C78", "fg": "#FFFFFF", "label": "Powrót", "say": "Wróć do odłożonego zadania."}, {"icon": "↶", "bg": "#F29F32", "fg": "#FFFFFF", "label": "Cofnij", "say": "Cofnij ostatni krok."}, {"icon": "↺", "bg": "#EAD9B7", "fg": "#3E2A14", "label": "Od nowa", "say": "Spróbuj od początku."}, {"icon": "?", "bg": "#2D88D8", "fg": "#FFFFFF", "label": "Pomoc", "say": "Posłuchaj zasad."}, {"icon": "⬅", "bg": "#EAD9B7", "fg": "#3E2A14", "label": "Wróć", "say": "Strzałka w lewym górnym rogu wraca do listy gier."}]};
-  function kbSpeak(txt) {
-    try {
-      if (window.KidsBridge && window.KidsBridge.speak) {
-        window.KidsBridge.speak(String(txt || ""));
-        return;
-      }
-    } catch (e) {}
-    try {
-      if (window.speechSynthesis) {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(String(txt || ""));
-        u.lang = "pl-PL"; u.rate = 0.92;
-        window.speechSynthesis.speak(u);
-      }
-    } catch (e) {}
-  }
-  function kbStop() {
-    try {
-      if (window.KidsBridge && window.KidsBridge.stopSpeak) window.KidsBridge.stopSpeak();
-    } catch (e) {}
-    try {
-      if (window.speechSynthesis) window.speechSynthesis.cancel();
-    } catch (e) {}
-  }
-  function logAct(name, det) {
-    try {
-      if (window.KidsBridge && window.KidsBridge.logAction) {
-        window.KidsBridge.logAction(name, det ? JSON.stringify(det) : "");
-      }
-    } catch (e) {}
-  }
-
-  const overlay = document.createElement("div");
-  overlay.id = "voiceIntro";
-  overlay.className = "v-intro";
-  const legendHtml = CFG.legend.map((it, idx) =>
-    '<button class="v-item" data-lidx="' + idx + '">' +
-      '<span class="v-chip" style="background:' + it.bg + ';color:' + it.fg + '">' + it.icon + '</span>' +
-      '<span class="v-lbl">' + it.label + '</span>' +
-    '</button>'
-  ).join("");
-  overlay.innerHTML =
-    '<div class="v-card">' +
-      '<div class="v-head">' +
-        '<div class="v-demo">' + CFG.demo + '</div>' +
-        '<div class="v-title">' + CFG.title + '</div>' +
-      '</div>' +
-      '<div class="v-legend">' + legendHtml + '</div>' +
-      '<div class="v-actions">' +
-        '<button class="v-speak" id="vSpeakBtn">🔊 Posłuchaj</button>' +
-        '<button class="v-play" id="vPlayBtn">▶ GRAJ!</button>' +
-      '</div>' +
-    '</div>';
-  document.body.appendChild(overlay);
-
-  let activeTimer = null;
-  overlay.querySelectorAll(".v-item").forEach((btn) => {
-    btn.onclick = () => {
-      const it = CFG.legend[Number(btn.dataset.lidx)];
-      if (!it) return;
-      overlay.querySelectorAll(".v-item").forEach((x) => x.classList.remove("speaking"));
-      btn.classList.add("speaking");
-      clearTimeout(activeTimer);
-      activeTimer = setTimeout(() => btn.classList.remove("speaking"), 2600);
-      logAct("help_item", { item: it.label });
-      kbSpeak(it.say);
-    };
-  });
-
-  function openHelp() {
-    overlay.classList.add("show");
-    logAct("help_open", {});
-    kbSpeak(CFG.speech);
-  }
-  function closeHelp() {
-    kbStop();
-    overlay.classList.remove("show");
-    logAct("intro_close", {});
-  }
-
-  document.getElementById("vSpeakBtn").onclick = () => {
-    logAct("help_replay", {});
-    kbSpeak(CFG.speech);
-  };
-  document.getElementById("vPlayBtn").onclick = closeHelp;
-
-  const helpBtn = document.getElementById("helpBtn");
-  if (helpBtn) {
-    helpBtn.classList.add("btn-help");
-    helpBtn.onclick = openHelp;
-  }
-
+  KidsHelp.setup(CFG, KB.logAction);
   KidsStart.goal(FIRST_GOAL);
-  kbSpeak(FIRST_GOAL);
+  KidsHelp.speak(FIRST_GOAL);
 })();
 
 // === UNIFIED_VOICE_JS_END ===
