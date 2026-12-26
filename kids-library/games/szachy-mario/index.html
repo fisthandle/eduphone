@@ -106,8 +106,9 @@
   #task { display: flex; flex-direction: column; }
   #status { font-size: 14px; color: #825221; }
   #remaining { color: #155945; font-size: 22px; white-space: nowrap; }
-  .board-wrap { flex: 1; min-height: 0; min-width: 0; display: grid; place-items: center; }
-  .grid { position: relative; display: grid; border: 4px solid #633b20; border-radius: 12px; overflow: hidden; touch-action: none;
+  .board-wrap { flex: 1; min-height: 0; min-width: 0; display: grid; place-items: center; container-type: size; }
+  .grid { position: relative; display: grid; width: round(100cqmin, 1px); aspect-ratio: 1;
+    border: 4px solid #633b20; border-radius: 12px; overflow: hidden; touch-action: none;
     box-shadow: 0 4px 0 #462612, 0 9px 18px #66401130; }
   .cell { position: relative; display: grid; place-items: center; background: linear-gradient(140deg,#fff1ce,#edd6a8); }
   .dark { background: linear-gradient(140deg,#b58151,#996335); }
@@ -852,11 +853,6 @@ function render(err=null) {
     }
   }
 }
-function resize() {
-  const wrap = $("boardWrap");
-  const side = Math.floor(Math.min(wrap.clientWidth,wrap.clientHeight));
-  grid.style.width = grid.style.height = side+"px";
-}
 function report(success) {
   const sec = (Date.now()-startedAt)/1000;
   const used = KidsHints.finish(state,levelIdx,hintsUsed,success);
@@ -1110,8 +1106,6 @@ initVoiceIntro({
   ]
 });
 loadLevel(state.curLevel ?? state.maxUnlocked ?? 0);
-resize();
-new ResizeObserver(resize).observe($("boardWrap"));
 window.addEventListener("resize",()=>drag?.cancel());
 </script>
 </body>

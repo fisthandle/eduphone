@@ -27,15 +27,24 @@
   .swatch.active::after { content: ""; width: 12px; height: 12px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px rgba(35,48,68,0.65); }
   .swatch.eraser { background: #F4EFE6; font-size: 20px; }
   .swatch.eraser.active::after { display: none; }
-  .stage { flex: 1; min-height: 0; min-width: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .stage { container-type: size; flex: 1; min-height: 0; min-width: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
   .board {
+    --gap: 4px;
+    --total-cols: calc(2 * var(--cols));
+    --total-rows: calc(2 * var(--rows));
+    --extra-w: 42px;
+    --extra-h: 42px;
+    --cell-w: calc((100cqw - var(--extra-w) - (var(--total-cols) - 1) * var(--gap)) / var(--total-cols));
+    --cell-h: calc((100cqh - var(--extra-h) - (var(--total-rows) - 1) * var(--gap)) / var(--total-rows));
+    --cell: clamp(24px, round(down, min(var(--cell-w), var(--cell-h)), 1px), 104px);
     display: flex; align-items: stretch; gap: 6px; padding: 8px;
     background: #fff; border: 3px solid #DFC496; border-radius: 22px;
     box-shadow: 0 5px 0 #D8BE8C; touch-action: none;
   }
-  .board.axis-h { flex-direction: column; }
+  .board.axis-v { --total-rows: var(--rows); --extra-h: 24px; }
+  .board.axis-h { --total-cols: var(--cols); --extra-w: 24px; flex-direction: column; }
   .board.axis-q { display: grid; grid-template-columns: auto 6px auto; grid-template-rows: auto 6px auto; gap: 6px; align-items: stretch; justify-items: stretch; }
-  .half { display: grid; gap: 4px; }
+  .half { display: grid; gap: var(--gap); grid-template-columns: repeat(var(--cols), var(--cell)); grid-auto-rows: var(--cell); }
   .mirror-v { width: 6px; border-radius: 4px; background: repeating-linear-gradient(to bottom, #F2A81D 0 11px, transparent 11px 19px); }
   .mirror-h { height: 6px; border-radius: 4px; background: repeating-linear-gradient(to right, #F2A81D 0 11px, transparent 11px 19px); }
   .mirror-hub { width: 6px; height: 6px; border-radius: 50%; background: #E88900; box-shadow: 0 0 0 3px #FFE38A; align-self: center; justify-self: center; }
@@ -469,19 +478,16 @@ function startPaintStroke(ev, startEl) {
   }
 }
 
-function buildHalf(spec, zone, cellPx, editable) {
+function buildHalf(spec, zone, editable) {
   const rows = spec.rows.length, cols = spec.rows[0].length;
   const half = document.createElement("div");
   half.className = "half";
   half.dataset.zone = zone;
-  half.style.gridTemplateColumns = `repeat(${cols}, ${cellPx}px)`;
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const val = editable ? editGrids[zone][r][c] : spec.rows[r][c];
       const t = document.createElement("div");
       t.className = "tile" + (editable ? " editable" : "") + (val !== "." ? " filled" : "");
-      t.style.width = cellPx + "px";
-      t.style.height = cellPx + "px";
       if (val !== ".") t.style.background = C[val];
       if (editable) {
         t.dataset.z = zone;
@@ -529,39 +535,30 @@ function render() {
   document.getElementById("lvlLabel").textContent = (lvl + 1) + " / " + LEVELS.length;
   renderPalette();
 
-  const stage = document.getElementById("stage");
-  const totalCols = axis === "h" ? cols : cols * 2;
-  const totalRows = axis === "v" ? rows : rows * 2;
-  const extraW = axis === "h" ? 24 : 42;
-  const extraH = axis === "v" ? 24 : 42;
-  const cellPx = Math.max(24, Math.floor(Math.min(
-    (stage.clientWidth - extraW - (totalCols - 1) * 4) / totalCols,
-    (stage.clientHeight - extraH - (totalRows - 1) * 4) / totalRows,
-    104
-  )));
-
   const board = document.getElementById("board");
   board.className = "board axis-" + axis;
+  board.style.setProperty("--cols", cols);
+  board.style.setProperty("--rows", rows);
   board.innerHTML = "";
 
   if (axis === "v") {
-    board.appendChild(buildHalf(spec, "l", cellPx, false));
+    board.appendChild(buildHalf(spec, "l", false));
     const m = document.createElement("div"); m.className = "mirror-v"; board.appendChild(m);
-    board.appendChild(buildHalf(spec, "r", cellPx, true));
+    board.appendChild(buildHalf(spec, "r", true));
   } else if (axis === "h") {
-    board.appendChild(buildHalf(spec, "t", cellPx, false));
+    board.appendChild(buildHalf(spec, "t", false));
     const m = document.createElement("div"); m.className = "mirror-h"; board.appendChild(m);
-    board.appendChild(buildHalf(spec, "b", cellPx, true));
+    board.appendChild(buildHalf(spec, "b", true));
   } else {
-    board.appendChild(buildHalf(spec, "tl", cellPx, false));
+    board.appendChild(buildHalf(spec, "tl", false));
     const mv1 = document.createElement("div"); mv1.className = "mirror-v"; board.appendChild(mv1);
-    board.appendChild(buildHalf(spec, "tr", cellPx, true));
+    board.appendChild(buildHalf(spec, "tr", true));
     const mh1 = document.createElement("div"); mh1.className = "mirror-h"; board.appendChild(mh1);
     const hub = document.createElement("div"); hub.className = "mirror-hub"; board.appendChild(hub);
     const mh2 = document.createElement("div"); mh2.className = "mirror-h"; board.appendChild(mh2);
-    board.appendChild(buildHalf(spec, "bl", cellPx, true));
+    board.appendChild(buildHalf(spec, "bl", true));
     const mv2 = document.createElement("div"); mv2.className = "mirror-v"; board.appendChild(mv2);
-    board.appendChild(buildHalf(spec, "br", cellPx, true));
+    board.appendChild(buildHalf(spec, "br", true));
   }
 }
 
@@ -588,11 +585,8 @@ document.getElementById("resetBtn").onclick = () => {
   loadLevel(lvl, true);
 };
 document.getElementById("nextBtn").onclick = () => loadLevel(state.curLevel);
-window.addEventListener("resize", render);
-if (window.ResizeObserver) new ResizeObserver(render).observe(document.getElementById("stage"));
 
 loadLevel(lvl);
-requestAnimationFrame(render);
 
 // === UNIFIED_VOICE_JS_START ===
 
