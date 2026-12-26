@@ -1389,6 +1389,8 @@ async function main() {
         const place = () => page.locator(".m-row").filter({has: page.locator("strong", {hasText: "Port i Dźwig"})}).locator(".m-badge").textContent();
         assert(cleared === 1 && boards >= 16 && await place() === `1 z ${boards}` && await page.textContent("#statMastered") === "0",
           `Po jednej wygranej rodzic widzi „${await place()}”, a gra podała ${cleared} z ${boards}`);
+        await page.evaluate(total => document.getElementById("gameFrame").contentWindow.KidsBridge.reportCourse(2, total), boards);
+        assert(await place() === `2 z ${boards}`, "Otwarty panel czeka z nowym wynikiem na kolejne zdarzenie");
         await page.evaluate(([done, total]) => {
           const kb = document.getElementById("gameFrame").contentWindow.KidsBridge;
           kb.logAction("level_start", JSON.stringify({level: 2}));
@@ -1404,6 +1406,8 @@ async function main() {
         assert((await page.innerText("#lessonRecent")).includes("3 z 6"), "Otwarta karta nie odświeżyła wyniku");
         await page.click("#parentCloseBtn");
         await page.click("#nativeBackBtn");
+        assert(await page.textContent('.game-card[data-game-id="port-i-dzwig"] .mastered:visible') === `🏆 ${Math.ceil(boards / 2)} z ${boards}`,
+          "Po powrocie do katalogu brakuje pucharu na kafelku gry");
         await page.evaluate(() => {
           const saved = JSON.parse(localStorage.getItem("misiofon_web_progress_v1"));
           saved.skills["teatr-cieni"] = { recent: [1, 2, 3], levels: [1, 2, 3], mastered: true };

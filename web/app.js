@@ -400,7 +400,8 @@
       saveProgress();
       if (!before && sk.mastered) pushEvent("mastery", gameId, `🏆 Półmetek: ${done} z ${total} plansz.`, "win");
       renderStats();
-      renderGames();
+      showBadge(document.querySelector(`.game-card[data-game-id="${gameId}"]`), sk);
+      if (!document.getElementById("parentDrawer").hidden) renderMastery();
     },
     onLevel(gameId, info) {
       if (!info.scored || info.level <= 0) {
@@ -419,8 +420,7 @@
       } else {
         pushEvent("game_level", gameId, `Próba poziomu ${visible} (błędów: ${info.mistakes}, 💡: ${info.hints})`, "info");
       }
-      renderStats();
-      renderGames();
+      if (info.success) renderStats();
     },
     onAction(gameId, action, detail) {
       if (action === "hint_blocked") {
@@ -508,10 +508,6 @@
 
   function renderStats() {
     if (!catalog) return;
-    document.getElementById("statGames").textContent = String(catalog.games.length);
-    document.getElementById("countAllTop").textContent = String(catalog.games.length);
-    const clipCount = Object.keys(voiceClips).length;
-    document.getElementById("statVoice").textContent = clipCount > 0 ? String(clipCount) : "TTS";
     document.getElementById("statPlayed").textContent = String(progress.wins);
     const masteredCount = Object.values(progress.skills).filter((s) => s && s.mastered).length;
     document.getElementById("statMastered").textContent = String(masteredCount);
@@ -537,6 +533,16 @@
       btn.onclick = () => openGame(g.id);
       row.appendChild(btn);
     }
+  }
+
+  function showBadge(card, sk) {
+    if (!card) return;
+    const badge = card.querySelector(".game-thumb-wrap > .tag");
+    const place = sk?.course?.[0] && placeOf(sk);
+    badge.hidden = !place;
+    if (!place) return;
+    badge.className = "tag " + (sk.mastered ? "mastered" : "progress");
+    badge.textContent = (sk.mastered ? "🏆 " : "★ ") + place;
   }
 
   function renderGames() {
@@ -581,9 +587,6 @@
     }
 
     for (const g of list) {
-      const sk = progress.skills[g.id];
-      const place = sk?.course?.[0] ? placeOf(sk) : "";
-
       const card = document.createElement("button");
       card.className = "game-card";
       card.dataset.gameId = g.id;
@@ -594,14 +597,14 @@
             <span class="tag stage">${escapeHtml(g.stageLabel)}</span>
             ${g.bilingual ? '<span class="tag lang">PL/EN</span>' : ""}
           </div>
-          ${place ? `<span class="tag ${sk.mastered ? "mastered" : "progress"}">${sk.mastered ? "🏆" : "★"} ${place}</span>` : ""}
+          <span class="tag" hidden></span>
         </div>
         <h3 class="game-card-title">${escapeHtml(g.title)}</h3>
         <div class="game-card-meta">
           <span>${g.emoji} ${escapeHtml(g.domainLabel)}</span>
         </div>
       `;
-      card.onclick = () => openGame(g.id);
+      showBadge(card, progress.skills[g.id]);
       grid.appendChild(card);
     }
   }
@@ -686,6 +689,8 @@
     overlay.hidden = true;
     document.body.style.overflow = "";
     activeGame = null;
+    // Nowe wyniki mogą zmienić skład dzisiejszej półki.
+    if (viewMode === "shelf") renderGames();
     if (window.location.hash.startsWith("#game=")) {
       history.replaceState(history.state, "", window.location.pathname + window.location.search);
     }
@@ -727,6 +732,7 @@
     document.querySelector('.dtab[data-tab="live"]').click();
     showLesson(activeGame?.id || progress.lastGameId);
     renderParentPanel();
+    renderMastery();
   }
 
   function closeParentDrawer() {
@@ -754,8 +760,9 @@
         </div>
       `).join("");
     }
+  }
 
-    if (!catalog) return;
+  function renderMastery() {
     const mList = document.getElementById("masteryList");
     const today = dayKey();
     const ordered = catalog.games.slice().sort((a, b) => a.stage - b.stage || a.title.localeCompare(b.title, "pl"));
@@ -792,6 +799,13 @@
     const res = await fetch("data/catalog.json");
     catalog = await res.json();
     for (const g of catalog.games) gamesById.set(g.id, g);
+    document.getElementById("statGames").textContent = String(catalog.games.length);
+    document.getElementById("countAllTop").textContent = String(catalog.games.length);
+    document.getElementById("statVoice").textContent = "TTS";
+    document.getElementById("gamesGrid").onclick = e => {
+      const card = e.target.closest(".game-card");
+      if (card) openGame(card.dataset.gameId);
+    };
 
     // Przygoda wybrana w katalogu
     const adv = catalog.adventure;
@@ -809,12 +823,13 @@
         .then((m) => {
           if (m && typeof m === "object") {
             voiceClips = m.clips || m;
+            const count = Object.keys(voiceClips).length;
+            if (count) document.getElementById("statVoice").textContent = String(count);
           }
         })
         .catch(() => {})
         .finally(() => {
           voiceManifestReady = true;
-          renderStats();
         });
     } else {
       voiceManifestReady = true;
@@ -890,6 +905,7 @@
       renderStats();
       renderGames();
       renderParentPanel();
+      renderMastery();
     };
 
     for (const btn of document.querySelectorAll("#catChips .chip")) {
