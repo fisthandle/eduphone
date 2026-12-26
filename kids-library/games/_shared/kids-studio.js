@@ -603,9 +603,8 @@
     }
     const rule = INLINE_NEXT_RULES[gid];
     if (rule) {
-      if (hasBlockingModal(null)) return null;
       const btn = rule();
-      if (!isVisibleEl(btn) || btn.dataset.kidsNoAuto === "1") return null;
+      if (!isVisibleEl(btn) || btn.dataset.kidsNoAuto === "1" || hasBlockingModal(null)) return null;
       const txt = (btn.textContent || "").trim();
       if (RESTART_RE.test(txt)) return null;
       return { btn, host: null, toast: false };
